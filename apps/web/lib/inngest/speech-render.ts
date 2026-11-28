@@ -1,0 +1,135 @@
+import { encodeSpeechRender } from '@/lib/speech-render/encode';
+import { renderSpeechSegment } from '@/lib/speech-render/gemini';
+import {
+  canPreviewSpeechRender,
+  speechRenderKey,
+} from '@/lib/speech-render/preview';
+import { getRenderAudio, putRenderAudio } from '@/lib/speech-render/storage';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { splitLongTextIntoSegments } from '@/lib/tts/split-text';
+import { inngest, speechRenderRequested } from './client';
+
+export const renderSpeech = inngest.createFunction(
+  {
+    id: 'speech-render-preview',
+    triggers: [speechRenderRequested],
+    retries: 2,
+    concurrency: { limit: 1 },
+    onFailure: async ({ event, step }) => {
+      const { jobId } = event.data.event.data;
+      await step.run('mark-failed', async () => {
+        const admin = createAdminClient();
+        const { error } = await admin
+          .from('speech_render_jobs')
+          .update({ status: 'failed' })
+          .eq('id', jobId)
+          .eq('status', 'running')
+          .eq('run_id', event.data.run_id);
+        if (error) throw error;
+      });
+    },
+  },
+  async ({ event, step, runId, logger }) => {
+    const { jobId } = event.data;
+
+    const claimed = await step.run('claim', async () => {
+      const admin = createAdminClient();
+      const { data: job, error } = await admin
+        .from('speech_render_jobs')
+        .select('user_id, status, run_id')
+        .eq('id', jobId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!(job && canPreviewSpeechRender(job.user_id))) return false;
+      if (job.status === 'running') return job.run_id === runId;
+      if (job.status !== 'queued') return false;
+      const { data, error: claimError } = await admin
+        .from('speech_render_jobs')
+        .update({ status: 'running', run_id: runId })
+        .eq('id', jobId)
+        .eq('status', 'queued')
+        .select('id')
+        .maybeSingle();
+      if (claimError) throw claimError;
+      return Boolean(data);
+    });
+
+    if (!claimed) return { skipped: true };
+
+    const { count: segmentCount, createdAt } = await step.run(
+      'count-segments',
+      async () => {
+        const job = await loadScript(jobId);
+        return {
+          count: splitLongTextIntoSegments(job.script).length,
+          createdAt: job.created_at,
+        };
+      },
+    );
+
+    const keys: string[] = [];
+    for (let index = 0; index < segmentCount; index += 1) {
+      const key = await step.run(`render-segment-${index}`, async () => {
+        const job = await loadScript(jobId);
+        const text = splitLongTextIntoSegments(job.script)[index];
+        if (!text) throw new Error('Speech render segment is missing');
+        const audio = await renderSpeechSegment({
+          model: job.model,
+          style: job.style ?? undefined,
+          text,
+          voiceName: job.voice_name,
+        });
+        const segmentKey = speechRenderKey(jobId, `segments/${index}.pcm`);
+        await putRenderAudio(segmentKey, audio, 'application/octet-stream');
+        return segmentKey;
+      });
+      keys.push(key);
+    }
+
+    const result = await step.run('assemble-mp3', async () => {
+      const rssBefore = process.memoryUsage().rss;
+      async function* readSegments() {
+        for (const key of keys) yield await getRenderAudio(key);
+      }
+      const { mp3, durationSeconds } = await encodeSpeechRender(readSegments());
+      await putRenderAudio(
+        speechRenderKey(jobId, 'speech.mp3'),
+        mp3,
+        'audio/mpeg',
+      );
+      return {
+        bytes: mp3.length,
+        durationSeconds,
+        assemblyRssBeforeBytes: rssBefore,
+        assemblyRssAfterBytes: process.memoryUsage().rss,
+      };
+    });
+
+    await step.run('mark-succeeded', async () => {
+      const { error } = await createAdminClient()
+        .from('speech_render_jobs')
+        .update({ status: 'succeeded' })
+        .eq('id', jobId)
+        .eq('status', 'running')
+        .eq('run_id', runId);
+      if (error) throw error;
+    });
+    logger.info('Speech render completed', {
+      jobId,
+      segmentCount,
+      ...result,
+      elapsedMs: Date.now() - Date.parse(createdAt),
+    });
+    return result;
+  },
+);
+
+async function loadScript(jobId: string) {
+  const { data, error } = await createAdminClient()
+    .from('speech_render_jobs')
+    .select('script, model, voice_name, style, created_at')
+    .eq('id', jobId)
+    .single();
+  if (error) throw error;
+  return data;
+}

@@ -151,6 +151,8 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `R2_ACCESS_KEY_ID`
      - `R2_SECRET_ACCESS_KEY`
      - `R2_BUCKET_NAME`
+     - For the [speech render preview](./docs/devops.md#speech-render-preview),
+       set `SPEECH_RENDER_TEST_USER_IDS` and `R2_SPEECH_RENDER_BUCKET_NAME`.
      - `R2_SPEECH_API_BUCKET_NAME` - Dedicated bucket for `/api/v1/speech` generated audio
      - `R2_ENDPOINT` - Your Cloudflare R2 endpoint URL (`https://xxx.r2.cloudflarestorage.com`)
    - AI 3rd party services

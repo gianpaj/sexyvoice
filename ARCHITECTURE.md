@@ -158,6 +158,24 @@ query variants for user-scoped data. Public voice listing uses the regular
 Supabase client and public RLS policy. Never expose `SUPABASE_SECRET_KEY` to a
 browser or use it in a `NEXT_PUBLIC_` variable.
 
+## Speech render preview
+
+Local development and Vercel Preview support allowlisted test accounts with
+one active render per account. Authenticated `POST /api/internal/speech-render`
+takes `id` (a client-generated UUID), `script`, `language`, `voiceId` (a
+public Gemini 3.1 speech voice), and optional `style`. Use the same ID and
+payload to retry a submission if dispatch times out. The language describes
+the supplied script. Gemini reads the script in its supplied language.
+
+The endpoint stores an owner-scoped job in Supabase and sends its ID to
+Inngest. The worker renders sequential 500-character segments as separate
+durable steps and stores PCM in private R2. A separate step encodes one MP3.
+The preview uses the test provider project and does not debit customer credits.
+
+Authenticated `GET /api/internal/speech-render?id=<id>` returns the owner's
+status and, after success, the original script and a five-minute signed MP3
+download. [Preview setup](./docs/devops.md#speech-render-preview)
+
 ## Dashboard Speech Generation
 
 Endpoint: `POST /api/generate-voice`

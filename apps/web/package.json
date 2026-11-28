@@ -43,7 +43,9 @@
     "@ai-sdk/xai": "3.0.135",
     "@argos-ci/playwright": "^6.6.4",
     "@aws-sdk/client-s3": "3.1145.0",
+    "@aws-sdk/s3-request-presigner": "3.1145.0",
     "@axiomhq/js": "^1.4.0",
+    "@breezystack/lamejs": "1.2.7",
     "@fal-ai/client": "^1.10.1",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
@@ -124,6 +126,7 @@
     "zod-openapi": "^5.4.6"
   },
   "devDependencies": {
+    "@inngest/test": "1.0.0",
     "@playwright/test": "1.62.1",
     "@tailwindcss/postcss": "catalog:",
     "@testing-library/jest-dom": "6.9.1",

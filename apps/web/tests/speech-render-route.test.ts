@@ -1,0 +1,147 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { GET, POST } from '@/app/api/internal/speech-render/route';
+import { inngest } from '@/lib/inngest/client';
+import { speechRenderKey } from '@/lib/speech-render/preview';
+import { signRenderDownload } from '@/lib/speech-render/storage';
+import { getVerifiedClaims } from '@/lib/supabase/auth';
+import { getVoiceByIdAdmin } from '@/lib/supabase/queries';
+
+const { insert, read } = vi.hoisted(() => ({
+  insert: vi.fn(),
+  read: vi.fn(),
+}));
+
+vi.unmock('@/lib/inngest/client');
+vi.mock(
+  'next/server',
+  async (importOriginal) =>
+    await importOriginal<typeof import('next/server')>(),
+);
+vi.mock('@/lib/speech-render/storage', () => ({ signRenderDownload: vi.fn() }));
+vi.mock('@/lib/supabase/auth', () => ({ getVerifiedClaims: vi.fn() }));
+vi.mock('@/lib/supabase/queries', () => ({ getVoiceByIdAdmin: vi.fn() }));
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({ from: () => ({ insert }) }),
+}));
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: () => ({
+    from: () => ({
+      select: () => ({ eq: () => ({ maybeSingle: read }) }),
+    }),
+  }),
+}));
+
+const id = '10000000-0000-4000-8000-000000000001';
+const userId = '10000000-0000-4000-8000-000000000002';
+const voiceId = '10000000-0000-4000-8000-000000000003';
+const script = 'Estas son las tareas abiertas para esta semana.';
+const language = 'es';
+const url = 'http://localhost/api/internal/speech-render';
+
+const submit = () =>
+  POST(
+    new Request(url, {
+      method: 'POST',
+      body: JSON.stringify({ id, language, script, voiceId }),
+    }),
+  );
+const status = () => GET(new Request(`${url}?id=${id}`));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv('VERCEL_ENV', 'preview');
+  vi.stubEnv('SPEECH_RENDER_TEST_USER_IDS', userId);
+  vi.mocked(getVerifiedClaims).mockResolvedValue({
+    sub: userId,
+  } as Awaited<ReturnType<typeof getVerifiedClaims>>);
+  vi.mocked(getVoiceByIdAdmin).mockResolvedValue({
+    id: voiceId,
+    language,
+    model: 'gpro31',
+    name: 'kore',
+  });
+  insert.mockResolvedValue({ error: null });
+  read.mockResolvedValue({ data: null, error: null });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe('internal speech render endpoint', () => {
+  it('retries an unacknowledged dispatch with the same event ID', async () => {
+    const send = vi
+      .spyOn(inngest, 'send')
+      .mockRejectedValueOnce(new Error('Could not reach Inngest'))
+      .mockResolvedValueOnce({ ids: ['event-id'] });
+
+    expect((await submit()).status).toBe(503);
+    expect(insert).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        id,
+        script,
+        user_id: userId,
+        voice_id: voiceId,
+      }),
+    );
+
+    read.mockResolvedValueOnce({
+      data: {
+        language,
+        script,
+        status: 'queued',
+        style: null,
+        voice_id: voiceId,
+      },
+      error: null,
+    });
+    const response = await submit();
+    expect(response.status).toBe(202);
+    await expect(response.json()).resolves.toEqual({ id, status: 'queued' });
+    expect(insert).toHaveBeenCalledOnce();
+    const event = expect.objectContaining({
+      name: 'speech/render.requested',
+      id: `speech-render-${id}`,
+      data: { jobId: id },
+    });
+    expect(send).toHaveBeenNthCalledWith(1, event);
+    expect(send).toHaveBeenNthCalledWith(2, event);
+  });
+
+  it('hides jobs from accounts without a visible row', async () => {
+    expect((await status()).status).toBe(404);
+    expect(signRenderDownload).not.toHaveBeenCalled();
+  });
+
+  it('serves the transcript and a signed download for a completed render', async () => {
+    const downloadUrl = 'https://example.com/speech.mp3';
+    vi.mocked(signRenderDownload).mockResolvedValue(downloadUrl);
+    read.mockResolvedValueOnce({
+      data: { id, language, script, status: 'succeeded' },
+      error: null,
+    });
+
+    const response = await status();
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    await expect(response.json()).resolves.toEqual({
+      downloadUrl,
+      id,
+      language,
+      status: 'succeeded',
+      transcript: script,
+    });
+    expect(signRenderDownload).toHaveBeenCalledExactlyOnceWith(
+      speechRenderKey(id, 'speech.mp3'),
+    );
+  });
+
+  it('keeps the endpoint disabled in production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    expect((await submit()).status).toBe(404);
+    expect((await status()).status).toBe(404);
+    expect(insert).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+  });
+});
