@@ -45,16 +45,32 @@ export function useSplitSegments({
     Record<string, string>
   >({});
 
-  const [splitStorageKey, setSplitStorageKey] = useState('');
+  const splitInput =
+    shouldUseSplitMode && selectedVoiceName && text.trim()
+      ? JSON.stringify({ generationContext, selectedVoiceName, text })
+      : '';
+  const [previousSplitInput, setPreviousSplitInput] = useState(splitInput);
+  const [resolvedStorage, setResolvedStorage] = useState<{
+    input: string;
+    key: string;
+  }>();
+  const splitStorageKey =
+    resolvedStorage?.input === splitInput ? resolvedStorage.key : '';
   const prevSplitStorageKeyRef = useRef('');
   const getStableId = useStableSegmentIds();
 
+  // A style edit must invalidate split results in the same render. Resetting
+  // from an effect keeps React updates pending during rapid typing.
+  if (previousSplitInput !== splitInput) {
+    setPreviousSplitInput(splitInput);
+    setSplitSegments([]);
+    setSplitGeneratedByText({});
+  }
+
   useEffect(() => {
-    if (!(shouldUseSplitMode && selectedVoiceName && text.trim())) {
-      setSplitStorageKey('');
+    if (!(splitInput && selectedVoiceName)) {
       return;
     }
-    setSplitStorageKey('');
     let cancelled = false;
     buildSplitStorageKey(selectedVoiceName, text, generationContext)
       .then((key) => {
@@ -66,21 +82,17 @@ export function useSplitSegments({
             window.localStorage.removeItem(prevKey);
           }
           prevSplitStorageKeyRef.current = key;
-          setSplitStorageKey(key);
+          setResolvedStorage({ input: splitInput, key });
         }
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [generationContext, shouldUseSplitMode, selectedVoiceName, text]);
+  }, [generationContext, selectedVoiceName, splitInput, text]);
 
   useEffect(() => {
-    if (!(shouldUseSplitMode && splitStorageKey)) {
-      setSplitSegments([]);
-      setSplitGeneratedByText({});
-      return;
-    }
+    if (!splitStorageKey) return;
 
     const baseSegments = splitSegmentTexts.map((segmentText) => ({
       audioUrl: '',
@@ -157,13 +169,7 @@ export function useSplitSegments({
       setSplitSegments(baseSegments);
       setSplitGeneratedByText({});
     }
-  }, [
-    generationContext,
-    getStableId,
-    shouldUseSplitMode,
-    splitStorageKey,
-    splitSegmentTexts,
-  ]);
+  }, [generationContext, getStableId, splitStorageKey, splitSegmentTexts]);
 
   useEffect(() => {
     if (
