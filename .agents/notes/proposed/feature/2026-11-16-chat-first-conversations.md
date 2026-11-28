@@ -148,3 +148,17 @@ emulation. The memory interface and selected shared durability backend need
 deployment verification. Memory extraction/check calls and embeddings add
 cost beyond the metered chat-token estimate. New threads retain enabled
 long-term memory; forgetting remains a separate user action.
+
+### Hosted preview
+
+The branch-scoped `VOICE_CHAT_PREVIEW_USER_IDS` allowlist enables the Python
+Inworld call and Next.js text chat for paid test accounts. Preview uses the
+shared Supabase project and the deployed SexyCall worker. The existing
+`VOICE_CHAT_USER_IDS` continues to control local access and the independent
+WebSocket comparison. See [deployment order](../../../../docs/devops.md#python-calls-and-nextjs-chat-on-vercel-preview).
+
+Chat status treats a Python call as stale when its metering timestamp is
+over five minutes old or the call started over six hours ago, matching the
+worker's cleanup. SexyCall writes a metering timestamp when it creates the
+billing row, so an abandoned call can expire before the first spoken reply.
+Admission retires stale rows under the account's existing transaction lock.

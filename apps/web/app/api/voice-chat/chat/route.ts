@@ -3,10 +3,11 @@ import { z } from 'zod';
 
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
+import { hasUserPaid } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
 import {
+  callChatAllowlist,
   canUseCallChat,
-  isLocalVoiceChatEnvironment,
   isVoiceChatRequestOrigin,
 } from '@/lib/voice-chat/access';
 import {
@@ -38,16 +39,23 @@ const offsetSchema = z
   .transform(Number);
 
 async function authorize() {
-  if (!(process.env.VOICE_CHAT_USER_IDS && isLocalVoiceChatEnvironment()))
-    return APIErrorResponse('Not found', 404);
+  if (!callChatAllowlist()) return APIErrorResponse('Not found', 404);
   const claims = await getVerifiedClaims(await createClient());
   if (!claims?.sub) return APIErrorResponse('Unauthorized', 401);
   if (!canUseCallChat(claims.sub)) return APIErrorResponse('Not found', 404);
+  if (process.env.VERCEL_ENV === 'preview') {
+    try {
+      if (!(await hasUserPaid(claims.sub)))
+        return APIErrorResponse('Not found', 404);
+    } catch {
+      return APIErrorResponse('Chat is unavailable', 503);
+    }
+  }
   return claims.sub;
 }
 
 export async function POST(request: Request) {
-  if (!isLocalVoiceChatEnvironment()) return APIErrorResponse('Not found', 404);
+  if (!callChatAllowlist()) return APIErrorResponse('Not found', 404);
   if (!isVoiceChatRequestOrigin(request))
     return APIErrorResponse('Invalid origin', 403);
   const userId = await authorize();

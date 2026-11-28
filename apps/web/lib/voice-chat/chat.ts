@@ -19,6 +19,7 @@ import type { UIMessage } from '@tanstack/ai-react';
 import { z } from 'zod';
 
 import { hasUserPaidAdmin } from '@/lib/supabase/queries';
+import { isLocalVoiceChatEnvironment } from './access';
 import { fitChatBudget } from './chat-budget';
 import { CHAT_BALANCE_ERROR, CHAT_HISTORY_PAGE_SIZE } from './protocol';
 
@@ -38,14 +39,18 @@ export function chatRunId(id: string) {
 }
 
 export function createChatDb() {
-  const url = new URL(
-    process.env.VOICE_CHAT_LOCAL_SUPABASE_URL?.trim() ||
-      process.env.NEXT_PUBLIC_SUPABASE_URL ||
-      '',
-  );
+  const isPreview = process.env.VERCEL_ENV === 'preview';
+  const localUrl = isLocalVoiceChatEnvironment()
+    ? process.env.VOICE_CHAT_LOCAL_SUPABASE_URL?.trim()
+    : undefined;
+  const url = new URL(localUrl || process.env.NEXT_PUBLIC_SUPABASE_URL || '');
   const key = process.env.SUPABASE_SECRET_KEY;
-  if (!(key && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))
-    throw new Error('The internal chat requires local Supabase');
+  const permittedUrl = isPreview
+    ? url.protocol === 'https:'
+    : isLocalVoiceChatEnvironment() &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (!(key && permittedUrl))
+    throw new Error('Invalid Supabase configuration for voice chat');
   return createClient<Database>(url.href, key, {
     auth: { autoRefreshToken: false, persistSession: false },
     global: {

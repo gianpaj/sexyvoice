@@ -22,15 +22,18 @@ export function isLocalVoiceChatEnvironment() {
   );
 }
 
+export function callChatAllowlist() {
+  if (process.env.VERCEL_ENV === 'preview')
+    return process.env.VOICE_CHAT_PREVIEW_USER_IDS;
+  if (isLocalVoiceChatEnvironment()) return process.env.VOICE_CHAT_USER_IDS;
+}
+
 export function canUseCallChat(userId: string) {
-  return (
-    isLocalVoiceChatEnvironment() &&
-    isVoiceChatAllowed(
-      userId,
-      process.env.VOICE_CHAT_USER_IDS,
-      process.env.VERCEL_ENV,
-      process.env.NODE_ENV,
-    )
+  return isVoiceChatAllowed(
+    userId,
+    callChatAllowlist(),
+    process.env.VERCEL_ENV,
+    process.env.NODE_ENV,
   );
 }
 

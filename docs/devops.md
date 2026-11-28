@@ -63,12 +63,13 @@ then apply these migrations in timestamp order:
 8. `20261124200000_add_text_chat_usage.sql`
 9. `20261124200100_bill_voice_chat_runs.sql`
 10. `20261124200200_update_voice_chat_rates.sql`
+11. `20261128120000_expire_stale_call_admission.sql`
 
 Apply the voice chat schema with erasure so messages, chat runs, and
 conversation leases retain their cascade rules. The billing migration schedules
 the `expire-voice-chat-runs` job in `pg_cron`. It runs every minute to release
 credit reservations for expired replies, regardless of web feature access.
-The LiveKit JS worker and voice chat page require a local database.
+The internal LiveKit JS worker and `/dashboard/voice-spike` require a local database.
 The account-deletion action runs in production and fails when the erasure RPC
 is missing. Apply the migrations before the web deployment that calls it.
 
@@ -267,6 +268,30 @@ requires a dedicated worker deployment, a server-side allowlist, and a decision
 on credit settlement and spend limits. If pilot accounts can also use the
 Python call path, enforce one active interaction across both runtimes. See the
 [runbook](../apps/voice-agent/README.md).
+
+### Python calls and Next.js chat on Vercel Preview
+
+The allowlisted `/dashboard/call` flow uses the existing SexyCall worker,
+LiveKit Cloud project, and Supabase project. Deploy the worker with shared
+thread admission and apply the [conversation migrations](#conversation-and-account-deletion-migration-order)
+before enabling the preview. Use `supabase db push --include-all` from the
+linked branch when the project already has later main migrations.
+
+Set `VOICE_CHAT_PREVIEW_USER_IDS` only for the Vercel Preview branch with the
+Supabase IDs of paid test accounts. Preview uses `NEXT_PUBLIC_SUPABASE_URL`,
+`SUPABASE_SECRET_KEY`, `XAI_API_KEY`, and the existing LiveKit credentials.
+The production deployment keeps this feature closed.
+
+```sh
+vercel env add VOICE_CHAT_PREVIEW_USER_IDS --environment preview \
+  --git-branch feat/tanstack-voice-spike --project sexyvoice
+```
+
+Deploy or redeploy the branch after adding the variable. Sign in to the
+preview as an allowlisted paid account and select a custom character with
+an owned Inworld voice. Test typed replies in a call, hangup, and resuming
+an existing thread. Confirm that a Grok Realtime character starts a regular
+call. Calls and text replies use the account's normal credit balance.
 
 ### LiveKit and call analysis
 
