@@ -19,10 +19,7 @@ import {
 import { CLONED_VOICE_ID, callVoiceProvider } from '@/lib/call-voices';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
-import {
-  getOwnedCallVoice,
-  resolveCallVoice,
-} from '@/lib/supabase/call-voices';
+import { resolveCallVoice } from '@/lib/supabase/call-voices';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
 import {
   getCredits,
@@ -215,21 +212,13 @@ export async function POST(request: Request) {
       if (savedConfig.success) {
         const { audioReferenceId } = savedConfig.data;
         model = normalizeModelId(savedConfig.data.model);
-        const provider = callVoiceProvider(model);
-        if (provider && audioReferenceId) {
-          const reference = await getOwnedCallVoice(
-            audioReferenceId,
-            user.id,
-            provider,
-          );
-          if (reference?.provider === provider) voiceId = reference.id;
-        } else if (
-          !(provider || audioReferenceId) &&
-          character.voice_id !== CLONED_VOICE_ID &&
-          character.voices?.is_public
-        ) {
-          voiceId = character.voice_id;
-        }
+        const voice =
+          character.voices?.is_public && character.voice_id !== CLONED_VOICE_ID
+            ? { id: character.voice_id }
+            : null;
+        voiceId = (
+          await resolveCallVoice({ audioReferenceId, model, voice }, user.id)
+        )?.id;
       }
     } else {
       voiceId = (await resolveCallVoice(sessionConfig, user.id))?.id;
