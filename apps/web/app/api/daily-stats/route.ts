@@ -74,10 +74,9 @@ import {
   subtractDays,
 } from './utils';
 
-// Allow up to 5 minutes — the cron does many paginated DB fetches and without
-// this Vercel kills the function depending on the plan,
-// which drops the PostgREST connection and surfaces as a PostgreSQL 57014
-// (query_canceled) error rather than a Vercel timeout.
+// Allow up to 5 minutes for the paginated DB queries. When Vercel times out
+// the function, PostgREST drops the connection and PostgreSQL can report
+// error 57014 (query_canceled).
 export const maxDuration = 300;
 
 export async function GET(request: NextRequest) {

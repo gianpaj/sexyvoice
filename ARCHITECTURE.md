@@ -76,7 +76,7 @@ The repository has three main workspaces:
 | Dashboard and API TTS    | `orpheus`                                                 | Replicate Orpheus                                                        | External API aliases supported Orpheus model paths to `orpheus`           |
 | Voice cloning            | Locale-dependent                                          | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual      | See the cloning locale table below                                        |
 | Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts`, `mistral-tts` | Grok realtime, or STT + LLM + Inworld/Mistral TTS                        | Built-in voices use Grok; saved voices select their provider              |
-| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                         | xAI Batch API (JSON-schema prompt)                                       | Async; queued by the webhook, drained by a cron                           |
+| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                         | xAI Batch API (JSON-schema prompt)                                       | Webhook enqueues analysis for the scheduled batch drain                   |
 
 ## External REST API
 
@@ -569,8 +569,9 @@ call-session metadata. Selecting a built-in voice clears the saved reference.
 
 Completed calls of at least 120 seconds with a transcript are analysed by Grok
 and stored as one `call_session_analysis` row per session. Analysis is
-**asynchronous and best-effort**. Results typically land minutes after the call.
-Timing depends on xAI batch processing and the next scheduled run.
+**asynchronous and best-effort**. The call experience continues independently
+of analysis. Results typically land minutes after the call, depending on xAI
+batch processing and the next scheduled run.
 
 Flow:
 
@@ -896,7 +897,7 @@ apps/
 │   │   ├── generate-voice/            # Dashboard TTS
 │   │   ├── clone-voice/               # Dashboard voice cloning
 │   │   ├── call-token/                # LiveKit token and agent dispatch
-│   │   ├── call-sessions/analyze/     # Webhook enqueue + batch drain cron
+│   │   ├── call-sessions/analyze/     # Webhook enqueue and scheduled batch drain
 │   │   ├── characters/                # Custom character CRUD
 │   │   ├── memories/                  # User memory erasure
 │   │   ├── api-keys/                  # External API key management
