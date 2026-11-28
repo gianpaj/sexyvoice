@@ -209,17 +209,24 @@ export async function POST(request: Request) {
       const savedConfig = savedVoiceConfigSchema.safeParse(
         character.session_config,
       );
-      if (savedConfig.success) {
-        const { audioReferenceId } = savedConfig.data;
-        model = normalizeModelId(savedConfig.data.model);
-        const voice =
-          character.voices?.is_public && character.voice_id !== CLONED_VOICE_ID
-            ? { id: character.voice_id }
-            : null;
-        voiceId = (
-          await resolveCallVoice({ audioReferenceId, model, voice }, user.id)
-        )?.id;
+      if (!savedConfig.success) {
+        captureException('Invalid saved character voice configuration', {
+          extra: {
+            selectedPresetId,
+            error: z.treeifyError(savedConfig.error),
+          },
+        });
+        return APIErrorResponse('Voice not found', 404);
       }
+      const { audioReferenceId } = savedConfig.data;
+      model = normalizeModelId(savedConfig.data.model);
+      const voice =
+        character.voices?.is_public && character.voice_id !== CLONED_VOICE_ID
+          ? { id: character.voice_id }
+          : null;
+      voiceId = (
+        await resolveCallVoice({ audioReferenceId, model, voice }, user.id)
+      )?.id;
     } else {
       voiceId = (await resolveCallVoice(sessionConfig, user.id))?.id;
     }

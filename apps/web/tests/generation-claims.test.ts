@@ -1,4 +1,4 @@
-import { logger } from '@sentry/nextjs';
+import { captureException, logger } from '@sentry/nextjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST as callToken } from '@/app/api/call-token/route';
@@ -542,6 +542,34 @@ describe('Generation route claims authentication', () => {
     const response = await callToken(jsonRequest('call-token', callBody));
     expect(response.status).toBe(403);
     expect(mocks.token).not.toHaveBeenCalled();
+  });
+
+  it('reports an invalid saved voice configuration without using the submitted voice', async () => {
+    vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
+    vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+      ...character,
+      session_config: { model: 'inworld-tts', audioReferenceId: 'invalid' },
+      voice_id: CLONED_VOICE_ID,
+    });
+
+    const response = await callToken(
+      jsonRequest('call-token', { ...callBody, selectedPresetId: presetId }),
+    );
+
+    expect(response.status).toBe(404);
+    expect(mocks.token).not.toHaveBeenCalled();
+    expect(queries.getVoiceIdByName).not.toHaveBeenCalled();
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(
+      'Invalid saved character voice configuration',
+      {
+        extra: {
+          selectedPresetId: presetId,
+          error: expect.objectContaining({
+            properties: { audioReferenceId: { errors: expect.any(Array) } },
+          }),
+        },
+      },
+    );
   });
 
   it('uses the predefined character voice and model with stale clone settings', async () => {
