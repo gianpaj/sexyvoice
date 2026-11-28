@@ -426,10 +426,10 @@ flowchart TD
     A["Choose a character or a custom voice and personality"] --> B["POST /api/call-token"]
     B --> C["Authenticate Supabase session"]
     C --> D["Check minimum credits and free-user lifetime call limit"]
-    D --> E["Validate configuration and normalize the call model"]
-    E --> F["Load saved character prompt and voice settings from PostgreSQL"]
-    F --> G["Authorize paid custom-character and scene features"]
-    G --> H["Resolve voice ID"]
+    D --> E["Validate request configuration"]
+    E --> F["Load and authorize the selected character, if any"]
+    F --> G["Normalize the model and resolve the voice ID"]
+    G --> H["Check paid access for ad hoc calls, clones, and scenes"]
     H --> I["Mint LiveKit token with server-resolved metadata"]
     I --> J["Dispatch the sexycall agent"]
     J --> K["Browser and agent join the WebRTC room"]
@@ -447,8 +447,9 @@ rate is 1,000 credits per minute.
 For a selected character, the token uses the saved prompt, normalized model,
 and voice. Built-in voices use the character's `voice_id`. Cloned voices use
 `session_config.audioReferenceId` and must belong to the caller and match the
-model's provider. An unavailable saved voice returns 404. Calls without a
-selected character use the submitted voice and model.
+model's provider. An unavailable saved voice returns 404. Language,
+temperature, and maximum output tokens come from the request for all calls.
+Calls without a selected character also use the submitted voice and model.
 
 The call-token request has a 30-second deadline covering the response body;
 expiry aborts the request, shows a localized error, and releases the call button.

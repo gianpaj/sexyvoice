@@ -24,6 +24,8 @@ the caller and the saved model's provider.
 
 ## Consequences
 
-The token reflects what is saved when the route reads the character. A deleted
-or inaccessible saved voice blocks the call until the character has a usable
-voice. Ad hoc calls still resolve the caller's submitted configuration.
+The token uses the prompt, voice, and model saved when the route reads the
+character. A deleted or inaccessible saved voice blocks the call until the
+character has a usable voice. Language, temperature, and maximum output
+tokens come from the request. Ad hoc calls also use the submitted voice and
+model.
