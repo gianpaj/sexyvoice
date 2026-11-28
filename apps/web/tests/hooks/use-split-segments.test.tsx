@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { randomUUID } from 'node:crypto';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { useSplitSegments } from '@/components/audio-generator/hooks/use-split-segments';
 
@@ -56,4 +56,49 @@ it('clears the old segments in the commit that changes the style in split mode',
 
   expect(committedSegmentCounts[0]).toBe(0);
   await waitFor(() => expect(result.current.splitSegments).toHaveLength(2));
+});
+
+it('ignores a split storage key that resolves after the style changes', async () => {
+  Object.assign(globalThis.crypto, { randomUUID });
+  const splitSegmentsUtils = await import(
+    '@/components/audio-generator/split-segments-utils'
+  );
+  const oldKey = Promise.withResolvers<string>();
+  const currentKey = Promise.withResolvers<string>();
+  const buildStorageKey = vi
+    .spyOn(splitSegmentsUtils, 'buildSplitStorageKey')
+    .mockReturnValueOnce(oldKey.promise)
+    .mockReturnValueOnce(currentKey.promise);
+  const splitSegmentTexts = ['Primera parte.', 'Segunda parte.'];
+  const text = splitSegmentTexts.join(' ');
+  try {
+    const { result, rerender } = renderHook(
+      ({ style }: { style: string }) =>
+        useSplitSegments({
+          generationContext: JSON.stringify({ styleVariant: style }),
+          selectedVoiceName: 'achernar',
+          shouldUseSplitMode: true,
+          splitSegmentTexts,
+          text,
+        }),
+      { initialProps: { style: '' } },
+    );
+    rerender({ style: 'Lee con calma.' });
+    expect(buildStorageKey).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      oldKey.resolve('old-split-key');
+    });
+    expect(result.current.splitSegments).toHaveLength(0);
+    expect(window.localStorage.getItem('old-split-key')).toBeNull();
+
+    await act(async () => {
+      currentKey.resolve('current-split-key');
+    });
+    expect(result.current.splitSegments).toHaveLength(2);
+    expect(window.localStorage.getItem('current-split-key')).not.toBeNull();
+  } finally {
+    buildStorageKey.mockRestore();
+    window.localStorage.removeItem('current-split-key');
+  }
 });
