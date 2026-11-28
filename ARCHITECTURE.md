@@ -427,7 +427,7 @@ flowchart TD
     B --> C["Authenticate Supabase session"]
     C --> D["Check minimum credits and free-user lifetime call limit"]
     D --> E["Validate configuration and normalize the call model"]
-    E --> F["Resolve character prompt from PostgreSQL"]
+    E --> F["Load saved character prompt and voice settings from PostgreSQL"]
     F --> G["Authorize paid custom-character and scene features"]
     G --> H["Resolve voice ID"]
     H --> I["Mint LiveKit token with server-resolved metadata"]
@@ -443,6 +443,12 @@ flowchart TD
 The token route accepts 20 call languages. It requires at least 1,000 credits;
 free users also have a five-minute lifetime call allowance. The current billed
 rate is 1,000 credits per minute.
+
+For a selected character, the token uses the saved prompt, normalized model,
+and voice. Built-in voices use the character's `voice_id`. Cloned voices use
+`session_config.audioReferenceId` and must belong to the caller and match the
+model's provider. An unavailable saved voice returns 404. Calls without a
+selected character use the submitted voice and model.
 
 The call-token request has a 30-second deadline covering the response body;
 expiry aborts the request, shows a localized error, and releases the call button.
