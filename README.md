@@ -255,7 +255,8 @@ Only one banner is shown at a time, and each banner has its own dismiss cookie.
 | `pnpm dev`                         | Start all workspace dev tasks                |
 | `pnpm --filter @sexyvoice/web dev` | Start only the web app dev server            |
 | `pnpm build`                       | Build workspace apps with Turbo              |
-| `pnpm test`                        | Run test suites                              |
+| `pnpm test`                        | Run test suites once (non-watch)             |
+| `pnpm test:watch`                  | Run web Vitest tests in watch mode           |
 | `pnpm test:db`                     | Run Supabase pgTAP tests locally             |
 | `pnpm test:ui`                     | Run Vitest UI for the web app                |
 | `pnpm lint`                        | Lint web and docs code with Biome            |
@@ -324,9 +325,9 @@ The docs site at `docs.sexyvoice.ai` is a Fumadocs (Next.js) app in
 `apps/docs`. Content lives in `apps/docs/content/`.
 
 - Run it locally with `pnpm --filter @sexyvoice/docs dev`.
-- Regenerate the external API reference with
-  `pnpm --filter @sexyvoice/docs generate-openapi-docs` after changing the
-  `/api/v1/*` request/response schemas.
+- The external API reference reads the committed spec in
+  `apps/docs/content/docs/api-reference/openapi.json`. See
+  [External API v1](./AGENTS.md#external-api-v1) for how to refresh it.
 
 ### Video Generation
 

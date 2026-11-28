@@ -30,6 +30,11 @@ Nested guidance:
   edits scoped.
 - When writing or changing a test, run the test file or the smallest relevant
   suite. Run broader tests when the change affects shared behavior.
+- Never run interactive watch commands (`pnpm test:watch`, `pnpm test:ui`,
+  `vitest --watch`) from agent shells. Wrap full test suites or potentially
+  long commands in `timeout -k 5s <seconds> ...` (never inside `$()` command
+  substitution, which blocks if an orphaned child keeps stdout open) so a hung
+  process cannot stall an agent indefinitely.
 - When asked to work "step by step," keep working. Only pause when blocked or
   looping.
 - Database writes are local only: every Supabase command that changes schema
@@ -114,12 +119,13 @@ Runtime and tooling:
 ```bash
 pnpm dev                 # Start the web app dev server (filtered to @sexyvoice/web)
 pnpm build               # Production build (all apps via Turborepo)
-pnpm test                # Run all Vitest tests
+pnpm test                # Run all Vitest tests once (non-watch)
 pnpm test:db             # Run Supabase pgTAP tests against the local database
-pnpm --filter @sexyvoice/web test -- <file>   # Run a focused test file
+pnpm --filter @sexyvoice/web test <file>      # Run a focused test file once (omit `--`; pnpm passes `--` through to Vitest, which ignores filters after it)
 pnpm --filter @sexyvoice/web test:e2e         # Run Playwright e2e tests
-pnpm test:coverage       # Vitest coverage for the web app
-pnpm test:ui             # Vitest UI for the web app
+pnpm test:coverage       # Vitest coverage for the web app (single run)
+pnpm test:ui             # Vitest UI for the web app (interactive watch)
+pnpm test:watch          # Vitest watch mode for local interactive development (do not run from non-interactive agents)
 pnpm type-check          # TypeScript checks (tsc)
 pnpm lint                # Biome lint check for web and docs
 pnpm format              # Biome format check for web and docs
@@ -215,7 +221,9 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   keys and always compare hashes.
 - Rate-limit with `consumeRateLimit()` and return headers via
   `jsonWithRateLimitHeaders()`.
-- Use `externalApiErrorResponse()` for structured errors.
+- Use `externalApiErrorResponse()` with a key from `EXTERNAL_API_ERROR_DEFINITIONS`
+  for structured errors. After changing the definitions, regenerate the error
+  table with `pnpm --filter @sexyvoice/web api-errors:docs`; CI checks it.
 - Use `*Admin` query variants from `apps/web/lib/supabase/queries.ts`, because external
   API users are resolved from API keys, not session cookies.
 - Call `updateApiKeyLastUsed()` in a `finally` block.
@@ -224,9 +232,15 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   generation.
 - When changing external API behavior, request/response schemas, auth, rate
   limits, errors, models, pricing, or OpenAPI output, update the Fumadocs
-  content in `apps/docs/content/` (and re-run
-  `pnpm --filter @sexyvoice/docs generate-openapi-docs` if the OpenAPI schema
-  changes).
+  content in `apps/docs/content/`.
+- The docs build reads the committed spec in
+  `apps/docs/content/docs/api-reference/openapi.json`, not the live
+  `/api/v1/openapi`. When the OpenAPI output changes, refresh it with
+  `pnpm --filter @sexyvoice/web openapi:docs`; the `api-v1-openapi-docs-spec` test
+  fails while the file is stale. Never edit the file by hand: CI runs the
+  test only when `apps/web` changes, so a hand edit can ship unchecked. Re-run
+  `pnpm --filter @sexyvoice/docs generate-openapi-docs` when endpoints are
+  added or removed.
 - External speech generation always generates fresh audio and uploads to the
   external API R2 bucket.
 
@@ -323,6 +337,28 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
 - Explain what changed and why.
 - Mention tests and checks run (`pnpm fixall`, `pnpm type-check`, `pnpm test`,
   and Playwright e2e when relevant).
+- Verify user-visible changes in the running app with test data. Check
+  `apps/web/e2e/` for an existing Playwright screenshot of the affected state.
+  - If Playwright covers it, open the PR and use its `argos` check to find the
+    comparison once CI finishes. Add the comparison link under **UI evidence**
+    in the PR description.
+  - If there is no screenshot test for the state, capture it before opening the
+    PR. If CI finishes without a relevant comparison, capture it then. Use
+    `agent-browser screenshot` at the same step on base and head with matching
+    test data and viewport. Use `agent-browser record` for a short clip when the
+    sequence matters. Save PR-only media under the ignored
+    `test-results/pr-evidence/` directory at the repository root.
+  - Attach local captures after opening the PR. With a GitHub CLI that supports
+    `--attach` and push access to the repository, run this from the repo root,
+    substituting the PR number and your saved paths:
+
+    ```bash
+    gh pr comment PR_NUMBER --attach test-results/pr-evidence/before.png --attach test-results/pr-evidence/after.png
+    ```
+
+    Link the comment or an existing CI artifact with the captures under **UI
+    evidence**. State the browser, viewport, and any verification gaps, including
+    captures you could not share.
 - Note documentation updates (`README.md`, `docs/devops.md`,
   `apps/docs/content/`, `AGENTS.md`).
 - Call out impact on credits, billing, generation, storage, or API contracts

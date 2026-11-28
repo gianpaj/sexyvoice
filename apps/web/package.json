@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "analyze": "next experimental-analyze",
+    "api-errors:docs": "vitest run api-v1-error-codes-docs -u",
     "prebuild": "pnpm run check-translations && pnpm run build:content",
     "build": "next build",
     "build:content": "contentlayer2 build",
@@ -17,12 +18,14 @@
     "generate-supabase-types:local": "sed 's/export/declare/g' <(supabase gen types typescript --local) > lib/supabase/types.d.ts",
     "lint": "biome lint",
     "lint:write": "pnpm run lint --write",
+    "openapi:docs": "vitest run api-v1-openapi-docs-spec -u",
     "start": "next start",
-    "test": "vitest",
-    "test:coverage": "vitest --coverage",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
-    "test:ui": "vitest --ui",
+    "test:ui": "vitest --ui --watch",
+    "test:watch": "vitest --watch",
     "type-check": "tsc --noEmit"
   },
   "browserslist": [
