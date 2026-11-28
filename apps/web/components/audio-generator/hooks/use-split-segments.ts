@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   buildSplitGeneratedByTextKey,
@@ -49,7 +55,8 @@ export function useSplitSegments({
     shouldUseSplitMode && selectedVoiceName && text.trim()
       ? JSON.stringify({ generationContext, selectedVoiceName, text })
       : '';
-  const [previousSplitInput, setPreviousSplitInput] = useState(splitInput);
+  const [splitInputState, setSplitInputState] = useState({ input: splitInput });
+  const committedSplitInput = useRef<typeof splitInputState | null>(null);
   const [resolvedStorage, setResolvedStorage] = useState<{
     input: string;
     key: string;
@@ -61,11 +68,22 @@ export function useSplitSegments({
 
   // A style edit must invalidate split results in the same render. Resetting
   // from an effect keeps React updates pending during rapid typing.
-  if (previousSplitInput !== splitInput) {
-    setPreviousSplitInput(splitInput);
+  if (splitInputState.input !== splitInput) {
+    setSplitInputState({ input: splitInput });
     setSplitSegments([]);
     setSplitGeneratedByText({});
   }
+
+  // A request becomes stale on any committed input change, even if the user
+  // returns to the same style and text before the response arrives.
+  useLayoutEffect(() => {
+    committedSplitInput.current = splitInputState;
+    return () => {
+      committedSplitInput.current = null;
+    };
+  }, [splitInputState]);
+  const isCurrentSplitInput = () =>
+    committedSplitInput.current === splitInputState;
 
   useEffect(() => {
     if (!(splitInput && selectedVoiceName)) {
@@ -280,6 +298,7 @@ export function useSplitSegments({
 
   return {
     allSegmentsGenerated,
+    isCurrentSplitInput,
     markSegmentFailed,
     markSegmentGenerating,
     markSegmentIdle,
