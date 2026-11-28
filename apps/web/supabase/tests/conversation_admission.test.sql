@@ -1,6 +1,6 @@
 begin;
 set local search_path = public, extensions;
-select plan(16);
+select plan(24);
 
 insert into auth.users (id, aud, role, email) values
   ('10101010-1010-4010-8010-101010101010', 'authenticated', 'authenticated', 'admission@example.test');
@@ -65,6 +65,30 @@ insert into public.voice_conversation_leases (user_id, conversation_id, room_nam
   values ('10101010-1010-4010-8010-101010101010', '60606060-6060-4060-8060-606060606061',
     'chat:abandoned', pg_catalog.clock_timestamp() - interval '1 second');
 select lives_ok('execute legacy_call', 'an expired chat lease does not block a legacy call');
+
+select ok(public.has_active_voice_call('10101010-1010-4010-8010-101010101010'),
+  'a fresh unbilled call still holds admission');
+update public.call_sessions set started_at = now() - interval '6 minutes',
+  last_metered_at = now() - interval '6 minutes'
+  where user_id = '10101010-1010-4010-8010-101010101010' and status = 'active';
+select ok(not public.has_active_voice_call('10101010-1010-4010-8010-101010101010'),
+  'an abandoned unbilled call does not show as active');
+select is((select count(*) from public.call_sessions where status = 'active'
+  and user_id = '10101010-1010-4010-8010-101010101010'), 1::bigint,
+  'checking call status does not write');
+select lives_ok('execute another_js_call', 'an abandoned unbilled call releases admission');
+select is((select count(*) from public.call_sessions where status = 'completed-manually'
+  and ended_at is not null and user_id = '10101010-1010-4010-8010-101010101010'), 1::bigint,
+  'admission retires the stale billing row');
+delete from public.voice_conversation_leases where room_name = 'second-js-call-room';
+
+select lives_ok('execute legacy_call', 'a fresh legacy call can follow the expired call');
+update public.call_sessions set started_at = now() - interval '2 hours', last_metered_at = now()
+  where user_id = '10101010-1010-4010-8010-101010101010' and status = 'active';
+select throws_ok('execute another_js_call', '23505', null, 'the heartbeat keeps a long call active');
+update public.call_sessions set started_at = now() - interval '7 hours'
+  where user_id = '10101010-1010-4010-8010-101010101010' and status = 'active';
+select lives_ok('execute another_js_call', 'the six-hour limit releases admission');
 
 select * from finish();
 rollback;

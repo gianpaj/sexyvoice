@@ -1143,6 +1143,14 @@ declare type Database = {
         };
         Returns: undefined;
       };
+      call_session_is_stale: {
+        Args: {
+          p_last_metered_at: string;
+          p_now: string;
+          p_started_at: string;
+        };
+        Returns: boolean;
+      };
       conversation_text_parts_valid: {
         Args: { parts: Json };
         Returns: boolean;
