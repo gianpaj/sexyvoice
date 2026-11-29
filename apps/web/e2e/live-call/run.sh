@@ -76,7 +76,7 @@ curl --silent --fail --retry 8 --retry-connrefused http://127.0.0.1:7880 >/dev/n
 ) > "$results/worker.log" 2>&1 &
 worker_pid=$!
 timeout -k 5s 45s bash -c '
-  until rg -q "registered worker" "$1"; do
+  until grep -Fq "registered worker" "$1"; do
     kill -0 "$2" 2>/dev/null || { tail -n 30 "$1" >&2; exit 1; }
     sleep 1
   done
