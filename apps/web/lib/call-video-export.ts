@@ -1,0 +1,59 @@
+import { FFmpeg } from '@ffmpeg/ffmpeg';
+
+import { loadFFmpegCore } from '@/lib/browser-ffmpeg';
+
+export async function convertCallVideo(url: string, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const ffmpeg = new FFmpeg();
+  signal.addEventListener('abort', ffmpeg.terminate, { once: true });
+
+  try {
+    await loadFFmpegCore(ffmpeg, signal);
+    const source = await fetch(url, { signal });
+    if (!source.ok) throw new Error('Call recording is unavailable');
+    const input = new Uint8Array(await source.arrayBuffer());
+    signal.throwIfAborted();
+    await ffmpeg.writeFile('recording', input);
+
+    const status = await ffmpeg.exec([
+      '-i',
+      'recording',
+      '-map',
+      '0:v:0',
+      '-map',
+      '0:a:0?',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'ultrafast',
+      '-profile:v',
+      'baseline',
+      '-pix_fmt',
+      'yuv420p',
+      '-crf',
+      '23',
+      '-maxrate',
+      '1M',
+      '-bufsize',
+      '2M',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '128k',
+      '-movflags',
+      '+faststart',
+      'recording.mp4',
+    ]);
+    if (status !== 0)
+      throw new Error(`Call video encoding exited with ${status}`);
+
+    const output = await ffmpeg.readFile('recording.mp4', 'binary');
+    if (typeof output === 'string' || !output.byteLength) {
+      throw new Error('Call video encoding returned no video');
+    }
+    return new Blob([output as Uint8Array<ArrayBuffer>], { type: 'video/mp4' });
+  } finally {
+    signal.removeEventListener('abort', ffmpeg.terminate);
+    ffmpeg.terminate();
+  }
+}

@@ -4,7 +4,9 @@ Status: implemented — users record calls locally and download them at the end
 
 ## Problem
 
-Users had no way to keep a call's audio. The agent stores the transcript only.
+Users need a way to keep a call's audio or share its video. The agent stores
+the transcript only. WhatsApp does not list WebM among its supported video
+attachments.
 
 ## Decision
 
@@ -24,7 +26,10 @@ recording also stops when the call ends or a recorder reports an error.
   own recorder.
 - Source nodes reconnect when LiveKit replaces a track, for example after a
   microphone switch.
-- `CallEndedView` shows Download audio and Download video links to blob URLs.
+- `CallEndedView` offers **Download audio** and **Download video**. The video
+  recorder prefers H.264 and AAC in an MP4 container. For other formats, the
+  video control loads FFmpeg on demand and prepares an H.264/AAC MP4 in the
+  browser. If encoding fails, users can retry or download the original.
 - Files belong to one call. A new call or a new recording revokes and clears
   them. Recorders report after they stop, so each recording has a token, and
   a report from a replaced recording, or after unmount, is dropped.
@@ -45,16 +50,20 @@ The pattern follows Haru's conversation recorder
 - **webm first with `webm-duration-fix`.** Chrome's webm output has no
   duration, so players cannot seek. Chrome 126+ and Safari record mp4, which
   needs no extra dependency. Firefox still records webm without a duration.
+- **Native MP4 only.** This is fast where the browser supports the codecs,
+  but browsers that record WebM or MP4 with Opus need a conversion path.
 
 ## Consequences
 
-- No upload, storage, or privacy surface: the files exist only in the tab.
+- Recordings and conversion stay in the tab. Leaving the call summary during
+  conversion stops the FFmpeg worker and releases its memory.
 - Recordings stay in memory until download, with no length limit. The video
   is capped at 1 Mbps, about 450 MB an hour at most; the mostly static frame
   encodes far below that.
 - Browsers throttle `requestAnimationFrame` in background tabs, so the video
   freezes while the tab is hidden. The audio keeps recording.
-- Firefox webm files have no duration metadata.
+- Browser conversion takes longer for longer recordings and loads the shared
+  FFmpeg core on the first conversion.
 - Browsers without `MediaRecorder` or `AudioContext` do not show the Record
   button. If the recorder fails to start, the button returns to Record and a
   warning is logged.

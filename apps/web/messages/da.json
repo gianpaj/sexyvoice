@@ -835,7 +835,10 @@
       "makeYourOwn": "Lav din egen version",
       "back": "Tilbage til karaktererne",
       "downloadAudio": "Download lyd",
-      "downloadVideo": "Download video"
+      "downloadVideo": "Download video",
+      "preparingVideo": "Klargør MP4…",
+      "videoExportFailed": "MP4-filen kunne ikke klargøres.",
+      "downloadOriginalVideo": "Download originalen"
     },
     "clone": {
       "title": "Klon en stemme",

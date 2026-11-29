@@ -837,7 +837,10 @@
       "makeYourOwn": "Make your own version",
       "back": "Back to characters",
       "downloadAudio": "Download audio",
-      "downloadVideo": "Download video"
+      "downloadVideo": "Download video",
+      "preparingVideo": "Preparing MP4…",
+      "videoExportFailed": "Couldn’t prepare the MP4.",
+      "downloadOriginalVideo": "Download original"
     },
     "clone": {
       "title": "Clone a voice",

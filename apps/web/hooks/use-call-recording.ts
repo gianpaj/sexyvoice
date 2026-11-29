@@ -12,14 +12,19 @@ import { formatTime } from '@/hooks/use-call-timer';
 /** `audio` records the voices; `video` also records the in-call screen. */
 export type CallRecordingMode = 'audio' | 'video';
 
-export interface CallRecordingFile {
+interface CallRecordingFile {
   filename: string;
   url: string;
 }
 
-export type CallRecordingFiles = Partial<
-  Record<CallRecordingMode, CallRecordingFile>
->;
+export interface CallVideoRecordingFile extends CallRecordingFile {
+  needsConversion: boolean;
+}
+
+export interface CallRecordingFiles {
+  audio?: CallRecordingFile;
+  video?: CallVideoRecordingFile;
+}
 
 export interface CallRecording {
   files: CallRecordingFiles;
@@ -29,8 +34,9 @@ export interface CallRecording {
   stop: () => void;
 }
 
-// mp4 first: Chrome and Safari write its duration, so players can seek.
-// Firefox records only webm.
+const SHAREABLE_VIDEO_TYPE = 'video/mp4;codecs=avc1,mp4a.40.2';
+
+// For other formats, prefer MP4 where the browser writes seekable recordings.
 const MIME_TYPES: Record<CallRecordingMode, string[]> = {
   audio: [
     'audio/mp4;codecs=opus',
@@ -39,12 +45,7 @@ const MIME_TYPES: Record<CallRecordingMode, string[]> = {
     'audio/webm;codecs=opus',
     'audio/webm',
   ],
-  video: [
-    'video/mp4;codecs=avc1,opus',
-    'video/mp4;codecs=avc1,mp4a.40.2',
-    'video/mp4',
-    'video/webm',
-  ],
+  video: ['video/mp4;codecs=avc1,opus', 'video/mp4', 'video/webm'],
 };
 const BITRATES: Record<CallRecordingMode, MediaRecorderOptions> = {
   audio: { audioBitsPerSecond: 128_000 },
@@ -82,19 +83,28 @@ function record(
   stream: MediaStream,
   kind: CallRecordingMode,
   events: SessionEvents,
+  mimeType = MIME_TYPES[kind].find((type) =>
+    MediaRecorder.isTypeSupported(type),
+  ),
 ) {
-  const supported =
-    MIME_TYPES[kind].find((type) => MediaRecorder.isTypeSupported(type)) ?? '';
   const recorder = new MediaRecorder(stream, {
     ...BITRATES[kind],
-    ...(supported && { mimeType: supported }),
+    ...(mimeType && { mimeType }),
   });
   const chunks: Blob[] = [];
   const stopped = new Promise<void>((resolve) => {
     recorder.onstop = () => {
-      const mimeType = recorder.mimeType || supported;
-      if (chunks.length) {
-        events.onFile(kind, new Blob(chunks, { type: mimeType }), mimeType);
+      const firstChunk = chunks[0];
+      if (firstChunk) {
+        // Some browsers reset recorder.mimeType when the recording stops.
+        const recordedType = firstChunk.type.includes('codecs=')
+          ? firstChunk.type
+          : recorder.mimeType || firstChunk.type || mimeType || '';
+        events.onFile(
+          kind,
+          new Blob(chunks, { type: recordedType }),
+          recordedType,
+        );
       }
       resolve();
     };
@@ -109,6 +119,22 @@ function record(
     if (recorder.state !== 'inactive') recorder.stop();
     return stopped;
   };
+}
+
+function isShareableVideo(mimeType: string) {
+  const [container, ...parameters] = mimeType.toLowerCase().split(';');
+  const codecs = parameters
+    .find((parameter) => parameter.trimStart().startsWith('codecs='))
+    ?.split('=')[1]
+    ?.replaceAll('"', '')
+    .split(',')
+    .map((codec) => codec.trim());
+  return (
+    container.trim() === 'video/mp4' &&
+    codecs?.length === 2 &&
+    codecs.includes('mp4a.40.2') &&
+    codecs.some((codec) => codec === 'avc1' || codec.startsWith('avc1.'))
+  );
 }
 
 function recordingExtension(mimeType: string, kind: CallRecordingMode) {
@@ -226,7 +252,15 @@ function recordVideo(
     // so the video gets its own recorder over a stream built up front.
     const stream = canvas.captureStream(VIDEO_FPS);
     for (const track of audio.getAudioTracks()) stream.addTrack(track);
-    const stop = record(stream, 'video', events);
+    let stop: ReturnType<typeof record> | undefined;
+    if (MediaRecorder.isTypeSupported(SHAREABLE_VIDEO_TYPE)) {
+      try {
+        stop = record(stream, 'video', events, SHAREABLE_VIDEO_TYPE);
+      } catch {
+        // An advertised encoder may still fail to start on this device.
+      }
+    }
+    stop ??= record(stream, 'video', events);
     return () => {
       cancelAnimationFrame(frame);
       return stop();
@@ -332,7 +366,18 @@ export function useCallRecording(
           const url = URL.createObjectURL(blob);
           urls.current.push(url);
           const filename = `${name} - SexyVoice.${recordingExtension(mimeType, kind)}`;
-          setFiles((previous) => ({ ...previous, [kind]: { filename, url } }));
+          setFiles((previous) =>
+            kind === 'video'
+              ? {
+                  ...previous,
+                  video: {
+                    filename,
+                    url,
+                    needsConversion: !isShareableVideo(mimeType),
+                  },
+                }
+              : { ...previous, audio: { filename, url } },
+          );
         },
       });
     } catch (error) {

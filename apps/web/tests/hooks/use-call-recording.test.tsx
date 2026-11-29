@@ -28,6 +28,7 @@ const recorders: FakeRecorder[] = [];
 const contexts: { close: ReturnType<typeof vi.fn> }[] = [];
 let supportedTypes: string[] = [];
 let recorderFails = false;
+let videoChunkType = '';
 
 class FakeRecorder {
   static isTypeSupported = (type: string) => supportedTypes.includes(type);
@@ -50,7 +51,8 @@ class FakeRecorder {
   stop() {
     this.state = 'inactive';
     queueMicrotask(() => {
-      this.ondataavailable?.({ data: new Blob(['sound']) });
+      const type = this.mimeType.startsWith('video/') ? videoChunkType : '';
+      this.ondataavailable?.({ data: new Blob(['recording'], { type }) });
       this.onstop?.();
     });
   }
@@ -82,6 +84,7 @@ beforeEach(() => {
   contexts.length = 0;
   supportedTypes = ['audio/mp4;codecs=opus'];
   recorderFails = false;
+  videoChunkType = '';
   vi.stubGlobal('MediaRecorder', FakeRecorder);
   vi.stubGlobal('AudioContext', FakeAudioContext);
   vi.stubGlobal('MediaStream', class {});
@@ -101,6 +104,27 @@ function renderRecording(inCall = true) {
     ({ active }: { active: boolean }) => useCallRecording(character, active),
     { initialProps: { active: inCall } },
   );
+}
+
+function stubCanvasRecording() {
+  const canvas = document.createElement('canvas');
+  const createElement = document.createElement.bind(document);
+  vi.spyOn(document, 'createElement').mockImplementation((tag, options) =>
+    tag === 'canvas' ? canvas : createElement(tag, options),
+  );
+  vi.spyOn(canvas, 'getContext').mockReturnValue({
+    fillRect: vi.fn(),
+    beginPath: vi.fn(),
+    arc: vi.fn(),
+    fill: vi.fn(),
+    save: vi.fn(),
+    clip: vi.fn(),
+    fillText: vi.fn(),
+    restore: vi.fn(),
+  } as unknown as CanvasRenderingContext2D);
+  Object.defineProperty(canvas, 'captureStream', {
+    value: () => ({ addTrack: vi.fn() }),
+  });
 }
 
 describe('useCallRecording', () => {
@@ -134,6 +158,44 @@ describe('useCallRecording', () => {
       ),
     );
   });
+
+  it.each([
+    [
+      'video/mp4;codecs=avc1,mp4a.40.2',
+      'video/mp4;codecs="avc1.42001f,mp4a.40.2"',
+      'mp4',
+      false,
+    ],
+    [
+      'video/mp4;codecs=avc1,mp4a.40.2',
+      'video/mp4;codecs=avc1,opus',
+      'mp4',
+      true,
+    ],
+    ['video/webm', 'video/webm;codecs=vp8,opus', 'webm', true],
+  ])(
+    'records with %s and uses the reported format %s',
+    async (requested, reported, extension, needsConversion) => {
+      stubCanvasRecording();
+      supportedTypes.push('video/mp4;codecs=avc1,opus', requested);
+      if (requested === 'video/webm')
+        supportedTypes = ['audio/mp4;codecs=opus', requested];
+      videoChunkType = reported;
+      const { result } = renderRecording();
+
+      act(() => result.current.start('video'));
+      expect(recorders[1].mimeType).toBe(requested);
+      act(() => result.current.stop());
+
+      await waitFor(() =>
+        expect(result.current.files.video).toMatchObject({
+          filename: `Lily - SexyVoice.${extension}`,
+          needsConversion,
+        }),
+      );
+      expect(result.current.files.audio?.filename).toBe('Lily - SexyVoice.m4a');
+    },
+  );
 
   it('keeps the files when the call ends and clears them for the next call', async () => {
     const { rerender, result } = renderRecording();

@@ -839,7 +839,10 @@
       "makeYourOwn": "Créer votre propre version",
       "back": "Retour aux personnages",
       "downloadAudio": "Télécharger l'audio",
-      "downloadVideo": "Télécharger la vidéo"
+      "downloadVideo": "Télécharger la vidéo",
+      "preparingVideo": "Préparation du MP4…",
+      "videoExportFailed": "Impossible de préparer le MP4.",
+      "downloadOriginalVideo": "Télécharger l’original"
     },
     "clone": {
       "title": "Cloner une voix",
