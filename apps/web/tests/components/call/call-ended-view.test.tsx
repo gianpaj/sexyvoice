@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -53,6 +59,7 @@ describe('CallEndedView recording downloads', () => {
       video: {
         filename: 'Lily - SexyVoice.mp4',
         url: 'blob:video',
+        durationMs: 10_000,
         needsConversion: false,
       },
     });
@@ -84,6 +91,7 @@ describe('CallEndedView recording downloads', () => {
       video: {
         filename: 'Lily - SexyVoice.webm',
         url: 'blob:video',
+        durationMs: 10_000,
         needsConversion: true,
       },
     });
@@ -97,8 +105,16 @@ describe('CallEndedView recording downloads', () => {
       expect(convertCallVideo).toHaveBeenCalledWith(
         'blob:video',
         expect.any(AbortSignal),
+        expect.any(Function),
       ),
     );
+
+    const [, , onProgress] = vi.mocked(convertCallVideo).mock.calls[0];
+    act(() => onProgress(5420));
+    act(() => onProgress(1200));
+    expect(
+      screen.getByRole('button', { name: 'Preparing MP4… 50%' }),
+    ).toBeDisabled();
 
     resolve(new Blob(['mp4'], { type: 'video/mp4' }));
     const download = await screen.findByRole('link', {
@@ -118,6 +134,7 @@ describe('CallEndedView recording downloads', () => {
       video: {
         filename: 'Lily - SexyVoice.webm',
         url: 'blob:video',
+        durationMs: 10_000,
         needsConversion: true,
       },
     });
@@ -132,6 +149,34 @@ describe('CallEndedView recording downloads', () => {
     expect(
       screen.getByRole('button', { name: 'Download video' }),
     ).toBeEnabled();
+  });
+
+  it('aborts conversion and skips the download when the summary closes', async () => {
+    const { promise, resolve } = Promise.withResolvers<Blob>();
+    vi.mocked(convertCallVideo).mockReturnValue(promise);
+    const createObjectURL = vi.fn();
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL = createObjectURL;
+      },
+    );
+    const { unmount } = renderView({
+      video: {
+        filename: 'Lily - SexyVoice.webm',
+        url: 'blob:video',
+        durationMs: 10_000,
+        needsConversion: true,
+      },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download video' }));
+    await waitFor(() => expect(convertCallVideo).toHaveBeenCalledOnce());
+    const [, signal] = vi.mocked(convertCallVideo).mock.calls[0];
+    unmount();
+    expect(signal.aborted).toBe(true);
+    await act(async () => resolve(new Blob(['mp4'], { type: 'video/mp4' })));
+    expect(createObjectURL).not.toHaveBeenCalled();
   });
 
   it('shows no downloads before a recording is ready', () => {

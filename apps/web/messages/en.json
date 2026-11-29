@@ -838,7 +838,7 @@
       "back": "Back to characters",
       "downloadAudio": "Download audio",
       "downloadVideo": "Download video",
-      "preparingVideo": "Preparing MP4…",
+      "preparingVideo": "Preparing MP4…{progress, plural, =0 {} other { {progress, number, percent}}}",
       "videoExportFailed": "Couldn’t prepare the MP4.",
       "downloadOriginalVideo": "Download original"
     },

@@ -840,7 +840,7 @@
       "back": "Torna ai personaggi",
       "downloadAudio": "Scarica audio",
       "downloadVideo": "Scarica video",
-      "preparingVideo": "Preparazione dell’MP4…",
+      "preparingVideo": "Preparazione dell’MP4…{progress, plural, =0 {} other { {progress, number, percent}}}",
       "videoExportFailed": "Impossibile preparare l’MP4.",
       "downloadOriginalVideo": "Scarica l’originale"
     },

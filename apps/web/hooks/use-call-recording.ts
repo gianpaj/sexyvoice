@@ -18,6 +18,7 @@ interface CallRecordingFile {
 }
 
 export interface CallVideoRecordingFile extends CallRecordingFile {
+  durationMs: number;
   needsConversion: boolean;
 }
 
@@ -67,7 +68,7 @@ interface Session {
 
 interface SessionEvents {
   onError: () => void;
-  onFile: (kind: CallRecordingMode, blob: Blob, mimeType: string) => void;
+  onFile: (kind: CallRecordingMode, blob: Blob, durationMs: number) => void;
 }
 
 /** Whether this browser can record a call. */
@@ -108,7 +109,7 @@ function record(
         events.onFile(
           kind,
           new Blob(chunks, { type: recordedType }),
-          recordedType,
+          performance.now() - startedAt,
         );
       }
       resolve();
@@ -119,6 +120,7 @@ function record(
   recorder.ondataavailable = (event) => {
     if (event.data.size) chunks.push(event.data);
   };
+  const startedAt = performance.now();
   recorder.start();
   return () => {
     if (recorder.state !== 'inactive') recorder.stop();
@@ -366,11 +368,11 @@ export function useCallRecording(
         onError: () => {
           if (current.current === token) setMode(null);
         },
-        onFile: (kind, blob, mimeType) => {
+        onFile: (kind, blob, durationMs) => {
           if (current.current !== token) return;
           const url = URL.createObjectURL(blob);
           urls.current.push(url);
-          const filename = `${name} - SexyVoice.${recordingExtension(mimeType, kind)}`;
+          const filename = `${name} - SexyVoice.${recordingExtension(blob.type, kind)}`;
           setFiles((previous) =>
             kind === 'video'
               ? {
@@ -378,7 +380,8 @@ export function useCallRecording(
                   video: {
                     filename,
                     url,
-                    needsConversion: !isShareableVideo(mimeType),
+                    durationMs,
+                    needsConversion: !isShareableVideo(blob.type),
                   },
                 }
               : { ...previous, audio: { filename, url } },

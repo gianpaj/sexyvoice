@@ -29,7 +29,8 @@ recording also stops when the call ends or a recorder reports an error.
 - `CallEndedView` offers **Download audio** and **Download video**. The video
   recorder prefers H.264 and AAC in an MP4 container. For other formats, the
   video control loads FFmpeg on demand and prepares an H.264/AAC MP4 in the
-  browser. If encoding fails, users can retry or download the original.
+  browser. The control estimates progress from the recording duration. If
+  encoding fails, users can retry or download the original.
 - Files belong to one call. A new call or a new recording revokes and clears
   them. Recorders report after they stop, so each recording has a token, and
   a report from a replaced recording, or after unmount, is dropped.

@@ -2,7 +2,11 @@ import { FFFSType, FFmpeg } from '@ffmpeg/ffmpeg';
 
 import { loadFFmpegCore } from '@/lib/browser-ffmpeg';
 
-export async function convertCallVideo(url: string, signal: AbortSignal) {
+export async function convertCallVideo(
+  url: string,
+  signal: AbortSignal,
+  onProgress: (encodedMs: number) => void,
+) {
   signal.throwIfAborted();
   const ffmpeg = new FFmpeg();
   signal.addEventListener('abort', ffmpeg.terminate, { once: true });
@@ -22,6 +26,7 @@ export async function convertCallVideo(url: string, signal: AbortSignal) {
     );
     if (!mounted) throw new Error('Could not open the call recording');
 
+    ffmpeg.on('progress', ({ time }) => onProgress(time / 1000));
     const status = await ffmpeg.exec([
       '-i',
       '/input/recording',

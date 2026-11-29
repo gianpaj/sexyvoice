@@ -37,7 +37,8 @@ interface VideoExportJob {
 }
 
 type VideoExportState =
-  | { status: 'idle' | 'preparing' | 'failed' }
+  | { status: 'idle' | 'failed' }
+  | { status: 'preparing'; progress: number }
   | { status: 'ready'; url: string };
 
 function VideoDownload({ file }: { file: CallVideoRecordingFile }) {
@@ -60,12 +61,25 @@ function VideoDownload({ file }: { file: CallVideoRecordingFile }) {
     const controller = new AbortController();
     const job: VideoExportJob = { controller };
     exportJob.current = job;
-    setState({ status: 'preparing' });
+    setState({ status: 'preparing', progress: 0 });
 
     let url: string;
     try {
       const { convertCallVideo } = await import('@/lib/call-video-export');
-      const mp4 = await convertCallVideo(file.url, controller.signal);
+      const mp4 = await convertCallVideo(
+        file.url,
+        controller.signal,
+        (encodedMs) => {
+          const ratio = encodedMs / file.durationMs;
+          if (controller.signal.aborted || !Number.isFinite(ratio)) return;
+          const progress = Math.min(0.99, Math.floor(ratio * 20) / 20);
+          setState((current) =>
+            current.status === 'preparing' && progress > current.progress
+              ? { status: 'preparing', progress }
+              : current,
+          );
+        },
+      );
       if (controller.signal.aborted) return;
       url = URL.createObjectURL(mp4);
     } catch (error) {
@@ -108,7 +122,9 @@ function VideoDownload({ file }: { file: CallVideoRecordingFile }) {
       >
         <Film aria-hidden="true" className="size-4" />
         <span aria-live="polite">
-          {t(preparing ? 'preparingVideo' : 'downloadVideo')}
+          {preparing
+            ? t('preparingVideo', { progress: state.progress })
+            : t('downloadVideo')}
         </span>
       </button>
       {state.status === 'failed' && (
