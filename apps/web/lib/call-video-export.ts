@@ -1,4 +1,4 @@
-import { FFFSType, FFmpeg } from '@ffmpeg/ffmpeg';
+import { type FFFSType, FFmpeg } from '@ffmpeg/ffmpeg';
 
 import { loadFFmpegCore } from '@/lib/browser-ffmpeg';
 
@@ -20,7 +20,7 @@ export async function convertCallVideo(
     await ffmpeg.createDir('/input');
     // WORKERFS lets FFmpeg read slices of the recording from the original blob.
     const mounted = await ffmpeg.mount(
-      FFFSType.WORKERFS,
+      'WORKERFS' as FFFSType,
       { blobs: [{ name: 'recording', data: input }] },
       '/input',
     );
