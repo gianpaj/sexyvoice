@@ -1,9 +1,15 @@
 import { InngestTestEngine } from '@inngest/test';
+import { NonRetriableError } from 'inngest';
+import { StepOpCode } from 'inngest/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAudioDuration } from '@/lib/audio';
 import { speechRenderRequested } from '@/lib/inngest/client';
 import { renderSpeech } from '@/lib/inngest/speech-render';
+import {
+  encodeSpeechRender,
+  MAX_SPEECH_RENDER_PCM_BYTES,
+} from '@/lib/speech-render/encode';
 import { renderSpeechSegment } from '@/lib/speech-render/gemini';
 import { speechRenderKey } from '@/lib/speech-render/preview';
 import { getRenderAudio, putRenderAudio } from '@/lib/speech-render/storage';
@@ -133,7 +139,7 @@ describe('speech render workflow', () => {
     );
     const middleKey = speechRenderKey(jobId, 'segments/1.pcm');
     expect(retried.error).toBeUndefined();
-    expect(retried.result).toBe(middleKey);
+    expect(retried.result).toBe(pcm.length);
     expect(renderSpeechSegment).toHaveBeenCalledExactlyOnceWith(failedInput);
     vi.mocked(renderSpeechSegment).mockClear();
 
@@ -142,7 +148,7 @@ describe('speech render workflow', () => {
       ...completionOptions,
       steps: [
         ...(completionOptions.steps ?? []),
-        { id: middleStep, handler: () => middleKey },
+        { id: middleStep, handler: () => pcm.length },
       ],
     }).execute({ disableImmediateExecution: true });
     expect(finished.error).toBeUndefined();
@@ -167,5 +173,42 @@ describe('speech render workflow', () => {
     expect(
       await getAudioDuration(Buffer.from(audio ?? []), 'audio/mpeg'),
     ).toBeCloseTo(240, 0);
+  });
+
+  it('stops synthesis at the segment that exceeds the duration limit', async () => {
+    vi.mocked(renderSpeechSegment).mockResolvedValue(Buffer.alloc(4));
+    const limited = await new InngestTestEngine({
+      function: renderSpeech,
+      events: [speechRenderRequested.create({ jobId })],
+      steps: [
+        { id: 'claim', handler: () => true },
+        {
+          id: 'count-segments',
+          handler: () => ({ count: 3, createdAt: '2026-11-28T12:00:00Z' }),
+        },
+        {
+          id: 'render-segment-0',
+          handler: () => MAX_SPEECH_RENDER_PCM_BYTES - 2,
+        },
+      ],
+    }).executeStep('render-segment-1');
+
+    expect(limited.step.op).toBe(StepOpCode.StepFailed);
+    expect(limited.error).toMatchObject({
+      message: 'Speech render exceeds eight minutes',
+    });
+    expect(renderSpeechSegment).toHaveBeenCalledOnce();
+    expect(putRenderAudio).not.toHaveBeenCalled();
+    expect(getRenderAudio).not.toHaveBeenCalled();
+  });
+
+  it('treats invalid stored PCM as a terminal assembly error', async () => {
+    async function* invalidSegments() {
+      yield Buffer.alloc(3);
+    }
+
+    await expect(encodeSpeechRender(invalidSegments())).rejects.toBeInstanceOf(
+      NonRetriableError,
+    );
   });
 });

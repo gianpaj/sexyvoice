@@ -1,7 +1,9 @@
 import { Mp3Encoder } from '@breezystack/lamejs';
+import { NonRetriableError } from 'inngest';
 
 export const SPEECH_RENDER_SAMPLE_RATE = 24_000;
-const MAX_PCM_BYTES = SPEECH_RENDER_SAMPLE_RATE * 2 * 60 * 8;
+export const MAX_SPEECH_RENDER_PCM_BYTES =
+  SPEECH_RENDER_SAMPLE_RATE * 2 * 60 * 8;
 const SAMPLES_PER_FRAME = 1152;
 
 export async function encodeSpeechRender(
@@ -18,9 +20,9 @@ export async function encodeSpeechRender(
     if (
       !segment.length ||
       segment.length % 2 !== 0 ||
-      byteCount > MAX_PCM_BYTES
+      byteCount > MAX_SPEECH_RENDER_PCM_BYTES
     ) {
-      throw new Error(
+      throw new NonRetriableError(
         'Speech render PCM is invalid or exceeds the assembly limit',
       );
     }
@@ -40,7 +42,8 @@ export async function encodeSpeechRender(
     }
   }
 
-  if (!byteCount) throw new Error('Speech render contains no audio');
+  if (!byteCount)
+    throw new NonRetriableError('Speech render contains no audio');
   if (sampleCount)
     frames.push(encoder.encodeBuffer(samples.subarray(0, sampleCount)));
   frames.push(encoder.flush());

@@ -1,4 +1,9 @@
-import { encodeSpeechRender } from '@/lib/speech-render/encode';
+import { NonRetriableError } from 'inngest';
+
+import {
+  encodeSpeechRender,
+  MAX_SPEECH_RENDER_PCM_BYTES,
+} from '@/lib/speech-render/encode';
 import { renderSpeechSegment } from '@/lib/speech-render/gemini';
 import {
   canPreviewSpeechRender,
@@ -70,8 +75,10 @@ export const renderSpeech = inngest.createFunction(
     );
 
     const keys: string[] = [];
+    let renderedBytes = 0;
     for (let index = 0; index < segmentCount; index += 1) {
-      const key = await step.run(`render-segment-${index}`, async () => {
+      const key = speechRenderKey(jobId, `segments/${index}.pcm`);
+      const bytes = await step.run(`render-segment-${index}`, async () => {
         const job = await loadScript(jobId);
         const text = splitLongTextIntoSegments(job.script)[index];
         if (!text) throw new Error('Speech render segment is missing');
@@ -81,10 +88,14 @@ export const renderSpeech = inngest.createFunction(
           text,
           voiceName: job.voice_name,
         });
-        const segmentKey = speechRenderKey(jobId, `segments/${index}.pcm`);
-        await putRenderAudio(segmentKey, audio, 'application/octet-stream');
-        return segmentKey;
+        if (renderedBytes + audio.length > MAX_SPEECH_RENDER_PCM_BYTES) {
+          throw new NonRetriableError('Speech render exceeds eight minutes');
+        }
+        await putRenderAudio(key, audio, 'application/octet-stream');
+        return audio.length;
       });
+      // Assembly also enforces the limit for checkpoints that store only a key.
+      if (typeof bytes === 'number') renderedBytes += bytes;
       keys.push(key);
     }
 
