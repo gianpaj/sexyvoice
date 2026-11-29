@@ -63,7 +63,7 @@ livekit_started=1
 curl --silent --fail --retry 8 --retry-connrefused http://127.0.0.1:7880 >/dev/null
 [[ "$(docker inspect --format '{{.State.Running}}' "$project")" == true ]]
 
-# Shell output goes to an artifact for debugging dispatch and provider failures.
+# CI prepares a redacted artifact from this local log on failure.
 (
   cd "$scratch"
   export XAI_API_KEY="$call_smoke_xai_key"
@@ -75,12 +75,15 @@ curl --silent --fail --retry 8 --retry-connrefused http://127.0.0.1:7880 >/dev/n
   exec "$agent_dir/.venv/bin/python" "$agent_dir/src/agent.py" dev --no-reload
 ) > "$results/worker.log" 2>&1 &
 worker_pid=$!
-timeout -k 5s 45s bash -c '
+if ! timeout -k 5s 45s bash -c '
   until grep -Fq "registered worker" "$1"; do
-    kill -0 "$2" 2>/dev/null || { tail -n 30 "$1" >&2; exit 1; }
+    kill -0 "$2" 2>/dev/null || exit 1
     sleep 1
   done
-' _ "$results/worker.log" "$worker_pid"
+' _ "$results/worker.log" "$worker_pid"; then
+  printf 'Worker did not register. See %s/worker.log\n' "$results" >&2
+  exit 1
+fi
 
 export CALL_SMOKE_FIXTURE="$scratch/fixture.json"
 timeout -k 5s 120s pnpm run build:content

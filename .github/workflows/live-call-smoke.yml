@@ -60,7 +60,7 @@ jobs:
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
         run: pnpm --filter @sexyvoice/web test:e2e:call "$GITHUB_WORKSPACE/.sexycall"
 
-      - name: Redact the xAI key from the worker log
+      - name: Prepare worker failure diagnostics
         if: failure()
         env:
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
@@ -75,8 +75,15 @@ jobs:
           const key = process.env.XAI_API_KEY;
           if (!key) throw new Error('XAI_API_KEY is required to redact the worker log');
 
-          const log = readFileSync(rawLog, 'utf8').replaceAll(key, '[redacted]');
-          writeFileSync(`${dir}/worker-redacted.log`, log);
+          // Keep the pinned worker's console messages. Its structured fields
+          // and traceback continuations can contain private source lines.
+          const log = readFileSync(rawLog, 'utf8')
+            .split('\n')
+            .map((line) => line.split('\u001b[90m', 1)[0].replaceAll(/\u001b\[[\d;]+m/g, ''))
+            .filter((line) => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3} - /.test(line) || /^\w*(?:Error|Exception): /.test(line))
+            .map((line) => line.trimEnd().replaceAll(key, '[redacted]'))
+            .join('\n');
+          if (log) writeFileSync(`${dir}/worker-redacted.log`, `${log}\n`);
           JS
 
       - name: Upload smoke test failure artifacts
