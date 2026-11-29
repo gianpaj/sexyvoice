@@ -16,15 +16,17 @@ export const renderSpeech = inngest.createFunction(
     retries: 2,
     concurrency: { limit: 1 },
     onFailure: async ({ event, step }) => {
-      const { jobId } = event.data.event.data;
+      const { event: failedEvent, run_id: failedRunId } = event.data;
+      const { jobId } = failedEvent.data;
       await step.run('mark-failed', async () => {
         const admin = createAdminClient();
         const { error } = await admin
           .from('speech_render_jobs')
           .update({ status: 'failed' })
           .eq('id', jobId)
-          .eq('status', 'running')
-          .eq('run_id', event.data.run_id);
+          .or(
+            `and(status.eq.queued,run_id.is.null),and(status.eq.running,run_id.eq.${failedRunId})`,
+          );
         if (error) throw error;
       });
     },

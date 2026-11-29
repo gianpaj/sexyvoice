@@ -1,5 +1,5 @@
 import { InngestTestEngine } from '@inngest/test';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAudioDuration } from '@/lib/audio';
 import { speechRenderRequested } from '@/lib/inngest/client';
@@ -11,7 +11,11 @@ import { getRenderAudio, putRenderAudio } from '@/lib/speech-render/storage';
 vi.unmock('@/lib/inngest/client');
 vi.unmock('music-metadata');
 
-const { updateJob } = vi.hoisted(() => ({ updateJob: vi.fn() }));
+const { eq, or, updateJob } = vi.hoisted(() => ({
+  eq: vi.fn(),
+  or: vi.fn(),
+  updateJob: vi.fn(),
+}));
 
 vi.mock('@/lib/speech-render/gemini', () => ({
   renderSpeechSegment: vi.fn(),
@@ -42,7 +46,14 @@ vi.mock('@/lib/supabase/admin', () => ({
       }),
       update: (job: unknown) => {
         updateJob(job);
-        const query = { eq: () => query, error: null };
+        const query = {
+          eq: (column: string, value: string) => {
+            eq(column, value);
+            return query;
+          },
+          or,
+          error: null,
+        };
         return query;
       },
     }),
@@ -51,7 +62,35 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 const jobId = '10000000-0000-4000-8000-000000000001';
 
+beforeEach(() => vi.clearAllMocks());
+
 describe('speech render workflow', () => {
+  it('releases an unclaimed job on failure without matching another run', async () => {
+    const failedRunId = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
+    or.mockReturnValue({ error: null });
+    const onFailure = renderSpeech.opts.onFailure;
+    if (!onFailure) throw new Error('Speech render failure handler is missing');
+    const context = {
+      event: {
+        data: {
+          event: speechRenderRequested.create({ jobId }),
+          run_id: failedRunId,
+        },
+      },
+      step: {
+        run: async (_: string, execute: () => Promise<void>) => execute(),
+      },
+    } as unknown as Parameters<typeof onFailure>[0];
+
+    await onFailure(context);
+
+    expect(updateJob).toHaveBeenCalledExactlyOnceWith({ status: 'failed' });
+    expect(eq).toHaveBeenCalledExactlyOnceWith('id', jobId);
+    expect(or).toHaveBeenCalledExactlyOnceWith(
+      `and(status.eq.queued,run_id.is.null),and(status.eq.running,run_id.eq.${failedRunId})`,
+    );
+  });
+
   it('resumes a failed middle segment and encodes a four-minute MP3', async () => {
     const firstKey = speechRenderKey(jobId, 'segments/0.pcm');
     const pcm = Buffer.alloc(24_000 * 2 * 80);
