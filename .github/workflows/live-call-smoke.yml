@@ -60,10 +60,31 @@ jobs:
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
         run: pnpm --filter @sexyvoice/web test:e2e:call "$GITHUB_WORKSPACE/.sexycall"
 
-      - name: Upload Playwright failure artifacts
+      - name: Redact the xAI key from the worker log
+        if: failure()
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+          const dir = 'apps/web/test-results/live-call';
+          const rawLog = `${dir}/worker.log`;
+          if (!existsSync(rawLog)) process.exit(0);
+
+          const key = process.env.XAI_API_KEY;
+          if (!key) throw new Error('XAI_API_KEY is required to redact the worker log');
+
+          const log = readFileSync(rawLog, 'utf8').replaceAll(key, '[redacted]');
+          writeFileSync(`${dir}/worker-redacted.log`, log);
+          JS
+
+      - name: Upload smoke test failure artifacts
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: live-call-smoke
-          path: apps/web/test-results/live-call/playwright/
+          path: |
+            apps/web/test-results/live-call/playwright/
+            apps/web/test-results/live-call/worker-redacted.log
           if-no-files-found: ignore

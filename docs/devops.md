@@ -403,7 +403,8 @@ Create the `Live Call Smoke` GitHub environment and add these Actions secrets:
 - `XAI_API_KEY` is a dedicated key that can make Grok realtime calls.
 
 Once the workflow is on the default branch, select **Live call smoke test**
-under Actions and choose **Run workflow**.
+under Actions and choose **Run workflow**. If the run fails, download the
+`live-call-smoke` artifact for Playwright output and the redacted worker log.
 
 ## Deployment verification
 
