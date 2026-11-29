@@ -47,6 +47,7 @@ import {
   saveAudioFile,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
   buildGeminiTtsContents,
   buildGeminiTtsPrompt,
@@ -77,7 +78,6 @@ import {
   isGoogleTransientProviderError,
 } from '@/utils/google-rpc-status';
 import {
-  buildGeminiTtsConfig,
   convertAudioChunksToWav,
   createSseEvent,
   extractGeminiStreamAudioChunk,

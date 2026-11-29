@@ -1,9 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
 import { NonRetriableError } from 'inngest';
 
-import { buildGeminiTtsConfig } from '@/app/api/generate-voice/gemini-tts';
 import { extractInlineAudio } from '@/lib/ai';
 import { parseSampleRate } from '@/lib/pcm-wav';
+import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
   buildGeminiTtsContents,
   buildGeminiTtsPrompt,
