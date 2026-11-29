@@ -1,4 +1,4 @@
-import { logger } from '@sentry/nextjs';
+import { captureException, logger } from '@sentry/nextjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST as callToken } from '@/app/api/call-token/route';
@@ -6,6 +6,7 @@ import { POST as cloneVoice } from '@/app/api/clone-voice/route';
 import { POST as estimateCredits } from '@/app/api/estimate-credits/route';
 import { POST as generateText } from '@/app/api/generate-text/route';
 import { POST as generateVoice } from '@/app/api/generate-voice/route';
+import { CLONED_VOICE_ID } from '@/lib/call-voices';
 // biome-ignore lint/performance/noNamespaceImport: tests assert across query mocks
 import * as queries from '@/lib/supabase/queries';
 import {
@@ -52,9 +53,10 @@ const character = {
   id: presetId,
   is_public: false,
   prompts: { localized_prompts: null, prompt: 'Server-only prompt' },
+  session_config: { model: 'grok-voice-think-fast-1.0' },
   user_id: subject,
   voice_id: 'voice-eve-id',
-  voices: { id: 'voice-eve-id', name: 'eve' },
+  voices: { is_public: true },
 };
 const callBody = {
   instructions: 'Test instructions',
@@ -541,6 +543,154 @@ describe('Generation route claims authentication', () => {
     expect(response.status).toBe(403);
     expect(mocks.token).not.toHaveBeenCalled();
   });
+
+  it('reports an invalid saved voice configuration without using the submitted voice', async () => {
+    vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
+    vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+      ...character,
+      session_config: { model: 'inworld-tts', audioReferenceId: 'invalid' },
+      voice_id: CLONED_VOICE_ID,
+    });
+
+    const response = await callToken(
+      jsonRequest('call-token', { ...callBody, selectedPresetId: presetId }),
+    );
+
+    expect(response.status).toBe(404);
+    expect(mocks.token).not.toHaveBeenCalled();
+    expect(queries.getVoiceIdByName).not.toHaveBeenCalled();
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(
+      'Invalid saved character voice configuration',
+      {
+        extra: {
+          selectedPresetId: presetId,
+          error: expect.objectContaining({
+            properties: { audioReferenceId: { errors: expect.any(Array) } },
+          }),
+        },
+      },
+    );
+  });
+
+  it.each([
+    { label: 'a retired model', savedConfig: character.session_config },
+    { label: 'no model', savedConfig: {} },
+  ])(
+    'uses the predefined character voice and default model with $label saved',
+    async ({ savedConfig }) => {
+      vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+        ...character,
+        is_public: true,
+        session_config: savedConfig,
+        user_id: 'preset-owner',
+      });
+
+      const response = await callToken(
+        jsonRequest('call-token', {
+          ...callBody,
+          selectedPresetId: presetId,
+          sessionConfig: {
+            ...callBody.sessionConfig,
+            audioReferenceId: '11111111-1111-4111-8111-111111111111',
+            model: 'inworld-tts',
+            voice: 'Old voice',
+          },
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(JSON.parse(mocks.token.mock.calls[0][2].metadata)).toMatchObject({
+        character_id: presetId,
+        instructions: 'Server-only prompt',
+        model: 'grok-voice-think-fast-2.0',
+        voice: character.voice_id,
+      });
+      expect(mocks.referenceEq).not.toHaveBeenCalled();
+      expect(queries.getVoiceIdByName).not.toHaveBeenCalled();
+      expect(queries.hasUserPaid).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    {
+      label: 'a clone model without a reference',
+      savedVoice: {
+        session_config: { model: 'inworld-tts' },
+        voice_id: CLONED_VOICE_ID,
+      },
+    },
+    {
+      label: 'the clone placeholder with a built-in model',
+      savedVoice: { voice_id: CLONED_VOICE_ID },
+    },
+    {
+      label: 'a nonpublic built-in voice',
+      savedVoice: { voices: { is_public: false } },
+    },
+  ])('rejects a character saved with $label', async ({ savedVoice }) => {
+    vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
+    vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+      ...character,
+      ...savedVoice,
+    });
+
+    const response = await callToken(
+      jsonRequest('call-token', { ...callBody, selectedPresetId: presetId }),
+    );
+
+    expect(response.status).toBe(404);
+    expect(mocks.token).not.toHaveBeenCalled();
+    expect(queries.getVoiceIdByName).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { provider: 'inworld', available: true },
+    { provider: 'mistral', available: true },
+    { provider: 'inworld', available: false },
+  ])(
+    'requires the saved $provider clone with a stale built-in voice (available=$available)',
+    async ({ provider, available }) => {
+      const id = '11111111-1111-4111-8111-111111111111';
+      const model = `${provider}-tts`;
+      vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
+      vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+        ...character,
+        session_config: { audioReferenceId: id, model },
+        voice_id: CLONED_VOICE_ID,
+        voices: { is_public: false },
+      });
+      if (available) {
+        mocks.reference.mockResolvedValue({
+          data: { id, provider, voice_id: 'provider-voice' },
+          error: null,
+        });
+      }
+
+      const response = await callToken(
+        jsonRequest('call-token', { ...callBody, selectedPresetId: presetId }),
+      );
+
+      expect(response.status).toBe(available ? 200 : 404);
+      expect(mocks.referenceEq.mock.calls).toEqual([
+        ['id', id],
+        ['user_id', subject],
+        ['provider', provider],
+      ]);
+      expect(queries.getVoiceIdByName).not.toHaveBeenCalled();
+      if (available) {
+        expect(JSON.parse(mocks.token.mock.calls[0][2].metadata)).toMatchObject(
+          {
+            character_id: presetId,
+            instructions: 'Server-only prompt',
+            model,
+            voice: id,
+          },
+        );
+      } else {
+        expect(mocks.token).not.toHaveBeenCalled();
+      }
+    },
+  );
 
   it.each([
     { owner: 'another-user', paid: true, status: 404 },

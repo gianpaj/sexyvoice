@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { callScenes } from '@/data/call-scenes';
+import { normalizeModelId } from '@/data/models';
 import {
   defaultLanguage,
   getInitialInstruction,
@@ -15,7 +16,7 @@ import {
   type CallTokenPlaygroundState,
   callTokenPlaygroundStateSchema,
 } from '@/lib/call-token-schema';
-import { callVoiceProvider } from '@/lib/call-voices';
+import { CLONED_VOICE_ID, callVoiceProvider } from '@/lib/call-voices';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { resolveCallVoice } from '@/lib/supabase/call-voices';
@@ -27,6 +28,11 @@ import {
   resolveCharacterPrompt,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+
+const savedVoiceConfigSchema = z.object({
+  audioReferenceId: z.uuid().nullish(),
+  model: z.string().nullish(),
+});
 
 function appendSceneInstructions(
   instructions: string,
@@ -140,8 +146,10 @@ export async function POST(request: Request) {
       memory,
       clientTime,
       timeZone,
-      sessionConfig: { model, voice, temperature, maxOutputTokens },
+      sessionConfig,
     } = playgroundState;
+    const { temperature, maxOutputTokens } = sessionConfig;
+    let { model } = sessionConfig;
 
     const selectedLanguage = languageInitialInstructions[language]
       ? language
@@ -151,54 +159,24 @@ export async function POST(request: Request) {
       ? resolveMemoryPreference(supabase, user.id)
       : Promise.resolve(false);
 
-    // Validate voice exists in DB
-    const voiceObj = await resolveCallVoice(
-      playgroundState.sessionConfig,
-      user.id,
-    );
-
-    if (!voiceObj) {
-      captureException('Voice not found', { extra: { voice } });
-      return APIErrorResponse('Voice not found', 404);
-    }
-
-    // ─── Resolve instructions ───
-    // Always resolve selected presets from DB (public and custom).
-    // Only non-preset calls (no selectedPresetId) can use client-sent instructions.
+    // A selected character supplies the prompt, model, and voice together.
     let resolvedInstructions = clientInstructions;
     let isPaidUser: boolean | undefined;
+    let voiceId: string | undefined;
 
     if (selectedPresetId) {
+      let character: Awaited<ReturnType<typeof resolveCharacterPrompt>>;
       try {
-        const character = await resolveCharacterPrompt(selectedPresetId);
+        character = await resolveCharacterPrompt(selectedPresetId);
 
-        if (!character) {
+        if (
+          !character ||
+          (!character.is_public && character.user_id !== user.id)
+        ) {
           return APIErrorResponse('Character not found', 404);
         }
 
-        if (character.is_public) {
-          // ── Predefined character ──
-          // Resolve localized prompt, falling back to English
-          const prompts = character.prompts as {
-            prompt: string;
-            localized_prompts: Record<string, string> | null;
-          } | null;
-
-          if (!prompts?.prompt) {
-            return APIErrorResponse('Character prompt not found', 404);
-          }
-
-          resolvedInstructions =
-            prompts.localized_prompts?.[selectedLanguage] || prompts.prompt;
-          // Client-sent instructions are IGNORED for predefined characters
-        } else {
-          // ── Custom character ──
-          // Verify ownership
-          if (character.user_id !== user.id) {
-            return APIErrorResponse('Character not found', 404);
-          }
-
-          // Verify user has paid (custom characters require paid account)
+        if (!character.is_public) {
           isPaidUser = await hasUserPaid(user.id);
           if (!isPaidUser) {
             return APIErrorResponse(
@@ -206,20 +184,17 @@ export async function POST(request: Request) {
               403,
             );
           }
-
-          // Resolve prompt from DB (not from client)
-          const prompts = character.prompts as {
-            prompt: string;
-            localized_prompts: Record<string, string> | null;
-          } | null;
-
-          if (!prompts?.prompt) {
-            return APIErrorResponse('Character prompt not found', 404);
-          }
-
-          resolvedInstructions =
-            prompts.localized_prompts?.[selectedLanguage] || prompts.prompt;
         }
+
+        const prompts = character.prompts as {
+          prompt: string;
+          localized_prompts: Record<string, string> | null;
+        } | null;
+        if (!prompts?.prompt) {
+          return APIErrorResponse('Character prompt not found', 404);
+        }
+        resolvedInstructions =
+          prompts.localized_prompts?.[selectedLanguage] || prompts.prompt;
       } catch (error) {
         captureException(error, {
           extra: {
@@ -230,6 +205,37 @@ export async function POST(request: Request) {
         });
         return APIErrorResponse('Failed to resolve character prompt', 500);
       }
+
+      const savedConfig = savedVoiceConfigSchema.safeParse(
+        character.session_config,
+      );
+      if (!savedConfig.success) {
+        captureException('Invalid saved character voice configuration', {
+          extra: {
+            selectedPresetId,
+            error: z.treeifyError(savedConfig.error),
+          },
+        });
+        return APIErrorResponse('Voice not found', 404);
+      }
+      const { audioReferenceId } = savedConfig.data;
+      model = normalizeModelId(savedConfig.data.model);
+      const voice =
+        character.voices?.is_public && character.voice_id !== CLONED_VOICE_ID
+          ? { id: character.voice_id }
+          : null;
+      voiceId = (
+        await resolveCallVoice({ audioReferenceId, model, voice }, user.id)
+      )?.id;
+    } else {
+      voiceId = (await resolveCallVoice(sessionConfig, user.id))?.id;
+    }
+
+    if (!voiceId) {
+      captureException('Voice not found', {
+        extra: { selectedPresetId, model },
+      });
+      return APIErrorResponse('Voice not found', 404);
     }
 
     if (!selectedPresetId || callVoiceProvider(model)) {
@@ -286,7 +292,7 @@ export async function POST(request: Request) {
       scene_modified: sceneModified,
       temperature,
       user_id: user.id,
-      voice: voiceObj.id,
+      voice: voiceId,
     };
 
     // Create access token
@@ -323,7 +329,7 @@ export async function POST(request: Request) {
         roomName,
         selectedPresetId,
         selectedSceneId,
-        voice,
+        voiceId,
       },
       user: { id: user.id },
     });
