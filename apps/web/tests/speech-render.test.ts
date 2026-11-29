@@ -1,7 +1,7 @@
 import { InngestTestEngine } from '@inngest/test';
 import { NonRetriableError } from 'inngest';
 import { StepOpCode } from 'inngest/types';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAudioDuration } from '@/lib/audio';
 import { speechRenderRequested } from '@/lib/inngest/client';
@@ -17,9 +17,11 @@ import { getRenderAudio, putRenderAudio } from '@/lib/speech-render/storage';
 vi.unmock('@/lib/inngest/client');
 vi.unmock('music-metadata');
 
-const { eq, or, updateJob } = vi.hoisted(() => ({
+const { claimJob, eq, or, readJob, updateJob } = vi.hoisted(() => ({
+  claimJob: vi.fn(),
   eq: vi.fn(),
   or: vi.fn(),
+  readJob: vi.fn(),
   updateJob: vi.fn(),
 }));
 
@@ -35,6 +37,7 @@ vi.mock('@/lib/supabase/admin', () => ({
     from: () => ({
       select: () => ({
         eq: () => ({
+          maybeSingle: readJob,
           single: async () => ({
             data: {
               model: 'gpro31',
@@ -58,6 +61,7 @@ vi.mock('@/lib/supabase/admin', () => ({
             return query;
           },
           or,
+          select: () => ({ maybeSingle: claimJob }),
           error: null,
         };
         return query;
@@ -67,10 +71,52 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 
 const jobId = '10000000-0000-4000-8000-000000000001';
+const userId = '10000000-0000-4000-8000-000000000002';
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv('VERCEL_ENV', 'preview');
+  vi.stubEnv('SPEECH_RENDER_TEST_USER_IDS', userId);
+});
+afterEach(() => vi.unstubAllEnvs());
 
 describe('speech render workflow', () => {
+  it('claims a queued job for the current run', async () => {
+    readJob.mockResolvedValueOnce({
+      data: { user_id: userId, status: 'queued', run_id: null },
+      error: null,
+    });
+    claimJob.mockResolvedValueOnce({ data: { id: jobId }, error: null });
+
+    const claim = await new InngestTestEngine({
+      function: renderSpeech,
+      events: [speechRenderRequested.create({ jobId })],
+    }).executeStep('claim');
+
+    expect(claim.result).toBe(true);
+    expect(updateJob).toHaveBeenCalledExactlyOnceWith({
+      status: 'running',
+      run_id: claim.ctx.runId,
+    });
+    expect(eq).toHaveBeenNthCalledWith(1, 'id', jobId);
+    expect(eq).toHaveBeenNthCalledWith(2, 'status', 'queued');
+  });
+
+  it('leaves a job claimed by another run alone', async () => {
+    readJob.mockResolvedValueOnce({
+      data: { user_id: userId, status: 'running', run_id: 'different-run' },
+      error: null,
+    });
+
+    const result = await new InngestTestEngine({
+      function: renderSpeech,
+      events: [speechRenderRequested.create({ jobId })],
+    }).executeStep('claim');
+
+    expect(result.result).toBe(false);
+    expect(updateJob).not.toHaveBeenCalled();
+  });
+
   it('releases an unclaimed job on failure without matching another run', async () => {
     const failedRunId = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
     or.mockReturnValue({ error: null });

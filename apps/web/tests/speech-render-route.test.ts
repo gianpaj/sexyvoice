@@ -38,6 +38,13 @@ const voiceId = '10000000-0000-4000-8000-000000000003';
 const script = 'Estas son las tareas abiertas para esta semana.';
 const language = 'es';
 const url = 'http://localhost/api/internal/speech-render';
+const queuedJob = {
+  language,
+  script,
+  status: 'queued',
+  style: null,
+  voice_id: voiceId,
+};
 
 const submit = () =>
   POST(
@@ -88,13 +95,7 @@ describe('internal speech render endpoint', () => {
     );
 
     read.mockResolvedValueOnce({
-      data: {
-        language,
-        script,
-        status: 'queued',
-        style: null,
-        voice_id: voiceId,
-      },
+      data: queuedJob,
       error: null,
     });
     const response = await submit();
@@ -108,6 +109,43 @@ describe('internal speech render endpoint', () => {
     });
     expect(send).toHaveBeenNthCalledWith(1, event);
     expect(send).toHaveBeenNthCalledWith(2, event);
+  });
+
+  it('rejects a reused ID with a different script', async () => {
+    const send = vi.spyOn(inngest, 'send').mockResolvedValue({ ids: [] });
+    read.mockResolvedValueOnce({
+      data: { ...queuedJob, script: 'A different script.' },
+      error: null,
+    });
+
+    expect((await submit()).status).toBe(409);
+    expect(insert).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('returns an existing running job without dispatching again', async () => {
+    const send = vi.spyOn(inngest, 'send').mockResolvedValue({ ids: [] });
+    read.mockResolvedValueOnce({
+      data: { ...queuedJob, status: 'running' },
+      error: null,
+    });
+
+    const response = await submit();
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ id, status: 'running' });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('rejects a catalog voice that uses a different model', async () => {
+    vi.mocked(getVoiceByIdAdmin).mockResolvedValueOnce({
+      id: voiceId,
+      language,
+      model: 'gpro38',
+      name: 'kore',
+    });
+
+    expect((await submit()).status).toBe(400);
+    expect(insert).not.toHaveBeenCalled();
   });
 
   it('hides jobs from accounts without a visible row', async () => {
