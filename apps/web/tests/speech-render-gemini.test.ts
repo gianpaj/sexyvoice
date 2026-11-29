@@ -19,9 +19,13 @@ beforeEach(() => {
 afterEach(() => resetMockGoogleGenAIFactory());
 
 describe('Gemini speech render', () => {
-  it.each([400, 401, 403])(
+  it.each([
+    [400, 'INVALID_ARGUMENT'],
+    [401, 'UNAUTHENTICATED'],
+    [403, 'PERMISSION_DENIED'],
+  ])(
     'stops on HTTP %i and omits the provider message',
-    async (code) => {
+    async (code, rpcStatus) => {
       generateContent.mockRejectedValue(
         new Error(
           JSON.stringify({ error: { code, message: 'Private script' } }),
@@ -33,13 +37,17 @@ describe('Gemini speech render', () => {
       );
       expect(error).toBeInstanceOf(NonRetriableError);
       expect(error).toMatchObject({
-        message: `Gemini speech request failed (HTTP ${code})`,
+        message: `Gemini speech request failed: ${rpcStatus} (HTTP ${code})`,
         cause: undefined,
       });
     },
   );
 
-  it.each([408, 429, 503])('allows retry on HTTP %i', async (status) => {
+  it.each([
+    [408, 'DEADLINE_EXCEEDED'],
+    [429, 'RESOURCE_EXHAUSTED'],
+    [503, 'UNAVAILABLE'],
+  ])('allows retry on HTTP %i', async (status, rpcStatus) => {
     generateContent.mockRejectedValue(
       Object.assign(new Error('Private provider details'), { status }),
     );
@@ -47,7 +55,7 @@ describe('Gemini speech render', () => {
     const error = await renderSpeechSegment(input).catch((failure) => failure);
     expect(error).not.toBeInstanceOf(NonRetriableError);
     expect(error).toMatchObject({
-      message: `Gemini speech request failed (HTTP ${status})`,
+      message: `Gemini speech request failed: ${rpcStatus} (HTTP ${status})`,
     });
   });
 

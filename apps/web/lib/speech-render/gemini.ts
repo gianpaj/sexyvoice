@@ -11,6 +11,7 @@ import {
 } from '@/lib/tts/gemini-prompt';
 import { classifyGeminiTtsResponse } from '@/lib/tts/gemini-response';
 import { parseGoogleApiError } from '@/utils/google-errors';
+import { getGoogleApiErrorStatus } from '@/utils/google-rpc-status';
 
 export async function renderSpeechSegment({
   model,
@@ -47,7 +48,8 @@ export async function renderSpeechSegment({
 
       // Provider error bodies can contain text from the submitted script.
       if (typeof status === 'number') {
-        const message = `Gemini speech request failed (HTTP ${status})`;
+        const rpcStatus = getGoogleApiErrorStatus({ code: status });
+        const message = `Gemini speech request failed: ${rpcStatus} (HTTP ${status})`;
         if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
           throw new NonRetriableError(message);
         }
