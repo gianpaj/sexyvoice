@@ -1194,6 +1194,14 @@ declare type Database = {
         };
         Returns: undefined;
       };
+      call_session_is_stale: {
+        Args: {
+          p_last_metered_at: string;
+          p_now: string;
+          p_started_at: string;
+        };
+        Returns: boolean;
+      };
       conversation_text_parts_valid: {
         Args: { parts: Json };
         Returns: boolean;
@@ -1218,6 +1226,18 @@ declare type Database = {
           source_type: Database['public']['Enums']['usage_source_type'];
           total_credits: number;
         }[];
+      };
+      grant_purchased_credits: {
+        Args: {
+          p_amount: number;
+          p_description: string;
+          p_metadata: Json;
+          p_reference_id: string;
+          p_subscription_id?: string;
+          p_type: Database['public']['Enums']['credit_transaction_type'];
+          p_user_id: string;
+        };
+        Returns: boolean;
       };
       has_active_voice_call: { Args: { p_user_id: string }; Returns: boolean };
       increment_user_credits: {

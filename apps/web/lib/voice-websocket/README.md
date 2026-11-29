@@ -9,16 +9,15 @@ TanStack PR #1964, not a released transcription API.
 
 ## Run
 
-Use a disposable test account and synthetic dialogue. Set `VOICE_CHAT_USER_IDS`
-to that account's Supabase user UUID, plus the existing `XAI_API_KEY` and
-`INWORLD_API_KEY`. Empty allowlist disables the route; production is blocked.
-Use the normal Supabase web configuration for sign-in. Credentials stay on the
-server. This probe does not debit customer credits or write database records.
+Use a disposable test account and synthetic dialogue. Configure
+`XAI_API_KEY` and `INWORLD_API_KEY` on the server and sign in with Supabase.
+This probe does not debit customer credits or write database records.
 
 From `apps/web`, run `vercel dev` with Vercel CLI 54.14.2+ and sign in to that
 local app. `next dev` cannot exercise Vercel's upgrade helper. A linked preview
-can use the same route after configuring its test-user allowlist. Deployment
-protection and the Supabase session cookie must both permit the handshake.
+can use the same route with `VOICE_WEBSOCKET_PROBE_ENABLED=true` and the
+test account's ID in `VOICE_CHAT_PREVIEW_USER_IDS`. Deployment protection and
+the Supabase session cookie must both permit the handshake. Production is blocked.
 
 Run this in the signed-in app's browser console for a provider-free transport
 check. Inspect only event types and timing in logs:

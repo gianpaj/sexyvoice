@@ -225,7 +225,9 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   keys and always compare hashes.
 - Rate-limit with `consumeRateLimit()` and return headers via
   `jsonWithRateLimitHeaders()`.
-- Use `externalApiErrorResponse()` for structured errors.
+- Use `externalApiErrorResponse()` with a key from `EXTERNAL_API_ERROR_DEFINITIONS`
+  for structured errors. After changing the definitions, regenerate the error
+  table with `pnpm --filter @sexyvoice/web api-errors:docs`; CI checks it.
 - Use `*Admin` query variants from `apps/web/lib/supabase/queries.ts`, because external
   API users are resolved from API keys, not session cookies.
 - Call `updateApiKeyLastUsed()` in a `finally` block.
@@ -234,9 +236,15 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   generation.
 - When changing external API behavior, request/response schemas, auth, rate
   limits, errors, models, pricing, or OpenAPI output, update the Fumadocs
-  content in `apps/docs/content/` (and re-run
-  `pnpm --filter @sexyvoice/docs generate-openapi-docs` if the OpenAPI schema
-  changes).
+  content in `apps/docs/content/`.
+- The docs build reads the committed spec in
+  `apps/docs/content/docs/api-reference/openapi.json`, not the live
+  `/api/v1/openapi`. When the OpenAPI output changes, refresh it with
+  `pnpm --filter @sexyvoice/web openapi:docs`; the `api-v1-openapi-docs-spec` test
+  fails while the file is stale. Never edit the file by hand: CI runs the
+  test only when `apps/web` changes, so a hand edit can ship unchecked. Re-run
+  `pnpm --filter @sexyvoice/docs generate-openapi-docs` when endpoints are
+  added or removed.
 - External speech generation always generates fresh audio and uploads to the
   external API R2 bucket.
 
@@ -292,14 +300,14 @@ The internal `/dashboard/voice-spike` chat uses `XAI_API_KEY` in Next.js
 and requires a loopback Supabase API. Set `VOICE_CHAT_LOCAL_SUPABASE_URL`
 to that API when the browser uses a Tailnet proxy.
 
-`VOICE_CHAT_USER_IDS` restricts the Next.js voice probe to explicit Supabase
-test users in development/preview. Empty disables it; production is blocked.
-The JS browser call at `/{lang}/dashboard/voice-spike` uses the same allowlist
-and a separate token route in local Next.js development. Its worker in `apps/voice-agent` also requires
-`VOICE_CHAT_WORKER_ENABLED=true`, matching LiveKit credentials, `XAI_API_KEY`, and
-`INWORLD_API_KEY`. It dispatches `sexyvoice-voice-chat` through the voice chat token route.
-Voice chat stores conversation history, reuses opted-in Supabase memory,
-and runs without debiting customer credits.
+Local voice chat and the WebSocket comparison require a Supabase sign-in.
+Vercel Preview uses `VOICE_CHAT_PREVIEW_USER_IDS`. The WebSocket comparison
+also needs `VOICE_WEBSOCKET_PROBE_ENABLED=true` on Preview because it uses
+provider resources without charging credits. Both hosted paths reject production.
+The JS browser demo at `/{lang}/dashboard/voice-spike` is local only and uses
+the `sexyvoice-voice-chat` worker. Enable that worker with
+`VOICE_CHAT_WORKER_ENABLED=true` and configure the test LiveKit project, xAI,
+Inworld, and local Supabase credentials.
 See the [JS call runbook](apps/voice-agent/README.md) and [Next.js probe runbook](apps/web/lib/voice-websocket/README.md).
 
 ## Banners
@@ -354,6 +362,28 @@ See the [JS call runbook](apps/voice-agent/README.md) and [Next.js probe runbook
 - Explain what changed and why.
 - Mention tests and checks run (`pnpm fixall`, `pnpm type-check`, `pnpm test`,
   and Playwright e2e when relevant).
+- Verify user-visible changes in the running app with test data. Check
+  `apps/web/e2e/` for an existing Playwright screenshot of the affected state.
+  - If Playwright covers it, open the PR and use its `argos` check to find the
+    comparison once CI finishes. Add the comparison link under **UI evidence**
+    in the PR description.
+  - If there is no screenshot test for the state, capture it before opening the
+    PR. If CI finishes without a relevant comparison, capture it then. Use
+    `agent-browser screenshot` at the same step on base and head with matching
+    test data and viewport. Use `agent-browser record` for a short clip when the
+    sequence matters. Save PR-only media under the ignored
+    `test-results/pr-evidence/` directory at the repository root.
+  - Attach local captures after opening the PR. With a GitHub CLI that supports
+    `--attach` and push access to the repository, run this from the repo root,
+    substituting the PR number and your saved paths:
+
+    ```bash
+    gh pr comment PR_NUMBER --attach test-results/pr-evidence/before.png --attach test-results/pr-evidence/after.png
+    ```
+
+    Link the comment or an existing CI artifact with the captures under **UI
+    evidence**. State the browser, viewport, and any verification gaps, including
+    captures you could not share.
 - Note documentation updates (`README.md`, `docs/devops.md`,
   `apps/docs/content/`, `AGENTS.md`).
 - Call out impact on credits, billing, generation, storage, or API contracts

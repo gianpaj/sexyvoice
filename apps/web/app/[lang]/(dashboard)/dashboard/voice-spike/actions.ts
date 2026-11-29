@@ -6,10 +6,7 @@ import { z } from 'zod';
 import { i18n, type Locale } from '@/lib/i18n/i18n-config';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { createClient } from '@/lib/supabase/server';
-import {
-  canUseCallChat,
-  isLocalVoiceChatEnvironment,
-} from '@/lib/voice-chat/access';
+import { isLocalVoiceChatEnvironment } from '@/lib/voice-chat/access';
 import { createCharacterConversation } from '@/lib/voice-chat/conversations';
 
 const selection = z.union([z.uuid(), z.literal('default')]);
@@ -25,7 +22,7 @@ export async function startCharacterConversation(
   if (!characterId.success) return false;
   const claims = await getVerifiedClaims(await createClient());
   const userId = claims?.sub;
-  if (!(userId && canUseCallChat(userId))) return false;
+  if (!userId) return false;
 
   const page = `/${locale}/dashboard/voice-spike`;
   if (characterId.data === 'default') redirect(page);

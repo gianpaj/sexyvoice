@@ -16,7 +16,9 @@ before merging to `main` and after deploying.
 - Check CI for the current PR head, not an earlier commit. The unit-test workflow
   in `.github/workflows/tests.yml` runs `pnpm test:affected` for changed packages
   and their dependents. Inspect its selection with
-  `pnpm test:affected --dry=json` when needed.
+  `pnpm test:affected --dry=json` when needed. Its `test-db` job runs the
+  pgTAP suite against a fresh database built from all migrations, only when
+  `apps/web/supabase/` or the workflow changed.
 - The Playwright workflow in `.github/workflows/e2e-tests.yml` skips E2E unless
   the web app or a build input in its `changes` filter changed, so a docs-only
   PR shows `e2e` as skipped. A PR compares with `main`; a push to `main`
@@ -62,19 +64,20 @@ then apply these migrations in timestamp order:
 9. `20261124200100_bill_voice_chat_runs.sql`
 10. `20261124200200_update_voice_chat_rates.sql`
 11. `20261126183738_create_feedback.sql`
+12. `20261126184519_index_active_audio_file_lookup.sql`
+13. `20261128120000_expire_stale_call_admission.sql`
 
 Apply the voice chat schema with erasure so messages, chat runs, and
 conversation leases retain their cascade rules. The billing migration schedules
 the `expire-voice-chat-runs` job in `pg_cron`. It runs every minute to release
 credit reservations for expired replies, regardless of web feature access.
-The LiveKit JS worker and voice chat page require a local database.
+The internal LiveKit JS worker and `/dashboard/voice-spike` require a local database.
 Apply these migrations before the web deployment that uses them. The
 production account-deletion action needs the erasure RPC and the feedback
 table.
 
-Apply `20261126184519_index_active_audio_file_lookup.sql` before deploying
-audio ratings. The standalone migration builds the cache lookup index
-concurrently so audio history writes can continue during the build.
+The standalone audio lookup migration builds its index concurrently so
+audio history writes can continue during the build.
 
 ## Deployment targets
 
@@ -85,13 +88,16 @@ concurrently so audio history writes can continue during the build.
 | LiveKit agent | External Python service on Fly.io, Paris CDG                                    |
 
 Use Node.js `24.x` and the pnpm version pinned in `package.json`. Root build
-commands use Turborepo. The docs app's build regenerates its OpenAPI reference;
-keep its custom domain and Vercel GitHub App connected to the deployment branch.
+commands use Turborepo. The docs app's build regenerates its OpenAPI reference
+from the committed spec; keep its custom domain and Vercel GitHub App connected to the deployment branch.
 
 The `ignoreCommand` in each app's `vercel.json` controls deployment skips:
 
 - Web: `skip deploy` or `skip ci` in the latest commit message.
-- Docs: `skip deploy`, `skip ci`, or `skip docs`.
+- Docs: `skip deploy`, `skip ci`, or `skip docs`. Otherwise `turbo-ignore`
+  skips the build when nothing in `apps/docs` or its dependencies changed
+  since the last successful deployment. Spec changes reach the docs through
+  the committed `openapi.json`, so they trigger a build.
 
 The [documentation commit rule](../AGENTS.md#documentation-rules) defines when to
 use `[skip deploy]`.
@@ -220,14 +226,12 @@ without the column, the call page fails to load.
 
 ### Next.js WebSocket voice comparison
 
-`VOICE_CHAT_USER_IDS` is an optional comma-separated list of Supabase test
-user UUIDs. Leave it empty in production; the handler also rejects production
-regardless of this value. The development/preview probe reuses `XAI_API_KEY` and
-`INWORLD_API_KEY`. It charges no customer credits and must remain internal.
+The probe reuses `XAI_API_KEY` and `INWORLD_API_KEY` and charges no customer
+credits. Local access requires Supabase sign-in. For a dedicated Preview test,
+set `VOICE_WEBSOCKET_PROBE_ENABLED=true` on that branch and add test users to
+`VOICE_CHAT_PREVIEW_USER_IDS`. Production is blocked.
 
-For a preview test, add the allowlist with
-`vercel env add VOICE_CHAT_USER_IDS preview` from `apps/web`. Do not put provider
-keys in public variables. Local WebSocket tests require Vercel CLI 54.14.2+ and
+Local WebSocket tests require Vercel CLI 54.14.2+ and
 `vercel dev`; `next dev` cannot run the upgrade helper. The probe uses a
 300-second function limit and 10–240 second leases. It does not resume after a
 lease expires. See [the runbook](../apps/web/lib/voice-websocket/README.md) and
@@ -248,8 +252,8 @@ development, alongside the direct request origin, so a TLS-terminating proxy
 can pass the origin check without trusting arbitrary forwarded headers. See
 [remote access](../apps/voice-agent/README.md#access-from-another-device).
 
-`/{lang}/dashboard/voice-spike` uses the same `VOICE_CHAT_USER_IDS` gate in
-Next.js and its persistent `apps/voice-agent` worker. Set
+`/{lang}/dashboard/voice-spike` requires sign-in in local Next.js development.
+Set
 `VOICE_CHAT_WORKER_ENABLED=true` only on that worker. Both services need matching
 `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`; the worker also needs
 `XAI_API_KEY` and `INWORLD_API_KEY`. The token route dispatches
@@ -268,6 +272,31 @@ requires a dedicated worker deployment, a server-side allowlist, and a decision
 on credit settlement and spend limits. If pilot accounts can also use the
 Python call path, enforce one active interaction across both runtimes. See the
 [runbook](../apps/voice-agent/README.md).
+
+### Python calls and Next.js chat on Vercel Preview
+
+The allowlisted `/dashboard/call` flow uses the existing SexyCall worker,
+LiveKit Cloud project, and Supabase project. Deploy the worker with shared
+thread admission and apply the [conversation migrations](#conversation-and-account-deletion-migration-order)
+before enabling the preview. Use `supabase db push --include-all` from the
+linked branch when the project already has later main migrations.
+
+Set `VOICE_CHAT_PREVIEW_USER_IDS` only for the Vercel Preview branch with the
+Supabase IDs of paid test accounts. Local development uses the existing sign-in
+and character eligibility checks. Preview uses `NEXT_PUBLIC_SUPABASE_URL`,
+`SUPABASE_SECRET_KEY`, `XAI_API_KEY`, and the existing LiveKit credentials.
+The production deployment keeps this feature closed.
+
+```sh
+vercel env add VOICE_CHAT_PREVIEW_USER_IDS --environment preview \
+  --git-branch feat/tanstack-voice-spike --project sexyvoice
+```
+
+Deploy or redeploy the branch after adding the variable. Sign in to the
+preview as an allowlisted paid account and select a custom character with
+an owned Inworld voice. Test typed replies in a call, hangup, and resuming
+an existing thread. Confirm that a Grok Realtime character starts a regular
+call. Calls and text replies use the account's normal credit balance.
 
 ### LiveKit and call analysis
 
@@ -332,6 +361,7 @@ payload contains `defaultInstructions`, `initialInstruction`, and
 
 - `TELEGRAM_WEBHOOK_URL`
 - `CRON_SECRET`: authenticates the daily-stats and call-analysis batch crons.
+  In production both return 500 until it is set.
 - `INNGEST_EVENT_KEY`
 - `INNGEST_SIGNING_KEY`
 - `INNGEST_BASE_URL`
@@ -364,6 +394,21 @@ Verify migration compatibility and generated types before deploying code that
 uses a changed schema. Keep privileged keys server-only and preserve RLS.
 Application auth, retry, and cookie behavior is documented under
 [Supabase access boundaries](../ARCHITECTURE.md#supabase-access-boundaries).
+
+#### Profile privacy migration
+
+Deploy the service-role Stripe customer lookup and ID writer before an operator applies
+`20261118160059_restrict_profile_access.sql`. It removes public profile reads
+and replaces blanket profile grants with owner read and avatar-only update access plus
+privileged server access. Profile creation and email/Stripe identity updates
+are not granted to clients. It applies to existing databases and fresh installs;
+no email data is rewritten. Other tables' legacy bootstrap defaults are unchanged.
+
+After applying locally with `supabase migration up --local --workdir apps/web`,
+run `pnpm test:db`. Verify signed-out profile requests are denied, signed-in
+users see only their own profile, and signed Stripe webhooks still resolve the
+customer's profile without a user session. Production migration application
+remains a human-operated step.
 
 #### Local Supabase versions and data
 

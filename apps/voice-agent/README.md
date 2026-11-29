@@ -19,11 +19,11 @@ cp apps/voice-agent/.env.example apps/voice-agent/.env.local
 ```
 
 Fill the worker file with credentials for a test LiveKit project, xAI, and
-Inworld. `VOICE_CHAT_USER_IDS` lists the Supabase UUIDs allowed to test;
-`VOICE_CHAT_WORKER_ENABLED=true` explicitly enables this worker. Keep it off in
+Inworld. Set `VOICE_CHAT_WORKER_ENABLED=true` to enable the worker.
+Local users sign in to Supabase. Keep the worker off in
 production. Calls use Ashley by default and speak English.
 
-Apply the [voice chat schema](../../docs/devops.md#account-deletion-migration-order)
+Apply the [voice chat schema](../../docs/devops.md#conversation-and-account-deletion-migration-order)
 to the isolated local Supabase project first. Set
 `NEXT_PUBLIC_SUPABASE_URL` in the worker file to its loopback API URL and
 `SUPABASE_SECRET_KEY` to that project's server key. The worker rejects non-local
@@ -31,8 +31,8 @@ database URLs.
 
 Configure `apps/web/.env.local` for the same isolated Supabase project and set
 `XAI_API_KEY` for chat. Both services use the same
-`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and
-`VOICE_CHAT_USER_IDS`. Keep xAI and Inworld credentials server-side. The JS route ignores
+`LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`.
+Keep xAI and Inworld credentials server-side. The JS route ignores
 `LIVEKIT_AGENT_NAME` and always dispatches `sexyvoice-voice-chat`.
 
 In separate terminals, from the repository root:
@@ -42,7 +42,7 @@ pnpm --filter @sexyvoice/voice-agent start
 pnpm --filter @sexyvoice/web exec next dev --port 3007
 ```
 
-Sign in with an allowed test account at
+Sign in with a local test account at
 `http://localhost:3007/en/dashboard/voice-spike`. An existing Python worker
 can stay connected: explicit dispatch selects only the JS worker. Do not run
 two JS workers against the same project when comparing local changes.
@@ -158,7 +158,7 @@ Remove only these demo proxies with `tailscale serve --https=8447 off` and
 ## Implemented bounds
 
 - Authenticated, same-origin token requests in Next.js development.
-- Worker revalidates the allowlist, runtime, and short dispatch lifetime before
+- Worker revalidates the runtime and short dispatch lifetime before
   opening providers. Browser input stays off until the JS runtime marker and
   mute RPC are acknowledged. Startup has a 60-second deadline.
 - Mute stops the browser microphone track and disables session audio input;
@@ -250,7 +250,7 @@ pnpm fixall
 
 ### Live browser matrix
 
-This explicit Playwright configuration uses real providers and an allowlisted
+This explicit Playwright configuration uses real providers and an authenticated
 local account. It does not mock the token route or start the web/agent servers.
 Save an authenticated Playwright storage state for the local account as
 `apps/web/.auth/voice-chat.json` (ignored; restrict it to your user). Point the

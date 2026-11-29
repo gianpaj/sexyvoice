@@ -27,7 +27,6 @@ const submit = (selection: string) => {
 beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'development');
   vi.stubEnv('VERCEL_ENV', undefined);
-  vi.stubEnv('VOICE_CHAT_USER_IDS', 'owner');
   vi.mocked(getVerifiedClaims).mockResolvedValue({ sub: 'owner' } as never);
   vi.mocked(hasUserPaid).mockResolvedValue(true);
   vi.mocked(listVoiceChatCharacters).mockResolvedValue([{ id, name: 'Mira' }]);

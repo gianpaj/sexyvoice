@@ -270,6 +270,10 @@ describe('Generation route claims authentication', () => {
       } else {
         expect(body.error).toBe('User not found');
       }
+      if (name === 'call-token') {
+        // Request headers carry auth cookies, so the log line has no context.
+        expect(logger.error).toHaveBeenCalledExactlyOnceWith('User not found');
+      }
       expect(mocks.getClaims).toHaveBeenCalledOnce();
       expect(mocks.getUser).not.toHaveBeenCalled();
       for (const query of [
@@ -544,7 +548,6 @@ describe('Generation route claims authentication', () => {
       vi.stubEnv('LIVEKIT_AGENT_NAME', agentName);
       vi.stubEnv('NODE_ENV', 'development');
       vi.stubEnv('VERCEL_ENV', 'development');
-      vi.stubEnv('VOICE_CHAT_USER_IDS', userId);
       mocks.getClaims.mockResolvedValue({
         data: { claims: { sub: userId } },
         error: null,

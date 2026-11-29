@@ -6,12 +6,34 @@ const thread = '60606060-6060-4060-8060-606060606061';
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe('local voice chat database', () => {
+describe('voice chat database', () => {
   it('uses the normal local API when the override is blank', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('VERCEL_ENV', undefined);
     vi.stubEnv('VOICE_CHAT_LOCAL_SUPABASE_URL', '');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:55321');
     vi.stubEnv('SUPABASE_SECRET_KEY', 'test-service-key');
     expect(createChatDb()).toBeDefined();
+  });
+
+  it('uses the hosted HTTPS API and ignores the local override in Preview', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.stubEnv('VOICE_CHAT_LOCAL_SUPABASE_URL', 'http://127.0.0.1:55321');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'test-service-key');
+    expect(createChatDb()).toBeDefined();
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://example.supabase.co');
+    expect(() => createChatDb()).toThrow();
+  });
+
+  it('rejects production even when the local override is configured', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('VOICE_CHAT_LOCAL_SUPABASE_URL', 'http://127.0.0.1:55321');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'test-service-key');
+    expect(() => createChatDb()).toThrow();
   });
 });
 

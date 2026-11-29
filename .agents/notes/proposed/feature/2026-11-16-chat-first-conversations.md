@@ -57,7 +57,7 @@ SexyVoice owns the [shared contracts](../../../../packages/voice-chat/contracts/
 SexyCall tests a pinned dispatch schema and generates its RPC types from the
 migrated database. The Postgres tests cover shared history and admission.
 
-Paid, allowlisted local users can call an owned Inworld character from its
+Paid local users can call an owned Inworld character from its
 card on `/dashboard/call`. The tap unlocks LiveKit audio before navigation.
 A one-use browser handoff dials the new thread after navigation. Opening a saved
 URL shows the conversation in the Call layout, with a phone button. The
@@ -89,8 +89,7 @@ turns or reduces the reply cap as needed. Settlement caps charges at the
 hold if the provider reports usage beyond it. Apply the usage enum and
 billing migrations before exposing this route. To change prices, insert a new version with its effective time in
 `public.voice_chat_rates` through a migration. Keep published rows so in-flight
-and historical receipts retain their rate. Chat remains behind its existing
-local allowlist during verification.
+and historical receipts retain their rate.
 
 The local Playwright test verifies Inworld playback, auto-mute, recall of a
 pre-call message, independent microphone control, and persistence after reload
@@ -148,3 +147,18 @@ emulation. The memory interface and selected shared durability backend need
 deployment verification. Memory extraction/check calls and embeddings add
 cost beyond the metered chat-token estimate. New threads retain enabled
 long-term memory; forgetting remains a separate user action.
+
+### Hosted preview
+
+The branch-scoped `VOICE_CHAT_PREVIEW_USER_IDS` allowlist enables the Python
+Inworld call and Next.js text chat for paid test accounts. Preview uses the
+shared Supabase project and the deployed SexyCall worker. Local access uses
+Supabase sign-in and the existing character eligibility checks. The unbilled
+WebSocket comparison requires a separate enable switch on Preview so the
+chat allowlist alone leaves it closed. See [deployment order](../../../../docs/devops.md#python-calls-and-nextjs-chat-on-vercel-preview).
+
+Chat status treats a Python call as stale when its metering timestamp is
+over five minutes old or the call started over six hours ago, matching the
+worker's cleanup. SexyCall writes a metering timestamp when it creates the
+billing row, so an abandoned call can expire before the first spoken reply.
+Admission retires stale rows under the account's existing transaction lock.
