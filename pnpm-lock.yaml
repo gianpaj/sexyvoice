@@ -86,7 +86,7 @@ overrides:
   whatwg-url: ^14.0.0
 
 patchedDependencies:
-  '@ffmpeg/ffmpeg@0.12.15': ff1be95d6ec3fddc57a9c94ba84d60fc00daffe67caffa796646ee0bba70db35
+  '@ffmpeg/ffmpeg@0.12.15': 095eae7371e697aab2bfe2e9f45501c5fb2ddfe5584d50005bb53969dc04f060
 
 importers:
 
@@ -251,7 +251,7 @@ importers:
         version: 1.10.1
       '@ffmpeg/ffmpeg':
         specifier: ^0.12.15
-        version: 0.12.15(patch_hash=ff1be95d6ec3fddc57a9c94ba84d60fc00daffe67caffa796646ee0bba70db35)
+        version: 0.12.15(patch_hash=095eae7371e697aab2bfe2e9f45501c5fb2ddfe5584d50005bb53969dc04f060)
       '@ffmpeg/util':
         specifier: ^0.12.2
         version: 0.12.2
@@ -10185,7 +10185,7 @@ snapshots:
 
   '@fal-works/esbuild-plugin-global-externals@2.1.2': {}
 
-  '@ffmpeg/ffmpeg@0.12.15(patch_hash=ff1be95d6ec3fddc57a9c94ba84d60fc00daffe67caffa796646ee0bba70db35)':
+  '@ffmpeg/ffmpeg@0.12.15(patch_hash=095eae7371e697aab2bfe2e9f45501c5fb2ddfe5584d50005bb53969dc04f060)':
     dependencies:
       '@ffmpeg/types': 0.12.4
 

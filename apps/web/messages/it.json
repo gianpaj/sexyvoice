@@ -828,7 +828,10 @@
       "makeYourOwn": "Crea la tua versione",
       "back": "Torna ai personaggi",
       "downloadAudio": "Scarica audio",
-      "downloadVideo": "Scarica video"
+      "downloadVideo": "Scarica video",
+      "preparingVideo": "Preparazione dell’MP4…{progress, plural, =0 {} other { {progress, number, percent}}}",
+      "videoExportFailed": "Impossibile preparare l’MP4.",
+      "downloadOriginalVideo": "Scarica l’originale"
     },
     "clone": {
       "title": "Clona una voce",
