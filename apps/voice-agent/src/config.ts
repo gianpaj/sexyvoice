@@ -15,12 +15,5 @@ export function parseJob(
   if (job.expiresAt <= now || job.expiresAt > now + 120_000) {
     throw new Error('Invalid dispatch lifetime');
   }
-  if (
-    !env.VOICE_CHAT_USER_IDS?.split(',')
-      .map((id) => id.trim())
-      .includes(job.userId)
-  ) {
-    throw new Error('Test user is not allowed');
-  }
   return job;
 }

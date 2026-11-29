@@ -55,13 +55,15 @@ function request(headers: Record<string, string> = {}) {
 }
 
 function enable() {
-  vi.stubEnv('VOICE_CHAT_USER_IDS', 'test-user');
+  vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', 'test-user');
+  vi.stubEnv('VOICE_WEBSOCKET_PROBE_ENABLED', 'true');
   vi.stubEnv('VERCEL_ENV', 'preview');
 }
 
 describe('Next.js voice probe route', () => {
-  it('is disabled by default without accessing auth or providers', async () => {
-    vi.stubEnv('VOICE_CHAT_USER_IDS', '');
+  it('keeps the unbilled probe off when Preview only configures the chat allowlist', async () => {
+    enable();
+    vi.stubEnv('VOICE_WEBSOCKET_PROBE_ENABLED', undefined);
     expect((await GET(request())).status).toBe(404);
     expect(createClient).not.toHaveBeenCalled();
   });
@@ -99,8 +101,10 @@ describe('Next.js voice probe route', () => {
   });
 
   it('runs a real loopback socket through the installed Vercel upgrade helper and Next.js handler', async () => {
-    enable();
-    // Exercise native Node upgrades; MSW's HTTP interceptor does not proxy them.
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('VERCEL_ENV', undefined);
+    vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', undefined);
+    // Exercise native Node upgrades without a local allowlist; MSW's HTTP interceptor does not proxy them.
     mockServer.close();
     const server = createServer();
     const handlerDone: Response[] = [];

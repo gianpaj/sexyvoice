@@ -300,14 +300,14 @@ The internal `/dashboard/voice-spike` chat uses `XAI_API_KEY` in Next.js
 and requires a loopback Supabase API. Set `VOICE_CHAT_LOCAL_SUPABASE_URL`
 to that API when the browser uses a Tailnet proxy.
 
-`VOICE_CHAT_USER_IDS` restricts the Next.js voice probe to explicit Supabase
-test users in development/preview. Empty disables it; production is blocked.
-The JS browser call at `/{lang}/dashboard/voice-spike` uses the same allowlist
-and a separate token route in local Next.js development. Its worker in `apps/voice-agent` also requires
-`VOICE_CHAT_WORKER_ENABLED=true`, matching LiveKit credentials, `XAI_API_KEY`, and
-`INWORLD_API_KEY`. It dispatches `sexyvoice-voice-chat` through the voice chat token route.
-Voice chat stores conversation history, reuses opted-in Supabase memory,
-and runs without debiting customer credits.
+Local voice chat and the WebSocket comparison require a Supabase sign-in.
+Vercel Preview uses `VOICE_CHAT_PREVIEW_USER_IDS`. The WebSocket comparison
+also needs `VOICE_WEBSOCKET_PROBE_ENABLED=true` on Preview because it uses
+provider resources without charging credits. Both hosted paths reject production.
+The JS browser demo at `/{lang}/dashboard/voice-spike` is local only and uses
+the `sexyvoice-voice-chat` worker. Enable that worker with
+`VOICE_CHAT_WORKER_ENABLED=true` and configure the test LiveKit project, xAI,
+Inworld, and local Supabase credentials.
 See the [JS call runbook](apps/voice-agent/README.md) and [Next.js probe runbook](apps/web/lib/voice-websocket/README.md).
 
 ## Banners

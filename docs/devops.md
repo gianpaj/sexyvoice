@@ -220,14 +220,12 @@ without the column, the call page fails to load.
 
 ### Next.js WebSocket voice comparison
 
-`VOICE_CHAT_USER_IDS` is an optional comma-separated list of Supabase test
-user UUIDs. Leave it empty in production; the handler also rejects production
-regardless of this value. The development/preview probe reuses `XAI_API_KEY` and
-`INWORLD_API_KEY`. It charges no customer credits and must remain internal.
+The probe reuses `XAI_API_KEY` and `INWORLD_API_KEY` and charges no customer
+credits. Local access requires Supabase sign-in. For a dedicated Preview test,
+set `VOICE_WEBSOCKET_PROBE_ENABLED=true` on that branch and add test users to
+`VOICE_CHAT_PREVIEW_USER_IDS`. Production is blocked.
 
-For a preview test, add the allowlist with
-`vercel env add VOICE_CHAT_USER_IDS preview` from `apps/web`. Do not put provider
-keys in public variables. Local WebSocket tests require Vercel CLI 54.14.2+ and
+Local WebSocket tests require Vercel CLI 54.14.2+ and
 `vercel dev`; `next dev` cannot run the upgrade helper. The probe uses a
 300-second function limit and 10–240 second leases. It does not resume after a
 lease expires. See [the runbook](../apps/web/lib/voice-websocket/README.md) and
@@ -248,8 +246,8 @@ development, alongside the direct request origin, so a TLS-terminating proxy
 can pass the origin check without trusting arbitrary forwarded headers. See
 [remote access](../apps/voice-agent/README.md#access-from-another-device).
 
-`/{lang}/dashboard/voice-spike` uses the same `VOICE_CHAT_USER_IDS` gate in
-Next.js and its persistent `apps/voice-agent` worker. Set
+`/{lang}/dashboard/voice-spike` requires sign-in in local Next.js development.
+Set
 `VOICE_CHAT_WORKER_ENABLED=true` only on that worker. Both services need matching
 `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`; the worker also needs
 `XAI_API_KEY` and `INWORLD_API_KEY`. The token route dispatches
@@ -278,7 +276,8 @@ before enabling the preview. Use `supabase db push --include-all` from the
 linked branch when the project already has later main migrations.
 
 Set `VOICE_CHAT_PREVIEW_USER_IDS` only for the Vercel Preview branch with the
-Supabase IDs of paid test accounts. Preview uses `NEXT_PUBLIC_SUPABASE_URL`,
+Supabase IDs of paid test accounts. Local development uses the existing sign-in
+and character eligibility checks. Preview uses `NEXT_PUBLIC_SUPABASE_URL`,
 `SUPABASE_SECRET_KEY`, `XAI_API_KEY`, and the existing LiveKit credentials.
 The production deployment keeps this feature closed.
 

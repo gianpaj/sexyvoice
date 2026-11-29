@@ -10,21 +10,11 @@ describe('Voice chat job admission', () => {
     conversationId: '60606060-6060-4060-8060-606060606061',
     resume: false,
   });
-  it('requires an explicit environment and allowed user', () => {
-    expect(() =>
-      parseJob(metadata, { VOICE_CHAT_USER_IDS: 'test-user' }, 1000),
-    ).toThrow();
-    expect(() =>
-      parseJob(
-        metadata,
-        { VOICE_CHAT_USER_IDS: 'other', VOICE_CHAT_WORKER_ENABLED: 'true' },
-        1000,
-      ),
-    ).toThrow();
+  it('requires the worker to be explicitly enabled', () => {
+    expect(() => parseJob(metadata, {}, 1000)).toThrow();
   });
   it('rejects expired, foreign, or malformed dispatches', () => {
     const env = {
-      VOICE_CHAT_USER_IDS: 'test-user',
       VOICE_CHAT_WORKER_ENABLED: 'true',
     };
     expect(() => parseJob(metadata, env, 2000)).toThrow();
@@ -38,7 +28,6 @@ describe('Voice chat job admission', () => {
   });
   it('validates an optional resolved Inworld voice', () => {
     const env = {
-      VOICE_CHAT_USER_IDS: 'test-user',
       VOICE_CHAT_WORKER_ENABLED: 'true',
     };
     const dispatch = (inworldVoiceId: unknown) =>
@@ -51,13 +40,9 @@ describe('Voice chat job admission', () => {
     }
   });
 
-  it('accepts only the server-issued bounded test dispatch', () => {
+  it('accepts a valid dispatch without a user allowlist', () => {
     expect(
-      parseJob(
-        metadata,
-        { VOICE_CHAT_USER_IDS: 'test-user', VOICE_CHAT_WORKER_ENABLED: 'true' },
-        1000,
-      ).userId,
+      parseJob(metadata, { VOICE_CHAT_WORKER_ENABLED: 'true' }, 1000).userId,
     ).toBe('test-user');
   });
 });

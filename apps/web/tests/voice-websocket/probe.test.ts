@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { isVoiceChatAllowed } from '@/lib/voice-chat/access';
 import {
   createVoiceProbe,
   type ProbeProviders,
@@ -58,23 +57,6 @@ async function settle() {
 }
 
 describe('voice probe boundaries', () => {
-  it('requires an explicit test user and blocks production', () => {
-    expect(isVoiceChatAllowed('u1', 'u1,u2', 'preview', 'production')).toBe(
-      true,
-    );
-    expect(isVoiceChatAllowed('u3', 'u1,u2', 'preview', 'production')).toBe(
-      false,
-    );
-    expect(isVoiceChatAllowed('u1', 'u1', 'production', 'production')).toBe(
-      false,
-    );
-    expect(isVoiceChatAllowed('u1', '', undefined, 'development')).toBe(false);
-    expect(isVoiceChatAllowed('u1', 'u1', 'unexpected', 'development')).toBe(
-      false,
-    );
-    expect(isVoiceChatAllowed('u1', 'u1', undefined, 'production')).toBe(false);
-  });
-
   it('rejects oversized text, unsupported audio rates and extra identity fields', () => {
     expect(
       clientMessageSchema.safeParse({

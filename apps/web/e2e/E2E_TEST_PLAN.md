@@ -567,7 +567,7 @@ Treat this file as the source of truth for **implemented E2E coverage**, not pro
 
 ## Internal JS call experiment
 
-`/{lang}/dashboard/voice-spike` is gated by `VOICE_CHAT_USER_IDS` in local
+`/{lang}/dashboard/voice-spike` requires Supabase sign-in in local
 Next.js development. Component tests cover worker selection, startup cancellation,
 streamed transcripts, typed turns, and mute across reconnect.
 

@@ -16,12 +16,11 @@ const request = (requestOrigin = origin) =>
     body: '{}',
   });
 
-describe('hosted voice chat admission', () => {
+describe('voice chat admission', () => {
   beforeEach(() => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('VERCEL_ENV', 'preview');
     vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', 'preview-user');
-    vi.stubEnv('VOICE_CHAT_USER_IDS', 'local-user');
     vi.mocked(getVerifiedClaims).mockResolvedValue({
       sub: 'preview-user',
     } as never);
@@ -33,14 +32,28 @@ describe('hosted voice chat admission', () => {
     vi.unstubAllEnvs();
   });
 
-  it('only uses the dedicated preview allowlist', async () => {
-    expect(canUseCallChat('local-user')).toBe(false);
+  it('requires a match in the preview allowlist', async () => {
+    expect(canUseCallChat('other-user')).toBe(false);
     expect(canUseCallChat('preview-user')).toBe(true);
+    vi.mocked(getVerifiedClaims).mockResolvedValueOnce({
+      sub: 'other-user',
+    } as never);
+    expect((await POST(request())).status).toBe(404);
     // Reaching validation proves admission without invoking a model or writing.
     expect((await POST(request())).status).toBe(400);
 
     vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', '');
     expect((await POST(request())).status).toBe(404);
+  });
+
+  it('allows a signed-in local user without an allowlist', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('VERCEL_ENV', undefined);
+    vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', undefined);
+    expect((await POST(request())).status).toBe(400);
+    expect(hasUserPaid).not.toHaveBeenCalled();
+    vi.mocked(getVerifiedClaims).mockResolvedValueOnce(null);
+    expect((await POST(request())).status).toBe(401);
   });
 
   it('rejects nonpaid and unauthenticated accounts', async () => {

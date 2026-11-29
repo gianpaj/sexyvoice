@@ -44,7 +44,6 @@ function enable() {
     aal: 'aal1',
     session_id: 'test-session',
   });
-  vi.stubEnv('VOICE_CHAT_USER_IDS', 'test-user');
   vi.stubEnv('VERCEL_ENV', undefined);
   vi.stubEnv('NODE_ENV', 'development');
   vi.stubEnv('LIVEKIT_URL', 'wss://example.livekit.cloud');
@@ -68,8 +67,9 @@ const requestVoice = (id: string) =>
   request(undefined, JSON.stringify({ audioReferenceId: id }));
 
 describe('Voice chat call dispatch', () => {
-  it('accepts a bodyless POST represented by an empty request stream', async () => {
+  it('accepts a bodyless POST in local development without an allowlist', async () => {
     enable();
+    vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', undefined);
     const emptyRequest = request(undefined, '');
     expect(emptyRequest.body).not.toBeNull();
     expect((await POST(emptyRequest)).status).toBe(200);
@@ -297,11 +297,6 @@ describe('Voice chat call dispatch', () => {
       ).status,
     ).toBe(400);
     expect(from).not.toHaveBeenCalled();
-  });
-  it('is disabled before auth when the allowlist is empty', async () => {
-    vi.stubEnv('VOICE_CHAT_USER_IDS', '');
-    expect((await POST(request())).status).toBe(404);
-    expect(createClient).not.toHaveBeenCalled();
   });
   it('rejects cross-origin calls, unauthenticated users and production', async () => {
     enable();

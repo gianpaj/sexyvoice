@@ -7,10 +7,7 @@ import type { Locale } from '@/lib/i18n/i18n-config';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { hasUserPaid } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import {
-  canUseCallChat,
-  isLocalVoiceChatEnvironment,
-} from '@/lib/voice-chat/access';
+import { isLocalVoiceChatEnvironment } from '@/lib/voice-chat/access';
 import { listVoiceChatCharacters } from '@/lib/voice-chat/characters';
 import { startCharacterConversation } from './actions';
 
@@ -27,7 +24,7 @@ export default async function VoiceChatPage({
   if (!isLocalVoiceChatEnvironment()) notFound();
   const supabase = await createClient();
   const claims = await getVerifiedClaims(supabase);
-  if (!(claims?.sub && canUseCallChat(claims.sub))) notFound();
+  if (!claims?.sub) notFound();
   const [{ lang }, { voice, conversation }] = await Promise.all([
     params,
     searchParams,

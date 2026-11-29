@@ -6,8 +6,8 @@ import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { hasUserPaid } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
 import {
-  callChatAllowlist,
   canUseCallChat,
+  isCallChatEnabled,
   isVoiceChatRequestOrigin,
 } from '@/lib/voice-chat/access';
 import {
@@ -39,7 +39,7 @@ const offsetSchema = z
   .transform(Number);
 
 async function authorize() {
-  if (!callChatAllowlist()) return APIErrorResponse('Not found', 404);
+  if (!isCallChatEnabled()) return APIErrorResponse('Not found', 404);
   const claims = await getVerifiedClaims(await createClient());
   if (!claims?.sub) return APIErrorResponse('Unauthorized', 401);
   if (!canUseCallChat(claims.sub)) return APIErrorResponse('Not found', 404);
@@ -55,7 +55,7 @@ async function authorize() {
 }
 
 export async function POST(request: Request) {
-  if (!callChatAllowlist()) return APIErrorResponse('Not found', 404);
+  if (!isCallChatEnabled()) return APIErrorResponse('Not found', 404);
   if (!isVoiceChatRequestOrigin(request))
     return APIErrorResponse('Invalid origin', 403);
   const userId = await authorize();

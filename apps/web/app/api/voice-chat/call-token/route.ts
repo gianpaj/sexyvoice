@@ -12,7 +12,6 @@ import { getOwnedCallVoice } from '@/lib/supabase/call-voices';
 import { hasUserPaid } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
 import {
-  canUseCallChat,
   isLocalVoiceChatEnvironment,
   isVoiceChatRequestOrigin,
 } from '@/lib/voice-chat/access';
@@ -25,14 +24,12 @@ const requestSchema = z.strictObject({
 });
 
 export async function POST(request: Request) {
-  if (!(process.env.VOICE_CHAT_USER_IDS && isLocalVoiceChatEnvironment()))
-    return APIErrorResponse('Not found', 404);
+  if (!isLocalVoiceChatEnvironment()) return APIErrorResponse('Not found', 404);
   if (!isVoiceChatRequestOrigin(request))
     return APIErrorResponse('Invalid origin', 403);
   const supabase = await createClient();
   const claims = await getVerifiedClaims(supabase);
   if (!claims?.sub) return APIErrorResponse('Unauthorized', 401);
-  if (!canUseCallChat(claims.sub)) return APIErrorResponse('Not found', 404);
   const {
     LIVEKIT_API_KEY: apiKey,
     LIVEKIT_API_SECRET: apiSecret,
