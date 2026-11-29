@@ -63,15 +63,21 @@ then apply these migrations in timestamp order:
 8. `20261124200000_add_text_chat_usage.sql`
 9. `20261124200100_bill_voice_chat_runs.sql`
 10. `20261124200200_update_voice_chat_rates.sql`
-11. `20261128120000_expire_stale_call_admission.sql`
+11. `20261126183738_create_feedback.sql`
+12. `20261126184519_index_active_audio_file_lookup.sql`
+13. `20261128120000_expire_stale_call_admission.sql`
 
 Apply the voice chat schema with erasure so messages, chat runs, and
 conversation leases retain their cascade rules. The billing migration schedules
 the `expire-voice-chat-runs` job in `pg_cron`. It runs every minute to release
 credit reservations for expired replies, regardless of web feature access.
 The internal LiveKit JS worker and `/dashboard/voice-spike` require a local database.
-The account-deletion action runs in production and fails when the erasure RPC
-is missing. Apply the migrations before the web deployment that calls it.
+Apply these migrations before the web deployment that uses them. The
+production account-deletion action needs the erasure RPC and the feedback
+table.
+
+The standalone audio lookup migration builds its index concurrently so
+audio history writes can continue during the build.
 
 ## Deployment targets
 
