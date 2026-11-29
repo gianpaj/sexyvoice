@@ -19,6 +19,48 @@ beforeEach(() => {
 afterEach(() => resetMockGoogleGenAIFactory());
 
 describe('Gemini speech render', () => {
+  it.each([400, 401, 403])(
+    'stops on HTTP %i and omits the provider message',
+    async (code) => {
+      generateContent.mockRejectedValue(
+        new Error(
+          JSON.stringify({ error: { code, message: 'Private script' } }),
+        ),
+      );
+
+      const error = await renderSpeechSegment(input).catch(
+        (failure) => failure,
+      );
+      expect(error).toBeInstanceOf(NonRetriableError);
+      expect(error).toMatchObject({
+        message: `Gemini speech request failed (HTTP ${code})`,
+        cause: undefined,
+      });
+    },
+  );
+
+  it.each([408, 429, 503])('allows retry on HTTP %i', async (status) => {
+    generateContent.mockRejectedValue(
+      Object.assign(new Error('Private provider details'), { status }),
+    );
+
+    const error = await renderSpeechSegment(input).catch((failure) => failure);
+    expect(error).not.toBeInstanceOf(NonRetriableError);
+    expect(error).toMatchObject({
+      message: `Gemini speech request failed (HTTP ${status})`,
+    });
+  });
+
+  it('reports an aborted request as a timeout', async () => {
+    generateContent.mockRejectedValue(
+      new DOMException('Late response', 'AbortError'),
+    );
+
+    await expect(renderSpeechSegment(input)).rejects.toThrow(
+      'Gemini speech request timed out',
+    );
+  });
+
   it('reads the PCM after a text part', async () => {
     generateContent.mockResolvedValue({
       candidates: [

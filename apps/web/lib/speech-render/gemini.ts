@@ -10,6 +10,7 @@ import {
   resolveGeminiTtsModel,
 } from '@/lib/tts/gemini-prompt';
 import { classifyGeminiTtsResponse } from '@/lib/tts/gemini-response';
+import { parseGoogleApiError } from '@/utils/google-errors';
 
 export async function renderSpeechSegment({
   model,
@@ -36,7 +37,28 @@ export async function renderSpeechSegment({
       contents: buildGeminiTtsContents({ model, text: prompt }),
       model: resolveGeminiTtsModel({ model, userHasPaid: true }),
     })
-    .catch(() => {
+    .catch((error: unknown) => {
+      const status =
+        error instanceof Error &&
+        'status' in error &&
+        typeof error.status === 'number'
+          ? error.status
+          : parseGoogleApiError(error)?.code;
+
+      // Provider error bodies can contain text from the submitted script.
+      if (typeof status === 'number') {
+        const message = `Gemini speech request failed (HTTP ${status})`;
+        if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
+          throw new NonRetriableError(message);
+        }
+        throw new Error(message);
+      }
+      if (
+        error instanceof Error &&
+        (error.name === 'TimeoutError' || error.name === 'AbortError')
+      ) {
+        throw new Error('Gemini speech request timed out');
+      }
       throw new Error('Gemini speech request failed');
     });
 
