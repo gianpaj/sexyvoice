@@ -63,7 +63,9 @@ The pattern follows Haru's conversation recorder
 - Browsers throttle `requestAnimationFrame` in background tabs, so the video
   freezes while the tab is hidden. The audio keeps recording.
 - Browser conversion takes longer for longer recordings and loads the shared
-  FFmpeg core on the first conversion.
+  FFmpeg core on the first conversion. The worker reads input in slices from
+  the recording blob. The encoded MP4 stays in memory until the call summary
+  closes.
 - Browsers without `MediaRecorder` or `AudioContext` do not show the Record
   button. If the recorder fails to start, the button returns to Record and a
   warning is logged.

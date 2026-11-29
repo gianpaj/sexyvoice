@@ -1,4 +1,4 @@
-import { FFmpeg } from '@ffmpeg/ffmpeg';
+import { FFFSType, FFmpeg } from '@ffmpeg/ffmpeg';
 
 import { loadFFmpegCore } from '@/lib/browser-ffmpeg';
 
@@ -11,13 +11,20 @@ export async function convertCallVideo(url: string, signal: AbortSignal) {
     await loadFFmpegCore(ffmpeg, signal);
     const source = await fetch(url, { signal });
     if (!source.ok) throw new Error('Call recording is unavailable');
-    const input = new Uint8Array(await source.arrayBuffer());
+    const input = await source.blob();
     signal.throwIfAborted();
-    await ffmpeg.writeFile('recording', input);
+    await ffmpeg.createDir('/input');
+    // WORKERFS lets FFmpeg read slices of the recording from the original blob.
+    const mounted = await ffmpeg.mount(
+      FFFSType.WORKERFS,
+      { blobs: [{ name: 'recording', data: input }] },
+      '/input',
+    );
+    if (!mounted) throw new Error('Could not open the call recording');
 
     const status = await ffmpeg.exec([
       '-i',
-      'recording',
+      '/input/recording',
       '-map',
       '0:v:0',
       '-map',
