@@ -258,6 +258,8 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   Gemini 2.5, `gpro31` for Gemini 3.1 Flash, and `gpro38` for Gemini 3.8 Flash), or xAI Grok TTS. External API
   `gpro` voices should stay on Gemini 2.5 Pro; only DB voices with
   `model = 'gpro31'` should use Gemini 3.1 Flash.
+- The internal speech render preview requires `SPEECH_RENDER_TEST_USER_IDS`
+  and `R2_SPEECH_RENDER_BUCKET_NAME`. See [preview setup](./docs/devops.md#speech-render-preview).
 - Voice cloning uses Mistral Voxtral and Replicate Chatterbox for one-off
   speech and Inworld for saved call voices; fal.ai cleans reference audio. It
   must respect permission and privacy requirements.
@@ -266,8 +268,6 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
 - `LiveKitRoom` renders its children one render after
   `PlaygroundStateProvider` rewrites the URL. Read call page query parameters
   on the server and pass them to `CallExperience`.
-- The internal speech render preview requires `SPEECH_RENDER_TEST_USER_IDS`
-  and `R2_SPEECH_RENDER_BUCKET_NAME`. See [preview setup](./docs/devops.md#speech-render-preview).
 - LiveKit call tokens resolve character prompts server-side. Predefined prompt
   text must never be exposed to the client.
 - `LIVEKIT_AGENT_NAME` defaults to `sexycall` and must match the deployed

@@ -169,7 +169,8 @@ the supplied script. Gemini reads the script in its supplied language.
 
 The endpoint stores an owner-scoped job in Supabase and sends its ID to
 Inngest. The worker renders sequential 500-character segments as separate
-durable steps and stores PCM in private R2. A separate step encodes one MP3.
+durable steps and stores PCM in private R2. It stops synthesis if the audio
+exceeds eight minutes. A separate step encodes one MP3.
 The preview uses the test provider project and does not debit customer credits.
 
 Authenticated `GET /api/internal/speech-render?id=<id>` returns the owner's

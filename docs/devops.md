@@ -265,7 +265,8 @@ payload contains `defaultInstructions`, `initialInstruction`, and
 ### Speech render preview
 
 Use an isolated Supabase project with the speech render migration applied and
-test accounts that have access to a public Gemini 3.1 speech voice. Sync the
+test accounts that have access to a public Gemini 3.1 speech voice. The migration
+is part of the app schema. The endpoint is disabled in production. Sync the
 Vercel Preview deployment to an Inngest branch environment with its event and
 signing keys. If Deployment Protection is enabled, configure Inngest's
 [Vercel automation bypass](https://www.inngest.com/docs/durable-execution/deploying-functions/platforms/vercel#bypassing-deployment-protection).
