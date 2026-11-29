@@ -1,10 +1,8 @@
 import { GoogleGenAI } from '@google/genai';
 import { NonRetriableError } from 'inngest';
 
-import {
-  buildGeminiTtsConfig,
-  extractGeminiStreamAudioChunk,
-} from '@/app/api/generate-voice/gemini-tts';
+import { buildGeminiTtsConfig } from '@/app/api/generate-voice/gemini-tts';
+import { extractInlineAudio } from '@/lib/ai';
 import { parseSampleRate } from '@/lib/pcm-wav';
 import {
   buildGeminiTtsContents,
@@ -42,24 +40,24 @@ export async function renderSpeechSegment({
       throw new Error('Gemini speech request failed');
     });
 
-  const audio = extractGeminiStreamAudioChunk(response);
+  const { data, mimeType } = extractInlineAudio(response);
   const outcome = classifyGeminiTtsResponse({
     blockReason: response.promptFeedback?.blockReason,
     finishReason: response.candidates?.[0]?.finishReason,
-    hasAudio: Boolean(audio),
+    hasAudio: Boolean(data),
   });
   if (outcome === 'output_limit' || outcome === 'content_blocked') {
     throw new NonRetriableError(`Gemini speech failed: ${outcome}`);
   }
-  if (!audio || outcome !== 'success')
+  if (!data || outcome !== 'success')
     throw new Error('Gemini returned no complete audio');
   if (
-    !/^audio\/L16(?:\s*;|$)/i.test(audio.mimeType) ||
-    parseSampleRate(audio.mimeType.toLowerCase()) !== 24_000
+    !(mimeType && /^audio\/L16(?:\s*;|$)/i.test(mimeType)) ||
+    parseSampleRate(mimeType.toLowerCase()) !== 24_000
   ) {
     throw new NonRetriableError('Gemini returned an unsupported audio format');
   }
-  const pcm = Buffer.from(audio.data, 'base64');
+  const pcm = Buffer.from(data, 'base64');
   if (!pcm.length || pcm.length % 2 !== 0) {
     throw new Error('Gemini returned incomplete PCM');
   }
