@@ -253,6 +253,8 @@ and the real SexyCall worker. Chromium plays `live-call/pineapple.wav` through
 its microphone. The spec checks audio in both directions, the transcript for
 that room, and the ended screen. It uses ports 3166 and 7880–7882 and the
 Supabase API and database ports 58321–58322. Run one instance per machine.
+Stop any other `next dev` for this checkout first. The smoke test uses the
+same `apps/web/.next/dev` directory and Next.js locks it to one server.
 
 The test uses a real Grok call with a synthetic account and prompt. The browser
 bypasses CSP for the local LiveKit server. Verify the hosted CSP and Krisp on a
