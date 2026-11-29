@@ -250,7 +250,7 @@ inside it look like it came from whatever ran next.
 In development, `?cache=off` skips reading and writing
 `apps/web/.daily-stats-cache.json` without deleting the file. Successful bypass
 responses include `X-Daily-Stats-Cache: bypass` and `Cache-Control: no-store`.
-Production ignores this parameter and retains cron authentication.
+Production ignores this parameter and requires `CRON_SECRET` authentication.
 
 With `pnpm dev` running, open
 `https://sv.dev/api/daily-stats?date=2026-09-12&cache=off`, or run from the repo root:

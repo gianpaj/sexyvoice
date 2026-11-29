@@ -96,10 +96,10 @@ export async function countUserCallCharacters(userId: string): Promise<number> {
   return count ?? 0;
 }
 
-// ─── Prompts (admin — for call-token resolution) ───
+// ─── Characters (admin — for call-token resolution) ───
 
 /**
- * Resolve the prompt for a character by character ID.
+ * Load a character's prompt and voice settings for its call token.
  * Uses admin client to bypass RLS (reads predefined prompt text server-side).
  */
 export async function resolveCharacterPrompt(characterId: string) {
@@ -108,8 +108,8 @@ export async function resolveCharacterPrompt(characterId: string) {
     .from('characters')
     .select(
       `
-      id, is_public, user_id, voice_id,
-      voices ( id, name ),
+      id, is_public, user_id, voice_id, session_config,
+      voices ( is_public ),
       prompts ( prompt, localized_prompts )
     `,
     )
