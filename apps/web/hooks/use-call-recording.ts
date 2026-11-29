@@ -96,10 +96,15 @@ function record(
     recorder.onstop = () => {
       const firstChunk = chunks[0];
       if (firstChunk) {
-        // Some browsers reset recorder.mimeType when the recording stops.
-        const recordedType = firstChunk.type.includes('codecs=')
-          ? firstChunk.type
-          : recorder.mimeType || firstChunk.type || mimeType || '';
+        const reportedType = firstChunk.type || recorder.mimeType;
+        const container = reportedType.split(';', 1)[0].trim();
+        // A recorder can omit the codecs when it reports the finished blob.
+        const typeWithCodecs = [reportedType, recorder.mimeType, mimeType].find(
+          (type) =>
+            type?.includes('codecs=') &&
+            type.split(';', 1)[0].trim() === container,
+        );
+        const recordedType = typeWithCodecs ?? (reportedType || mimeType || '');
         events.onFile(
           kind,
           new Blob(chunks, { type: recordedType }),

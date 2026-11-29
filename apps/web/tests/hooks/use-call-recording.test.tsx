@@ -29,6 +29,8 @@ const contexts: { close: ReturnType<typeof vi.fn> }[] = [];
 let supportedTypes: string[] = [];
 let recorderFails = false;
 let videoChunkType = '';
+let videoRecorderTypeAtStop = '';
+let rejectedMimeType = '';
 
 class FakeRecorder {
   static isTypeSupported = (type: string) => supportedTypes.includes(type);
@@ -39,7 +41,8 @@ class FakeRecorder {
   onstop: (() => void) | null = null;
 
   constructor(_stream: unknown, options: MediaRecorderOptions) {
-    if (recorderFails) throw new Error('NotSupportedError');
+    if (recorderFails || options.mimeType === rejectedMimeType)
+      throw new Error('NotSupportedError');
     this.mimeType = options.mimeType ?? '';
     recorders.push(this);
   }
@@ -52,6 +55,8 @@ class FakeRecorder {
     this.state = 'inactive';
     queueMicrotask(() => {
       const type = this.mimeType.startsWith('video/') ? videoChunkType : '';
+      if (type && videoRecorderTypeAtStop)
+        this.mimeType = videoRecorderTypeAtStop;
       this.ondataavailable?.({ data: new Blob(['recording'], { type }) });
       this.onstop?.();
     });
@@ -85,6 +90,8 @@ beforeEach(() => {
   supportedTypes = ['audio/mp4;codecs=opus'];
   recorderFails = false;
   videoChunkType = '';
+  videoRecorderTypeAtStop = '';
+  rejectedMimeType = '';
   vi.stubGlobal('MediaRecorder', FakeRecorder);
   vi.stubGlobal('AudioContext', FakeAudioContext);
   vi.stubGlobal('MediaStream', class {});
@@ -196,6 +203,36 @@ describe('useCallRecording', () => {
       expect(result.current.files.audio?.filename).toBe('Lily - SexyVoice.m4a');
     },
   );
+
+  it('keeps the requested MP4 codecs when the recorder only reports the container', async () => {
+    stubCanvasRecording();
+    supportedTypes.push('video/mp4;codecs=avc1,mp4a.40.2');
+    videoChunkType = 'video/mp4';
+    videoRecorderTypeAtStop = 'video/mp4';
+    const { result } = renderRecording();
+
+    act(() => result.current.start('video'));
+    act(() => result.current.stop());
+
+    await waitFor(() =>
+      expect(result.current.files.video?.needsConversion).toBe(false),
+    );
+  });
+
+  it('falls back when an advertised MP4 encoder cannot start', async () => {
+    stubCanvasRecording();
+    rejectedMimeType = 'video/mp4;codecs=avc1,mp4a.40.2';
+    supportedTypes.push(rejectedMimeType, 'video/webm');
+    const { result } = renderRecording();
+
+    act(() => result.current.start('video'));
+    expect(recorders[1].mimeType).toBe('video/webm');
+    act(() => result.current.stop());
+
+    await waitFor(() =>
+      expect(result.current.files.video?.needsConversion).toBe(true),
+    );
+  });
 
   it('keeps the files when the call ends and clears them for the next call', async () => {
     const { rerender, result } = renderRecording();
