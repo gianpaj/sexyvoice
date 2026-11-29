@@ -76,7 +76,7 @@ The repository has three main workspaces:
 | Dashboard and API TTS    | `orpheus`                                                 | Replicate Orpheus                                                        | External API aliases supported Orpheus model paths to `orpheus`           |
 | Voice cloning            | Locale-dependent                                          | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual      | See the cloning locale table below                                        |
 | Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts`, `mistral-tts` | Grok realtime, or STT + LLM + Inworld/Mistral TTS                        | Built-in voices use Grok; saved voices select their provider              |
-| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                         | xAI Batch API (JSON-schema prompt)                                       | Async; queued by the webhook, drained by a cron                           |
+| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                         | xAI Batch API (JSON-schema prompt)                                       | Webhook enqueues analysis for the scheduled batch drain                   |
 
 ## External REST API
 
@@ -569,9 +569,9 @@ call-session metadata. Selecting a built-in voice clears the saved reference.
 
 Completed calls of at least 120 seconds with a transcript are analysed by Grok
 and stored as one `call_session_analysis` row per session. Analysis is
-**asynchronous and best-effort**: nothing in the call UX waits on it, and
-results typically land minutes after the call, bounded by xAI batch processing
-time plus the cron interval.
+**asynchronous and best-effort**. The call experience continues independently
+of analysis. Results typically land minutes after the call, depending on xAI
+batch processing and the next scheduled run.
 
 Flow:
 
@@ -583,10 +583,10 @@ Flow:
    transcript, no existing analysis row) and inserts a `pending` row into
    `call_analysis_queue`, returning `202 { queued: true }`. Duplicate
    deliveries are no-ops thanks to the primary key on `session_id`.
-3. The Vercel cron `GET /api/call-sessions/analyze/batch` (every 15 minutes,
-   `CRON_SECRET`) first reconciles in-flight xAI batches, writing
-   `call_session_analysis` rows for settled ones, then coalesces pending rows
-   (up to 200) into a single new [xAI Batch API](https://docs.x.ai/developers/advanced-api-usage/batch-api)
+3. The `call-analysis-batch` Vercel schedule calls
+   `GET /api/call-sessions/analyze/batch`. The handler reconciles in-flight
+   xAI batches, writes `call_session_analysis` rows for settled ones, and
+   coalesces up to 200 pending rows into one [xAI Batch API](https://docs.x.ai/developers/advanced-api-usage/batch-api)
    request and waits up to a few minutes for it before handing off to the next
    run. Rows are claimed (`submitted`, no batch id yet) with a
    compare-and-set on `status = 'pending'` _before_ the paid xAI call, so
@@ -897,7 +897,7 @@ apps/
 │   │   ├── generate-voice/            # Dashboard TTS
 │   │   ├── clone-voice/               # Dashboard voice cloning
 │   │   ├── call-token/                # LiveKit token and agent dispatch
-│   │   ├── call-sessions/analyze/     # Webhook enqueue + batch drain cron
+│   │   ├── call-sessions/analyze/     # Webhook enqueue and scheduled batch drain
 │   │   ├── characters/                # Custom character CRUD
 │   │   ├── memories/                  # User memory erasure
 │   │   ├── api-keys/                  # External API key management

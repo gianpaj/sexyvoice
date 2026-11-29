@@ -38,7 +38,7 @@ import {
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
 
 /**
- * Cron drain for the call analysis queue (see vercel.json).
+ * Scheduled drain for the call analysis queue (see vercel.json).
  *
  * Each run:
  *   1. Reconciles in-flight xAI batches: settled batches are collected and
@@ -46,9 +46,6 @@ import type { TypedSupabaseClient } from '@/lib/supabase/client';
  *      run (and flagged in Sentry once they look stuck).
  *   2. Coalesces pending queue rows into one new xAI batch and, while the time
  *      budget allows, waits for it so small batches land within the same run.
- *
- * Analysis latency is therefore async and best-effort: typically minutes, but
- * bounded only by xAI batch processing plus the cron interval.
  */
 export const runtime = 'nodejs';
 export const maxDuration = 300;
