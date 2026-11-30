@@ -1,14 +1,5 @@
 import { allPosts } from 'contentlayer/generated';
-import {
-  ArrowRightIcon,
-  AudioLines,
-  Gift,
-  Globe2,
-  Mic2,
-  PhoneCall,
-  Shield,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRightIcon, Gift, Sparkles } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
@@ -23,17 +14,17 @@ import { Link } from '@/lib/i18n/navigation';
 // import { PopularAudios } from '@/components/popular-audios';
 
 import { Banner } from '@/components/banner';
-import { CardDecorator } from '@/components/card-decorator';
 import { FAQComponent } from '@/components/faq';
 import Footer from '@/components/footer';
 import { HeaderStatic } from '@/components/header-static';
 import HeroWaveform from '@/components/hero-waveform';
 import { JsonLd } from '@/components/json-ld';
+import { LandingFeatures } from '@/components/landing-features';
 import { FadeIn } from '@/components/motion-primitives/fade-in';
 import PricingTable from '@/components/pricing-table';
 import { SampleAudioPreviews } from '@/components/sample-audio-previews';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { resolveActiveBanner } from '@/lib/banners/resolve-banner';
 import { routing } from '@/src/i18n/routing';
 import { getSampleAudiosByLanguage } from '../sample-audio';
@@ -249,112 +240,7 @@ export default async function LandingPage(props: {
             <PopularAudios dict={dict.popular} />
           </div> */}
 
-            {/* Features Grid */}
-            <div className="mx-auto grid max-w-5xl justify-items-center gap-6 py-16 sm:grid-cols-2 lg:grid-cols-6 lg:*:col-span-2 lg:*:first:col-start-2">
-              <Link
-                className="group max-w-sm rounded-xl"
-                href="/voice-call"
-                prefetch
-              >
-                <Card className="h-full border-fuchsia-400/25 bg-white/3 shadow-zinc-950/5 transition-colors group-hover:border-fuchsia-400/60 group-hover:bg-fuchsia-400/8">
-                  <CardHeader>
-                    <CardDecorator>
-                      <PhoneCall
-                        aria-hidden
-                        className="size-6 text-gray-200 transition-colors group-hover:text-white"
-                      />
-                    </CardDecorator>
-
-                    <h3 className="mt-6 text-balance text-center font-medium text-pink-200 transition-colors group-hover:text-pink-100">
-                      {dictLanding.features.voiceCalling.title}
-                    </h3>
-                  </CardHeader>
-
-                  <CardContent>
-                    <p className="text-pretty text-center text-sm text-zinc-300">
-                      {dictLanding.features.voiceCalling.description}
-                    </p>
-                  </CardContent>
-                </Card>
-              </Link>
-              <Link
-                className="group max-w-sm rounded-xl"
-                href="/voice-cloning"
-                prefetch
-              >
-                <Card className="h-full border-fuchsia-400/25 bg-white/3 shadow-zinc-950/5 transition-colors group-hover:border-fuchsia-400/60 group-hover:bg-fuchsia-400/8">
-                  <CardHeader>
-                    <CardDecorator>
-                      <AudioLines
-                        aria-hidden
-                        className="size-6 text-gray-200 transition-colors group-hover:text-white"
-                      />
-                    </CardDecorator>
-
-                    <h3 className="mt-6 text-balance text-center font-medium text-pink-200 transition-colors group-hover:text-pink-100">
-                      {dictLanding.features.voiceCloneDemo.title}
-                    </h3>
-                  </CardHeader>
-
-                  <CardContent>
-                    <p className="text-pretty text-center text-sm text-zinc-300">
-                      {dictLanding.features.voiceCloneDemo.description}
-                    </p>
-                  </CardContent>
-                </Card>
-              </Link>
-              <Card className="group max-w-sm border-white/10 bg-white/3 shadow-zinc-950/5">
-                <CardHeader>
-                  <CardDecorator>
-                    <Shield aria-hidden className="size-6 text-gray-200" />
-                  </CardDecorator>
-
-                  <h3 className="mt-6 text-balance text-center font-medium text-pink-200">
-                    {dictLanding.features.security.title}
-                  </h3>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-pretty text-center text-sm text-zinc-300">
-                    {dictLanding.features.security.description}
-                  </p>
-                </CardContent>
-              </Card>
-              <Card className="group max-w-sm border-white/10 bg-white/3 shadow-zinc-950/5">
-                <CardHeader>
-                  <CardDecorator>
-                    <Mic2 aria-hidden className="size-6 text-gray-200" />
-                  </CardDecorator>
-
-                  <h3 className="mt-6 text-balance text-center font-medium text-pink-200">
-                    {dictLanding.features.voiceCloning.title}
-                  </h3>
-                </CardHeader>
-
-                <CardContent>
-                  <p className="text-pretty text-center text-sm text-zinc-300">
-                    {dictLanding.features.voiceCloning.description}
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card className="group max-w-sm border-white/10 bg-white/3 shadow-zinc-950/5">
-                <CardHeader>
-                  <CardDecorator>
-                    <Globe2 aria-hidden className="size-6 text-gray-200" />
-                  </CardDecorator>
-
-                  <h3 className="mt-6 text-balance text-center font-medium text-pink-200">
-                    {dictLanding.features.multiLanguage.title}
-                  </h3>
-                </CardHeader>
-
-                <CardContent>
-                  <p className="text-pretty text-center text-sm text-zinc-300">
-                    {dictLanding.features.multiLanguage.description}
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
+            <LandingFeatures />
 
             <div className="flex flex-col">
               <h2 className="mx-auto mb-3 text-pretty font-semibold text-2xl">

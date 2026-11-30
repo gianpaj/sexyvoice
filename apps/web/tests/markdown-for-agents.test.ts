@@ -6,8 +6,10 @@ import {
   MARKDOWN_CONTENT_TYPE,
   renderBlogListMarkdown,
   renderBlogPostMarkdown,
+  renderLandingMarkdown,
   renderPolicyMarkdown,
 } from '../lib/markdown-for-agents';
+import en from '../messages/en.json';
 
 describe('estimateMarkdownTokens', () => {
   it('returns zero for empty text', () => {
@@ -55,6 +57,17 @@ describe('buildMarkdownResponse', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, max-age=60');
     expect(response.headers.get('x-test-header')).toBe('present');
     expect(response.headers.get('Content-Type')).toBe(MARKDOWN_CONTENT_TYPE);
+  });
+});
+
+describe('renderLandingMarkdown', () => {
+  it('lists each feature with plain-text descriptions', () => {
+    const markdown = renderLandingMarkdown('en', en as IntlMessages);
+
+    expect(markdown).toContain(`### ${en.landing.features.voiceCalling.title}`);
+    expect(markdown).toContain('Add [laughs] to a line');
+    expect(markdown).not.toContain('<tag>');
+    expect(markdown).not.toContain(`### ${en.landing.features.title}`);
   });
 });
 

@@ -131,25 +131,32 @@
       "retry": "Erneut versuchen"
     },
     "features": {
-      "voiceCloning": {
-        "title": "Natürliche Stimmen",
-        "description": "Integrieren Sie natürliche Emotionen – fügen Sie Lachen, Seufzer, Husten und mehr hinzu – um authentische, fesselnde Audioerlebnisse zu schaffen."
-      },
-      "multiLanguage": {
-        "title": "Mehrsprachige Unterstützung",
-        "description": "Wählen Sie aus über 20 einzigartigen Stimmen in mehreren Sprachen – perfekt für Ihre speziellen Bedürfnisse und Vorlieben."
-      },
-      "security": {
-        "title": "Sicher & Privat",
-        "description": "Ihre Stimm-Daten sind mit unternehmenstauglicher Sicherheit geschützt. Volle Kontrolle über Datenschutzeinstellungen und Nutzung."
-      },
+      "title": "Hören Sie nicht nur zu. Reden Sie mit.",
       "voiceCalling": {
-        "title": "Live-Sprachanrufe",
-        "description": "Führen Sie Gespräche in Echtzeit mit KI-Charakteren, mit unseren Stimmen oder einer, die Sie klonen."
+        "title": "Live mit einer Figur telefonieren",
+        "description": "Wählen Sie eine Figur und legen Sie los. Sie antwortet sofort, bleibt in ihrer Rolle und erinnert sich beim nächsten Mal an Sie.",
+        "action": "Anruf starten",
+        "freeMinutes": "Die ersten {minutes} Minuten gratis",
+        "previewStatus": "Im Gespräch",
+        "previewCaption": "Du hast zurückgerufen. <tag>[laughs]</tag> Ich hatte gehofft, dass du das tust."
       },
       "voiceCloneDemo": {
-        "title": "Klone deine Stimme",
-        "description": "Teste die Live-Klon-Demo: Höre eine Stimme, die aus 10 Sekunden Audio nachgebildet wird und in mehreren Sprachen natürlich spricht."
+        "title": "Ihre Stimme in 28 Sprachen",
+        "description": "Nehmen Sie 10 Sekunden Ihrer Stimme auf und hören Sie, wie sie Spanisch, Italienisch, Deutsch und mehr spricht. Die Demo hören Sie kostenlos.",
+        "action": "Demo anhören",
+        "previewRecording": "Ihre Aufnahme"
+      },
+      "emotion": {
+        "title": "Lachen, Seufzen, Flüstern",
+        "description": "Fügen Sie <tag>[laughs]</tag> in einen Satz ein oder beschreiben Sie die Stimmung. Die Stimme spielt sie aus."
+      },
+      "multiLanguage": {
+        "title": "Über 70 Sprachen",
+        "description": "Erzeugen Sie Sprachausgabe in über 70 Sprachen und klonen Sie Ihre Stimme in 28."
+      },
+      "security": {
+        "title": "Standardmäßig privat",
+        "description": "Anrufe sind verschlüsselt, und niemand hört mit. Löschen Sie Ihre Audios und gespeicherten Erinnerungen jederzeit."
       }
     },
     "cta": {

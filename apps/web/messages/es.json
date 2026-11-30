@@ -131,25 +131,32 @@
       "retry": "Reintentar"
     },
     "features": {
-      "voiceCloning": {
-        "title": "Voz Naturales",
-        "description": "Integra emociones naturales—añade risas, suspiros, toses y más—para crear experiencias de audio auténticas y cautivadoras."
-      },
-      "multiLanguage": {
-        "title": "Soporte Multilingüe",
-        "description": "Elige entre más de 20 voces únicas en varios idiomas, ideal para tus necesidades y preferencias."
-      },
-      "security": {
-        "title": "Seguro y Privado",
-        "description": "Tus datos de voz están protegidos con seguridad de nivel empresarial. Control total sobre la privacidad y el uso."
-      },
+      "title": "No solo escuches. Responde.",
       "voiceCalling": {
-        "title": "Llamadas de Voz en Vivo",
-        "description": "Mantén conversaciones en tiempo real con personajes de IA, con nuestras voces o una que clones."
+        "title": "Llama a un personaje, en vivo",
+        "description": "Elige un personaje y empieza a hablar. Responde al instante, no sale de su papel y te recuerda la próxima vez.",
+        "action": "Iniciar llamada",
+        "freeMinutes": "Los primeros {minutes} minutos, gratis",
+        "previewStatus": "En llamada",
+        "previewCaption": "Me volviste a llamar. <tag>[laughs]</tag> Esperaba que lo hicieras."
       },
       "voiceCloneDemo": {
-        "title": "Clona tu voz",
-        "description": "Prueba la demo de clonación en directo: escucha una voz recreada a partir de 10 segundos de audio, hablando con naturalidad en varios idiomas."
+        "title": "Tu voz, en 28 idiomas",
+        "description": "Graba 10 segundos de tu voz y escúchala hablar en español, italiano, alemán y más. La demo se escucha gratis.",
+        "action": "Escuchar la demo",
+        "previewRecording": "Tu grabación"
+      },
+      "emotion": {
+        "title": "Ríe, suspira y susurra",
+        "description": "Añade <tag>[laughs]</tag> a una frase o describe el tono. La voz lo interpreta."
+      },
+      "multiLanguage": {
+        "title": "Más de 70 idiomas",
+        "description": "Genera voz en más de 70 idiomas y clona tu voz en 28."
+      },
+      "security": {
+        "title": "Privado por defecto",
+        "description": "Las llamadas están cifradas y nadie escucha. Borra tu audio y los recuerdos de tus llamadas cuando quieras."
       }
     },
     "cta": {
