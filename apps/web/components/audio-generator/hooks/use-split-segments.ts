@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   buildSplitGeneratedByTextKey,
@@ -45,16 +51,44 @@ export function useSplitSegments({
     Record<string, string>
   >({});
 
-  const [splitStorageKey, setSplitStorageKey] = useState('');
+  const splitInput =
+    shouldUseSplitMode && selectedVoiceName && text.trim()
+      ? JSON.stringify({ generationContext, selectedVoiceName, text })
+      : '';
+  const [splitInputState, setSplitInputState] = useState({ input: splitInput });
+  const committedSplitInput = useRef<typeof splitInputState | null>(null);
+  const [resolvedStorage, setResolvedStorage] = useState<{
+    input: string;
+    key: string;
+  }>();
+  const splitStorageKey =
+    resolvedStorage?.input === splitInput ? resolvedStorage.key : '';
   const prevSplitStorageKeyRef = useRef('');
   const getStableId = useStableSegmentIds();
 
+  // A style edit must invalidate split results in the same render. Resetting
+  // from an effect keeps React updates pending during rapid typing.
+  if (splitInputState.input !== splitInput) {
+    setSplitInputState({ input: splitInput });
+    setSplitSegments([]);
+    setSplitGeneratedByText({});
+  }
+
+  // A request becomes stale on any committed input change, even if the user
+  // returns to the same style and text before the response arrives.
+  useLayoutEffect(() => {
+    committedSplitInput.current = splitInputState;
+    return () => {
+      committedSplitInput.current = null;
+    };
+  }, [splitInputState]);
+  const isCurrentSplitInput = () =>
+    committedSplitInput.current === splitInputState;
+
   useEffect(() => {
-    if (!(shouldUseSplitMode && selectedVoiceName && text.trim())) {
-      setSplitStorageKey('');
+    if (!(splitInput && selectedVoiceName)) {
       return;
     }
-    setSplitStorageKey('');
     let cancelled = false;
     buildSplitStorageKey(selectedVoiceName, text, generationContext)
       .then((key) => {
@@ -66,21 +100,17 @@ export function useSplitSegments({
             window.localStorage.removeItem(prevKey);
           }
           prevSplitStorageKeyRef.current = key;
-          setSplitStorageKey(key);
+          setResolvedStorage({ input: splitInput, key });
         }
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [generationContext, shouldUseSplitMode, selectedVoiceName, text]);
+  }, [generationContext, selectedVoiceName, splitInput, text]);
 
   useEffect(() => {
-    if (!(shouldUseSplitMode && splitStorageKey)) {
-      setSplitSegments([]);
-      setSplitGeneratedByText({});
-      return;
-    }
+    if (!splitStorageKey) return;
 
     const baseSegments = splitSegmentTexts.map((segmentText) => ({
       audioUrl: '',
@@ -157,13 +187,7 @@ export function useSplitSegments({
       setSplitSegments(baseSegments);
       setSplitGeneratedByText({});
     }
-  }, [
-    generationContext,
-    getStableId,
-    shouldUseSplitMode,
-    splitStorageKey,
-    splitSegmentTexts,
-  ]);
+  }, [generationContext, getStableId, splitStorageKey, splitSegmentTexts]);
 
   useEffect(() => {
     if (
@@ -274,6 +298,7 @@ export function useSplitSegments({
 
   return {
     allSegmentsGenerated,
+    isCurrentSplitInput,
     markSegmentFailed,
     markSegmentGenerating,
     markSegmentIdle,

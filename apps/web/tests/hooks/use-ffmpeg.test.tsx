@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import type { FFmpeg } from '@ffmpeg/ffmpeg';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +13,6 @@ import { useFFmpeg } from '@/app/[lang]/tools/audio-converter/hooks/use-ffmpeg';
 const ffmpegMocks = vi.hoisted(() => {
   const instances: unknown[] = [];
   const load = vi.fn<() => Promise<void>>();
-  const toBlobURL = vi.fn(async (url: string) => url);
 
   class FFmpegMock {
     deleteFile = vi.fn();
@@ -30,7 +31,6 @@ const ffmpegMocks = vi.hoisted(() => {
     FFmpegMock,
     instances,
     load,
-    toBlobURL,
   };
 });
 
@@ -40,14 +40,16 @@ vi.mock('@ffmpeg/ffmpeg', () => ({
 
 vi.mock('@ffmpeg/util', () => ({
   fetchFile: vi.fn(),
-  toBlobURL: ffmpegMocks.toBlobURL,
+}));
+
+vi.mock('@/lib/browser-ffmpeg', () => ({
+  loadFFmpegCore: (ffmpeg: FFmpeg) => ffmpeg.load(),
 }));
 
 describe('useFFmpeg', () => {
   beforeEach(() => {
     ffmpegMocks.instances.length = 0;
     ffmpegMocks.load.mockReset();
-    ffmpegMocks.toBlobURL.mockClear();
   });
 
   it('keeps ensureLoaded stable after a failed lazy preload updates state', async () => {
@@ -100,6 +102,28 @@ describe('useFFmpeg', () => {
 
     expect(result.current.error).toBeNull();
     expect(result.current.isLoading).toBe(false);
+  });
+
+  it('keeps overlapping conversions in separate worker files', async () => {
+    const { result } = renderHook(() => useFFmpeg({ lazyLoad: true }));
+    await act(result.current.ensureLoaded);
+    const ffmpeg = ffmpegMocks.instances[0] as InstanceType<
+      typeof ffmpegMocks.FFmpegMock
+    >;
+    ffmpeg.readFile.mockResolvedValue(new Uint8Array([1, 2, 3]));
+
+    const file = new File(['audio'], 'reference.m4a');
+    await Promise.all([
+      result.current.convert(file, 'mp3'),
+      result.current.convert(file, 'mp3'),
+    ]);
+
+    const inputs = ffmpeg.writeFile.mock.calls.map(([name]) => name);
+    const outputs = ffmpeg.readFile.mock.calls.map(([name]) => name);
+    expect(new Set([...inputs, ...outputs]).size).toBe(4);
+    expect(ffmpeg.deleteFile.mock.calls.flat().sort()).toEqual(
+      [...inputs, ...outputs].sort(),
+    );
   });
 });
 

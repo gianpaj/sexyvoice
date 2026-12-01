@@ -280,6 +280,7 @@ export function AudioGenerator({
   const {
     splitSegments,
     allSegmentsGenerated,
+    isCurrentSplitInput,
     markSegmentGenerating,
     markSegmentIdle,
     markSegmentSuccess,
@@ -466,6 +467,7 @@ export function AudioGenerator({
           undefined,
           true,
         );
+        if (!isCurrentSplitInput()) return;
 
         latestSegments = latestSegments.map((segment, segmentIndex) =>
           segmentIndex === index
@@ -481,6 +483,8 @@ export function AudioGenerator({
           );
         }
       } catch (error) {
+        if (!isCurrentSplitInput()) return;
+
         if (error instanceof DOMException && error.name === 'AbortError') {
           latestSegments = latestSegments.map((segment, segmentIndex) =>
             segmentIndex === index
@@ -513,6 +517,7 @@ export function AudioGenerator({
       toast.success(t('success'));
     }
   }, [
+    isCurrentSplitInput,
     markSegmentFailed,
     markSegmentGenerating,
     markSegmentIdle,
@@ -593,6 +598,7 @@ export function AudioGenerator({
           seed,
           true,
         );
+        if (!isCurrentSplitInput()) return;
 
         markSegmentSuccess(segmentIndex, segment.text, generatedUrl);
         showGenerationProgressToast(
@@ -607,6 +613,8 @@ export function AudioGenerator({
           ),
         );
       } catch (error) {
+        if (!isCurrentSplitInput()) return;
+
         if (error instanceof DOMException && error.name === 'AbortError') {
           markSegmentIdle(segmentIndex);
           return;
@@ -630,6 +638,7 @@ export function AudioGenerator({
     },
     [
       dismissGenerationProgressToast,
+      isCurrentSplitInput,
       isGenerating,
       markSegmentFailed,
       markSegmentGenerating,
