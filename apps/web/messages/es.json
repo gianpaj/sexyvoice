@@ -1041,7 +1041,8 @@
           "subscriptionExists": "Tu cuenta todavía tiene una suscripción de Stripe. Cancélala en el portal de facturación y espera a que termine antes de eliminar tu contenido.",
           "subscriptionCheckFailed": "No hemos podido comprobar el estado de tu suscripción. Tu contenido no se ha eliminado. Inténtalo de nuevo.",
           "accountBillingBlocked": "Una solicitud de eliminación anterior está bloqueando la eliminación de tu contenido. Contacta con soporte a través del chat del panel o info@sexyvoice.ai.",
-          "accountBillingBusy": "Hay otra solicitud de facturación o eliminación en curso. Inténtalo de nuevo más tarde."
+          "accountBillingBusy": "Hay otra solicitud de facturación o eliminación en curso. Inténtalo de nuevo más tarde.",
+          "chatSettlementPending": "Espera a que termine la respuesta del chat y vuelve a intentarlo."
         }
       }
     },

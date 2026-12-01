@@ -9,6 +9,9 @@ profile, credit balance and internal cost history remain intact.
 - Erase owned threads under the per-user chat and call admission lock.
   Messages, resumable reply receipts, and call leases cascade. Linked
   call sessions keep their billing fields and lose the thread link.
+- Ask the user to retry erasure while a live chat reservation is pending.
+  The producer keeps its run and lease until it settles. Erasure reconciles
+  expired runs under the same lock so it can proceed without the reaper.
 - Block new conversations for ten minutes after each erasure. The server-only
   deadline outlasts the current chat run, call lease and dispatch token.
   In-flight writers still require their deleted lease and thread. A fresh

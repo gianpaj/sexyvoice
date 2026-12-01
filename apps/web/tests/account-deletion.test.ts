@@ -93,7 +93,10 @@ function setupAccountDeletion({
   apiKeysResult = { data: [{ id: 'key-1' }, { id: 'key-2' }], error: null },
   references = [],
 }: {
-  conversationResult?: { data: number | null; error: Error | null };
+  conversationResult?: {
+    data: number | null;
+    error: (Error & { code?: string }) | null;
+  };
   audioFiles?: { id: string; storage_key: string; usage: object | null }[];
   feedbackResult?: { error: Error | null };
   usageResult?: { count: number | null; error: Error | null };
@@ -539,6 +542,25 @@ describe('account deletion', () => {
       'User deleted',
       expect.objectContaining({ deletedConversations: 2 }),
     );
+  });
+
+  it('asks the user to retry when chat billing is still pending', async () => {
+    const { sessionSupabase } = setupAccountDeletion({
+      conversationResult: {
+        data: null,
+        error: Object.assign(new Error('Chat settlement pending'), {
+          code: 'SV409',
+        }),
+      },
+    });
+
+    await expect(handleDeleteAccountAction({ lang: 'en' })).resolves.toEqual({
+      error: 'chatSettlementPending',
+    });
+
+    expect(sessionSupabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(sessionSupabase.auth.signOut).not.toHaveBeenCalled();
+    expect(releaseAccountBillingOperation).toHaveBeenCalledOnce();
   });
 
   it('fails account deletion if erasing conversations fails', async () => {

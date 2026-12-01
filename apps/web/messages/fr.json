@@ -1041,7 +1041,8 @@
           "subscriptionExists": "Votre compte a encore un abonnement Stripe. Résiliez-le dans le portail de facturation et attendez sa fin avant de supprimer votre contenu.",
           "subscriptionCheckFailed": "Nous n'avons pas pu vérifier le statut de votre abonnement. Votre contenu n'a pas été supprimé. Veuillez réessayer.",
           "accountBillingBlocked": "Une demande de suppression antérieure bloque la suppression de votre contenu. Contactez l'assistance via le chat du tableau de bord ou info@sexyvoice.ai.",
-          "accountBillingBusy": "Une autre demande de facturation ou de suppression est en cours. Veuillez réessayer plus tard."
+          "accountBillingBusy": "Une autre demande de facturation ou de suppression est en cours. Veuillez réessayer plus tard.",
+          "chatSettlementPending": "Attendez la fin de la réponse du chat, puis réessayez."
         }
       }
     },

@@ -1,6 +1,6 @@
 begin;
 set local search_path = public, extensions;
-select plan(31);
+select plan(36);
 
 insert into auth.users (id, aud, role, email)
 values ('10101010-1010-4010-8010-101010101010', 'authenticated', 'authenticated', 'chat-billing@example.test');
@@ -110,10 +110,28 @@ update public.credits set amount = 100 where user_id = '10101010-1010-4010-8010-
 select results_eq(
   $$execute start_chat('70707070-7070-4070-8070-707070707076')$$, $$values (true)$$, 'start a run before erasure'
 );
-select is(public.erase_account_conversations('10101010-1010-4010-8010-101010101010'), 1, 'erase the conversation');
-select results_eq('execute wallet', array[100], 'erasing an active run releases its hold');
-select is((select count(*) from public.usage_events
-  where source_id = '70707070-7070-4070-8070-707070707076'), 0::bigint, 'erasure cannot fabricate usage');
+select results_eq(
+  $$execute finish_chat('70707070-7070-4070-8070-707070707076', 'streaming', null)$$,
+  $$values (true)$$, 'save progress on the unsettled reply'
+);
+select throws_ok(
+  $$select public.erase_account_conversations('10101010-1010-4010-8010-101010101010')$$,
+  'SV409', null, 'erasure waits for an unsettled reservation'
+);
+select results_eq('execute wallet', array[0], 'the pending reservation remains held');
+select ok(not exists(select from public.account_conversation_erasures
+  where user_id = '10101010-1010-4010-8010-101010101010'), 'a retryable erasure creates no tombstone');
+select results_eq(
+  $$execute finish_chat('70707070-7070-4070-8070-707070707076', 'completed',
+    '{"promptTokens":1000,"promptCachedTokens":0,"completionTokens":100}')$$,
+  $$values (true)$$, 'the pending reply can still settle'
+);
+select is(public.erase_account_conversations('10101010-1010-4010-8010-101010101010'), 1, 'erase after settlement');
+select results_eq('execute wallet', array[10], 'erasure preserves the measured charge');
+select results_eq($$
+  select credits_used, quantity from public.usage_events
+  where source_id = '70707070-7070-4070-8070-707070707076'
+$$, $$values (90, 1100::numeric)$$, 'erasure preserves the accounting record');
 
 select * from finish();
 rollback;

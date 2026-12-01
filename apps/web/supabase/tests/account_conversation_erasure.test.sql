@@ -1,6 +1,6 @@
 begin;
 set local search_path = public, extensions;
-select plan(20);
+select plan(21);
 
 insert into auth.users (id, aud, role, email) values
   ('10101010-1010-4010-8010-101010101010', 'authenticated', 'authenticated', 'erase-chat@example.test'),
@@ -19,6 +19,7 @@ select ok(not has_table_privilege('authenticated', 'public.account_conversation_
   'browser cannot inspect or change erasure records');
 
 set local role service_role;
+select amount as chat_balance from public.credits where user_id = '10101010-1010-4010-8010-101010101010' \gset
 select public.start_voice_chat(
   '10101010-1010-4010-8010-101010101010', '60606060-6060-4060-8060-606060606061',
   '70707070-7070-4070-8070-707070707071', 'Erase my chat.'
@@ -39,7 +40,11 @@ insert into public.call_sessions (id, user_id, conversation_id, model, voice_id,
 values ('80808080-8080-4080-8080-808080808080', '20202020-2020-4020-8020-202020202020',
   '60606060-6060-4060-8060-606060606062', 'inworld-tts', '90909090-9090-4090-8090-909090909090', 500, 'completed');
 
-select is(public.erase_account_conversations('10101010-1010-4010-8010-101010101010'), 1, 'erase the active chat thread');
+update public.voice_chat_runs set expires_at = pg_catalog.clock_timestamp() - interval '1 second'
+  where id = '70707070-7070-4070-8070-707070707071';
+select is(public.erase_account_conversations('10101010-1010-4010-8010-101010101010'), 1, 'erase a thread with an expired chat run');
+select is((select amount from public.credits where user_id = '10101010-1010-4010-8010-101010101010'),
+  :chat_balance, 'erasure reconciles an expired reservation without waiting for cron');
 select is(public.erase_account_conversations('20202020-2020-4020-8020-202020202020'), 1, 'erase the active call thread');
 select is(public.erase_account_conversations('20202020-2020-4020-8020-202020202020'), 0, 'erasure is idempotent');
 

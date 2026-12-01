@@ -187,6 +187,10 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
     const { data: deletedConversations, error: conversationError } =
       await admin.rpc('erase_account_conversations', { p_user_id: user.id });
 
+    if (conversationError?.code === 'SV409') {
+      return { error: 'chatSettlementPending' as const };
+    }
+
     if (conversationError) {
       captureException(conversationError, {
         extra: { context: 'conversation_account_cleanup' },

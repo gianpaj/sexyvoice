@@ -1041,7 +1041,8 @@
           "subscriptionExists": "Din konto har stadig et Stripe-abonnement. Opsig det i faktureringsportalen, og vent, til det udløber, før du sletter dit indhold.",
           "subscriptionCheckFailed": "Vi kunne ikke kontrollere status for dit abonnement. Dit indhold er ikke blevet slettet. Prøv igen.",
           "accountBillingBlocked": "Sletning af indhold er blokeret af en tidligere sletteanmodning. Kontakt support via chatten i dashboardet eller info@sexyvoice.ai.",
-          "accountBillingBusy": "En anden fakturerings- eller sletteanmodning er i gang. Prøv igen senere."
+          "accountBillingBusy": "En anden fakturerings- eller sletteanmodning er i gang. Prøv igen senere.",
+          "chatSettlementPending": "Vent på, at chatsvaret er færdigt, og prøv igen."
         }
       }
     },

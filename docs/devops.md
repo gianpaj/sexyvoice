@@ -66,6 +66,7 @@ then apply these migrations in timestamp order:
 11. `20261126183738_create_feedback.sql`
 12. `20261126184519_index_active_audio_file_lookup.sql`
 13. `20261128120000_expire_stale_call_admission.sql`
+14. `20261201082000_preserve_chat_settlement_on_erasure.sql`
 
 Apply the voice chat schema with erasure so messages, chat runs, and
 conversation leases retain their cascade rules. The billing migration schedules
