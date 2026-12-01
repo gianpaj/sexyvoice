@@ -402,7 +402,7 @@ test('resumes a saved Inworld thread and starts a fresh one on redial', async ({
     await expect(keyboard).toBeEnabled({ timeout: 65_000 });
     await expect(composer).toHaveCount(0);
     await expect(
-      page.getByRole('button', { name: 'Show conversation' }),
+      page.getByRole('button', { name: 'Switch to voice' }),
     ).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: 'Turn speaker off' }),
@@ -444,7 +444,12 @@ test('resumes a saved Inworld thread and starts a fresh one on redial', async ({
         timeout: 25_000,
       },
     );
-    await page.getByRole('button', { name: 'Hide conversation' }).click();
+    const switchToVoice = page.getByRole('button', { name: 'Switch to voice' });
+    await expect(switchToVoice).toBeInViewport();
+    await switchToVoice.click();
+    await expect(
+      page.getByRole('button', { name: 'Switch to chat' }),
+    ).toBeEnabled();
     await expect(composer).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: 'Unmute microphone' }),

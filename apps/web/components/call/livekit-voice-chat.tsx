@@ -595,7 +595,7 @@ export function LiveKitVoiceChat({
             setMicrophoneMuted(true).catch(() => undefined);
             // iOS needs the focus call inside the user's tap.
             flushSync(() => setTyping(true));
-            input.current?.focus();
+            input.current?.focus({ preventScroll: true });
           }}
           preset={pythonCall.preset}
           ready={ready}

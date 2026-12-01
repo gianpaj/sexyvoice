@@ -691,6 +691,7 @@ describe('Python Inworld call on the chat page', () => {
       [
         'Mute microphone',
         'Type instead of speaking',
+        'Switch to chat',
         'Record call',
         'Audio settings',
       ].map((name) => screen.findByRole('button', { name })),
@@ -720,10 +721,10 @@ describe('Python Inworld call on the chat page', () => {
     expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
 
     await admitPythonAgent(room);
-    const keyboard = await screen.findByRole('button', {
-      name: 'Type instead of speaking',
+    const modeSwitch = await screen.findByRole('button', {
+      name: 'Switch to chat',
     });
-    await waitFor(() => expect(keyboard).toBeEnabled());
+    await waitFor(() => expect(modeSwitch).toBeEnabled());
     expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
     expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(
       true,
@@ -731,7 +732,10 @@ describe('Python Inworld call on the chat page', () => {
 
     const muted = Promise.withResolvers<string>();
     room.localParticipant.performRpc.mockReturnValueOnce(muted.promise);
-    fireEvent.click(keyboard);
+    fireEvent.click(modeSwitch);
+    expect(screen.getByRole('button', { name: 'Switch to voice' })).toBe(
+      modeSwitch,
+    );
     const composer = screen.getByRole('textbox', { name: 'Message' });
     expect(composer).toHaveFocus();
     fireEvent.change(composer, { target: { value: 'A typed reply' } });
@@ -753,13 +757,18 @@ describe('Python Inworld call on the chat page', () => {
     );
 
     expect(await screen.findByText('Earlier text')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Hide conversation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to voice' }));
     await waitFor(() =>
       expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull(),
     );
     expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(
       true,
     );
+    expect(screen.getByRole('button', { name: 'Switch to chat' })).toBe(
+      modeSwitch,
+    );
+    expect(room.disconnect).not.toHaveBeenCalled();
+    expect(screen.getByTestId('room-audio')).toBeInTheDocument();
     window.history.replaceState(null, '', '/');
   });
 
@@ -767,7 +776,7 @@ describe('Python Inworld call on the chat page', () => {
     const { room } = await startPythonCall();
     await admitPythonAgent(room);
     expect(
-      screen.queryByRole('button', { name: 'Show conversation' }),
+      screen.queryByRole('button', { name: 'Switch to voice' }),
     ).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Turn speaker off' }),
@@ -799,7 +808,7 @@ describe('Python Inworld call on the chat page', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled(),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Hide conversation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to voice' }));
     await waitFor(() => expect(composer).not.toBeInTheDocument());
     expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(
       false,

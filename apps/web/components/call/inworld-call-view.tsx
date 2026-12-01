@@ -4,7 +4,14 @@ import {
   RoomAudioRenderer,
   useConnectionState,
 } from '@livekit/components-react';
-import { Keyboard, MessageSquare, Mic, MicOff, PhoneOff } from 'lucide-react';
+import {
+  Keyboard,
+  MessageSquare,
+  Mic,
+  MicOff,
+  Phone,
+  PhoneOff,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode, Ref } from 'react';
 
@@ -106,15 +113,19 @@ export function InworldCallView({
   return (
     <InworldCallFrame
       className={
-        typing
-          ? undefined
-          : 'px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5'
+        typing ? undefined : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'
       }
-      fitKeyboard={typing}
       testId="inworld-call-view"
     >
-      {typing ? (
-        <header className="flex shrink-0 items-center justify-between gap-2 border-[#3c3270] border-b bg-[#1b1636] px-4 text-[#c3b6ff]">
+      <header
+        className={cn(
+          'flex shrink-0 items-center gap-2 px-4',
+          typing
+            ? 'justify-between border-[#3c3270] border-b bg-[#1b1636] text-[#c3b6ff]'
+            : 'justify-end',
+        )}
+      >
+        {typing ? (
           <span
             className="inline-flex items-center gap-2 text-xs"
             role="status"
@@ -126,22 +137,30 @@ export function InworldCallView({
             )}
             {t(muted ? 'micOffWhileTyping' : 'muteToType')}
           </span>
-          <Button
-            aria-label={t('closeThread')}
-            className="size-11 shrink-0"
-            disabled={disabled}
-            onClick={onReturnToVoice}
-            size="icon"
-            variant="ghost"
-          >
+        ) : (
+          elapsed
+        )}
+        <Button
+          aria-label={t(typing ? 'switchToVoice' : 'switchToChat')}
+          className={cn(
+            'size-11 shrink-0',
+            typing
+              ? 'text-teal-300 hover:bg-teal-950 hover:text-teal-200'
+              : 'text-[#c3b6ff] hover:bg-[#221e52] hover:text-[#c3b6ff]',
+          )}
+          disabled={disabled}
+          onClick={typing ? onReturnToVoice : onType}
+          size="icon"
+          type="button"
+          variant="ghost"
+        >
+          {typing ? (
+            <Phone aria-hidden="true" />
+          ) : (
             <MessageSquare aria-hidden="true" />
-          </Button>
-        </header>
-      ) : (
-        <header className="flex h-11 shrink-0 items-center justify-end px-2">
-          {elapsed}
-        </header>
-      )}
+          )}
+        </Button>
+      </header>
       {typing ? (
         <div className="flex shrink-0 items-center gap-3 px-5 py-4">
           <CharacterAvatar
@@ -202,7 +221,7 @@ export function InworldCallView({
           />
         </>
       ) : (
-        <div className="flex shrink-0 items-center justify-center gap-1.5 py-3 sm:gap-3 min-[360px]:gap-2">
+        <div className="flex shrink-0 items-center justify-center gap-1.5 px-3 py-3 sm:gap-3 sm:px-5 min-[360px]:gap-2">
           <button
             aria-label={t(muted ? 'unmute' : 'mute')}
             aria-pressed={muted}

@@ -328,9 +328,7 @@ export function VoiceChatThread({
   );
 
   return linked ? (
-    <InworldCallFrame fitKeyboard testId="inworld-chat-view">
-      {body}
-    </InworldCallFrame>
+    <InworldCallFrame testId="inworld-chat-view">{body}</InworldCallFrame>
   ) : (
     <section className="mx-auto flex h-[calc(100dvh-10rem)] min-h-72 w-full max-w-2xl flex-col gap-4">
       {body}
