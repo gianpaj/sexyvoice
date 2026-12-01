@@ -4,14 +4,15 @@ import {
   encodeSpeechRender,
   MAX_SPEECH_RENDER_PCM_BYTES,
 } from '@/lib/speech-render/encode';
-import { renderSpeechSegment } from '@/lib/speech-render/gemini';
 import {
   canPreviewSpeechRender,
   speechRenderKey,
+  splitSpeechRenderScript,
 } from '@/lib/speech-render/preview';
+import { renderSpeechSegment } from '@/lib/speech-render/render-segment';
 import { getRenderAudio, putRenderAudio } from '@/lib/speech-render/storage';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { splitLongTextIntoSegments } from '@/lib/tts/split-text';
+import { resolveTtsCatalogModel } from '@/lib/tts/model-catalog';
 import { inngest, speechRenderRequested } from './client';
 
 export const renderSpeech = inngest.createFunction(
@@ -68,7 +69,7 @@ export const renderSpeech = inngest.createFunction(
       async () => {
         const job = await loadScript(jobId);
         return {
-          count: splitLongTextIntoSegments(job.script).length,
+          count: job.segments.length,
           createdAt: job.created_at,
         };
       },
@@ -80,9 +81,11 @@ export const renderSpeech = inngest.createFunction(
       const key = speechRenderKey(jobId, `segments/${index}.pcm`);
       const bytes = await step.run(`render-segment-${index}`, async () => {
         const job = await loadScript(jobId);
-        const text = splitLongTextIntoSegments(job.script)[index];
+        const text = job.segments[index];
         if (!text) throw new Error('Speech render segment is missing');
         const audio = await renderSpeechSegment({
+          catalogModel: job.catalogModel,
+          language: job.language,
           model: job.model,
           style: job.style ?? undefined,
           text,
@@ -140,9 +143,17 @@ export const renderSpeech = inngest.createFunction(
 async function loadScript(jobId: string) {
   const { data, error } = await createAdminClient()
     .from('speech_render_jobs')
-    .select('script, model, voice_name, style, created_at')
+    .select('script, language, model, voice_name, style, created_at')
     .eq('id', jobId)
     .single();
   if (error) throw error;
-  return data;
+  const catalogModel = resolveTtsCatalogModel(data.model);
+  if (!catalogModel)
+    throw new NonRetriableError('Unsupported speech render model');
+  const segments = splitSpeechRenderScript(data.script, catalogModel);
+  if (!segments)
+    throw new NonRetriableError(
+      'Invalid speech render segment length or count',
+    );
+  return { ...data, catalogModel, segments };
 }

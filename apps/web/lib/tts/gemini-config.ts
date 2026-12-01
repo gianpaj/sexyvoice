@@ -17,10 +17,10 @@ export function buildGeminiTtsConfig({
   model?: string;
   seed?: number;
   temperature?: number;
-  abortSignal: AbortSignal;
+  abortSignal?: AbortSignal;
 }): GenerateContentConfig {
   return {
-    abortSignal,
+    ...(abortSignal === undefined ? {} : { abortSignal }),
     responseModalities: ['AUDIO'],
     ...(seed === undefined ? {} : { seed }),
     ...(temperature === undefined ? {} : { temperature }),

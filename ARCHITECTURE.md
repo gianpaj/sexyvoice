@@ -162,16 +162,22 @@ browser or use it in a `NEXT_PUBLIC_` variable.
 
 Local development and Vercel Preview support allowlisted test accounts with
 one active render per account. Authenticated `POST /api/internal/speech-render`
-takes `id` (a client-generated UUID), `script`, `language`, `voiceId` (a
-public Gemini 3.1 speech voice), and optional `style`. Use the same ID and
-payload to retry a submission if dispatch times out. The language describes
-the supplied script. Gemini reads the script in its supplied language.
+takes `id` (a client-generated UUID), `script`, `language`, and `voiceId`.
+Select any public TTS voice in the catalog. For Gemini voices, `style` can
+describe the delivery. Grok voices accept delivery tags in the script and
+receive the requested language. For Orpheus, select a voice for the script's
+language. Use the same ID and payload to retry a submission if dispatch times out.
 
-The endpoint stores an owner-scoped job in Supabase and sends its ID to
-Inngest. The worker renders sequential 500-character segments as separate
-durable steps and stores PCM in private R2. It stops synthesis if the audio
-exceeds eight minutes. A separate step encodes one MP3.
-The preview uses the test provider project and does not debit customer credits.
+The dashboard, public API, and worker share a model catalog and provider
+request helpers. The endpoint stores an owner-scoped job in Supabase and
+sends its ID to Inngest. The worker renders serial segments as separate durable
+steps and stores 24 kHz mono PCM in private R2. The script limit is 6,000
+characters. Gemini and Grok use up to 16 segments. Grok keeps wrapped
+delivery tags intact within its per-request limit. Orpheus uses up to 32
+shorter segments to leave room for its audio token budget. Synthesis stops
+if the audio exceeds eight minutes. A separate step encodes one MP3.
+
+Preview uses test provider credentials and does not debit customer credits.
 
 Authenticated `GET /api/internal/speech-render?id=<id>` returns the owner's
 status and, after success, the original script and a five-minute signed MP3

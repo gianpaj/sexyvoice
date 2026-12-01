@@ -6,6 +6,7 @@ import { speechRenderKey } from '@/lib/speech-render/preview';
 import { signRenderDownload } from '@/lib/speech-render/storage';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { getVoiceByIdAdmin } from '@/lib/supabase/queries';
+import { resolveDbModelIds } from '@/lib/tts/model-catalog';
 
 const { insert, read } = vi.hoisted(() => ({
   insert: vi.fn(),
@@ -46,11 +47,11 @@ const queuedJob = {
   voice_id: voiceId,
 };
 
-const submit = () =>
+const submit = (overrides: { script?: string; style?: string } = {}) =>
   POST(
     new Request(url, {
       method: 'POST',
-      body: JSON.stringify({ id, language, script, voiceId }),
+      body: JSON.stringify({ id, language, script, voiceId, ...overrides }),
     }),
   );
 const status = () => GET(new Request(`${url}?id=${id}`));
@@ -136,15 +137,53 @@ describe('internal speech render endpoint', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('rejects a catalog voice that uses a different model', async () => {
+  it.each(['gpro', 'gpro31', 'gpro38', 'xai', ...resolveDbModelIds('orpheus')])(
+    'queues a public catalog voice stored as %s',
+    async (model) => {
+      vi.spyOn(inngest, 'send').mockResolvedValue({ ids: ['event-id'] });
+      vi.mocked(getVoiceByIdAdmin).mockResolvedValueOnce({
+        id: voiceId,
+        language,
+        model,
+        name: 'catalog-voice',
+      });
+
+      expect((await submit()).status).toBe(202);
+      expect(insert).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          language,
+          model,
+          voice_name: 'catalog-voice',
+        }),
+      );
+    },
+  );
+
+  it('rejects a noncatalog model', async () => {
     vi.mocked(getVoiceByIdAdmin).mockResolvedValueOnce({
       id: voiceId,
       language,
-      model: 'gpro38',
+      model: 'uncatalogued/model',
       name: 'kore',
     });
 
     expect((await submit()).status).toBe(400);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('rejects an oversized Grok delivery span and Gemini-only style', async () => {
+    vi.mocked(getVoiceByIdAdmin).mockResolvedValue({
+      id: voiceId,
+      language,
+      model: 'xai',
+      name: 'eve',
+    });
+
+    expect(
+      (await submit({ script: `<whisper>${'word '.repeat(205)}</whisper>` }))
+        .status,
+    ).toBe(400);
+    expect((await submit({ style: 'As a radio host' })).status).toBe(400);
     expect(insert).not.toHaveBeenCalled();
   });
 

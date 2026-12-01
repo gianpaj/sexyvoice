@@ -7,16 +7,18 @@ import { inngest, speechRenderRequested } from '@/lib/inngest/client';
 import {
   canPreviewSpeechRender,
   MAX_RENDER_SCRIPT_LENGTH,
-  MAX_RENDER_SEGMENTS,
-  SPEECH_RENDER_MODEL,
   speechRenderKey,
+  splitSpeechRenderScript,
 } from '@/lib/speech-render/preview';
 import { signRenderDownload } from '@/lib/speech-render/storage';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { getVoiceByIdAdmin } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import { splitLongTextIntoSegments } from '@/lib/tts/split-text';
+import {
+  resolveTtsCatalogModel,
+  TTS_MODEL_CATALOG,
+} from '@/lib/tts/model-catalog';
 
 const requestSchema = z.strictObject({
   id: z.uuid(),
@@ -46,11 +48,6 @@ export async function POST(request: Request) {
     if (!result.success)
       return APIErrorResponse('Invalid speech render request', 400);
     const input = result.data;
-    const count = splitLongTextIntoSegments(input.script).length;
-    if (!count || count > MAX_RENDER_SEGMENTS) {
-      return APIErrorResponse('Invalid speech segment count', 400);
-    }
-
     const { data: existing, error: lookupError } = await user.supabase
       .from('speech_render_jobs')
       .select('script, language, voice_id, style, status')
@@ -75,8 +72,18 @@ export async function POST(request: Request) {
         if (error?.code === 'PGRST116') return null;
         throw error;
       });
-      if (voice?.model !== SPEECH_RENDER_MODEL) {
-        return APIErrorResponse('Select a public Gemini 3.1 speech voice', 400);
+      const model = voice && resolveTtsCatalogModel(voice.model);
+      if (!(voice && model)) {
+        return APIErrorResponse('Select a supported public speech voice', 400);
+      }
+      if (!splitSpeechRenderScript(input.script, model)) {
+        return APIErrorResponse('Invalid speech segment length or count', 400);
+      }
+      if (input.style && TTS_MODEL_CATALOG[model].provider !== 'gemini') {
+        return APIErrorResponse(
+          'This speech voice does not support style',
+          400,
+        );
       }
       const { error } = await createAdminClient()
         .from('speech_render_jobs')

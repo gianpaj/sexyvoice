@@ -10,8 +10,8 @@ import {
   encodeSpeechRender,
   MAX_SPEECH_RENDER_PCM_BYTES,
 } from '@/lib/speech-render/encode';
-import { renderSpeechSegment } from '@/lib/speech-render/gemini';
 import { speechRenderKey } from '@/lib/speech-render/preview';
+import { renderSpeechSegment } from '@/lib/speech-render/render-segment';
 import { getRenderAudio, putRenderAudio } from '@/lib/speech-render/storage';
 
 vi.unmock('@/lib/inngest/client');
@@ -25,7 +25,7 @@ const { claimJob, eq, or, readJob, updateJob } = vi.hoisted(() => ({
   updateJob: vi.fn(),
 }));
 
-vi.mock('@/lib/speech-render/gemini', () => ({
+vi.mock('@/lib/speech-render/render-segment', () => ({
   renderSpeechSegment: vi.fn(),
 }));
 vi.mock('@/lib/speech-render/storage', () => ({
@@ -40,6 +40,7 @@ vi.mock('@/lib/supabase/admin', () => ({
           maybeSingle: readJob,
           single: async () => ({
             data: {
+              language: 'en',
               model: 'gpro31',
               script: [
                 'The first paragraph. '.repeat(21),

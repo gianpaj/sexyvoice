@@ -3,6 +3,7 @@ import { GROK_WRAPPING_TAGS } from '@/lib/tts-editor';
 export const SPLIT_SEGMENT_MAX_LENGTH = 500;
 
 interface SplitLongTextOptions {
+  maxSegmentLength?: number;
   preserveGrokWrappingTags?: boolean;
 }
 
@@ -126,18 +127,17 @@ function getInlineTagSpans(text: string): [start: number, end: number][] {
   ]);
 }
 
-function getHardSplitIndex(text: string): number {
+function getHardSplitIndex(text: string, maxSegmentLength: number): number {
   const tagSpans = getInlineTagSpans(text);
   const isInsideTag = (index: number) =>
     tagSpans.some(([start, end]) => index > start && index < end);
 
-  const splitWindow = text.slice(0, SPLIT_SEGMENT_MAX_LENGTH + 1);
+  const splitWindow = text.slice(0, maxSegmentLength + 1);
   const whitespaceMatches = [...splitWindow.matchAll(/\s+/g)];
   const lastWhitespaceIndex = whitespaceMatches
     .map((match) => match.index ?? -1)
     .filter(
-      (index) =>
-        index > 0 && index <= SPLIT_SEGMENT_MAX_LENGTH && !isInsideTag(index),
+      (index) => index > 0 && index <= maxSegmentLength && !isInsideTag(index),
     )
     .at(-1);
   if (lastWhitespaceIndex !== undefined) {
@@ -147,14 +147,15 @@ function getHardSplitIndex(text: string): number {
   // No usable whitespace: cut before a tag that crosses the limit.
   const crossingTag = tagSpans.find(
     ([start, end]) =>
-      start > 0 &&
-      start < SPLIT_SEGMENT_MAX_LENGTH &&
-      end > SPLIT_SEGMENT_MAX_LENGTH,
+      start > 0 && start < maxSegmentLength && end > maxSegmentLength,
   );
-  return crossingTag?.[0] ?? SPLIT_SEGMENT_MAX_LENGTH;
+  return crossingTag?.[0] ?? maxSegmentLength;
 }
 
-function splitPlainTextIntoUnits(text: string): string[] {
+function splitPlainTextIntoUnits(
+  text: string,
+  maxSegmentLength: number,
+): string[] {
   const trimmedText = text.trim();
   if (!trimmedText) {
     return [];
@@ -169,14 +170,14 @@ function splitPlainTextIntoUnits(text: string): string[] {
   const units: string[] = [];
 
   for (const sentence of sentenceLikeChunks) {
-    if (sentence.length <= SPLIT_SEGMENT_MAX_LENGTH) {
+    if (sentence.length <= maxSegmentLength) {
       units.push(sentence);
       continue;
     }
 
     let remaining = sentence;
-    while (remaining.length > SPLIT_SEGMENT_MAX_LENGTH) {
-      const splitIndex = getHardSplitIndex(remaining);
+    while (remaining.length > maxSegmentLength) {
+      const splitIndex = getHardSplitIndex(remaining, maxSegmentLength);
       units.push(remaining.slice(0, splitIndex).trim());
       remaining = remaining.slice(splitIndex).trim();
     }
@@ -189,7 +190,10 @@ function splitPlainTextIntoUnits(text: string): string[] {
   return units;
 }
 
-function splitPlainTextIntoSegments(text: string): string[] {
+function splitPlainTextIntoSegments(
+  text: string,
+  maxSegmentLength: number,
+): string[] {
   const segments: string[] = [];
   let currentSegment = '';
 
@@ -201,12 +205,12 @@ function splitPlainTextIntoSegments(text: string): string[] {
     currentSegment = '';
   };
 
-  for (const unit of splitPlainTextIntoUnits(text)) {
+  for (const unit of splitPlainTextIntoUnits(text, maxSegmentLength)) {
     const candidate = currentSegment
       ? `${currentSegment} ${unit}`.trim()
       : unit;
 
-    if (candidate.length <= SPLIT_SEGMENT_MAX_LENGTH) {
+    if (candidate.length <= maxSegmentLength) {
       currentSegment = candidate;
       continue;
     }
@@ -223,8 +227,9 @@ export function splitLongTextIntoSegments(
   text: string,
   options: SplitLongTextOptions = {},
 ): string[] {
+  const maxSegmentLength = options.maxSegmentLength ?? SPLIT_SEGMENT_MAX_LENGTH;
   if (!options.preserveGrokWrappingTags) {
-    return splitPlainTextIntoSegments(text);
+    return splitPlainTextIntoSegments(text, maxSegmentLength);
   }
 
   const trimmedText = text.trim();
@@ -245,12 +250,15 @@ export function splitLongTextIntoSegments(
 
   for (const chunk of splitIntoGrokProtectedChunks(trimmedText)) {
     if (chunk.canSplit) {
-      for (const segment of splitPlainTextIntoUnits(chunk.text)) {
+      for (const segment of splitPlainTextIntoUnits(
+        chunk.text,
+        maxSegmentLength,
+      )) {
         const candidate = currentSegment
           ? `${currentSegment} ${segment}`.trim()
           : segment;
 
-        if (candidate.length <= SPLIT_SEGMENT_MAX_LENGTH) {
+        if (candidate.length <= maxSegmentLength) {
           currentSegment = candidate;
         } else {
           pushCurrentSegment();
@@ -269,7 +277,7 @@ export function splitLongTextIntoSegments(
       ? `${currentSegment} ${protectedText}`.trim()
       : protectedText;
 
-    if (candidate.length <= SPLIT_SEGMENT_MAX_LENGTH) {
+    if (candidate.length <= maxSegmentLength) {
       currentSegment = candidate;
       continue;
     }
