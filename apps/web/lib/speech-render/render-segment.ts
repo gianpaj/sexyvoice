@@ -33,6 +33,8 @@ interface SpeechSegment {
 
 type SegmentProvider = (typeof TTS_MODEL_CATALOG)[TtsCatalogModel]['provider'];
 
+const SEGMENT_TIMEOUT_SECONDS = 90;
+
 function throwProviderError(provider: SegmentProvider, error: unknown): never {
   if (error instanceof NonRetriableError) throw error;
 
@@ -99,12 +101,14 @@ async function requestGeminiSegment(
   return { audioBuffer: Buffer.from(data, 'base64'), contentType: mimeType };
 }
 
-async function requestSpeechSegment(
-  segment: SpeechSegment,
-  signal: AbortSignal,
-) {
+async function requestSpeechSegment(segment: SpeechSegment) {
   const provider = TTS_MODEL_CATALOG[segment.catalogModel].provider;
-  if (provider === 'gemini') return requestGeminiSegment(segment, signal);
+  if (provider === 'gemini') {
+    return requestGeminiSegment(
+      segment,
+      AbortSignal.timeout(SEGMENT_TIMEOUT_SECONDS * 1000),
+    );
+  }
 
   try {
     switch (provider) {
@@ -115,7 +119,7 @@ async function requestSpeechSegment(
         return await generateXaiTts({
           codec: 'wav',
           language: segment.language,
-          signal,
+          signal: AbortSignal.timeout(SEGMENT_TIMEOUT_SECONDS * 1000),
           text: segment.text,
           voiceId: segment.voiceName,
         });
@@ -128,9 +132,8 @@ async function requestSpeechSegment(
           text: segment.text,
           voiceName: segment.voiceName,
           maxNewTokens: 2000,
-          deadline: signal,
+          timeoutSeconds: SEGMENT_TIMEOUT_SECONDS,
         });
-        signal.throwIfAborted();
         return {
           audioBuffer: Buffer.from(await new Response(output).arrayBuffer()),
           contentType: 'audio/mpeg',
@@ -147,9 +150,6 @@ async function requestSpeechSegment(
 export async function renderSpeechSegment(
   segment: SpeechSegment,
 ): Promise<Buffer> {
-  const { audioBuffer, contentType } = await requestSpeechSegment(
-    segment,
-    AbortSignal.timeout(90_000),
-  );
+  const { audioBuffer, contentType } = await requestSpeechSegment(segment);
   return normalizeSpeechRenderAudio(audioBuffer, contentType);
 }

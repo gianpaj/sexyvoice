@@ -267,7 +267,6 @@ describe('Orpheus speech render', () => {
         model,
         {
           input: { text: input.text, voice: 'tara', max_new_tokens: 2000 },
-          signal: expect.any(AbortSignal),
         },
         undefined,
       );

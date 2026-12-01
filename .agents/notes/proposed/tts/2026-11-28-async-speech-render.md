@@ -20,6 +20,10 @@ MP3 encoder in script order. Orpheus uses shorter segments because the
 provider caps audio tokens. Store the transcript with the job so a status
 lookup can return it with a signed download.
 
+Set the Orpheus prediction deadline on Replicate when creating the prediction.
+The worker's HTTP timeout also covers polling and the audio download. Replicate
+can cancel on schedule even if the worker never receives a prediction ID.
+
 ## Alternatives considered
 
 - Vercel Workflows has durable steps. The repository already has an Inngest

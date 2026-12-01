@@ -174,8 +174,10 @@ sends its ID to Inngest. The worker renders serial segments as separate durable
 steps and stores 24 kHz mono PCM in private R2. The script limit is 6,000
 characters. Gemini and Grok use up to 16 segments. Grok keeps wrapped
 delivery tags intact within its per-request limit. Orpheus uses up to 32
-shorter segments to leave room for its audio token budget. Synthesis stops
-if the audio exceeds eight minutes. A separate step encodes one MP3.
+shorter segments to leave room for its audio token budget. The worker sets a
+90-second timeout per request and sets the same deadline on Orpheus predictions
+at creation. Synthesis stops if the audio exceeds eight minutes. A separate
+step encodes one MP3.
 
 Preview uses test provider credentials and does not debit customer credits.
 
