@@ -323,7 +323,10 @@ for (const locale of ['en', 'de'] as const) {
       callPage.panel.getByRole('heading', { exact: true, name: 'Stargazer' }),
     ).toBeVisible();
     await expect(
-      callPage.panel.getByRole('button', { name: labels.startCall }),
+      callPage.panel.getByRole('button', {
+        exact: true,
+        name: labels.picker.call,
+      }),
     ).toBeEnabled();
     await callPage.panel
       .getByRole('button', { exact: true, name: labels.panel.close })
