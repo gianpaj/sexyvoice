@@ -163,6 +163,7 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
    - Internal voice chat
      - Remote devices need HTTPS and a reachable Supabase API. Set `NEXT_PUBLIC_SITE_URL` to the trusted dev origin and `NEXT_PUBLIC_SUPABASE_URL` to the reachable local API; see [Tailscale setup](apps/voice-agent/README.md#access-from-another-device).
      - `VOICE_CHAT_PREVIEW_USER_IDS` - Comma-separated Supabase user IDs for the Vercel Preview branch. Local development uses normal sign-in. See the [deployment guide](docs/devops.md#python-calls-and-nextjs-chat-on-vercel-preview).
+     - `VOICE_WEBSOCKET_PROBE_ENABLED` - Optional. Set to `true` on a dedicated Preview branch for the unbilled [WebSocket comparison](docs/devops.md#nextjs-websocket-voice-comparison). Test users must also be in `VOICE_CHAT_PREVIEW_USER_IDS`.
      - `VOICE_CHAT_LOCAL_SUPABASE_URL` - Loopback Supabase API for chat persistence when the browser uses a Tailnet proxy. Next.js also needs `XAI_API_KEY` for chat.
      - `VOICE_CHAT_WORKER_ENABLED` - Worker only; set to `true` in `apps/voice-agent/.env.local` for the internal JS call. The worker also needs the LiveKit, xAI, and Inworld credentials from its `.env.example`; it runs separately from Next.js.
      - Configure the worker with isolated local Supabase credentials and an optional OpenAI key for [hybrid memory recall](apps/voice-agent/README.md#supabase-memory).
