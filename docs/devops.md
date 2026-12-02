@@ -456,6 +456,15 @@ Release checks:
   group by status;
   ```
 
+- To find sessions with recognized xAI batch refusals, query the queue:
+
+  ```sql
+  select session_id
+  from public.call_analysis_queue
+  where status = 'failed'
+    and last_error = 'Provider declined transcript analysis';
+  ```
+
 - Emergency bypass: set `CALL_ANALYSIS_REALTIME=true` to analyse inline in the
   webhook (synchronous Grok call, realtime pricing) while the batch path is
   investigated. Local debugging can use the scripts' `--realtime` flag.
