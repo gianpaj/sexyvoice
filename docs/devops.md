@@ -442,11 +442,12 @@ Release checks:
   never spends a session's retry budget).
 - A batch still unsettled 24 hours after submission is reported to Sentry as
   `Call analysis batch appears stuck`; inspect it in the xAI console.
-- Sessions that reach the terminal `failed` state (attempts exhausted,
-  unusable transcript, session gone) are reported to Sentry as
-  `Call analysis sessions parked as failed` with their ids and errors. A
-  redelivered webhook does not revive them; run `pnpm backfill-call-analysis`
-  to reprocess.
+- The drain log counts empty transcripts in `emptyTranscripts` and recognized
+  xAI batch refusals in `refused`.
+- When other failures stop automatic retries, the drain sends session IDs and
+  errors to Sentry under `Call analysis sessions parked as failed`.
+  After fixing the cause, run
+  `pnpm backfill-call-analysis --retry-failed`.
 - Read-only check for stuck or failed work:
 
   ```sql

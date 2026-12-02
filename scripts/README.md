@@ -654,14 +654,13 @@ write identical rows.
 The live path (not a script) is asynchronous: the `POST /api/call-sessions/analyze`
 webhook fired when a call completes only enqueues the session, and the
 `call-analysis-batch` Vercel schedule drains the queue through the xAI
-Batch API. Run `backfill-call-analysis --retry-failed` to catch up sessions the
-queue parked as `failed`. See the [deployment guide](../docs/devops.md#call-transcript-analysis).
+Batch API. See the [deployment guide](../docs/devops.md#call-transcript-analysis).
 
-Only successful analyses are persisted. Each failure increments the session's
-`call_analysis_queue.attempts` (shared with the scheduled drain); after 3 failed
-attempts the session is parked and both scripts skip it unless
-`--retry-failed` is passed. Calls shorter than 120s and sessions that already have an analysis row
-are skipped.
+The scripts save successful analyses and count failures in
+`call_analysis_queue.attempts`. Both skip sessions with an analysis row and
+default to calls of at least 120 seconds. To include sessions with a
+recognized xAI batch refusal or three failed attempts, run
+`pnpm backfill-call-analysis --retry-failed`.
 
 ### Quick Start
 

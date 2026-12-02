@@ -6,8 +6,10 @@ import { NextResponse } from 'next/server';
 import {
   buildCallAnalysisPrompt,
   type CallSessionForAnalysis,
+  NO_TRANSCRIPT_MESSAGES,
 } from '@/lib/ai/analyze-call';
 import {
+  CALL_ANALYSIS_REFUSED_ERROR,
   type CallAnalysisBatchContext,
   collectCallAnalysisBatchResults,
   createCallAnalysisBatch,
@@ -88,17 +90,12 @@ function toSession(row: QueuedCallSession): CallSessionForAnalysis | null {
 
 const SESSION_GONE_ERROR = 'Call session no longer available';
 
-/** Per-run record of sessions that reached the terminal `failed` state. */
 interface RunLog {
+  emptyTranscripts: number;
   parked: Array<{ error: string; sessionId: string }>;
+  refused: number;
 }
 
-/**
- * Record a failed attempt and remember terminal parks so the run can raise
- * them in Sentry: a parked session is otherwise only visible in the DB, and a
- * redelivered webhook cannot revive it (`enqueueCallAnalysis` ignores
- * duplicates), so someone has to know to run the backfill script.
- */
 async function failSession(
   supabase: TypedSupabaseClient,
   run: RunLog,
@@ -109,7 +106,14 @@ async function failSession(
   const status = await markCallAnalysisFailed(supabase, sessionId, error, {
     retry,
   });
-  if (status === 'failed') {
+  if (status !== 'failed') {
+    return status;
+  }
+  if (error === NO_TRANSCRIPT_MESSAGES) {
+    run.emptyTranscripts += 1;
+  } else if (error === CALL_ANALYSIS_REFUSED_ERROR) {
+    run.refused += 1;
+  } else {
     run.parked.push({ error, sessionId });
   }
   return status;
@@ -168,7 +172,8 @@ async function settleBatch(
       run,
       result.sessionId,
       result.error ?? 'Unknown batch failure',
-      attempts < MAX_CALL_ANALYSIS_ATTEMPTS,
+      result.error !== CALL_ANALYSIS_REFUSED_ERROR &&
+        attempts < MAX_CALL_ANALYSIS_ATTEMPTS,
     );
     if (status === 'pending') {
       summary.retried += 1;
@@ -419,7 +424,7 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = createAdminClient();
-  const run: RunLog = { parked: [] };
+  const run: RunLog = { emptyTranscripts: 0, parked: [], refused: 0 };
 
   // The two phases fail independently so a reconcile error never stops new
   // sessions from being submitted (and vice versa).
@@ -441,16 +446,25 @@ export async function GET(request: NextRequest) {
   );
 
   if (run.parked.length > 0) {
-    // Terminal failures need a human: `backfill-call-analysis --retry-failed`
-    // is the only way these sessions get analysed now.
     Sentry.captureMessage('Call analysis sessions parked as failed', {
       extra: { parked: run.parked },
       level: 'warning',
     });
   }
 
-  const summary = { parked: run.parked.length, reconciled, submitted };
-  console.log('Call analysis batch drain:', JSON.stringify(summary));
+  const summary = {
+    parked: run.parked.length + run.emptyTranscripts + run.refused,
+    reconciled,
+    submitted,
+  };
+  console.log(
+    'Call analysis batch drain:',
+    JSON.stringify({
+      ...summary,
+      emptyTranscripts: run.emptyTranscripts,
+      refused: run.refused,
+    }),
+  );
   if (reconciled.error || submitted.error) {
     return NextResponse.json(summary, { status: 500 });
   }

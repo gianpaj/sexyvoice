@@ -8,6 +8,7 @@ import {
   callAnalysisSchema,
   finalizeCallAnalysis,
   getAnalysisModelId,
+  NO_TRANSCRIPT_MESSAGES,
   parseCallAnalysisResponse,
 } from './analyze-call.ts';
 import {
@@ -27,6 +28,8 @@ import {
  * and the scripts share `call_analysis_queue.attempts` as the counter.
  */
 export const MAX_CALL_ANALYSIS_ATTEMPTS = 3;
+export const CALL_ANALYSIS_REFUSED_ERROR =
+  'Provider declined transcript analysis';
 
 /** Per-session context needed to turn a batch outcome back into an analysis. */
 export interface CallAnalysisBatchContext {
@@ -69,7 +72,7 @@ export function prepareCallAnalysisBatchRequest(
   | { error: string } {
   const input = buildCallAnalysisPrompt(session);
   if (!input) {
-    return { error: 'No messages in transcript' };
+    return { error: NO_TRANSCRIPT_MESSAGES };
   }
 
   return {
@@ -97,6 +100,9 @@ export function resolveCallAnalysisBatchOutcome(
   const sessionId = context.session.id;
   if (!outcome) {
     return { error: 'No batch result returned', sessionId };
+  }
+  if (outcome.errorMessage === "I'm sorry, I can't help with that request.") {
+    return { error: CALL_ANALYSIS_REFUSED_ERROR, sessionId };
   }
   if (outcome.errorMessage || !outcome.content) {
     return {
