@@ -121,7 +121,7 @@ export function InworldCallView({
         className={cn(
           'flex shrink-0 items-center gap-2 px-4',
           typing
-            ? 'justify-between border-[#3c3270] border-b bg-[#1b1636] text-[#c3b6ff]'
+            ? 'justify-between border-[#3c3270] border-b text-[#c3b6ff] lg:bg-[#1b1636]'
             : 'justify-end',
         )}
       >

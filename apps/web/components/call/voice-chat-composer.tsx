@@ -38,7 +38,7 @@ export function VoiceChatComposer({
       className={cn(
         'flex shrink-0 items-end gap-2',
         inCall
-          ? 'border-[#242c52] border-t bg-[#0d1430] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+          ? 'border-[#242c52] border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:bg-[#0d1430]'
           : 'rounded-3xl border border-input bg-background p-1.5 focus-within:ring-2 focus-within:ring-ring',
       )}
       onSubmit={(event) => {
