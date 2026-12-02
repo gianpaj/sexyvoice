@@ -5,10 +5,12 @@ import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 export function InworldCallFrame({
+  callActive,
   children,
   className,
   testId,
 }: {
+  callActive?: boolean;
   children: ReactNode;
   className?: string;
   testId: string;
@@ -51,6 +53,7 @@ export function InworldCallFrame({
         'relative mx-auto flex h-[var(--inworld-call-viewport,calc(100dvh-3rem))] min-h-0 w-full flex-col overflow-hidden bg-inworld-call text-slate-100 lg:h-[calc(100dvh-7rem)] lg:max-h-(--inworld-call-viewport) lg:max-w-md lg:rounded-3xl',
         className,
       )}
+      data-active-call={callActive ? '' : undefined}
       data-inworld-call-frame
       data-testid={testId}
       ref={callView}

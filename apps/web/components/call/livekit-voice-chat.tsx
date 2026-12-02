@@ -611,7 +611,10 @@ export function LiveKitVoiceChat({
   }
   if (state === 'idle' && chatThreadId) return idleChat();
   return (
-    <section className="mx-auto flex h-[calc(100dvh-10rem)] min-h-96 w-full max-w-2xl flex-col gap-4">
+    <section
+      className="mx-auto flex h-[calc(100dvh-10rem)] min-h-96 w-full max-w-2xl flex-col gap-4"
+      data-active-call={state === 'idle' ? undefined : ''}
+    >
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="font-semibold text-xl">

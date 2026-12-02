@@ -112,6 +112,7 @@ export function InworldCallView({
 
   return (
     <InworldCallFrame
+      callActive
       className={
         typing ? undefined : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'
       }

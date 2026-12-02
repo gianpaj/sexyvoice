@@ -220,14 +220,14 @@ function CallExperienceScreens({
     if (findPreset(presetId)) setPanelOpen(true);
   }, []);
 
-  const openLinkedConversation = async (presetId: string, dial: boolean) => {
+  const dialLinkedConversation = async (presetId: string) => {
     if (connecting || !openConversation) return;
     setConnecting(true);
     player.stop();
     let prepared: ReturnType<typeof prepareCallFromCard> | undefined;
     let handedOff = false;
     try {
-      prepared = dial ? prepareCallFromCard() : undefined;
+      prepared = prepareCallFromCard();
       const id = await openConversation({
         characterId: presetId,
         language: pgState.language,
@@ -237,7 +237,7 @@ function CallExperienceScreens({
         toast.error(chat('chatError'));
         return;
       }
-      prepared?.handOff(id);
+      prepared.handOff(id);
       handedOff = true;
       router.push(`/dashboard/call?conversation=${id}`);
     } catch {
@@ -254,7 +254,7 @@ function CallExperienceScreens({
     if (connecting) return;
     const presetId = pgState.selectedPresetId;
     if (presetId && chatCharacterIds.includes(presetId)) {
-      await openLinkedConversation(presetId, false);
+      await dialLinkedConversation(presetId);
       return;
     }
     setConnecting(true);
@@ -283,7 +283,7 @@ function CallExperienceScreens({
     if (connecting || pendingCallId) return;
     selectPreset(presetId);
     if (chatCharacterIds.includes(presetId)) {
-      openLinkedConversation(presetId, true).catch(() => undefined);
+      dialLinkedConversation(presetId).catch(() => undefined);
       return;
     }
     setPendingCallId(presetId);
@@ -409,6 +409,7 @@ function CallExperienceScreens({
   return (
     <div
       className="mx-auto w-full max-w-[1120px]"
+      data-active-call={inCall ? '' : undefined}
       data-e2e-call-fixtures={e2eFixtures ? '' : undefined}
       data-testid="call-experience"
     >
@@ -432,9 +433,6 @@ function CallExperienceScreens({
       />
       <CallPanel
         callVoices={callVoices}
-        chatEnabled={Boolean(
-          selected && chatCharacterIds.includes(selected.id),
-        )}
         connecting={connecting}
         isPaidUser={isPaidUser}
         microphone={microphone.status}

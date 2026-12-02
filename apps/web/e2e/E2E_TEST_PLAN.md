@@ -581,11 +581,11 @@ and verifies that the saved thread reloads after hangup. Real Safari devices are
 also required for browser acceptance. See the [worker runbook](../../voice-agent/README.md).
 
 The same live configuration covers the Python-backed Inworld call page. It
-dials from a character card, resumes a chat in a call, toggles the microphone
-while the composer stays focused, and shows the Call summary on hang-up. It
-starts a fresh thread with Call again, submits both kinds of feedback to a
-mocked endpoint, and checks that the ratings refer to distinct rooms. The
-original thread can still load its history and send another message.
+dials from a character card and the character panel, opens chat from the call
+summary, resumes a chat in a call, and toggles the microphone while the composer
+stays focused. It starts a fresh thread with Call again, submits both kinds of
+feedback to a mocked endpoint, and checks that the ratings refer to distinct
+rooms. The original thread can still load its history and send another message.
 
 Physical iOS/Android capture, keyboard/safe-area behavior, bandwidth limits,
 packet loss, background/resume, and deployed 30/60-minute calls are pending.

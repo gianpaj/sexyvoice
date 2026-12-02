@@ -599,6 +599,10 @@
   }
 }
 
+body:has([data-active-call]) .crisp-client {
+  display: none;
+}
+
 @media (width < 64rem) {
   body:has([data-inworld-call-frame]) .crisp-client {
     display: none;

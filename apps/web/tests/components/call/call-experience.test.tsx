@@ -257,43 +257,59 @@ describe('CallExperience picker', () => {
     expect(screen.getByText('Footer')).toBeInTheDocument();
   });
 
-  it('starts a conversation call from an eligible Inworld card', async () => {
-    const openConversation = vi.fn().mockResolvedValue('linked-thread');
-    const clonedCharacter = {
-      ...own,
-      name: 'Inworld companion',
-      sessionConfig: {
-        ...own.sessionConfig,
-        model: ModelId.INWORLD_TTS,
-        audioReferenceId: savedVoice.id,
-      },
-    };
-    renderExperience({
-      customCharacters: [clonedCharacter],
-      openConversation,
-      savedVoices: [{ ...savedVoice, provider: 'inworld' }],
-    });
-    const featuredCall = screen.getByRole('button', { name: 'Call Lily' });
-    const listen = screen.getByRole('button', { name: 'Listen to Lily' });
-    expect(featuredCall.closest('article')).toBe(listen.closest('article'));
-    expect(featuredCall.compareDocumentPosition(listen)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Call Inworld companion' }),
-    );
-    await waitFor(() =>
-      expect(routerPush).toHaveBeenCalledWith(
-        '/dashboard/call?conversation=linked-thread',
-      ),
-    );
-    expect(openConversation).toHaveBeenCalledWith(
-      expect.objectContaining({ characterId: clonedCharacter.id }),
-    );
-    expect(handOff).toHaveBeenCalledExactlyOnceWith('linked-thread');
-    expect(microphone.request).not.toHaveBeenCalled();
-    expect(connection.connect).not.toHaveBeenCalled();
-  });
+  it.each(['card', 'panel'])(
+    'starts a conversation call from an eligible Inworld %s',
+    async (entry) => {
+      const openConversation = vi.fn().mockResolvedValue('linked-thread');
+      const clonedCharacter = {
+        ...own,
+        name: 'Inworld companion',
+        sessionConfig: {
+          ...own.sessionConfig,
+          model: ModelId.INWORLD_TTS,
+          audioReferenceId: savedVoice.id,
+        },
+      };
+      renderExperience({
+        customCharacters: [clonedCharacter],
+        openConversation,
+        savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+      });
+      const featuredCall = screen.getByRole('button', { name: 'Call Lily' });
+      const listen = screen.getByRole('button', { name: 'Listen to Lily' });
+      expect(featuredCall.closest('article')).toBe(listen.closest('article'));
+      expect(featuredCall.compareDocumentPosition(listen)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      const user = userEvent.setup();
+      if (entry === 'panel') {
+        await user.click(
+          screen.getByRole('button', { name: 'Open Inworld companion' }),
+        );
+        const panel = await screen.findByTestId('call-panel');
+        const call = within(panel).getByRole('button', {
+          name: /^Call$/,
+        });
+        expect(call.querySelector('svg.lucide-phone-call')).toBeInTheDocument();
+        await user.click(call);
+      } else {
+        await user.click(
+          screen.getByRole('button', { name: 'Call Inworld companion' }),
+        );
+      }
+      await waitFor(() =>
+        expect(routerPush).toHaveBeenCalledWith(
+          '/dashboard/call?conversation=linked-thread',
+        ),
+      );
+      expect(openConversation).toHaveBeenCalledWith(
+        expect.objectContaining({ characterId: clonedCharacter.id }),
+      );
+      expect(handOff).toHaveBeenCalledExactlyOnceWith('linked-thread');
+      expect(microphone.request).not.toHaveBeenCalled();
+      expect(connection.connect).not.toHaveBeenCalled();
+    },
+  );
 
   it('offers an upgrade instead of the creator to free users', () => {
     renderExperience({ customCharacters: [], isPaidUser: false });
@@ -353,7 +369,7 @@ describe('CallExperience panel', () => {
     expect(within(panel).getByText('No voice')).toBeInTheDocument();
     expect(within(panel).queryByText('Deleted voice')).not.toBeInTheDocument();
     expect(
-      within(panel).queryByRole('button', { name: 'Start call' }),
+      within(panel).queryByRole('button', { name: /^Call$/ }),
     ).not.toBeInTheDocument();
     await user.click(
       within(panel).getByRole('button', { name: 'Choose a voice' }),
@@ -394,7 +410,11 @@ describe('CallExperience panel', () => {
       </NextIntlClientProvider>
     );
     rerender(tree());
-    expect(await screen.findByTestId('in-call-view')).toHaveTextContent('Lily');
+    const activeCall = await screen.findByTestId('in-call-view');
+    expect(activeCall).toHaveTextContent('Lily');
+    expect(screen.getByTestId('call-experience')).toHaveAttribute(
+      'data-active-call',
+    );
   });
 
   it("starts a call from a card's Call without opening the panel", async () => {

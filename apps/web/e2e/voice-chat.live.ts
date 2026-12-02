@@ -359,7 +359,7 @@ test('resumes a saved Inworld thread and starts a fresh one on redial', async ({
     !character,
     'A paid test character with an owned Inworld voice is required.',
   );
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   if (browserName === 'webkit') {
     await page.context().grantPermissions(['microphone']);
   }
@@ -372,10 +372,21 @@ test('resumes a saved Inworld thread and starts a fresh one on redial', async ({
     .click();
   await page
     .getByTestId('call-panel')
-    .getByRole('button', { name: 'Chat', exact: true })
+    .getByRole('button', { name: 'Call', exact: true })
     .click();
   await expect(page).toHaveURL(/dashboard\/call\?conversation=[a-f0-9-]{36}$/);
   const threadUrl = page.url();
+  const end = page.getByRole('button', { name: 'End call', exact: true });
+  const switchToChat = page.getByRole('button', { name: 'Switch to chat' });
+  try {
+    await expect(switchToChat).toBeEnabled({ timeout: 65_000 });
+  } finally {
+    if (await end.isVisible()) await end.click();
+  }
+  await page
+    .getByTestId('call-ended-view')
+    .getByRole('button', { name: 'Chat', exact: true })
+    .click();
   const chat = page.getByTestId('inworld-chat-view');
   await expect(chat).toBeVisible();
   const composer = page.getByRole('textbox', { name: 'Message', exact: true });
@@ -391,11 +402,15 @@ test('resumes a saved Inworld thread and starts a fresh one on redial', async ({
   const bubbles = page
     .getByRole('log')
     .locator('[data-slot="voice-chat-bubble"]');
+  await expect(start).toBeEnabled({ timeout: 20_000 });
+  const initialMessageCount = await bubbles.count();
   await composer.fill(earlier);
   await send.click();
-  await expect(bubbles).toHaveText([earlier, /\S/], {
+  await expect(bubbles).toHaveCount(initialMessageCount + 2, {
     timeout: 25_000,
   });
+  await expect(bubbles.nth(initialMessageCount)).toHaveText(earlier);
+  await expect(bubbles.last()).toHaveText(/\S/);
   await expect(start).toBeEnabled();
   await start.click();
   try {
@@ -437,7 +452,7 @@ test('resumes a saved Inworld thread and starts a fresh one on redial', async ({
     await expect(send).toBeEnabled();
     await send.click();
     await expect(page.getByText(typed, { exact: true })).toBeVisible();
-    await expect(bubbles.first()).toHaveText(earlier);
+    await expect(bubbles.filter({ hasText: earlier })).toHaveCount(1);
     await expect(bubbles.last()).toHaveText(
       /paper iguana[\s,.:!?–—]+acknowledged/i,
       {
