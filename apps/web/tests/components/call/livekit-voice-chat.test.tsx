@@ -836,6 +836,38 @@ describe('Python Inworld call on the chat page', () => {
     );
   });
 
+  it('uses acknowledgments when the joined worker advertises them later', async () => {
+    const { room } = await startPythonCall();
+    await admitPythonAgent(room, false);
+    await act(async () =>
+      room.emit(
+        'attributes',
+        { 'sv.voice-chat.send-ack': '1' },
+        {
+          identity: 'agent-python',
+          attributes: {
+            'sv.voice-chat.runtime': 'voice-chat-python',
+            'sv.voice-chat.send-ack': '1',
+          },
+        },
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), {
+      target: { value: 'Use the acknowledgment' },
+    });
+    const send = screen.getByRole('button', { name: 'Send' });
+    await waitFor(() => expect(send).toBeEnabled());
+    fireEvent.click(send);
+    await screen.findByText('Use the acknowledgment', {
+      selector: '[data-slot="voice-chat-bubble"]',
+    });
+    expect(room.localParticipant.performRpc).toHaveBeenLastCalledWith(
+      expect.objectContaining({ method: 'sv.voice-chat.send' }),
+    );
+    expect(room.localParticipant.sendText).not.toHaveBeenCalled();
+  });
+
   it('recovers a saved typed turn after reconnect without sending again', async () => {
     const { room, conversationId } = await startPythonCall();
     await admitPythonAgent(room);

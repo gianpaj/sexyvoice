@@ -260,6 +260,7 @@ export function LiveKitVoiceChat({
       if (
         active.current !== current ||
         !mediaConnected ||
+        (accepting && agent.current !== participant.identity) ||
         participant.attributes[RUNTIME_ATTRIBUTE] !== runtime
       )
         return;
@@ -271,11 +272,11 @@ export function LiveKitVoiceChat({
       const nextAgentState = participant.attributes['lk.agent.state'] ?? '';
       setAgentState(nextAgentState);
       setThinking(nextAgentState === 'thinking');
+      confirmsTurns.current =
+        participant.attributes[SEND_TURN_ACK_ATTRIBUTE] === '1';
       if (accepting) return;
       accepting = true;
       agent.current = participant.identity;
-      confirmsTurns.current =
-        participant.attributes[SEND_TURN_ACK_ATTRIBUTE] === '1';
       try {
         const reply = await current.localParticipant.performRpc({
           destinationIdentity: participant.identity,
