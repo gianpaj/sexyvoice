@@ -12,6 +12,10 @@ dashboard; the external API supports speech generation.
 Turning text into spoken audio, also called voice generation in marketing copy.
 _Avoid_: Voice creation when referring to generated audio
 
+**Speech generation job**:
+A request to turn a script into spoken audio in the background. The requester
+can check its status and download the finished audio.
+
 **Voice**:
 A specific speaking identity selected for speech generation or AI calls.
 It determines who the speech sounds like, independently of a character's

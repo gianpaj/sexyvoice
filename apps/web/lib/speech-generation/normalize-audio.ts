@@ -4,8 +4,8 @@ import { decodeMp3 } from '@/lib/audio/mp3';
 import { findWavChunk, isWav } from '@/lib/audio/wav';
 import { parseSampleRate } from '@/lib/pcm-wav';
 import {
-  MAX_SPEECH_RENDER_PCM_BYTES,
-  SPEECH_RENDER_SAMPLE_RATE,
+  MAX_SPEECH_GENERATION_PCM_BYTES,
+  SPEECH_GENERATION_SAMPLE_RATE,
 } from './encode';
 
 interface SpeechSamples {
@@ -90,7 +90,7 @@ async function readMp3(buffer: Buffer): Promise<SpeechSamples> {
 }
 
 /** Normalize provider audio to the mono PCM format consumed by the assembler. */
-export async function normalizeSpeechRenderAudio(
+export async function normalizeSpeechAudio(
   buffer: Buffer,
   mimeType: string,
 ): Promise<Buffer> {
@@ -121,13 +121,13 @@ export async function normalizeSpeechRenderAudio(
   }
 
   const { frames, monoPcm, readMonoSample, sampleRate } = samples;
-  const step = sampleRate / SPEECH_RENDER_SAMPLE_RATE;
+  const step = sampleRate / SPEECH_GENERATION_SAMPLE_RATE;
   const outputFrames = Math.max(1, Math.round(frames / step));
   const outputBytes = outputFrames * 2;
-  if (outputBytes > MAX_SPEECH_RENDER_PCM_BYTES) {
-    throw new NonRetriableError('Speech render exceeds eight minutes');
+  if (outputBytes > MAX_SPEECH_GENERATION_PCM_BYTES) {
+    throw new NonRetriableError('Generated speech exceeds eight minutes');
   }
-  if (monoPcm && sampleRate === SPEECH_RENDER_SAMPLE_RATE) return monoPcm;
+  if (monoPcm && sampleRate === SPEECH_GENERATION_SAMPLE_RATE) return monoPcm;
 
   const pcm = Buffer.allocUnsafe(outputBytes);
   for (let frame = 0; frame < outputFrames; frame++) {

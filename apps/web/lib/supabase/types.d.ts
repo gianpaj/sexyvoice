@@ -699,7 +699,7 @@ declare type Database = {
         };
         Relationships: [];
       };
-      speech_render_jobs: {
+      speech_generation_jobs: {
         Row: {
           created_at: string;
           id: string;

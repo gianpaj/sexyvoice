@@ -4,9 +4,9 @@ import { HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { convertToWav } from '@/lib/audio';
-import { encodeSpeechRender } from '@/lib/speech-render/encode';
-import { splitSpeechRenderScript } from '@/lib/speech-render/preview';
-import { renderSpeechSegment } from '@/lib/speech-render/render-segment';
+import { encodeSpeechMp3 } from '@/lib/speech-generation/encode';
+import { generateSpeechSegment } from '@/lib/speech-generation/generate-segment';
+import { splitSpeechGenerationScript } from '@/lib/speech-generation/preview';
 import { resolveDbModelIds } from '@/lib/tts/model-catalog';
 import {
   mockReplicateRun,
@@ -35,7 +35,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('Gemini speech render', () => {
+describe('Gemini speech generation', () => {
   it.each([
     [400, 'INVALID_ARGUMENT'],
     [401, 'UNAUTHENTICATED'],
@@ -49,7 +49,7 @@ describe('Gemini speech render', () => {
         ),
       );
 
-      const error = await renderSpeechSegment(input).catch(
+      const error = await generateSpeechSegment(input).catch(
         (failure) => failure,
       );
       expect(error).toBeInstanceOf(NonRetriableError);
@@ -69,7 +69,9 @@ describe('Gemini speech render', () => {
       Object.assign(new Error('Private provider details'), { status }),
     );
 
-    const error = await renderSpeechSegment(input).catch((failure) => failure);
+    const error = await generateSpeechSegment(input).catch(
+      (failure) => failure,
+    );
     expect(error).not.toBeInstanceOf(NonRetriableError);
     expect(error).toMatchObject({
       message: `Gemini speech request failed: ${rpcStatus} (HTTP ${status})`,
@@ -81,7 +83,7 @@ describe('Gemini speech render', () => {
       new DOMException('Late response', 'AbortError'),
     );
 
-    await expect(renderSpeechSegment(input)).rejects.toThrow(
+    await expect(generateSpeechSegment(input)).rejects.toThrow(
       'Gemini speech request timed out',
     );
   });
@@ -103,7 +105,7 @@ describe('Gemini speech render', () => {
       ],
     });
 
-    await expect(renderSpeechSegment(input)).resolves.toEqual(
+    await expect(generateSpeechSegment(input)).resolves.toEqual(
       Buffer.from([1, 2]),
     );
   });
@@ -127,7 +129,7 @@ describe('Gemini speech render', () => {
       ],
     });
     await expect(
-      renderSpeechSegment({
+      generateSpeechSegment({
         ...input,
         catalogModel: 'gpro38',
         model: 'gpro38',
@@ -166,7 +168,7 @@ describe('Gemini speech render', () => {
       ],
     });
 
-    await expect(renderSpeechSegment(input)).rejects.toBeInstanceOf(
+    await expect(generateSpeechSegment(input)).rejects.toBeInstanceOf(
       NonRetriableError,
     );
   });
@@ -176,7 +178,7 @@ function asWav(pcm: Buffer, sampleRate = 24_000): Buffer {
   return convertToWav(pcm.toString('base64'), `audio/L16;rate=${sampleRate}`);
 }
 
-describe('Grok speech render', () => {
+describe('Grok speech generation', () => {
   const part = {
     ...input,
     catalogModel: 'xai' as const,
@@ -190,7 +192,7 @@ describe('Grok speech render', () => {
 
   it('keeps wrapped delivery cues intact across the usual split boundary', () => {
     const whisper = `<whisper>${'Hola. '.repeat(100)}</whisper>`;
-    expect(splitSpeechRenderScript(`A. ${whisper} B.`, 'xai')).toEqual([
+    expect(splitSpeechGenerationScript(`A. ${whisper} B.`, 'xai')).toEqual([
       'A.',
       whisper,
       'B.',
@@ -214,7 +216,7 @@ describe('Grok speech render', () => {
         });
       }),
     );
-    await expect(renderSpeechSegment(part)).resolves.toEqual(pcm);
+    await expect(generateSpeechSegment(part)).resolves.toEqual(pcm);
   });
 
   it.each([
@@ -228,7 +230,9 @@ describe('Grok speech render', () => {
           HttpResponse.text(part.text, { status }),
         ),
       );
-      const error = await renderSpeechSegment(part).catch((failure) => failure);
+      const error = await generateSpeechSegment(part).catch(
+        (failure) => failure,
+      );
       expect(error instanceof NonRetriableError).toBe(terminal);
       expect(error.message).toBe(
         `Grok speech request failed: (HTTP ${status})`,
@@ -237,26 +241,26 @@ describe('Grok speech render', () => {
   );
 });
 
-describe('Orpheus speech render', () => {
+describe('Orpheus speech generation', () => {
   beforeEach(() => vi.stubEnv('REPLICATE_API_TOKEN', 'unit-test-key'));
 
   it('leaves room for audio tokens without reducing the script limit', () => {
     const script = 'One opening paragraph. '.repeat(240).trim();
-    const segments = splitSpeechRenderScript(script, 'orpheus');
+    const segments = splitSpeechGenerationScript(script, 'orpheus');
     expect(segments?.length).toBeGreaterThan(16);
     expect(segments?.join(' ')).toBe(script);
     expect(segments?.every((segment) => segment.length <= 240)).toBe(true);
   });
 
   it.each(resolveDbModelIds('orpheus'))(
-    'renders WAV from %s',
+    'generates WAV from %s',
     async (model) => {
       const pcm = Buffer.from([0, 0, 0, 64]);
       mockReplicateRun.mockResolvedValueOnce(
         new Response(Uint8Array.from(asWav(pcm, 12_000))).body,
       );
       await expect(
-        renderSpeechSegment({
+        generateSpeechSegment({
           ...input,
           catalogModel: 'orpheus',
           model,
@@ -281,11 +285,11 @@ describe('Orpheus speech render', () => {
       }
       yield pcm;
     }
-    const { mp3 } = await encodeSpeechRender(samples());
+    const { mp3 } = await encodeSpeechMp3(samples());
     mockReplicateRun.mockResolvedValueOnce(
       new Response(Uint8Array.from(mp3)).body,
     );
-    const pcm = await renderSpeechSegment({
+    const pcm = await generateSpeechSegment({
       ...input,
       catalogModel: 'orpheus',
       model: resolveDbModelIds('orpheus')[0],

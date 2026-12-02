@@ -1,24 +1,24 @@
 import { NonRetriableError } from 'inngest';
 
 import {
-  encodeSpeechRender,
-  MAX_SPEECH_RENDER_PCM_BYTES,
-} from '@/lib/speech-render/encode';
+  encodeSpeechMp3,
+  MAX_SPEECH_GENERATION_PCM_BYTES,
+} from '@/lib/speech-generation/encode';
+import { generateSpeechSegment } from '@/lib/speech-generation/generate-segment';
 import {
-  canPreviewSpeechRender,
-  speechRenderKey,
-  splitSpeechRenderScript,
-} from '@/lib/speech-render/preview';
-import { renderSpeechSegment } from '@/lib/speech-render/render-segment';
-import { getRenderAudio, putRenderAudio } from '@/lib/speech-render/storage';
+  canPreviewSpeechGeneration,
+  speechGenerationJobKey,
+  splitSpeechGenerationScript,
+} from '@/lib/speech-generation/preview';
+import { getJobAudio, putJobAudio } from '@/lib/speech-generation/storage';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { resolveTtsCatalogModel } from '@/lib/tts/model-catalog';
-import { inngest, speechRenderRequested } from './client';
+import { inngest, speechGenerationRequested } from './client';
 
-export const renderSpeech = inngest.createFunction(
+export const runSpeechGenerationJob = inngest.createFunction(
   {
-    id: 'speech-render-preview',
-    triggers: [speechRenderRequested],
+    id: 'speech-generation-preview',
+    triggers: [speechGenerationRequested],
     retries: 2,
     concurrency: { limit: 1 },
     onFailure: async ({ event, step }) => {
@@ -27,7 +27,7 @@ export const renderSpeech = inngest.createFunction(
       await step.run('mark-failed', async () => {
         const admin = createAdminClient();
         const { error } = await admin
-          .from('speech_render_jobs')
+          .from('speech_generation_jobs')
           .update({ status: 'failed' })
           .eq('id', jobId)
           .or(
@@ -43,16 +43,16 @@ export const renderSpeech = inngest.createFunction(
     const claimed = await step.run('claim', async () => {
       const admin = createAdminClient();
       const { data: job, error } = await admin
-        .from('speech_render_jobs')
+        .from('speech_generation_jobs')
         .select('user_id, status, run_id')
         .eq('id', jobId)
         .maybeSingle();
       if (error) throw error;
-      if (!(job && canPreviewSpeechRender(job.user_id))) return false;
+      if (!(job && canPreviewSpeechGeneration(job.user_id))) return false;
       if (job.status === 'running') return job.run_id === runId;
       if (job.status !== 'queued') return false;
       const { data, error: claimError } = await admin
-        .from('speech_render_jobs')
+        .from('speech_generation_jobs')
         .update({ status: 'running', run_id: runId })
         .eq('id', jobId)
         .eq('status', 'queued')
@@ -76,14 +76,14 @@ export const renderSpeech = inngest.createFunction(
     );
 
     const keys: string[] = [];
-    let renderedBytes = 0;
+    let generatedBytes = 0;
     for (let index = 0; index < segmentCount; index += 1) {
-      const key = speechRenderKey(jobId, `segments/${index}.pcm`);
-      const bytes = await step.run(`render-segment-${index}`, async () => {
+      const key = speechGenerationJobKey(jobId, `segments/${index}.pcm`);
+      const bytes = await step.run(`generate-segment-${index}`, async () => {
         const job = await loadScript(jobId);
         const text = job.segments[index];
-        if (!text) throw new Error('Speech render segment is missing');
-        const audio = await renderSpeechSegment({
+        if (!text) throw new Error('Speech segment is missing');
+        const audio = await generateSpeechSegment({
           catalogModel: job.catalogModel,
           language: job.language,
           model: job.model,
@@ -91,25 +91,25 @@ export const renderSpeech = inngest.createFunction(
           text,
           voiceName: job.voice_name,
         });
-        if (renderedBytes + audio.length > MAX_SPEECH_RENDER_PCM_BYTES) {
-          throw new NonRetriableError('Speech render exceeds eight minutes');
+        if (generatedBytes + audio.length > MAX_SPEECH_GENERATION_PCM_BYTES) {
+          throw new NonRetriableError('Generated speech exceeds eight minutes');
         }
-        await putRenderAudio(key, audio, 'application/octet-stream');
+        await putJobAudio(key, audio, 'application/octet-stream');
         return audio.length;
       });
       // Assembly also enforces the limit for checkpoints that store only a key.
-      if (typeof bytes === 'number') renderedBytes += bytes;
+      if (typeof bytes === 'number') generatedBytes += bytes;
       keys.push(key);
     }
 
     const result = await step.run('assemble-mp3', async () => {
       const rssBefore = process.memoryUsage().rss;
       async function* readSegments() {
-        for (const key of keys) yield await getRenderAudio(key);
+        for (const key of keys) yield await getJobAudio(key);
       }
-      const { mp3, durationSeconds } = await encodeSpeechRender(readSegments());
-      await putRenderAudio(
-        speechRenderKey(jobId, 'speech.mp3'),
+      const { mp3, durationSeconds } = await encodeSpeechMp3(readSegments());
+      await putJobAudio(
+        speechGenerationJobKey(jobId, 'speech.mp3'),
         mp3,
         'audio/mpeg',
       );
@@ -123,14 +123,14 @@ export const renderSpeech = inngest.createFunction(
 
     await step.run('mark-succeeded', async () => {
       const { error } = await createAdminClient()
-        .from('speech_render_jobs')
+        .from('speech_generation_jobs')
         .update({ status: 'succeeded' })
         .eq('id', jobId)
         .eq('status', 'running')
         .eq('run_id', runId);
       if (error) throw error;
     });
-    logger.info('Speech render completed', {
+    logger.info('Speech generation completed', {
       jobId,
       segmentCount,
       ...result,
@@ -142,18 +142,18 @@ export const renderSpeech = inngest.createFunction(
 
 async function loadScript(jobId: string) {
   const { data, error } = await createAdminClient()
-    .from('speech_render_jobs')
+    .from('speech_generation_jobs')
     .select('script, language, model, voice_name, style, created_at')
     .eq('id', jobId)
     .single();
   if (error) throw error;
   const catalogModel = resolveTtsCatalogModel(data.model);
   if (!catalogModel)
-    throw new NonRetriableError('Unsupported speech render model');
-  const segments = splitSpeechRenderScript(data.script, catalogModel);
+    throw new NonRetriableError('Unsupported speech generation model');
+  const segments = splitSpeechGenerationScript(data.script, catalogModel);
   if (!segments)
     throw new NonRetriableError(
-      'Invalid speech render segment length or count',
+      'Invalid speech generation segment length or count',
     );
   return { ...data, catalogModel, segments };
 }

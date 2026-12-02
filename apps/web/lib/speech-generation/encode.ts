@@ -1,15 +1,15 @@
 import { Mp3Encoder } from '@breezystack/lamejs';
 import { NonRetriableError } from 'inngest';
 
-export const SPEECH_RENDER_SAMPLE_RATE = 24_000;
-export const MAX_SPEECH_RENDER_PCM_BYTES =
-  SPEECH_RENDER_SAMPLE_RATE * 2 * 60 * 8;
+export const SPEECH_GENERATION_SAMPLE_RATE = 24_000;
+export const MAX_SPEECH_GENERATION_PCM_BYTES =
+  SPEECH_GENERATION_SAMPLE_RATE * 2 * 60 * 8;
 const SAMPLES_PER_FRAME = 1152;
 
-export async function encodeSpeechRender(
+export async function encodeSpeechMp3(
   segments: AsyncIterable<Uint8Array>,
 ): Promise<{ mp3: Buffer; durationSeconds: number }> {
-  const encoder = new Mp3Encoder(1, SPEECH_RENDER_SAMPLE_RATE, 64);
+  const encoder = new Mp3Encoder(1, SPEECH_GENERATION_SAMPLE_RATE, 64);
   const frames: Uint8Array[] = [];
   const samples = new Int16Array(SAMPLES_PER_FRAME);
   let sampleCount = 0;
@@ -20,10 +20,10 @@ export async function encodeSpeechRender(
     if (
       !segment.length ||
       segment.length % 2 !== 0 ||
-      byteCount > MAX_SPEECH_RENDER_PCM_BYTES
+      byteCount > MAX_SPEECH_GENERATION_PCM_BYTES
     ) {
       throw new NonRetriableError(
-        'Speech render PCM is invalid or exceeds the assembly limit',
+        'Generated PCM is invalid or exceeds the assembly limit',
       );
     }
 
@@ -43,12 +43,12 @@ export async function encodeSpeechRender(
   }
 
   if (!byteCount)
-    throw new NonRetriableError('Speech render contains no audio');
+    throw new NonRetriableError('Speech generation produced no audio');
   if (sampleCount)
     frames.push(encoder.encodeBuffer(samples.subarray(0, sampleCount)));
   frames.push(encoder.flush());
   return {
-    durationSeconds: byteCount / 2 / SPEECH_RENDER_SAMPLE_RATE,
+    durationSeconds: byteCount / 2 / SPEECH_GENERATION_SAMPLE_RATE,
     mp3: Buffer.concat(frames.map((frame) => Buffer.from(frame))),
   };
 }

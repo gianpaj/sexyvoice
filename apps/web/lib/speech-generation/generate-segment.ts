@@ -20,7 +20,7 @@ import { requestReplicateTts } from '@/lib/tts/replicate';
 import { generateXaiTts } from '@/lib/tts/xai';
 import { parseGoogleApiError } from '@/utils/google-errors';
 import { getGoogleApiErrorStatus } from '@/utils/google-rpc-status';
-import { normalizeSpeechRenderAudio } from './normalize-audio';
+import { normalizeSpeechAudio } from './normalize-audio';
 
 interface SpeechSegment {
   catalogModel: TtsCatalogModel;
@@ -140,16 +140,16 @@ async function requestSpeechSegment(segment: SpeechSegment) {
         };
       }
       default:
-        throw new NonRetriableError('Unsupported speech render provider');
+        throw new NonRetriableError('Unsupported speech generation provider');
     }
   } catch (error) {
     throwProviderError(provider, error);
   }
 }
 
-export async function renderSpeechSegment(
+export async function generateSpeechSegment(
   segment: SpeechSegment,
 ): Promise<Buffer> {
   const { audioBuffer, contentType } = await requestSpeechSegment(segment);
-  return normalizeSpeechRenderAudio(audioBuffer, contentType);
+  return normalizeSpeechAudio(audioBuffer, contentType);
 }

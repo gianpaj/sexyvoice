@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { GET, POST } from '@/app/api/internal/speech-render/route';
+import { GET, POST } from '@/app/api/internal/speech-generation-jobs/route';
 import { inngest } from '@/lib/inngest/client';
-import { speechRenderKey } from '@/lib/speech-render/preview';
-import { signRenderDownload } from '@/lib/speech-render/storage';
+import { speechGenerationJobKey } from '@/lib/speech-generation/preview';
+import { signJobDownload } from '@/lib/speech-generation/storage';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { getVoiceByIdAdmin } from '@/lib/supabase/queries';
 import { resolveDbModelIds } from '@/lib/tts/model-catalog';
@@ -19,7 +19,9 @@ vi.mock(
   async (importOriginal) =>
     await importOriginal<typeof import('next/server')>(),
 );
-vi.mock('@/lib/speech-render/storage', () => ({ signRenderDownload: vi.fn() }));
+vi.mock('@/lib/speech-generation/storage', () => ({
+  signJobDownload: vi.fn(),
+}));
 vi.mock('@/lib/supabase/auth', () => ({ getVerifiedClaims: vi.fn() }));
 vi.mock('@/lib/supabase/queries', () => ({ getVoiceByIdAdmin: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({
@@ -38,7 +40,7 @@ const userId = '10000000-0000-4000-8000-000000000002';
 const voiceId = '10000000-0000-4000-8000-000000000003';
 const script = 'Estas son las tareas abiertas para esta semana.';
 const language = 'es';
-const url = 'http://localhost/api/internal/speech-render';
+const url = 'http://localhost/api/internal/speech-generation-jobs';
 const queuedJob = {
   language,
   script,
@@ -59,7 +61,7 @@ const status = () => GET(new Request(`${url}?id=${id}`));
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv('VERCEL_ENV', 'preview');
-  vi.stubEnv('SPEECH_RENDER_TEST_USER_IDS', userId);
+  vi.stubEnv('SPEECH_GENERATION_TEST_USER_IDS', userId);
   vi.mocked(getVerifiedClaims).mockResolvedValue({
     sub: userId,
   } as Awaited<ReturnType<typeof getVerifiedClaims>>);
@@ -78,7 +80,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('internal speech render endpoint', () => {
+describe('internal speech generation endpoint', () => {
   it('retries an unacknowledged dispatch with the same event ID', async () => {
     const send = vi
       .spyOn(inngest, 'send')
@@ -104,8 +106,8 @@ describe('internal speech render endpoint', () => {
     await expect(response.json()).resolves.toEqual({ id, status: 'queued' });
     expect(insert).toHaveBeenCalledOnce();
     const event = expect.objectContaining({
-      name: 'speech/render.requested',
-      id: `speech-render-${id}`,
+      name: 'speech/generation.requested',
+      id: `speech-generation-${id}`,
       data: { jobId: id },
     });
     expect(send).toHaveBeenNthCalledWith(1, event);
@@ -189,12 +191,12 @@ describe('internal speech render endpoint', () => {
 
   it('hides jobs from accounts without a visible row', async () => {
     expect((await status()).status).toBe(404);
-    expect(signRenderDownload).not.toHaveBeenCalled();
+    expect(signJobDownload).not.toHaveBeenCalled();
   });
 
-  it('serves the transcript and a signed download for a completed render', async () => {
+  it('serves the transcript and a signed download for a completed job', async () => {
     const downloadUrl = 'https://example.com/speech.mp3';
-    vi.mocked(signRenderDownload).mockResolvedValue(downloadUrl);
+    vi.mocked(signJobDownload).mockResolvedValue(downloadUrl);
     read.mockResolvedValueOnce({
       data: { id, language, script, status: 'succeeded' },
       error: null,
@@ -209,8 +211,8 @@ describe('internal speech render endpoint', () => {
       status: 'succeeded',
       transcript: script,
     });
-    expect(signRenderDownload).toHaveBeenCalledExactlyOnceWith(
-      speechRenderKey(id, 'speech.mp3'),
+    expect(signJobDownload).toHaveBeenCalledExactlyOnceWith(
+      speechGenerationJobKey(id, 'speech.mp3'),
     );
   });
 

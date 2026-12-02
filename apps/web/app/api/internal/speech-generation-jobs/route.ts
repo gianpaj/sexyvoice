@@ -3,14 +3,14 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { APIErrorResponse } from '@/lib/error-ts';
-import { inngest, speechRenderRequested } from '@/lib/inngest/client';
+import { inngest, speechGenerationRequested } from '@/lib/inngest/client';
 import {
-  canPreviewSpeechRender,
-  MAX_RENDER_SCRIPT_LENGTH,
-  speechRenderKey,
-  splitSpeechRenderScript,
-} from '@/lib/speech-render/preview';
-import { signRenderDownload } from '@/lib/speech-render/storage';
+  canPreviewSpeechGeneration,
+  MAX_SCRIPT_LENGTH,
+  speechGenerationJobKey,
+  splitSpeechGenerationScript,
+} from '@/lib/speech-generation/preview';
+import { signJobDownload } from '@/lib/speech-generation/storage';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { getVoiceByIdAdmin } from '@/lib/supabase/queries';
@@ -26,7 +26,7 @@ const requestSchema = z.strictObject({
     .string()
     .regex(/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i)
     .max(35),
-  script: z.string().trim().min(1).max(MAX_RENDER_SCRIPT_LENGTH),
+  script: z.string().trim().min(1).max(MAX_SCRIPT_LENGTH),
   style: z.string().trim().max(300).optional(),
   voiceId: z.uuid(),
 });
@@ -34,7 +34,7 @@ const requestSchema = z.strictObject({
 async function getPreviewUser() {
   const supabase = await createClient();
   const claims = await getVerifiedClaims(supabase);
-  if (!(claims?.sub && canPreviewSpeechRender(claims.sub))) return null;
+  if (!(claims?.sub && canPreviewSpeechGeneration(claims.sub))) return null;
   return { supabase, userId: claims.sub };
 }
 
@@ -46,10 +46,10 @@ export async function POST(request: Request) {
       await request.json().catch(() => null),
     );
     if (!result.success)
-      return APIErrorResponse('Invalid speech render request', 400);
+      return APIErrorResponse('Invalid speech generation request', 400);
     const input = result.data;
     const { data: existing, error: lookupError } = await user.supabase
-      .from('speech_render_jobs')
+      .from('speech_generation_jobs')
       .select('script, language, voice_id, style, status')
       .eq('id', input.id)
       .maybeSingle();
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       if (!(voice && model)) {
         return APIErrorResponse('Select a supported public speech voice', 400);
       }
-      if (!splitSpeechRenderScript(input.script, model)) {
+      if (!splitSpeechGenerationScript(input.script, model)) {
         return APIErrorResponse('Invalid speech segment length or count', 400);
       }
       if (input.style && TTS_MODEL_CATALOG[model].provider !== 'gemini') {
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
         );
       }
       const { error } = await createAdminClient()
-        .from('speech_render_jobs')
+        .from('speech_generation_jobs')
         .insert({
           id: input.id,
           user_id: user.userId,
@@ -98,14 +98,14 @@ export async function POST(request: Request) {
           style: input.style,
         });
       if (error?.code === '23505')
-        return APIErrorResponse('Speech render already exists', 409);
+        return APIErrorResponse('Speech generation job already exists', 409);
       if (error) throw error;
     }
 
     await inngest.send(
-      speechRenderRequested.create(
+      speechGenerationRequested.create(
         { jobId: input.id },
-        { id: `speech-render-${input.id}` },
+        { id: `speech-generation-${input.id}` },
       ),
     );
     return NextResponse.json(
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     captureException(error);
-    return APIErrorResponse('Could not queue speech render', 503);
+    return APIErrorResponse('Could not queue speech generation job', 503);
   }
 }
 
@@ -127,7 +127,7 @@ export async function GET(request: Request) {
       return APIErrorResponse('Invalid job ID', 400);
     }
     const { data: job, error } = await user.supabase
-      .from('speech_render_jobs')
+      .from('speech_generation_jobs')
       .select('id, status, script, language')
       .eq('id', id)
       .maybeSingle();
@@ -141,8 +141,8 @@ export async function GET(request: Request) {
             status: job.status,
             transcript: job.script,
             language: job.language,
-            downloadUrl: await signRenderDownload(
-              speechRenderKey(id, 'speech.mp3'),
+            downloadUrl: await signJobDownload(
+              speechGenerationJobKey(id, 'speech.mp3'),
             ),
           }
         : { id, status: job.status },
@@ -150,6 +150,6 @@ export async function GET(request: Request) {
     );
   } catch (error) {
     captureException(error);
-    return APIErrorResponse('Could not read speech render', 503);
+    return APIErrorResponse('Could not read speech generation job', 503);
   }
 }

@@ -4,15 +4,15 @@ import { StepOpCode } from 'inngest/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAudioDuration } from '@/lib/audio';
-import { speechRenderRequested } from '@/lib/inngest/client';
-import { renderSpeech } from '@/lib/inngest/speech-render';
+import { speechGenerationRequested } from '@/lib/inngest/client';
+import { runSpeechGenerationJob } from '@/lib/inngest/speech-generation';
 import {
-  encodeSpeechRender,
-  MAX_SPEECH_RENDER_PCM_BYTES,
-} from '@/lib/speech-render/encode';
-import { speechRenderKey } from '@/lib/speech-render/preview';
-import { renderSpeechSegment } from '@/lib/speech-render/render-segment';
-import { getRenderAudio, putRenderAudio } from '@/lib/speech-render/storage';
+  encodeSpeechMp3,
+  MAX_SPEECH_GENERATION_PCM_BYTES,
+} from '@/lib/speech-generation/encode';
+import { generateSpeechSegment } from '@/lib/speech-generation/generate-segment';
+import { speechGenerationJobKey } from '@/lib/speech-generation/preview';
+import { getJobAudio, putJobAudio } from '@/lib/speech-generation/storage';
 
 vi.unmock('@/lib/inngest/client');
 vi.unmock('music-metadata');
@@ -25,12 +25,12 @@ const { claimJob, eq, or, readJob, updateJob } = vi.hoisted(() => ({
   updateJob: vi.fn(),
 }));
 
-vi.mock('@/lib/speech-render/render-segment', () => ({
-  renderSpeechSegment: vi.fn(),
+vi.mock('@/lib/speech-generation/generate-segment', () => ({
+  generateSpeechSegment: vi.fn(),
 }));
-vi.mock('@/lib/speech-render/storage', () => ({
-  getRenderAudio: vi.fn(),
-  putRenderAudio: vi.fn(),
+vi.mock('@/lib/speech-generation/storage', () => ({
+  getJobAudio: vi.fn(),
+  putJobAudio: vi.fn(),
 }));
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
@@ -77,11 +77,11 @@ const userId = '10000000-0000-4000-8000-000000000002';
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv('VERCEL_ENV', 'preview');
-  vi.stubEnv('SPEECH_RENDER_TEST_USER_IDS', userId);
+  vi.stubEnv('SPEECH_GENERATION_TEST_USER_IDS', userId);
 });
 afterEach(() => vi.unstubAllEnvs());
 
-describe('speech render workflow', () => {
+describe('speech generation workflow', () => {
   it('claims a queued job for the current run', async () => {
     readJob.mockResolvedValueOnce({
       data: { user_id: userId, status: 'queued', run_id: null },
@@ -90,8 +90,8 @@ describe('speech render workflow', () => {
     claimJob.mockResolvedValueOnce({ data: { id: jobId }, error: null });
 
     const claim = await new InngestTestEngine({
-      function: renderSpeech,
-      events: [speechRenderRequested.create({ jobId })],
+      function: runSpeechGenerationJob,
+      events: [speechGenerationRequested.create({ jobId })],
     }).executeStep('claim');
 
     expect(claim.result).toBe(true);
@@ -110,8 +110,8 @@ describe('speech render workflow', () => {
     });
 
     const result = await new InngestTestEngine({
-      function: renderSpeech,
-      events: [speechRenderRequested.create({ jobId })],
+      function: runSpeechGenerationJob,
+      events: [speechGenerationRequested.create({ jobId })],
     }).executeStep('claim');
 
     expect(result.result).toBe(false);
@@ -121,12 +121,13 @@ describe('speech render workflow', () => {
   it('releases an unclaimed job on failure without matching another run', async () => {
     const failedRunId = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
     or.mockReturnValue({ error: null });
-    const onFailure = renderSpeech.opts.onFailure;
-    if (!onFailure) throw new Error('Speech render failure handler is missing');
+    const onFailure = runSpeechGenerationJob.opts.onFailure;
+    if (!onFailure)
+      throw new Error('Speech generation failure handler is missing');
     const context = {
       event: {
         data: {
-          event: speechRenderRequested.create({ jobId }),
+          event: speechGenerationRequested.create({ jobId }),
           run_id: failedRunId,
         },
       },
@@ -145,27 +146,27 @@ describe('speech render workflow', () => {
   });
 
   it('resumes a failed middle segment and encodes a four-minute MP3', async () => {
-    const firstKey = speechRenderKey(jobId, 'segments/0.pcm');
+    const firstKey = speechGenerationJobKey(jobId, 'segments/0.pcm');
     const pcm = Buffer.alloc(24_000 * 2 * 80);
-    vi.mocked(renderSpeechSegment)
+    vi.mocked(generateSpeechSegment)
       .mockRejectedValueOnce(new Error('Temporary provider failure'))
       .mockResolvedValue(pcm);
-    vi.mocked(getRenderAudio).mockResolvedValue(pcm);
+    vi.mocked(getJobAudio).mockResolvedValue(pcm);
 
     const options = (): ConstructorParameters<typeof InngestTestEngine>[0] => ({
-      function: renderSpeech,
-      events: [speechRenderRequested.create({ jobId })],
+      function: runSpeechGenerationJob,
+      events: [speechGenerationRequested.create({ jobId })],
       steps: [
         { id: 'claim', handler: () => true },
         {
           id: 'count-segments',
           handler: () => ({ count: 3, createdAt: '2026-11-28T12:00:00Z' }),
         },
-        { id: 'render-segment-0', handler: () => firstKey },
+        { id: 'generate-segment-0', handler: () => firstKey },
       ],
     });
 
-    const middleStep = 'render-segment-1';
+    const middleStep = 'generate-segment-1';
     const failed = await new InngestTestEngine(options()).executeStep(
       middleStep,
     );
@@ -173,22 +174,22 @@ describe('speech render workflow', () => {
       message: 'Temporary provider failure',
     });
     expect(updateJob).not.toHaveBeenCalled();
-    expect(renderSpeechSegment).toHaveBeenCalledExactlyOnceWith(
+    expect(generateSpeechSegment).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         text: expect.stringMatching(/^The middle paragraph/),
       }),
     );
-    const [failedInput] = vi.mocked(renderSpeechSegment).mock.calls[0] ?? [];
-    vi.mocked(renderSpeechSegment).mockClear();
+    const [failedInput] = vi.mocked(generateSpeechSegment).mock.calls[0] ?? [];
+    vi.mocked(generateSpeechSegment).mockClear();
 
     const retried = await new InngestTestEngine(options()).executeStep(
       middleStep,
     );
-    const middleKey = speechRenderKey(jobId, 'segments/1.pcm');
+    const middleKey = speechGenerationJobKey(jobId, 'segments/1.pcm');
     expect(retried.error).toBeUndefined();
     expect(retried.result).toBe(pcm.length);
-    expect(renderSpeechSegment).toHaveBeenCalledExactlyOnceWith(failedInput);
-    vi.mocked(renderSpeechSegment).mockClear();
+    expect(generateSpeechSegment).toHaveBeenCalledExactlyOnceWith(failedInput);
+    vi.mocked(generateSpeechSegment).mockClear();
 
     const completionOptions = options();
     const finished = await new InngestTestEngine({
@@ -200,22 +201,22 @@ describe('speech render workflow', () => {
     }).execute({ disableImmediateExecution: true });
     expect(finished.error).toBeUndefined();
     expect(finished.result).toMatchObject({ durationSeconds: 240 });
-    expect(renderSpeechSegment).toHaveBeenCalledExactlyOnceWith(
+    expect(generateSpeechSegment).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         text: expect.stringMatching(/^The final paragraph/),
       }),
     );
-    expect(getRenderAudio).toHaveBeenNthCalledWith(1, firstKey);
-    expect(getRenderAudio).toHaveBeenNthCalledWith(2, middleKey);
-    expect(getRenderAudio).toHaveBeenNthCalledWith(
+    expect(getJobAudio).toHaveBeenNthCalledWith(1, firstKey);
+    expect(getJobAudio).toHaveBeenNthCalledWith(2, middleKey);
+    expect(getJobAudio).toHaveBeenNthCalledWith(
       3,
-      speechRenderKey(jobId, 'segments/2.pcm'),
+      speechGenerationJobKey(jobId, 'segments/2.pcm'),
     );
     expect(updateJob).toHaveBeenCalledWith({ status: 'succeeded' });
 
     const [key, audio, mimeType] =
-      vi.mocked(putRenderAudio).mock.calls.at(-1) ?? [];
-    expect(key).toBe(speechRenderKey(jobId, 'speech.mp3'));
+      vi.mocked(putJobAudio).mock.calls.at(-1) ?? [];
+    expect(key).toBe(speechGenerationJobKey(jobId, 'speech.mp3'));
     expect(mimeType).toBe('audio/mpeg');
     expect(
       await getAudioDuration(Buffer.from(audio ?? []), 'audio/mpeg'),
@@ -223,10 +224,10 @@ describe('speech render workflow', () => {
   });
 
   it('stops synthesis at the segment that exceeds the duration limit', async () => {
-    vi.mocked(renderSpeechSegment).mockResolvedValue(Buffer.alloc(4));
+    vi.mocked(generateSpeechSegment).mockResolvedValue(Buffer.alloc(4));
     const limited = await new InngestTestEngine({
-      function: renderSpeech,
-      events: [speechRenderRequested.create({ jobId })],
+      function: runSpeechGenerationJob,
+      events: [speechGenerationRequested.create({ jobId })],
       steps: [
         { id: 'claim', handler: () => true },
         {
@@ -234,19 +235,19 @@ describe('speech render workflow', () => {
           handler: () => ({ count: 3, createdAt: '2026-11-28T12:00:00Z' }),
         },
         {
-          id: 'render-segment-0',
-          handler: () => MAX_SPEECH_RENDER_PCM_BYTES - 2,
+          id: 'generate-segment-0',
+          handler: () => MAX_SPEECH_GENERATION_PCM_BYTES - 2,
         },
       ],
-    }).executeStep('render-segment-1');
+    }).executeStep('generate-segment-1');
 
     expect(limited.step.op).toBe(StepOpCode.StepFailed);
     expect(limited.error).toMatchObject({
-      message: 'Speech render exceeds eight minutes',
+      message: 'Generated speech exceeds eight minutes',
     });
-    expect(renderSpeechSegment).toHaveBeenCalledOnce();
-    expect(putRenderAudio).not.toHaveBeenCalled();
-    expect(getRenderAudio).not.toHaveBeenCalled();
+    expect(generateSpeechSegment).toHaveBeenCalledOnce();
+    expect(putJobAudio).not.toHaveBeenCalled();
+    expect(getJobAudio).not.toHaveBeenCalled();
   });
 
   it('treats invalid stored PCM as a terminal assembly error', async () => {
@@ -254,7 +255,7 @@ describe('speech render workflow', () => {
       yield Buffer.alloc(3);
     }
 
-    await expect(encodeSpeechRender(invalidSegments())).rejects.toBeInstanceOf(
+    await expect(encodeSpeechMp3(invalidSegments())).rejects.toBeInstanceOf(
       NonRetriableError,
     );
   });

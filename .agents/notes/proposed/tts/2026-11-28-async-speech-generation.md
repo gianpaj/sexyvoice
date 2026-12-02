@@ -1,6 +1,6 @@
-# Agent Note: Async speech render
+# Agent Note: Async speech generation
 
-Status: proposed — the preview validates the render and retry path before public jobs and billing.
+Status: proposed — the preview validates background generation and retries before public jobs and billing.
 
 ## Problem
 
@@ -9,7 +9,7 @@ needs a single MP3 and a way to retrieve it after leaving the request.
 
 ## Proposal
 
-Reserve one active render per test account in Supabase and dispatch its ID to
+Allow one active speech generation job per test account in Supabase and dispatch its ID to
 Inngest. Resolve the public voice against the shared TTS catalog and store
 its provider model on the job. Reuse the same provider request helpers as
 the dashboard and public API.

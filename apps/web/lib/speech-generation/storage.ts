@@ -10,16 +10,16 @@ function getStorage() {
     R2_ACCESS_KEY_ID,
     R2_ENDPOINT,
     R2_SECRET_ACCESS_KEY,
-    R2_SPEECH_RENDER_BUCKET_NAME: bucket,
+    R2_SPEECH_GENERATION_BUCKET_NAME: bucket,
   } = process.env;
   if (!(R2_ACCESS_KEY_ID && R2_ENDPOINT && R2_SECRET_ACCESS_KEY && bucket)) {
-    throw new Error('Private speech render storage is not configured');
+    throw new Error('Private speech generation storage is not configured');
   }
   if (
     bucket === process.env.R2_BUCKET_NAME ||
     bucket === process.env.R2_SPEECH_API_BUCKET_NAME
   ) {
-    throw new Error('Speech renders require a private bucket');
+    throw new Error('Speech generation jobs require a private bucket');
   }
 
   return {
@@ -35,7 +35,7 @@ function getStorage() {
   };
 }
 
-export async function putRenderAudio(
+export async function putJobAudio(
   key: string,
   body: Uint8Array,
   contentType: string,
@@ -51,16 +51,16 @@ export async function putRenderAudio(
   );
 }
 
-export async function getRenderAudio(key: string): Promise<Uint8Array> {
+export async function getJobAudio(key: string): Promise<Uint8Array> {
   const { client, bucket } = getStorage();
   const { Body } = await client.send(
     new GetObjectCommand({ Bucket: bucket, Key: key }),
   );
-  if (!Body) throw new Error('Speech render segment is missing');
+  if (!Body) throw new Error('Speech segment is missing');
   return Body.transformToByteArray();
 }
 
-export function signRenderDownload(key: string): Promise<string> {
+export function signJobDownload(key: string): Promise<string> {
   const { client, bucket } = getStorage();
   return getSignedUrl(
     client,
