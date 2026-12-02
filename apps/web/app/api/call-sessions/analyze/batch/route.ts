@@ -445,6 +445,7 @@ export async function GET(request: NextRequest) {
     },
   );
 
+  // The webhook ignores duplicate queue rows. Backfill can retry these failures.
   if (run.parked.length > 0) {
     Sentry.captureMessage('Call analysis sessions parked as failed', {
       extra: { parked: run.parked },
