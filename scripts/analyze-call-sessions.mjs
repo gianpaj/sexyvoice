@@ -229,7 +229,7 @@ async function getParkedSessionIds(supabase) {
     .select('session_id')
     .eq('status', 'failed')
     .or(
-      `attempts.gte.${MAX_CALL_ANALYSIS_ATTEMPTS},last_error.eq.${CALL_ANALYSIS_REFUSED_ERROR}`,
+      `attempts.gte.${MAX_CALL_ANALYSIS_ATTEMPTS},last_error.eq."${CALL_ANALYSIS_REFUSED_ERROR}"`,
     );
   if (error) {
     throw new Error(`Error fetching parked sessions: ${error.message}`);
