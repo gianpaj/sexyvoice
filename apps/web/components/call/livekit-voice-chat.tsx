@@ -6,6 +6,8 @@ import {
   MUTE_RPC,
   RUNTIME,
   RUNTIME_ATTRIBUTE,
+  SEND_TURN_ACK_ATTRIBUTE,
+  SEND_TURN_RPC,
 } from '@sexyvoice/voice-chat';
 import { PYTHON_CALL_RUNTIME } from '@sexyvoice/voice-chat/dispatch';
 import {
@@ -35,6 +37,7 @@ import { formatTime } from '@/hooks/use-call-timer';
 import { getCallerTime } from '@/lib/caller-time';
 import { useRouter } from '@/lib/i18n/navigation';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
+import { CHAT_ROUTE } from '@/lib/voice-chat/protocol';
 import { VoiceChatComposer } from './voice-chat-composer';
 import {
   audioCaptureDefaults,
@@ -118,6 +121,8 @@ export function LiveKitVoiceChat({
     [],
   );
   const [sending, setSending] = useState(false);
+  const pendingTurn = useRef<LiveMessage | null>(null);
+  const confirmsTurns = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [priorMessages, setPriorMessages] = useState<VoiceChatMessage[]>([]);
   const [messages, setMessages] = useState<LiveMessage[]>([]);
@@ -147,6 +152,13 @@ export function LiveKitVoiceChat({
         : [...previous, message];
       return next.sort((a, b) => a.timestamp - b.timestamp).slice(-100);
     });
+  const confirmTurn = (turn: LiveMessage) => {
+    if (pendingTurn.current !== turn) return;
+    pendingTurn.current = null;
+    appendMessage(turn);
+    setDraft((value) => (value.trim() === turn.text ? '' : value));
+    setError((message) => (message === t('sendError') ? null : message));
+  };
   const rememberEndedCall = () => {
     const call = linkedCall.current;
     if (!call) return;
@@ -175,6 +187,9 @@ export function LiveKitVoiceChat({
   ) => {
     if (active.current) return;
     setError(null);
+    pendingTurn.current = null;
+    setSending(false);
+    if (pythonCall) setDraft('');
     setPriorMessages(history);
     setTyping(false);
     restoreMicrophone.current = false;
@@ -259,6 +274,8 @@ export function LiveKitVoiceChat({
       if (accepting) return;
       accepting = true;
       agent.current = participant.identity;
+      confirmsTurns.current =
+        participant.attributes[SEND_TURN_ACK_ATTRIBUTE] === '1';
       try {
         const reply = await current.localParticipant.performRpc({
           destinationIdentity: participant.identity,
@@ -320,10 +337,31 @@ export function LiveKitVoiceChat({
           method: MUTE_RPC,
           payload: JSON.stringify({ muted: mutedRef.current }),
         })
-        .then((reply) => {
+        .then(async (reply) => {
           if (pythonCall && JSON.parse(reply).ok !== true)
             throw new Error('Microphone unavailable');
-          if (active.current === current) setState('connected');
+          if (active.current !== current) return;
+          setState('connected');
+          const pending = pendingTurn.current;
+          if (!(pythonCall && pending && thread.current)) return;
+          // A reconnect can lose the acknowledgment after the turn was saved.
+          try {
+            const response = await fetch(
+              `${CHAT_ROUTE}?threadId=${encodeURIComponent(thread.current)}`,
+              { cache: 'no-store' },
+            );
+            if (!response.ok) return;
+            const history: { messages: { id: string }[] } =
+              await response.json();
+            if (
+              active.current === current &&
+              history.messages.some(({ id }) => id === pending.id)
+            ) {
+              confirmTurn(pending);
+            }
+          } catch {
+            // The caller can still retry with the same turn ID.
+          }
         })
         .catch(() => fail('connectError'));
     });
@@ -477,8 +515,9 @@ export function LiveKitVoiceChat({
   const send = async () => {
     const text = draft.trim();
     const current = active.current;
+    const destinationIdentity = agent.current;
     if (
-      !(text && current && agent.current) ||
+      !(text && current && destinationIdentity) ||
       state !== 'connected' ||
       sending ||
       (pythonCall && (changingMute || !mutedRef.current))
@@ -486,11 +525,34 @@ export function LiveKitVoiceChat({
       return;
     setSending(true);
     setThinking(true);
+    setError(null);
     transcript.current?.scrollToLatest();
+    let turn: LiveMessage | undefined;
     try {
+      if (pythonCall && confirmsTurns.current) {
+        const prefix = `${linkedCall.current?.roomName ?? current.name}:typed:`;
+        turn =
+          pendingTurn.current?.text === text
+            ? pendingTurn.current
+            : {
+                id: `${prefix}${crypto.randomUUID()}`,
+                text,
+                user: true,
+                timestamp: Date.now(),
+              };
+        pendingTurn.current = turn;
+        const reply = await current.localParticipant.performRpc({
+          destinationIdentity,
+          method: SEND_TURN_RPC,
+          payload: JSON.stringify({ id: turn.id.slice(prefix.length), text }),
+        });
+        if (JSON.parse(reply).ok !== true) throw new Error('Turn rejected');
+        if (active.current === current) confirmTurn(turn);
+        return;
+      }
       const sent = await current.localParticipant.sendText(text, {
         topic: 'lk.chat',
-        ...(pythonCall && { destinationIdentities: [agent.current] }),
+        ...(pythonCall && { destinationIdentities: [destinationIdentity] }),
       });
       if (active.current !== current) return;
       appendMessage({
@@ -501,12 +563,15 @@ export function LiveKitVoiceChat({
       });
       setDraft('');
     } catch {
-      if (active.current === current) {
+      if (
+        active.current === current &&
+        (!turn || pendingTurn.current === turn)
+      ) {
         setThinking(false);
         setError(t('sendError'));
       }
     } finally {
-      setSending(false);
+      if (active.current === current) setSending(false);
     }
   };
   const callAgain = async () => {

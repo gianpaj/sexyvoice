@@ -77,6 +77,13 @@ chat button closes the composer and restores the mic if muting was automatic.
 An explicit mic change takes precedence. Grok Realtime keeps its existing
 voice controls.
 
+For workers that advertise typed-turn acknowledgments, the composer keeps
+the draft until the worker saves the turn and queues the spoken reply.
+An unchanged retry reuses the turn ID. After reconnect, the browser checks
+thread history for that ID to recover a lost acknowledgment. LiveKit
+continues to own in-call generation and playback, so the call's existing
+billing and interruption rules cover both input methods.
+
 Python continues to write the legacy call transcript for existing operational
 tooling, while shared message rows supply the thread. Next.js chat records
 token usage with the reply run. Standalone chat reserves wallet credits on

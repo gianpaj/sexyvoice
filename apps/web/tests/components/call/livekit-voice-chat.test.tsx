@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
+import { webcrypto } from 'node:crypto';
 import {
   act,
   cleanup,
@@ -116,6 +117,7 @@ async function connect() {
   return room;
 }
 beforeEach(() => {
+  vi.stubGlobal('crypto', webcrypto);
   sdk.rooms = [];
   sdk.push.mockClear();
   sdk.createLocalAudioTrack.mockReset().mockResolvedValue({ stop: vi.fn() });
@@ -545,13 +547,17 @@ describe('Python Inworld call on the chat page', () => {
     return { room, conversationId };
   }
 
-  async function admitPythonAgent(room: Awaited<ReturnType<typeof start>>) {
+  async function admitPythonAgent(
+    room: Awaited<ReturnType<typeof start>>,
+    confirmsTurns = true,
+  ) {
     room.localParticipant.performRpc.mockResolvedValue('{"ok":true}');
     await act(async () =>
       room.emit('participant', {
         identity: 'agent-python',
         attributes: {
           'sv.voice-chat.runtime': 'voice-chat-python',
+          ...(confirmsTurns && { 'sv.voice-chat.send-ack': '1' }),
           'lk.agent.state': 'listening',
         },
       }),
@@ -750,14 +756,17 @@ describe('Python Inworld call on the chat page', () => {
     await act(async () => muted.resolve('{"ok":true}'));
     expect(await screen.findByText('Mic off while you type')).toBeVisible();
     fireEvent.click(send);
-    expect(await screen.findByText('A typed reply')).toBeVisible();
-    expect(room.localParticipant.sendText).toHaveBeenCalledWith(
-      'A typed reply',
-      {
-        topic: 'lk.chat',
-        destinationIdentities: ['agent-python'],
-      },
-    );
+    expect(
+      await screen.findByText('A typed reply', {
+        selector: '[data-slot="voice-chat-bubble"]',
+      }),
+    ).toBeVisible();
+    expect(room.localParticipant.performRpc).toHaveBeenLastCalledWith({
+      destinationIdentity: 'agent-python',
+      method: 'sv.voice-chat.send',
+      payload: expect.stringContaining('"text":"A typed reply"'),
+    });
+    expect(room.localParticipant.sendText).not.toHaveBeenCalled();
 
     expect(await screen.findByText('Earlier text')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Switch to voice' }));
@@ -773,6 +782,118 @@ describe('Python Inworld call on the chat page', () => {
     expect(room.disconnect).not.toHaveBeenCalled();
     expect(screen.getByTestId('room-audio')).toBeInTheDocument();
     window.history.replaceState(null, '', '/');
+  });
+
+  it('keeps an unconfirmed draft and retries the same turn after a timeout', async () => {
+    const { room } = await startPythonCall();
+    await admitPythonAgent(room);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
+    const composer = screen.getByRole('textbox', { name: 'Message' });
+    const send = screen.getByRole('button', { name: 'Send' });
+    fireEvent.change(composer, { target: { value: 'Try me' } });
+    await waitFor(() => expect(send).toBeEnabled());
+
+    const ack = Promise.withResolvers<string>();
+    room.localParticipant.performRpc.mockReturnValueOnce(ack.promise);
+    fireEvent.click(send);
+    const request = room.localParticipant.performRpc.mock.lastCall?.[0];
+    expect(request?.method).toBe('sv.voice-chat.send');
+    expect(composer).toHaveValue('Try me');
+    expect(
+      screen.queryByText('Try me', {
+        selector: '[data-slot="voice-chat-bubble"]',
+      }),
+    ).toBeNull();
+    await act(async () => ack.reject(new Error('RPC timed out')));
+    expect(await screen.findByText(messages.voiceChat.sendError)).toBeVisible();
+    expect(composer).toHaveValue('Try me');
+
+    fireEvent.click(send);
+    expect(room.localParticipant.performRpc).toHaveBeenLastCalledWith(request);
+    await screen.findByText('Try me', {
+      selector: '[data-slot="voice-chat-bubble"]',
+    });
+    expect(composer).toHaveValue('');
+    expect(screen.queryByText(messages.voiceChat.sendError)).toBeNull();
+  });
+
+  it('can send during a call with an older Python worker', async () => {
+    const { room } = await startPythonCall();
+    await admitPythonAgent(room, false);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), {
+      target: { value: 'Older worker' },
+    });
+    const send = screen.getByRole('button', { name: 'Send' });
+    await waitFor(() => expect(send).toBeEnabled());
+    fireEvent.click(send);
+    await screen.findByText('Older worker', {
+      selector: '[data-slot="voice-chat-bubble"]',
+    });
+    expect(room.localParticipant.sendText).toHaveBeenCalledWith(
+      'Older worker',
+      { topic: 'lk.chat', destinationIdentities: ['agent-python'] },
+    );
+  });
+
+  it('recovers a saved typed turn after reconnect without sending again', async () => {
+    const { room, conversationId } = await startPythonCall();
+    await admitPythonAgent(room);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
+    const composer = screen.getByRole('textbox', { name: 'Message' });
+    const send = screen.getByRole('button', { name: 'Send' });
+    fireEvent.change(composer, { target: { value: 'Recover me' } });
+    await waitFor(() => expect(send).toBeEnabled());
+    room.localParticipant.performRpc.mockRejectedValueOnce(
+      new Error('RPC timed out'),
+    );
+    fireEvent.click(send);
+    await screen.findByText(messages.voiceChat.sendError);
+    const call = room.localParticipant.performRpc.mock.lastCall?.[0];
+    const { id } = JSON.parse(call.payload);
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({
+        messages: [{ id: `${room.name}:typed:${id}` }],
+      }),
+    );
+
+    await act(async () => {
+      room.emit('reconnecting');
+      room.emit('reconnected');
+    });
+
+    expect(fetch).toHaveBeenLastCalledWith(
+      `/api/voice-chat/chat?threadId=${conversationId}`,
+      { cache: 'no-store' },
+    );
+    await screen.findByText('Recover me', {
+      selector: '[data-slot="voice-chat-bubble"]',
+    });
+    expect(composer).toHaveValue('');
+    expect(
+      room.localParticipant.performRpc.mock.calls.filter(
+        ([request]: [{ method: string }]) =>
+          request.method === 'sv.voice-chat.send',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('ignores a late send acknowledgment after hangup', async () => {
+    const { room } = await startPythonCall();
+    await admitPythonAgent(room);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), {
+      target: { value: 'Pending when the call ends' },
+    });
+    const send = screen.getByRole('button', { name: 'Send' });
+    await waitFor(() => expect(send).toBeEnabled());
+    const ack = Promise.withResolvers<string>();
+    room.localParticipant.performRpc.mockReturnValueOnce(ack.promise);
+    fireEvent.click(send);
+    fireEvent.click(screen.getByRole('button', { name: 'End call' }));
+    expect(await screen.findByTestId('call-ended-view')).toBeVisible();
+    await act(async () => ack.resolve('{"ok":true}'));
+    expect(screen.queryByText('Pending when the call ends')).toBeNull();
   });
 
   it('toggles the mic without closing the composer or losing the draft', async () => {

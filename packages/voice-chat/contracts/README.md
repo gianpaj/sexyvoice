@@ -37,3 +37,17 @@ Enable linked calls after both steps. The cross-repository
 test in SexyCall exercises the TypeScript dispatch builder and Python
 adapters against the same local Supabase project. Browser verification
 requires a named Python worker and runtime selection in the call page.
+
+## Typed turns during a call
+
+The Python worker advertises `sv.voice-chat.send-ack=1` after registering
+`sv.voice-chat.send`. The caller sends `{"id":"<client UUID>","text":"…"}`
+over LiveKit RPC. The worker accepts a new turn only with audio input muted.
+It saves the user turn and queues the spoken reply before returning
+`{"ok":true}`. Repeating the same ID and text in the same room confirms the
+original turn without a second reply. The saved message ID is
+`<room name>:typed:<client UUID>`, which the browser can look up after
+reconnecting if the acknowledgment was lost.
+
+Browsers use `lk.chat` with workers that omit the capability. Deploy the
+worker before verifying acknowledgment and reconnect behavior in Preview.
