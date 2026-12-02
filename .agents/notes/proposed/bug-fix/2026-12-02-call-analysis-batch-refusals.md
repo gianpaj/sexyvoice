@@ -10,7 +10,7 @@ other alerts came from empty transcripts. [Sentry DK](https://sexyvoiceai.sentry
 
 ## Proposal
 
-When xAI returns the observed refusal, mark the session as `failed` and set
+When xAI returns a recognized refusal, mark the session as `failed` and set
 `last_error` to `Provider declined transcript analysis`. The scripts use that
 reason to skip the session by default. Count refusals and empty transcripts
 in the drain log.
@@ -31,4 +31,5 @@ in the drain log.
 
 ## Risks
 
-If xAI changes the refusal text, the drain applies the usual retry limit.
+The drain matches the full refusal sentence, with an optional opening
+apology. Other messages follow the usual retry limit.

@@ -30,6 +30,8 @@ import {
 export const MAX_CALL_ANALYSIS_ATTEMPTS = 3;
 export const CALL_ANALYSIS_REFUSED_ERROR =
   'Provider declined transcript analysis';
+const XAI_BATCH_REFUSAL_PATTERN =
+  /^(?:I['’]m sorry, )?I can['’]t help with that request\.$/i;
 
 /** Per-session context needed to turn a batch outcome back into an analysis. */
 export interface CallAnalysisBatchContext {
@@ -101,7 +103,7 @@ export function resolveCallAnalysisBatchOutcome(
   if (!outcome) {
     return { error: 'No batch result returned', sessionId };
   }
-  if (outcome.errorMessage === "I'm sorry, I can't help with that request.") {
+  if (XAI_BATCH_REFUSAL_PATTERN.test(outcome.errorMessage?.trim() ?? '')) {
     return { error: CALL_ANALYSIS_REFUSED_ERROR, sessionId };
   }
   if (outcome.errorMessage || !outcome.content) {
