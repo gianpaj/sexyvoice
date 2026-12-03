@@ -158,6 +158,34 @@ query variants for user-scoped data. Public voice listing uses the regular
 Supabase client and public RLS policy. Never expose `SUPABASE_SECRET_KEY` to a
 browser or use it in a `NEXT_PUBLIC_` variable.
 
+## Speech generation preview
+
+Local development and Vercel Preview support allowlisted test accounts with
+one active job per account. Authenticated
+`POST /api/internal/speech-generation-jobs` takes `id` (a client-generated
+UUID), `script`, `language`, and `voiceId`.
+Select any public TTS voice in the catalog. For Gemini voices, `style` can
+describe the delivery. Grok voices accept delivery tags in the script and
+receive the requested language. For Orpheus, select a voice for the script's
+language. Use the same ID and payload to retry a submission if dispatch times out.
+
+The dashboard, public API, and worker share a model catalog and provider
+request helpers. The endpoint stores an owner-scoped job in Supabase and
+sends its ID to Inngest. The worker generates segments in order as separate durable
+steps and stores 24 kHz mono PCM in private R2. The script limit is 6,000
+characters. Gemini and Grok use up to 16 segments. Grok keeps wrapped
+delivery tags intact within its per-request limit. Orpheus uses up to 32
+shorter segments to leave room for its audio token budget. The worker sets a
+90-second timeout per request and sets the same deadline on Orpheus predictions
+at creation. Synthesis stops if the audio exceeds eight minutes. A separate
+step encodes one MP3.
+
+Preview uses test provider credentials and does not debit customer credits.
+
+Authenticated `GET /api/internal/speech-generation-jobs?id=<id>` returns the
+job status to its owner. After success it also returns the original script and
+a five-minute signed MP3 download. [Preview setup](./docs/devops.md#speech-generation-preview)
+
 ## Dashboard Speech Generation
 
 Endpoint: `POST /api/generate-voice`

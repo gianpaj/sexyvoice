@@ -274,6 +274,30 @@ Confirm both schedules are active, the legacy Cron Jobs list is empty, and
 the next scheduled runs succeed in the execution history. Vercel starts each
 run within its [jitter window](https://vercel.com/docs/schedules/concepts#jitter).
 
+### Speech generation preview
+
+Use an isolated Supabase project with the speech generation migrations applied
+and public catalog voices available to the test accounts. The endpoint is
+disabled in production. Sync the Vercel Preview deployment to an Inngest branch
+environment with its event and signing keys. If Deployment Protection is
+enabled, configure Inngest's
+[Vercel automation bypass](https://www.inngest.com/docs/durable-execution/deploying-functions/platforms/vercel#bypassing-deployment-protection).
+
+- `SPEECH_GENERATION_TEST_USER_IDS` is a comma-separated list of test account UUIDs.
+  Set it in Preview or local development.
+- `R2_SPEECH_GENERATION_BUCKET_NAME` names a private test bucket. Grant the app's
+  R2 credentials read and write access. Keep public access disabled and set a
+  short lifecycle on the bucket for test artifacts, including segments and MP3s.
+- Use test credentials for the providers you want to exercise.
+  Set `GOOGLE_GENERATIVE_AI_API_KEY` for Gemini, `XAI_API_KEY` for Grok,
+  and `REPLICATE_API_TOKEN` for Orpheus.
+
+Submit a four-minute script for each provider through the
+[internal endpoint](../ARCHITECTURE.md#speech-generation-preview). Check the HTTP
+response before the job completes, close the client, and use the job ID
+to trace the Inngest run. Inspect its segment steps and final MP3 duration,
+listen to the joins and ending, and record elapsed time and assembly memory.
+
 ### Promotions and banners
 
 - `NEXT_PUBLIC_PROMO_ENABLED`: enables promo banners, bonus-credit pricing, and

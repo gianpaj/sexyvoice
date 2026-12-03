@@ -699,6 +699,48 @@ declare type Database = {
         };
         Relationships: [];
       };
+      speech_generation_jobs: {
+        Row: {
+          created_at: string;
+          id: string;
+          language: string;
+          model: string;
+          run_id: string | null;
+          script: string;
+          status: string;
+          style: string | null;
+          user_id: string;
+          voice_id: string;
+          voice_name: string;
+        };
+        Insert: {
+          created_at?: string;
+          id: string;
+          language: string;
+          model: string;
+          run_id?: string | null;
+          script: string;
+          status?: string;
+          style?: string | null;
+          user_id: string;
+          voice_id: string;
+          voice_name: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          language?: string;
+          model?: string;
+          run_id?: string | null;
+          script?: string;
+          status?: string;
+          style?: string | null;
+          user_id?: string;
+          voice_id?: string;
+          voice_name?: string;
+        };
+        Relationships: [];
+      };
       usage_events: {
         Row: {
           api_key_id: string | null;

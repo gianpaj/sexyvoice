@@ -1,14 +1,8 @@
-import {
-  type GenerateContentConfig,
-  type GenerateContentResponse,
-  GoogleGenAI,
-  HarmBlockThreshold,
-  HarmCategory,
-} from '@google/genai';
+import { type GenerateContentResponse, GoogleGenAI } from '@google/genai';
 import { captureException } from '@sentry/nextjs';
-import Replicate, { type Prediction } from 'replicate';
+import type { Prediction } from 'replicate';
 
-import { extractInlineAudio, getCharactersLimit } from '@/lib/ai';
+import { getCharactersLimit } from '@/lib/ai';
 import { updateApiKeyLastUsed, validateApiKey } from '@/lib/api/auth';
 import {
   EXTERNAL_API_ERROR_DEFINITIONS,
@@ -17,12 +11,7 @@ import {
   getExternalApiRequestId,
 } from '@/lib/api/external-errors';
 import { createLogger } from '@/lib/api/logger';
-import {
-  getDefaultFormat,
-  isFormatSupported,
-  resolveDbModelIds,
-  resolveExternalModelId,
-} from '@/lib/api/model';
+import { getDefaultFormat, isFormatSupported } from '@/lib/api/model';
 import { calculateGenerateApiDollarAmount } from '@/lib/api/pricing';
 import { consumeRateLimit } from '@/lib/api/rate-limit';
 import { jsonWithRateLimitHeaders } from '@/lib/api/responses';
@@ -50,16 +39,21 @@ import {
   restoreCredits,
   saveAudioFileAdmin,
 } from '@/lib/supabase/queries';
+import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
   buildGeminiTtsContents,
   buildGeminiTtsPrompt,
-  buildGeminiVoiceConfig,
   resolveGeminiTtsModel,
 } from '@/lib/tts/gemini-prompt';
 import {
-  classifyGeminiTtsResponse,
   geminiOutcomeToErrorCode,
+  readGeminiTtsResponse,
 } from '@/lib/tts/gemini-response';
+import {
+  resolveDbModelIds,
+  resolveTtsCatalogModel,
+} from '@/lib/tts/model-catalog';
+import { requestReplicateTts } from '@/lib/tts/replicate';
 import {
   generateXaiTts,
   isTransientXaiTtsFailure,
@@ -398,7 +392,7 @@ export async function POST(request: Request) {
 
     const voice = voiceObj.name;
     if (requestedVoiceId) {
-      model = resolveExternalModelId(voiceObj.model) ?? undefined;
+      model = resolveTtsCatalogModel(voiceObj.model) ?? undefined;
     }
 
     if (!model) {
@@ -542,20 +536,12 @@ export async function POST(request: Request) {
       const ai = new GoogleGenAI({
         apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
       });
-      const config: GenerateContentConfig = {
-        responseModalities: ['AUDIO'],
-        ...(seed === undefined ? {} : { seed }),
-        ...(temperature === undefined ? {} : { temperature }),
-        safetySettings: [
-          {
-            category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-            threshold: HarmBlockThreshold.BLOCK_NONE,
-          },
-        ],
-        speechConfig: {
-          voiceConfig: buildGeminiVoiceConfig(voice, model),
-        },
-      };
+      const config = buildGeminiTtsConfig({
+        model,
+        seed,
+        temperature,
+        voiceName: voice,
+      });
 
       const respondToGeminiProviderFailure = async (
         attemptErrors: unknown[],
@@ -631,14 +617,11 @@ export async function POST(request: Request) {
         }
       }
 
-      const { data, mimeType } = extractInlineAudio(geminiResponse);
-      const finishReason = geminiResponse?.candidates?.[0]?.finishReason;
-      const blockReason = geminiResponse?.promptFeedback?.blockReason;
-      const responseOutcome = classifyGeminiTtsResponse({
-        blockReason,
-        finishReason,
-        hasAudio: Boolean(data && mimeType),
-      });
+      const {
+        data,
+        mimeType,
+        outcome: responseOutcome,
+      } = readGeminiTtsResponse(geminiResponse);
       if (responseOutcome !== 'success' || !data || !mimeType) {
         let key: ExternalApiErrorKey = 'server_error';
         let refundContext = 'gemini_no_audio';
@@ -736,16 +719,16 @@ export async function POST(request: Request) {
         process.env.R2_SPEECH_API_PUBLIC_URL,
       );
     } else {
-      const replicate = new Replicate();
       let output: ReadableStream;
       try {
-        output = (await replicate.run(
-          voiceObj.model as `${string}/${string}`,
-          { input: { text: finalText, voice } },
-          (prediction: Prediction) => {
+        output = await requestReplicateTts({
+          model: voiceObj.model,
+          text: finalText,
+          voiceName: voice,
+          onProgress: (prediction) => {
             replicateResponse = prediction;
           },
-        )) as ReadableStream;
+        });
       } catch (error) {
         if (!isTransientProviderFailure(error)) {
           throw error;
@@ -758,18 +741,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const chunks: Uint8Array[] = [];
-      const reader = output.getReader();
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
-        }
-        if (value) {
-          chunks.push(value);
-        }
-      }
-      const audioBuffer = Buffer.concat(chunks);
+      const audioBuffer = Buffer.from(await new Response(output).arrayBuffer());
       generatedAudioBuffer = audioBuffer;
       generatedAudioMimeType = 'audio/mpeg';
       uploadUrl = await uploadFileToR2(

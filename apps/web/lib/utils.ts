@@ -8,6 +8,10 @@ import { twMerge } from 'tailwind-merge';
 import type { CloneProvider } from '@/lib/clone/constants';
 import { getVoxtralDollarCost, type VoxtralModel } from '@/lib/clone/voxtral';
 import { GEMINI_TTS_31 } from '@/lib/tts/gemini-prompt';
+import {
+  resolveTtsCatalogModel,
+  TTS_MODEL_CATALOG,
+} from '@/lib/tts/model-catalog';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -69,15 +73,8 @@ function getGemini31FreeMultiplier(
 }
 
 export function getTtsProvider(model?: string): TtsProvider {
-  if (model === 'gpro' || model === 'gpro31' || model === 'gpro38') {
-    return 'gemini';
-  }
-
-  if (model === 'xai') {
-    return 'grok';
-  }
-
-  return 'replicate';
+  const catalogModel = model && resolveTtsCatalogModel(model);
+  return catalogModel ? TTS_MODEL_CATALOG[catalogModel].provider : 'replicate';
 }
 
 export function countWords(text: string): number {
