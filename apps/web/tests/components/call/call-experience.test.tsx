@@ -697,6 +697,21 @@ describe('CallExperience creator', () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole('checkbox'));
+    if (extension === 'm4a') {
+      convertAudio.mockRejectedValueOnce(
+        new Error('FFmpeg exited with code 1'),
+      );
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Create voice' }),
+      );
+      expect(
+        await within(dialog).findByText(
+          messages.clone.errors.audioConversionFailed,
+        ),
+      ).toBeVisible();
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+
     await user.click(
       within(dialog).getByRole('button', { name: 'Create voice' }),
     );
