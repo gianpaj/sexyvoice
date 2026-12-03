@@ -201,6 +201,7 @@ export function CallPanel({
               {tCall('languageLabel')}
             </label>
             <Select
+              disabled={connecting}
               onValueChange={(value) =>
                 dispatch({
                   payload: value as CallLanguage,
@@ -226,7 +227,7 @@ export function CallPanel({
               </SelectContent>
             </Select>
 
-            <SceneSelector isPaidUser={isPaidUser} />
+            <SceneSelector disabled={connecting} isPaidUser={isPaidUser} />
 
             <span className={rowLabel}>{t('microphone')}</span>
             <div

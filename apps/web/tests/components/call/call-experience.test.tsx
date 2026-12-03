@@ -394,16 +394,25 @@ describe('CallExperience panel', () => {
 
   it('explains a capture failure and retries from the call panel', async () => {
     const user = userEvent.setup();
-    connection.connect.mockResolvedValueOnce('missing');
+    const capture = Promise.withResolvers<string>();
+    connection.connect.mockReturnValueOnce(capture.promise);
     renderExperience();
 
     await user.click(screen.getByRole('button', { name: 'Open Lily' }));
     const panel = await screen.findByTestId('call-panel');
     await user.click(within(panel).getByRole('button', { name: 'Start call' }));
 
-    expect(within(panel).getByRole('alert')).toHaveTextContent(
+    const language = within(panel).getByRole('combobox', { name: 'Language' });
+    const scene = within(panel).getByRole('combobox', { name: 'Scene' });
+    expect(language).toBeDisabled();
+    expect(scene).toBeDisabled();
+
+    capture.resolve('missing');
+    expect(await within(panel).findByRole('alert')).toHaveTextContent(
       messages.call.microphone.missing,
     );
+    expect(language).toBeEnabled();
+    expect(scene).toBeEnabled();
     await user.click(within(panel).getByRole('button', { name: 'Try again' }));
     expect(connection.connect).toHaveBeenCalledTimes(2);
     expect(screen.queryByTestId('call-panel')).not.toBeInTheDocument();
