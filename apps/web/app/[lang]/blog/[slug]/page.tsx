@@ -10,7 +10,7 @@ import Footer from '@/components/footer';
 import { HeaderStatic } from '@/components/header-static';
 import { JsonLd } from '@/components/json-ld';
 import { Mdx } from '@/components/mdx-components';
-import { resolveActiveBanner } from '@/lib/banners/resolve-banner';
+import { resolveActiveBanners } from '@/lib/banners/resolve-banner';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import {
   createArticleSchema,
@@ -130,7 +130,7 @@ const PostLayout = async (props: {
   const messages = (await getMessages({ locale: lang })) as IntlMessages;
   // Reading cookies() here would make this page dynamic. <Banner> hides
   // dismissed banners on the client, as on the landing page.
-  const activeBanner = resolveActiveBanner({
+  const activeBanners = resolveActiveBanners({
     audience: 'loggedOut',
     lang,
     messages,
@@ -201,7 +201,7 @@ const PostLayout = async (props: {
 
       <JsonLd data={breadcrumbSchema} id="breadcrumb-schema" />
 
-      {activeBanner && <Banner banner={activeBanner} />}
+      <Banner banners={activeBanners} />
 
       <HeaderStatic />
 

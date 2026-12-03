@@ -49,7 +49,7 @@ vi.mock('@/app/[lang]/(dashboard)/dashboard.ui', () => ({
   default: vi.fn(({ children }: { children: ReactNode }) => children),
 }));
 vi.mock('@/lib/banners/resolve-banner', () => ({
-  resolveActiveBanner: vi.fn(() => null),
+  resolveActiveBanners: vi.fn(() => []),
 }));
 vi.mock('@/lib/supabase/queries.client', () => ({
   getCreditsQuery: vi.fn(),

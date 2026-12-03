@@ -12,7 +12,7 @@ import Footer from '@/components/footer';
 import { HeaderStatic } from '@/components/header-static';
 import { JsonLd } from '@/components/json-ld';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { resolveActiveBanner } from '@/lib/banners/resolve-banner';
+import { resolveActiveBanners } from '@/lib/banners/resolve-banner';
 import { i18n, type Locale } from '@/lib/i18n/i18n-config';
 import { Link } from '@/lib/i18n/navigation';
 import { calculateReadingTime, cn, countWords } from '@/lib/utils';
@@ -117,7 +117,7 @@ export default async function BlogIndexPage(props: {
   const pageTitle = `${dictLanding.latestPosts} | ${blogName}`;
   // Reading cookies() here would make this page dynamic. <Banner> hides
   // dismissed banners on the client, as on the landing page.
-  const activeBanner = resolveActiveBanner({
+  const activeBanners = resolveActiveBanners({
     audience: 'loggedOut',
     lang,
     messages,
@@ -164,7 +164,7 @@ export default async function BlogIndexPage(props: {
       {/* Structured Data for search engines and LLM understanding */}
       <JsonLd data={itemListSchema} id="blog-list-schema" />
       <JsonLd data={breadcrumbSchema} id="breadcrumb-schema" />
-      {activeBanner && <Banner banner={activeBanner} />}
+      <Banner banners={activeBanners} />
       <HeaderStatic />
       <main id="main-content">
         <div className="relative min-h-screen bg-linear-to-br from-background to-gray-800">
