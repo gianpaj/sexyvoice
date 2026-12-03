@@ -364,9 +364,16 @@ async function zeroUserCredits(supabase, flag, label, current, ts) {
     user_id: flag.id,
   });
   if (txError) {
-    // Balance was already zeroed; surface the audit failure loudly.
+    // Every reset needs an audit row to be refundable, so undo the reset.
+    const { error: restoreError } = await supabase
+      .from('credits')
+      .update({ amount: current, updated_at: new Date().toISOString() })
+      .eq('user_id', flag.id)
+      .eq('amount', 0);
     console.log(
-      `  ⚠️  ${label}: credits zeroed but transaction insert failed: ${txError.message}`,
+      restoreError
+        ? `  ⚠️  ${label} (user ${flag.id}): credits zeroed, audit insert failed (${txError.message}) and restoring ${current} failed: ${restoreError.message}`
+        : `  ⚠️  ${label}: audit insert failed (${txError.message}); balance restored to ${current}`,
     );
     return 'failed';
   }
