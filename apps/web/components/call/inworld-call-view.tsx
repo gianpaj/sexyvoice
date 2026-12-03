@@ -94,15 +94,20 @@ export function InworldCallView({
 
   return (
     <InworldCallFrame
-      className={
-        typing ? undefined : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'
-      }
+      className={cn(
+        'max-lg:px-3',
+        typing
+          ? 'max-lg:pb-3'
+          : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+      )}
       testId="inworld-call-view"
     >
       <header
         className={cn(
-          'flex shrink-0 items-center justify-end gap-2 px-4',
-          typing && 'border-[#3c3270] border-b text-[#c3b6ff] lg:bg-[#1b1636]',
+          'flex shrink-0 items-center justify-end gap-2 px-4 max-lg:-mx-3 max-lg:border-b max-lg:py-3',
+          typing
+            ? 'border-[#3c3270] border-b text-[#c3b6ff] lg:bg-[#1b1636]'
+            : 'max-lg:border-transparent',
         )}
       >
         {typing ? (
