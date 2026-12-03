@@ -481,9 +481,10 @@ model's provider. An unavailable saved voice returns 404. Language,
 temperature, and maximum output tokens come from the request for all calls.
 Calls without a selected character also use the submitted voice and model.
 
-The browser opens the microphone before requesting a token. Capture failures
-show localized guidance and a retry in the call panel. An unanswered permission
-request times out after 30 seconds, and a late capture is released.
+The browser opens the microphone before requesting a token and prefers the
+saved audio input. Capture failures show localized guidance and a retry in the
+call panel. An unanswered permission request times out after 30 seconds, and a
+late capture is released.
 The call-token request has its own 30-second deadline covering the response
 body. The browser allows another 30 seconds to connect to LiveKit and publish
 the captured track, including regional retries. A deadline expiry or terminal

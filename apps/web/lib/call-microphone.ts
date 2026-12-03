@@ -1,3 +1,5 @@
+import { getPreferredAudioInput } from '@/lib/audio-input-preference';
+
 const PERMISSION_TIMEOUT_MS = 30_000;
 
 export type MicrophoneError =
@@ -24,7 +26,10 @@ export async function acquireCallMicrophone(
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let onAbort: () => void = () => undefined;
   try {
-    const request = navigator.mediaDevices.getUserMedia({ audio: true });
+    const deviceId = getPreferredAudioInput();
+    const request = navigator.mediaDevices.getUserMedia({
+      audio: deviceId ? { deviceId: { ideal: deviceId } } : true,
+    });
     const cancelled = new Promise<MicrophoneError>((resolve, reject) => {
       onAbort = () => reject(signal.reason);
       signal.addEventListener('abort', onAbort, { once: true });

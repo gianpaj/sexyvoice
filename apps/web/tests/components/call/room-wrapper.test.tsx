@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RoomWrapper } from '@/components/call/room-wrapper';
 import { ConnectionProvider, useConnection } from '@/hooks/use-connection';
+import { savePreferredAudioInput } from '@/lib/audio-input-preference';
 import messages from '@/messages/en.json';
 
 const mocks = vi.hoisted(() => ({
@@ -208,6 +209,21 @@ describe('microphone pre-check', () => {
     expect(track.stop).toHaveBeenCalledOnce();
   });
 
+  it('prefers the saved microphone and publishes the browser-selected track', async () => {
+    savePreferredAudioInput('headset');
+    const { stream, track } = mockCapture();
+    const getUserMedia = vi.mocked(navigator.mediaDevices.getUserMedia);
+    getUserMedia.mockResolvedValueOnce(stream);
+    render(<TestCall />);
+
+    await startCall();
+    expect(getUserMedia).toHaveBeenCalledExactlyOnceWith({
+      audio: { deviceId: { ideal: 'headset' } },
+    });
+    await act(async () => mocks.roomProps?.onConnected?.());
+    expect(mocks.publishTrack.mock.calls[0][0].rawTrack).toBe(track);
+  });
+
   it.each([
     ['NotAllowedError', 'denied'],
     ['NotFoundError', 'missing'],
@@ -314,6 +330,7 @@ describe('microphone pre-check', () => {
 });
 
 afterEach(() => {
+  localStorage.clear();
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();

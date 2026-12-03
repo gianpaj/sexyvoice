@@ -1,7 +1,10 @@
 import { useMediaDeviceSelect } from '@livekit/components-react';
 import { useEffect, useRef } from 'react';
 
-const AUDIO_DEVICE_STORAGE_KEY = 'sv_audio_device_id';
+import {
+  getPreferredAudioInput,
+  savePreferredAudioInput,
+} from '@/lib/audio-input-preference';
 
 function handleDeviceSelectionError(error: unknown) {
   console.warn('Failed to select audio input device:', error);
@@ -37,7 +40,7 @@ export function usePersistentMediaDevice({
       deviceSelect.devices.length > 0 &&
       deviceSelect.activeDeviceId === undefined
     ) {
-      const savedDeviceId = localStorage.getItem(AUDIO_DEVICE_STORAGE_KEY);
+      const savedDeviceId = getPreferredAudioInput();
       if (savedDeviceId) {
         const deviceExists = deviceSelect.devices.some(
           (device) => device.deviceId === savedDeviceId,
@@ -64,7 +67,7 @@ export function usePersistentMediaDevice({
     deviceSelect
       .setActiveMediaDevice(deviceId)
       .catch(handleDeviceSelectionError);
-    localStorage.setItem(AUDIO_DEVICE_STORAGE_KEY, deviceId);
+    savePreferredAudioInput(deviceId);
   };
 
   return {
