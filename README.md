@@ -289,6 +289,11 @@ pnpm test:ui
 
 ### Database Operations
 
+Run `supabase db reset --local` from `apps/web` to rebuild your local database
+with the call catalog and test accounts. The reset replaces existing local data.
+Sign in locally with `gianpa@sexyvoice.test` for paid or
+`gianpa.spain@sexyvoice.test` for freemium. Both use `password`.
+
 Generate TypeScript types from Supabase Cloud Database:
 
 ```bash
