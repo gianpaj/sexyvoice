@@ -602,13 +602,19 @@ Flow:
    dies or fails between the claim and that write, the claim is left alone and
    parked as `failed` after 15 minutes (never resubmitted, since the batch may
    already be billed), with the batch id in the Sentry error when it is known.
-4. The drain saves analyses only on success. It returns retryable failures to
-   `pending` until the third submission, then marks them `failed` and records
+4. The drain saves analyses only on success. `attempts` counts batches xAI
+   accepted. The drain returns retryable failures to `pending` until the
+   third submission, then marks them `failed` and records
    the reason in `last_error`. It marks empty transcripts as `failed` before
    submission and stops retrying as soon as xAI returns a recognized batch
-   refusal. The analysis scripts skip recognized xAI batch refusals and
-   sessions that failed three attempts. The backfill flag `--retry-failed`
-   includes those sessions.
+   refusal. The drain log counts these in `emptyTranscripts` and `refused`.
+   Other failures that stop automatic retries are reported to Sentry as
+   `Call analysis sessions parked as failed`, with session IDs and errors.
+   A batch failure only updates rows still submitted to that batch.
+
+   The [analysis scripts](./scripts/README.md#investigate-failed-analyses)
+   skip recognized refusals and sessions that failed three attempts by
+   default. A successful backfill marks an existing queue row `completed`.
 
    The drain checks each in-flight batch separately. It reports unreadable
    batches to Sentry and continues. If a batch is still in flight after

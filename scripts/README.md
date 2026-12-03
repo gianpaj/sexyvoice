@@ -658,9 +658,7 @@ Batch API. See the [deployment guide](../docs/devops.md#call-transcript-analysis
 
 The scripts save successful analyses and count failures in
 `call_analysis_queue.attempts`. Both skip sessions with an analysis row and
-default to calls of at least 120 seconds. To include sessions with a
-recognized xAI batch refusal or three failed attempts, run
-`pnpm backfill-call-analysis --retry-failed`.
+default to calls of at least 120 seconds.
 
 ### Quick Start
 
@@ -681,6 +679,29 @@ pnpm backfill-call-analysis --limit=2 --debug
 # Backfill everything (all completed, unanalyzed calls)
 pnpm backfill-call-analysis
 ```
+
+### Investigate failed analyses
+
+Check queue counts and ages without writing to the database.
+
+```sql
+select status, count(*), min(queued_at), max(submitted_at)
+from public.call_analysis_queue
+group by status;
+```
+
+Find sessions whose batch requests xAI declined.
+
+```sql
+select session_id
+from public.call_analysis_queue
+where status = 'failed'
+  and last_error = 'Provider declined transcript analysis';
+```
+
+After fixing the cause, run `pnpm backfill-call-analysis --retry-failed` to
+include recognized batch refusals and sessions that failed three attempts.
+Pass `--debug-session=UUID` to analyze one session.
 
 ### Engine: xAI Batch API
 
