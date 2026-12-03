@@ -602,14 +602,24 @@ Flow:
    dies or fails between the claim and that write, the claim is left alone and
    parked as `failed` after 15 minutes (never resubmitted, since the batch may
    already be billed), with the batch id in the Sentry error when it is known.
-4. Failed requests never persist an analysis row. Retryable failures return to
-   `pending` for up to 3 submissions, then park as `failed` with `last_error`.
-   The analysis scripts count their failures in the same `attempts` column and
-   skip parked sessions; `backfill-call-analysis --retry-failed` reprocesses
-   them. Each in-flight batch is reconciled in isolation
-   (one unreadable batch id is reported to Sentry and skipped, not fatal), and
-   a batch that has not settled after 48 hours is abandoned: its rows return
-   to `pending` under the same attempt limit.
+4. The drain saves analyses only on success. `attempts` counts batches xAI
+   accepted. The drain returns retryable failures to `pending` until the
+   third submission, then marks them `failed` and records
+   the reason in `last_error`. It marks empty transcripts as `failed` before
+   submission and stops retrying as soon as xAI returns a recognized batch
+   refusal. The drain log counts these in `emptyTranscripts` and `refused`.
+   Other failures that stop automatic retries are reported to Sentry as
+   `Call analysis sessions parked as failed`, with session IDs and errors.
+   A batch failure only updates rows still submitted to that batch.
+
+   The [analysis scripts](./scripts/README.md#investigate-failed-analyses)
+   skip recognized refusals and sessions that failed three attempts by
+   default. A successful backfill marks an existing queue row `completed`.
+
+   The drain checks each in-flight batch separately. It reports unreadable
+   batches to Sentry and continues. If a batch is still in flight after
+   48 hours, the drain returns its rows to `pending` if they have attempts
+   left.
 
 Shared code: prompt, schema and row mapping in `apps/web/lib/ai/analyze-call.ts`,
 the Batch API client in `apps/web/lib/ai/xai-batch.ts`, and the call-analysis

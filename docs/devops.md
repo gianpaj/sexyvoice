@@ -434,27 +434,12 @@ for queue ownership, retries, and failure handling.
 
 Release checks:
 
-- The drain response and a `Call analysis batch drain:` log line summarise
-  reconciled batches and the new submission (the lifecycle is
-  `pending -> submitted -> completed | failed`, with `pending` again on a
-  retryable failure, visible in `call_analysis_queue.status` and its
-  timestamps; `attempts` counts batches xAI accepted, so an upload outage
-  never spends a session's retry budget).
+- Check the drain response and `Call analysis batch drain:` log for
+  reconciled batches and new submissions.
 - A batch still unsettled 24 hours after submission is reported to Sentry as
   `Call analysis batch appears stuck`; inspect it in the xAI console.
-- Sessions that reach the terminal `failed` state (attempts exhausted,
-  unusable transcript, session gone) are reported to Sentry as
-  `Call analysis sessions parked as failed` with their ids and errors. A
-  redelivered webhook does not revive them; run `pnpm backfill-call-analysis`
-  to reprocess.
-- Read-only check for stuck or failed work:
-
-  ```sql
-  select status, count(*), min(queued_at), max(submitted_at)
-  from public.call_analysis_queue
-  group by status;
-  ```
-
+- See [investigate failed analyses](../scripts/README.md#investigate-failed-analyses)
+  for queue queries and backfill recovery.
 - Emergency bypass: set `CALL_ANALYSIS_REALTIME=true` to analyse inline in the
   webhook (synchronous Grok call, realtime pricing) while the batch path is
   investigated. Local debugging can use the scripts' `--realtime` flag.
