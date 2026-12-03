@@ -32,6 +32,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import type { Preset } from '@/data/presets';
+import { useActiveCall } from '@/hooks/use-active-call';
 import type { CallRecordingFiles } from '@/hooks/use-call-recording';
 import { formatTime } from '@/hooks/use-call-timer';
 import { getCallerTime } from '@/lib/caller-time';
@@ -105,6 +106,7 @@ export function LiveKitVoiceChat({
     roomName: string;
   }>();
   const [callingAgain, setCallingAgain] = useState(false);
+  useActiveCall(state !== 'idle' || callingAgain);
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
   const [changingMute, setChangingMute] = useState(false);
@@ -677,10 +679,7 @@ export function LiveKitVoiceChat({
   }
   if (state === 'idle' && chatThreadId) return idleChat();
   return (
-    <section
-      className="mx-auto flex h-[calc(100dvh-10rem)] min-h-96 w-full max-w-2xl flex-col gap-4"
-      data-active-call={state === 'idle' ? undefined : ''}
-    >
+    <section className="mx-auto flex h-[calc(100dvh-10rem)] min-h-96 w-full max-w-2xl flex-col gap-4">
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="font-semibold text-xl">

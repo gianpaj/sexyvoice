@@ -578,10 +578,10 @@ describe('Python Inworld call on the chat page', () => {
     await admitPythonAgent(room);
     const activeCall = await screen.findByTestId('inworld-call-view');
     expect(activeCall).toBeVisible();
-    expect(activeCall).toHaveAttribute('data-active-call');
+    expect(document.body).toHaveAttribute('data-active-call');
     fireEvent.click(screen.getByRole('button', { name: 'End call' }));
     expect(await screen.findByTestId('call-ended-view')).toBeVisible();
-    expect(document.querySelector('[data-active-call]')).toBeNull();
+    expect(document.body).not.toHaveAttribute('data-active-call');
     expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
     expect(
       screen.getByRole('link', { name: 'Back to characters' }),

@@ -18,6 +18,7 @@ import { ModelId } from '@/data/models';
 import type { CustomCallDraft, PlaygroundState } from '@/data/playground-state';
 import type { Preset } from '@/data/presets';
 import type { DBVoice } from '@/data/voices';
+import { useActiveCall } from '@/hooks/use-active-call';
 import { useCallRecording } from '@/hooks/use-call-recording';
 import { useCallTimer } from '@/hooks/use-call-timer';
 import { useConnection } from '@/hooks/use-connection';
@@ -164,6 +165,7 @@ function CallExperienceScreens({
   const inCall =
     callPresetId !== null &&
     (shouldConnect || connectionState !== ConnectionState.Disconnected);
+  useActiveCall(connecting || inCall);
   const recording = useCallRecording(findPreset(callPresetId), inCall);
   const lastDuration = useRef('');
   const reachedConnected = useRef(false);
@@ -409,7 +411,6 @@ function CallExperienceScreens({
   return (
     <div
       className="mx-auto w-full max-w-[1120px]"
-      data-active-call={inCall ? '' : undefined}
       data-e2e-call-fixtures={e2eFixtures ? '' : undefined}
       data-testid="call-experience"
     >
