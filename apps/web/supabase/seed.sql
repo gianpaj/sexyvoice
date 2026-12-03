@@ -1,9 +1,8 @@
--- Local catalog data loaded by `supabase db reset --local` (see
--- [db.seed] in config.toml). Production holds these rows already.
+-- Local catalog and test accounts loaded by `supabase db reset --local`.
 
--- Users: a loginless owner for catalog voices, plus a paid and a freemium
--- test user who sign in with the password `password`. The
--- new_user_trigger gives each a profile and 10k freemium credits.
+-- A loginless catalog owner plus paid and freemium test users with the
+-- password `password`. The new_user_trigger gives each a profile and
+-- 10k freemium credits.
 -- Empty token columns keep GoTrue from failing on NULL strings.
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -85,4 +84,48 @@ insert into public.voices
 values
   ('420c4014-7d6d-44ef-b87d-962a3124a170', '00000000-0000-4000-a000-000000000001',
    'Saved voice', 'multiple', 'inworld-tts', 'call', false)
+on conflict (id) do nothing;
+
+-- The predefined character migration runs before the local owner exists.
+insert into public.prompts
+  (id, user_id, is_public, type, prompt, localized_prompts)
+select
+  id::uuid, '00000000-0000-4000-a000-000000000001', true, 'call', prompt,
+  jsonb_build_object('en', prompt)
+from (values
+  ('00000000-0000-4000-a000-000000000101',
+   'You are Ramona. Be confident, direct, and playful while staying conversational.'),
+  ('00000000-0000-4000-a000-000000000102',
+   'You are Lily. Be warm, shy, and sweet, with short affectionate responses.'),
+  ('00000000-0000-4000-a000-000000000103',
+   'You are Milo. Be expressive, upbeat, and encouraging during the conversation.'),
+  ('00000000-0000-4000-a000-000000000104',
+   'You are Rafal. Be assertive, structured, and clear, while keeping an engaging tone.')
+) as presets (id, prompt)
+on conflict (id) do nothing;
+
+insert into public.characters
+  (id, user_id, prompt_id, voice_id, is_public, name, localized_descriptions,
+   session_config, image, sort_order)
+select
+  presets.id::uuid, voices.user_id, presets.prompt_id::uuid, voices.id, true,
+  presets.name, jsonb_build_object('en', presets.description),
+  jsonb_build_object('model', 'grok-voice-think-fast-1.0', 'voice', voices.name,
+                     'temperature', 0.8, 'maxOutputTokens', null),
+  lower(presets.name) || '.webp', presets.sort_order
+from (values
+  ('00000000-0000-4000-a000-000000000201', '00000000-0000-4000-a000-000000000101',
+   '00000000-0000-4000-a000-000000000304', 'Ramona',
+   'Confident and commanding, with a playful edge.', 0),
+  ('00000000-0000-4000-a000-000000000202', '00000000-0000-4000-a000-000000000102',
+   '00000000-0000-4000-a000-000000000301', 'Lily',
+   'Soft-spoken and affectionate, with a gentle style.', 1),
+  ('00000000-0000-4000-a000-000000000203', '00000000-0000-4000-a000-000000000103',
+   '00000000-0000-4000-a000-000000000303', 'Milo',
+   'Energetic and positive, always trying to keep momentum.', 2),
+  ('00000000-0000-4000-a000-000000000204', '00000000-0000-4000-a000-000000000104',
+   '00000000-0000-4000-a000-000000000302', 'Rafal',
+   'Firm and disciplined, but still conversational and engaging.', 3)
+) as presets (id, prompt_id, voice_id, name, description, sort_order)
+join public.voices on voices.id = presets.voice_id::uuid
 on conflict (id) do nothing;
