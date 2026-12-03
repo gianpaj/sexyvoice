@@ -310,11 +310,13 @@ async function resetFlaggedCredits(supabase, flagged, dryRun, domainsOnly) {
       continue;
     }
 
-    const ok = await zeroUserCredits(supabase, flag, label, current, ts);
-    if (ok) {
+    const outcome = await zeroUserCredits(supabase, flag, label, current, ts);
+    if (outcome === 'reset') {
       console.log(`  ✅ ${label}: ${current} → 0`);
       result.reset++;
       result.creditsRemoved += current;
+    } else if (outcome === 'changed') {
+      result.skipped++;
     } else {
       result.failed++;
     }
@@ -325,16 +327,23 @@ async function resetFlaggedCredits(supabase, flagged, dryRun, domainsOnly) {
 
 /**
  * Zero a single user's `credits` balance and insert the audit transaction.
- * Logs and returns false on failure.
+ * Returns 'reset', 'changed' when the balance moved since it was read (such
+ * as a top-up mid-run), or 'failed'. Logs anything but 'reset'.
  */
 async function zeroUserCredits(supabase, flag, label, current, ts) {
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from('credits')
     .update({ amount: 0, updated_at: ts })
-    .eq('user_id', flag.id);
+    .eq('user_id', flag.id)
+    .eq('amount', current)
+    .select('user_id');
   if (updateError) {
     console.log(`  ❌ ${label}: ${updateError.message}`);
-    return false;
+    return 'failed';
+  }
+  if (updated.length === 0) {
+    console.log(`  ⏭️  ${label}: balance changed since it was read, skipping`);
+    return 'changed';
   }
 
   // Audit trail: record the removal as a negative transaction.
@@ -359,10 +368,10 @@ async function zeroUserCredits(supabase, flag, label, current, ts) {
     console.log(
       `  ⚠️  ${label}: credits zeroed but transaction insert failed: ${txError.message}`,
     );
-    return false;
+    return 'failed';
   }
 
-  return true;
+  return 'reset';
 }
 
 async function confirmLiveReset(count) {
