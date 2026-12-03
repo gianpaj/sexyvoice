@@ -131,25 +131,32 @@
       "retry": "Prøv igen"
     },
     "features": {
-      "voiceCloning": {
-        "title": "Naturlige stemmer",
-        "description": "Integrer naturlige følelser — tilføj latter, suk, hoste og mere — for at skabe autentiske, fængslende lydoplevelser."
-      },
-      "multiLanguage": {
-        "title": "Flersproget support",
-        "description": "Vælg mellem 20+ unikke stemmer på flere sprog, perfekt til dine specifikke behov og præferencer."
-      },
-      "security": {
-        "title": "Sikkert & privat",
-        "description": "Dine stemmedata er beskyttet med sikkerhed på virksomhedsniveau. Fuld kontrol over dit privatliv, profil og historik."
-      },
+      "title": "Lyt ikke bare. Svar igen.",
       "voiceCalling": {
-        "title": "Live stemmeopkald",
-        "description": "Før samtaler i realtid med AI-karakterer, med vores stemmer eller en, du kloner."
+        "title": "Ring til en karakter, live",
+        "description": "Vælg en karakter, og begynd at tale. Karakteren svarer med det samme, bliver i rollen og husker dig til næste gang.",
+        "action": "Start et opkald",
+        "freeMinutes": "De første {minutes} minutter er gratis",
+        "previewStatus": "I opkald",
+        "previewCaption": "Du ringede tilbage. <tag>[laughs]</tag> Jeg håbede, du ville."
       },
       "voiceCloneDemo": {
-        "title": "Klon din stemme",
-        "description": "Prøv den live klon-demo: Hør en stemme, der er genskabt ud fra 10 sekunders lyd og taler naturligt på flere sprog."
+        "title": "Din stemme på 28 sprog",
+        "description": "Optag 10 sekunder af din stemme, og hør den tale spansk, italiensk, tysk og mere. Demoen er gratis at lytte til.",
+        "action": "Hør demoen",
+        "previewRecording": "Din optagelse"
+      },
+      "emotion": {
+        "title": "Den griner, sukker og hvisker",
+        "description": "Tilføj <tag>[laughs]</tag> til en linje, eller beskriv stemningen. Stemmen spiller den."
+      },
+      "multiLanguage": {
+        "title": "Over 70 sprog",
+        "description": "Generér tale på over 70 sprog, og klon din stemme på 28."
+      },
+      "security": {
+        "title": "Privat som standard",
+        "description": "Opkald er krypteret, og ingen lytter med. Slet din lyd og dine gemte minder, når du vil."
       }
     },
     "cta": {

@@ -131,25 +131,32 @@
       "retry": "Réessayer"
     },
     "features": {
-      "voiceCloning": {
-        "title": "Voix naturelles",
-        "description": "Intégrez des émotions naturelles — ajoutez des rires, des soupirs, de la toux et plus encore — pour créer des expériences audio authentiques et captivantes."
-      },
-      "multiLanguage": {
-        "title": "Support multilingue",
-        "description": "Choisissez parmi plus de 20 voix uniques dans plusieurs langues, parfaites pour vos besoins et préférences spécifiques."
-      },
-      "security": {
-        "title": "Sécurisé et privé",
-        "description": "Vos données vocales sont protégées par une sécurité de niveau entreprise. Contrôle total sur votre vie privée, votre profil et votre historique."
-      },
+      "title": "Ne vous contentez pas d’écouter. Répondez.",
       "voiceCalling": {
-        "title": "Appels vocaux en direct",
-        "description": "Ayez des conversations en temps réel avec des personnages IA, avec nos voix ou une voix que vous clonez."
+        "title": "Appelez un personnage, en direct",
+        "description": "Choisissez un personnage et parlez. Il répond aussitôt, reste dans son rôle et se souvient de vous la fois suivante.",
+        "action": "Lancer un appel",
+        "freeMinutes": "Les {minutes} premières minutes sont gratuites",
+        "previewStatus": "En appel",
+        "previewCaption": "Tu m’as rappelée. <tag>[laughs]</tag> J’espérais que tu le ferais."
       },
       "voiceCloneDemo": {
-        "title": "Clonez votre voix",
-        "description": "Essayez la démo de clonage en direct : écoutez une voix recréée à partir de 10 secondes d’audio, s’exprimant naturellement dans plusieurs langues."
+        "title": "Votre voix, en 28 langues",
+        "description": "Enregistrez 10 secondes de votre voix et écoutez-la parler espagnol, italien, allemand et plus encore. La démo s’écoute gratuitement.",
+        "action": "Écouter la démo",
+        "previewRecording": "Votre enregistrement"
+      },
+      "emotion": {
+        "title": "Elle rit, soupire et chuchote",
+        "description": "Ajoutez <tag>[laughs]</tag> à une phrase ou décrivez l’ambiance. La voix l’interprète."
+      },
+      "multiLanguage": {
+        "title": "Plus de 70 langues",
+        "description": "Générez de la voix dans plus de 70 langues et clonez la vôtre dans 28."
+      },
+      "security": {
+        "title": "Privé par défaut",
+        "description": "Les appels sont chiffrés et personne n’écoute. Supprimez vos audios et vos souvenirs enregistrés quand vous voulez."
       }
     },
     "cta": {

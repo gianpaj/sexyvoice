@@ -131,25 +131,32 @@
       "retry": "Try again"
     },
     "features": {
-      "voiceCloning": {
-        "title": "Natural Voices",
-        "description": "Integrate natural emotions — add laughter, sighs, coughs, and more — to create authentic, captivating audio experiences."
-      },
-      "multiLanguage": {
-        "title": "Multi-Language Support",
-        "description": "Pick from 20+ unique voices in multiple languages, perfect for your specific needs and preferences."
-      },
-      "security": {
-        "title": "Secure & Private",
-        "description": "Your voice data is protected with enterprise-grade security. Full control over your privacy, profile and history."
-      },
+      "title": "Don't just listen. Talk back.",
       "voiceCalling": {
-        "title": "Live Voice Calls",
-        "description": "Have real-time conversations with AI characters, in our voices or one you clone."
+        "title": "Call a character, live",
+        "description": "Pick a character and start talking. They answer instantly, stay in character, and remember you next time.",
+        "action": "Start a call",
+        "freeMinutes": "First {minutes} minutes free",
+        "previewStatus": "On a call",
+        "previewCaption": "You called back. <tag>[laughs]</tag> I was hoping you would."
       },
       "voiceCloneDemo": {
-        "title": "Clone Your Voice",
-        "description": "Try the live cloning demo: hear a voice recreated from 10 seconds of audio, speaking naturally in multiple languages."
+        "title": "Your voice, in 28 languages",
+        "description": "Record 10 seconds of your voice and hear it speak Spanish, Italian, German, and more. The demo is free to play.",
+        "action": "Hear the demo",
+        "previewRecording": "Your recording"
+      },
+      "emotion": {
+        "title": "It laughs, sighs, and whispers",
+        "description": "Add <tag>[laughs]</tag> to a line or describe the mood. The voice acts it out."
+      },
+      "multiLanguage": {
+        "title": "Over 70 languages",
+        "description": "Generate speech in more than 70 languages and clone your voice in 28."
+      },
+      "security": {
+        "title": "Private by default",
+        "description": "Calls are encrypted and no one listens in. Delete your audio and call memories anytime."
       }
     },
     "cta": {

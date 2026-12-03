@@ -52,14 +52,16 @@ function renderFeaturesSection(landing: LandingMessages): string[] {
   const features = landing.features;
   if (!features) return [];
   const lines: string[] = ['', '## Features'];
-  for (const key of Object.keys(features) as Array<keyof typeof features>) {
-    const feature = features[key];
-    if (feature?.title) {
-      lines.push('', `### ${feature.title}`);
-    }
-    if (feature?.description) {
-      lines.push('', feature.description);
-    }
+  for (const feature of Object.values(features)) {
+    // The section heading is a string; every other entry is a feature.
+    if (typeof feature === 'string') continue;
+    lines.push(
+      '',
+      `### ${feature.title}`,
+      '',
+      // Drop next-intl rich-text tags, e.g. `<tag>[laughs]</tag>`.
+      feature.description.replace(/<\/?\w+>/g, ''),
+    );
   }
   return lines;
 }

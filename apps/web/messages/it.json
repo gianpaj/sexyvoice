@@ -131,25 +131,32 @@
       "retry": "Riprova"
     },
     "features": {
-      "voiceCloning": {
-        "title": "Voci naturali",
-        "description": "Integra emozioni naturali — aggiungi risate, sospiri, colpi di tosse e altro — per creare esperienze audio autentiche e coinvolgenti."
-      },
-      "multiLanguage": {
-        "title": "Supporto multilingua",
-        "description": "Scegli tra oltre 20 voci uniche in più lingue, perfette per le tue esigenze e preferenze specifiche."
-      },
-      "security": {
-        "title": "Sicuro e privato",
-        "description": "I tuoi dati vocali sono protetti con sicurezza di livello aziendale. Controllo completo sulla tua privacy, profilo e cronologia."
-      },
+      "title": "Non limitarti ad ascoltare. Rispondi.",
       "voiceCalling": {
-        "title": "Chiamate vocali dal vivo",
-        "description": "Fai conversazioni in tempo reale con personaggi IA, con le nostre voci o una che cloni."
+        "title": "Chiama un personaggio, dal vivo",
+        "description": "Scegli un personaggio e inizia a parlare. Risponde subito, resta nel personaggio e si ricorda di te la volta dopo.",
+        "action": "Avvia una chiamata",
+        "freeMinutes": "I primi {minutes} minuti sono gratis",
+        "previewStatus": "In chiamata",
+        "previewCaption": "Mi hai richiamata. <tag>[laughs]</tag> Speravo che lo facessi."
       },
       "voiceCloneDemo": {
-        "title": "Clona la tua voce",
-        "description": "Prova la demo di clonazione dal vivo: ascolta una voce ricreata da 10 secondi di audio, che parla in modo naturale in più lingue."
+        "title": "La tua voce, in 28 lingue",
+        "description": "Registra 10 secondi della tua voce e ascoltala parlare spagnolo, italiano, tedesco e altro. La demo si ascolta gratis.",
+        "action": "Ascolta la demo",
+        "previewRecording": "La tua registrazione"
+      },
+      "emotion": {
+        "title": "Ride, sospira e sussurra",
+        "description": "Aggiungi <tag>[laughs]</tag> a una frase o descrivi il tono. La voce lo interpreta."
+      },
+      "multiLanguage": {
+        "title": "Oltre 70 lingue",
+        "description": "Genera voce in oltre 70 lingue e clona la tua voce in 28."
+      },
+      "security": {
+        "title": "Privato di default",
+        "description": "Le chiamate sono crittografate e nessuno ascolta. Elimina i tuoi audio e i ricordi salvati quando vuoi."
       }
     },
     "cta": {
