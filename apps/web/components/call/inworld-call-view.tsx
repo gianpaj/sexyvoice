@@ -51,7 +51,8 @@ interface InworldCallViewProps {
   preset: Preset;
   ready: boolean;
   renderIdle: (recording: CallRecordingFiles) => ReactNode;
-  sending: boolean;
+  sendDisabled: boolean;
+  sendWithMic: boolean;
   status: string;
   thinking: boolean;
   transcriptRef: Ref<VoiceChatTranscriptHandle>;
@@ -73,7 +74,8 @@ export function InworldCallView({
   changingMute,
   typing,
   draft,
-  sending,
+  sendDisabled,
+  sendWithMic,
   messages,
   thinking,
   inputRef,
@@ -92,6 +94,7 @@ export function InworldCallView({
   if (!active) return renderIdle(recording.files);
 
   const disabled = !ready || changingMute;
+  const unmutedStatus = sendWithMic ? 'micOn' : 'muteToType';
   const hangUp = (
     <button
       aria-label={call('end')}
@@ -135,7 +138,7 @@ export function InworldCallView({
             ) : (
               <Mic aria-hidden="true" className="size-4 shrink-0" />
             )}
-            {t(muted ? 'micOffWhileTyping' : 'muteToType')}
+            {t(muted ? 'micOffWhileTyping' : unmutedStatus)}
           </span>
         ) : (
           elapsed
@@ -217,7 +220,7 @@ export function InworldCallView({
             onDraft={onDraft}
             onSend={onSend}
             placeholder={t('placeholder')}
-            sendDisabled={disabled || !muted || sending}
+            sendDisabled={sendDisabled}
           />
         </>
       ) : (

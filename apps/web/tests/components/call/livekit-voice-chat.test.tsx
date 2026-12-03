@@ -550,6 +550,7 @@ describe('Python Inworld call on the chat page', () => {
   async function admitPythonAgent(
     room: Awaited<ReturnType<typeof start>>,
     confirmsTurns = true,
+    supportsLiveMic = false,
   ) {
     room.localParticipant.performRpc.mockResolvedValue('{"ok":true}');
     await act(async () =>
@@ -558,6 +559,7 @@ describe('Python Inworld call on the chat page', () => {
         attributes: {
           'sv.voice-chat.runtime': 'voice-chat-python',
           ...(confirmsTurns && { 'sv.voice-chat.send-ack': '1' }),
+          ...(supportsLiveMic && { 'sv.voice-chat.send-with-mic': '1' }),
           'lk.agent.state': 'listening',
         },
       }),
@@ -926,6 +928,124 @@ describe('Python Inworld call on the chat page', () => {
     expect(await screen.findByTestId('call-ended-view')).toBeVisible();
     await act(async () => ack.resolve('{"ok":true}'));
     expect(screen.queryByText('Pending when the call ends')).toBeNull();
+  });
+
+  it('restores the mic two seconds after the last edit and can send while live', async () => {
+    const { room } = await startPythonCall();
+    await admitPythonAgent(room, true, true);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
+    await screen.findByText('Mic off while you type');
+    const composer = screen.getByRole('textbox', { name: 'Message' });
+    vi.useFakeTimers();
+
+    fireEvent.change(composer, { target: { value: 'Typed' } });
+    await act(async () => vi.advanceTimersByTimeAsync(1500));
+    fireEvent.change(composer, { target: { value: 'Typed after a pause' } });
+    await act(async () => vi.advanceTimersByTimeAsync(1999));
+    expect(screen.getByText('Mic off while you type')).toBeVisible();
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(screen.getByText('Mic on')).toBeVisible();
+    expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(
+      true,
+    );
+
+    const send = screen.getByRole('button', { name: 'Send' });
+    expect(send).toBeEnabled();
+    room.localParticipant.setMicrophoneEnabled.mockClear();
+    await act(async () => fireEvent.click(send));
+    expect(screen.getByText('Typed after a pause')).toBeVisible();
+    expect(composer).toHaveValue('');
+    expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
+  });
+
+  it.each(['clear', 'send'] as const)(
+    'restores the mic immediately when the caller uses %s to empty the draft',
+    async (action) => {
+      const { room } = await startPythonCall();
+      await admitPythonAgent(room, true, true);
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
+      const unmute = await screen.findByRole('button', {
+        name: 'Unmute microphone',
+      });
+      await waitFor(() => expect(unmute).toBeEnabled());
+      fireEvent.click(unmute);
+      await screen.findByText('Mic on');
+      const composer = screen.getByRole('textbox', { name: 'Message' });
+      vi.useFakeTimers();
+
+      await act(async () =>
+        fireEvent.change(composer, { target: { value: 'A new draft' } }),
+      );
+      expect(
+        room.localParticipant.setMicrophoneEnabled,
+      ).toHaveBeenLastCalledWith(false);
+      expect(screen.getByText('Mic off while you type')).toBeVisible();
+
+      await act(async () => {
+        if (action === 'clear') {
+          fireEvent.change(composer, { target: { value: '   ' } });
+        } else {
+          fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+        }
+      });
+      expect(screen.getByText('Mic on')).toBeVisible();
+      expect(
+        room.localParticipant.setMicrophoneEnabled,
+      ).toHaveBeenLastCalledWith(true);
+      expect(composer).toHaveValue(action === 'clear' ? '   ' : '');
+    },
+  );
+
+  it('keeps the local mic off if typing resumes during an unmute request', async () => {
+    const { room } = await startPythonCall();
+    await admitPythonAgent(room, true, true);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
+    await screen.findByText('Mic off while you type');
+    const composer = screen.getByRole('textbox', { name: 'Message' });
+    vi.useFakeTimers();
+
+    const unmute = Promise.withResolvers<string>();
+    room.localParticipant.performRpc.mockReturnValueOnce(unmute.promise);
+    room.localParticipant.setMicrophoneEnabled.mockClear();
+    fireEvent.change(composer, { target: { value: 'A draft' } });
+    await act(async () => vi.advanceTimersByTimeAsync(2000));
+    expect(room.localParticipant.performRpc).toHaveBeenLastCalledWith(
+      expect.objectContaining({ payload: '{"muted":false}' }),
+    );
+    fireEvent.change(composer, { target: { value: 'A draft in progress' } });
+    await act(async () => unmute.resolve('{"ok":true}'));
+    expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
+    expect(room.localParticipant.performRpc).toHaveBeenLastCalledWith(
+      expect.objectContaining({ payload: '{"muted":true}' }),
+    );
+    await act(async () => vi.advanceTimersByTimeAsync(2000));
+    expect(screen.getByText('Mic on')).toBeVisible();
+  });
+
+  it('keeps an explicitly muted mic off after typing, clearing, and closing chat', async () => {
+    const { room } = await startPythonCall();
+    await admitPythonAgent(room, true, true);
+    fireEvent.click(screen.getByRole('button', { name: 'Mute microphone' }));
+    const unmute = await screen.findByRole('button', {
+      name: 'Unmute microphone',
+    });
+    await waitFor(() => expect(unmute).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
+    const composer = screen.getByRole('textbox', { name: 'Message' });
+    vi.useFakeTimers();
+    room.localParticipant.setMicrophoneEnabled.mockClear();
+
+    fireEvent.change(composer, { target: { value: 'Keep quiet' } });
+    await act(async () => vi.advanceTimersByTimeAsync(2000));
+    fireEvent.change(composer, { target: { value: '' } });
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to voice' })),
+    );
+    expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Unmute microphone' }),
+    ).toBeEnabled();
+    expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
   });
 
   it('toggles the mic without closing the composer or losing the draft', async () => {

@@ -7,6 +7,7 @@ export const ERROR_ATTRIBUTE = 'sv.voice-chat.error';
 export const MUTE_RPC = 'sv.voice-chat.mute';
 export const SEND_TURN_RPC = 'sv.voice-chat.send';
 export const SEND_TURN_ACK_ATTRIBUTE = 'sv.voice-chat.send-ack';
+export const SEND_WITH_MIC_ATTRIBUTE = 'sv.voice-chat.send-with-mic';
 export const MAX_CALL_MS = 5 * 60_000;
 export const dispatchSchema = z.strictObject({
   runtime: z.literal(RUNTIME),

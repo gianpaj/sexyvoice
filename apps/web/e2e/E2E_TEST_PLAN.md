@@ -606,8 +606,9 @@ also required for browser acceptance. See the [worker runbook](../../voice-agent
 
 The same live configuration covers the Python-backed Inworld call page. It
 dials from a character card and the character panel, opens chat from the call
-summary, resumes a chat in a call, and toggles the microphone while the composer
-stays focused. It starts a fresh thread with Call again, submits both kinds of
+summary, resumes a chat in a call, and checks typing mute and mic restoration
+after a pause or clearing the draft. It sends with the mic on, starts a fresh
+thread with Call again, submits both kinds of
 feedback to a mocked endpoint, and checks that the ratings refer to distinct
 rooms. The original thread can still load its history and send another message.
 

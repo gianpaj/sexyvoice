@@ -440,15 +440,18 @@ test('resumes a saved Inworld thread and starts a fresh one on redial', async ({
     await expect(composer).toBeFocused();
     await expect(page.getByText('Mic off while you type')).toBeVisible();
     await composer.fill(typed);
-    await page.getByRole('button', { name: 'Unmute microphone' }).click();
-    await expect(
-      page.getByText('Mute your mic to send a message'),
-    ).toBeVisible();
+    const micOn = page.getByText('Mic on', { exact: true });
+    await expect(micOn).toBeVisible();
+    await composer.fill(`${typed} draft`);
+    await expect(page.getByText('Mic off while you type')).toBeVisible();
+    await composer.fill('   ');
+    await expect(micOn).toBeVisible();
+    await composer.fill(typed);
+    await expect(page.getByText('Mic off while you type')).toBeVisible();
+    await expect(micOn).toBeVisible();
     await expect(composer).toBeFocused();
     await expect(composer).toHaveValue(typed);
-    await expect(send).toBeDisabled();
     await expect(page.locator('audio')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Mute microphone' }).click();
     await expect(send).toBeEnabled();
     await send.click();
     await expect(page.getByText(typed, { exact: true })).toBeVisible();
@@ -459,6 +462,10 @@ test('resumes a saved Inworld thread and starts a fresh one on redial', async ({
         timeout: 25_000,
       },
     );
+    const mute = page.getByRole('button', { name: 'Mute microphone' });
+    await expect(mute).toBeEnabled();
+    await mute.click();
+    await expect(page.getByText('Mic off while you type')).toBeVisible();
     const switchToVoice = page.getByRole('button', { name: 'Switch to voice' });
     await expect(switchToVoice).toBeInViewport();
     await switchToVoice.click();
