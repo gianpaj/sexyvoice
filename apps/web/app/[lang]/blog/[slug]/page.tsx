@@ -27,7 +27,7 @@ export const generateStaticParams = ({
   params: { lang: Locale };
 }) =>
   allPosts
-    .filter((post) => post.locale === lang)
+    .filter((post) => post.locale === lang && !post.draft)
     .map((post) => ({
       slug: post.slugAsParams,
     }));
@@ -41,7 +41,7 @@ interface PostProps {
 
 async function getPostFromParams({ slug, lang }: PostProps['params']) {
   const post = allPosts.find(
-    (post) => post.slugAsParams === slug && post.locale === lang,
+    (post) => post.slugAsParams === slug && post.locale === lang && !post.draft,
   );
 
   if (!post) {
@@ -75,7 +75,8 @@ export async function generateMetadata({
         routing.locales
           .filter((locale) =>
             allPosts.some(
-              (p) => p.slugAsParams === post.slug && p.locale === locale,
+              (p) =>
+                p.slugAsParams === post.slug && p.locale === locale && !p.draft,
             ),
           )
           .map((locale) => [locale, `/${locale}/blog/${post.slug}`]),
