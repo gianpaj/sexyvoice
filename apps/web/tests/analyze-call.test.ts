@@ -97,6 +97,20 @@ describe('extractMessages()', () => {
     expect(messages.at(-1)?.content === 'Continue').toBe(true);
   });
 
+  it('keeps same-text turns at distinct timestamps in the same millisecond', () => {
+    const first = '2026-01-01T00:00:01.123456+00:00';
+    const second = '2026-01-01T00:00:01.123789+00:00';
+    const messages = extractMessages({
+      messages: [{ content: 'Ready', role: 'user', timestamp: first }],
+      user_transcriptions: [{ timestamp: second, transcript: 'Ready' }],
+    });
+
+    expect(messages.map((message) => message.timestamp)).toEqual([
+      first,
+      second,
+    ]);
+  });
+
   it.each([null, 'invalid', '2026-02-30T00:00:00Z'])(
     'keeps turns with timestamp %s',
     (timestamp) => {
