@@ -27,6 +27,7 @@ import {
   SamplePlayerProvider,
   useSamplePlayer,
 } from '@/hooks/use-sample-player';
+import type { MicrophoneError } from '@/lib/call-microphone';
 import {
   callReadiness,
   type SavedCallVoice,
@@ -123,6 +124,8 @@ function CallExperienceScreens({
     presetId: string;
   } | null>(null);
   const [connecting, setConnecting] = useState(false);
+  const [microphoneError, setMicrophoneError] =
+    useState<MicrophoneError | null>(null);
   const [savedVoices, setSavedVoices] = useState(initialSavedVoices);
   const [voiceToDeleteId, setVoiceToDeleteId] = useState<string | null>(null);
   const voiceToDelete =
@@ -196,17 +199,19 @@ function CallExperienceScreens({
   }, []);
 
   const startCall = async () => {
-    if (connecting) return;
+    if (connecting || shouldConnect) return;
     const presetId = pgState.selectedPresetId;
+    player.stop();
     setConnecting(true);
+    setMicrophoneError(null);
     try {
-      if (!(await microphone.request())) {
+      const error = await connect();
+      if (error) {
+        setMicrophoneError(error);
         setEnded(null);
         setPanelOpen(true);
         return;
       }
-      player.stop();
-      await connect();
       setCallPresetId(presetId);
       setEnded(null);
       setPanelOpen(false);
@@ -371,7 +376,8 @@ function CallExperienceScreens({
         callVoices={callVoices}
         connecting={connecting}
         isPaidUser={isPaidUser}
-        microphone={microphone.status}
+        microphone={microphone}
+        microphoneError={microphoneError}
         onDelete={() => selected && handleDelete(selected)}
         onEdit={() =>
           selected && openCreator({ kind: 'edit', presetId: selected.id })
@@ -383,9 +389,6 @@ function CallExperienceScreens({
         onRemix={() =>
           selected && openCreator({ kind: 'remix', presetId: selected.id })
         }
-        onRetryMicrophone={() => {
-          microphone.request().catch(() => undefined);
-        }}
         onStartCall={startCall}
         open={panelOpen && !inCall}
         savedVoices={savedVoices}

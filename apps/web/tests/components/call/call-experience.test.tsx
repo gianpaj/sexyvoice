@@ -21,10 +21,6 @@ const connection = vi.hoisted(() => ({
   shouldConnect: false,
   state: 'disconnected',
 }));
-const microphone = vi.hoisted(() => ({
-  request: vi.fn(),
-  status: 'unknown',
-}));
 const toastMock = vi.hoisted(() =>
   Object.assign(vi.fn(), {
     dismiss: vi.fn(),
@@ -64,7 +60,7 @@ vi.mock('@/hooks/use-call-timer', () => ({
   useCallTimer: () => ({ formattedTime: '01:42' }),
 }));
 vi.mock('@/hooks/use-microphone-permission', () => ({
-  useMicrophonePermission: () => microphone,
+  useMicrophonePermission: () => 'unknown',
 }));
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => false }));
 vi.mock('next/dynamic', () => ({
@@ -191,8 +187,6 @@ beforeEach(() => {
   connection.disconnect.mockReset().mockResolvedValue(undefined);
   connection.shouldConnect = false;
   connection.state = 'disconnected';
-  microphone.request.mockReset().mockResolvedValue(true);
-  microphone.status = 'unknown';
   toastMock.mockClear().mockReturnValue('toast-id');
   toastMock.dismiss.mockClear();
   toastMock.success.mockClear();
@@ -328,7 +322,6 @@ describe('CallExperience panel', () => {
     });
     await user.click(within(panel).getByRole('button', { name: 'Start call' }));
 
-    expect(microphone.request).toHaveBeenCalledOnce();
     expect(connection.connect).toHaveBeenCalledOnce();
     const tree = () => (
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -359,7 +352,6 @@ describe('CallExperience panel', () => {
     await user.click(screen.getByRole('button', { name: 'Call Lily' }));
 
     await waitFor(() => expect(connection.connect).toHaveBeenCalledOnce());
-    expect(microphone.request).toHaveBeenCalledOnce();
     expect(screen.queryByTestId('call-panel')).not.toBeInTheDocument();
   });
 
@@ -390,26 +382,32 @@ describe('CallExperience panel', () => {
 
   it('opens the panel when a Call finds the microphone blocked', async () => {
     const user = userEvent.setup();
-    microphone.request.mockResolvedValue(false);
+    connection.connect.mockResolvedValueOnce('denied');
     renderExperience();
 
     await user.click(screen.getByRole('button', { name: 'Call Lily' }));
 
     expect(await screen.findByTestId('call-panel')).toBeInTheDocument();
-    expect(connection.connect).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      messages.call.microphone.denied,
+    );
   });
 
-  it('keeps the panel open without connecting when the microphone is blocked', async () => {
+  it('explains a capture failure and retries from the call panel', async () => {
     const user = userEvent.setup();
-    microphone.request.mockResolvedValue(false);
+    connection.connect.mockResolvedValueOnce('missing');
     renderExperience();
 
     await user.click(screen.getByRole('button', { name: 'Open Lily' }));
     const panel = await screen.findByTestId('call-panel');
     await user.click(within(panel).getByRole('button', { name: 'Start call' }));
 
-    expect(connection.connect).not.toHaveBeenCalled();
-    expect(screen.getByTestId('call-panel')).toBeInTheDocument();
+    expect(within(panel).getByRole('alert')).toHaveTextContent(
+      messages.call.microphone.missing,
+    );
+    await user.click(within(panel).getByRole('button', { name: 'Try again' }));
+    expect(connection.connect).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('call-panel')).not.toBeInTheDocument();
   });
 
   it('starts a remix of a featured character without its prompt', async () => {

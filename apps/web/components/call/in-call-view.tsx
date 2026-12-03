@@ -6,7 +6,7 @@ import {
   useVoiceAssistant,
 } from '@livekit/components-react';
 import { useKrispNoiseFilter } from '@livekit/components-react/krisp';
-import { ConnectionState } from 'livekit-client';
+import { ConnectionState, type Track, TrackEvent } from 'livekit-client';
 import {
   AudioLines,
   Disc,
@@ -191,6 +191,45 @@ function RecordButton({ recording }: { recording: CallRecording }) {
   );
 }
 
+function useMicrophoneInterrupted(track: Track | undefined) {
+  const [interrupted, setInterrupted] = useState(false);
+
+  useEffect(() => {
+    let source: MediaStreamTrack | undefined;
+    const update = () => {
+      setInterrupted(
+        !!source && (source.muted || source.readyState === 'ended'),
+      );
+    };
+    const stopWatching = () => {
+      source?.removeEventListener('ended', update);
+      source?.removeEventListener('mute', update);
+      source?.removeEventListener('unmute', update);
+    };
+    const watch = () => {
+      stopWatching();
+      // The processed track can stay live after the physical mic stops.
+      source = track?.mediaStream?.getAudioTracks()[0];
+      source?.addEventListener('ended', update);
+      source?.addEventListener('mute', update);
+      source?.addEventListener('unmute', update);
+      if (track?.isMuted && source?.readyState === 'ended') {
+        setInterrupted(false);
+      } else {
+        update();
+      }
+    };
+    watch();
+    track?.on(TrackEvent.Restarted, watch);
+    return () => {
+      track?.off(TrackEvent.Restarted, watch);
+      stopWatching();
+    };
+  }, [track]);
+
+  return interrupted;
+}
+
 export function InCallView({
   elapsed,
   preset,
@@ -204,14 +243,19 @@ export function InCallView({
   const t = useTranslations('call.inCall');
   const connectionState = useConnectionState();
   const { state: agentState } = useVoiceAssistant();
-  const { isMicrophoneEnabled, localParticipant } = useLocalParticipant();
+  const { isMicrophoneEnabled, localParticipant, microphoneTrack } =
+    useLocalParticipant();
   const { disconnect } = useConnection();
   useAgentWatchdog();
 
+  const microphoneInterrupted = useMicrophoneInterrupted(
+    microphoneTrack?.audioTrack,
+  );
   const connected = connectionState === ConnectionState.Connected;
   const muted = connected && !isMicrophoneEnabled;
   let status = t('connecting');
-  if (muted) status = t('muted');
+  if (connected && microphoneInterrupted) status = t('microphoneInterrupted');
+  else if (muted) status = t('muted');
   else if (connected && agentState === 'speaking') status = t('speaking');
   else if (connected && agentState === 'thinking') status = t('thinking');
   else if (connected && agentState === 'listening') status = t('listening');

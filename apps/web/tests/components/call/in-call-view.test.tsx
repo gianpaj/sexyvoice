@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { InCallView } from '@/components/call/in-call-view';
 import { defaultSessionConfig } from '@/data/default-config';
@@ -14,11 +14,14 @@ import type {
 } from '@/hooks/use-call-recording';
 import messages from '@/messages/en.json';
 
+const mocks = vi.hoisted(() => ({ microphoneTrack: undefined as unknown }));
+
 vi.mock('@livekit/components-react', () => ({
   useConnectionState: () => 'connected',
   useLocalParticipant: () => ({
     isMicrophoneEnabled: true,
     localParticipant: { setMicrophoneEnabled: vi.fn() },
+    microphoneTrack: mocks.microphoneTrack,
   }),
   useVoiceAssistant: () => ({ state: 'listening' }),
 }));
@@ -31,6 +34,7 @@ vi.mock('@livekit/components-react/krisp', () => ({
 }));
 vi.mock('livekit-client', () => ({
   ConnectionState: { Connected: 'connected' },
+  TrackEvent: { Restarted: 'restarted' },
 }));
 vi.mock('@/hooks/use-agent', () => ({ useAgent: () => ({ agent: {} }) }));
 vi.mock('@/hooks/use-connection', () => ({
@@ -75,6 +79,55 @@ function renderView(mode: CallRecordingMode | null) {
   );
   return recording;
 }
+
+describe('InCallView microphone', () => {
+  afterEach(() => {
+    mocks.microphoneTrack = undefined;
+  });
+
+  it('reports device mute and loss, then clears the warning when input returns', () => {
+    const source = Object.assign(new EventTarget(), {
+      muted: false,
+      readyState: 'live',
+    });
+    const trackEvents = new EventTarget();
+    const track = {
+      isMuted: false,
+      mediaStream: { getAudioTracks: () => [source] },
+      off: trackEvents.removeEventListener.bind(trackEvents),
+      on: trackEvents.addEventListener.bind(trackEvents),
+    };
+    mocks.microphoneTrack = { audioTrack: track };
+    renderView(null);
+    const warning = messages.call.inCall.microphoneInterrupted;
+
+    act(() => {
+      source.muted = true;
+      source.dispatchEvent(new Event('mute'));
+    });
+    expect(screen.getByText(warning)).toBeVisible();
+    act(() => {
+      source.muted = false;
+      source.dispatchEvent(new Event('unmute'));
+    });
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    act(() => {
+      source.readyState = 'ended';
+      source.dispatchEvent(new Event('ended'));
+    });
+    expect(screen.getByText(warning)).toBeVisible();
+
+    const replacement = Object.assign(new EventTarget(), {
+      muted: false,
+      readyState: 'live',
+    });
+    act(() => {
+      track.mediaStream = { getAudioTracks: () => [replacement] };
+      trackEvents.dispatchEvent(new Event('restarted'));
+    });
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+  });
+});
 
 describe('InCallView recording', () => {
   it.each([
