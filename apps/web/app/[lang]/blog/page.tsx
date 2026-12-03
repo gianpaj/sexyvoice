@@ -2,11 +2,10 @@ import { allPosts } from 'contentlayer/generated';
 import type { Locale as DateFnsLocale } from 'date-fns';
 import { format, parseISO } from 'date-fns';
 import { da, de, es, fr, it } from 'date-fns/locale';
-import { cookies } from 'next/headers';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next/types';
-import { getMessages } from 'next-intl/server';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 
 import { Banner } from '@/components/banner';
 import Footer from '@/components/footer';
@@ -110,18 +109,16 @@ export default async function BlogIndexPage(props: {
     redirect(`/${i18n.defaultLocale}`);
   }
 
+  setRequestLocale(lang);
+
   const messages = (await getMessages({ locale: lang })) as IntlMessages;
   const dictLanding = messages.landing;
   const blogName = `SexyVoice.ai ${dictLanding.blogLabel}`;
   const pageTitle = `${dictLanding.latestPosts} | ${blogName}`;
-  const cookieStore = await cookies();
-  const dismissedCookieKeys = cookieStore
-    .getAll()
-    .filter((cookie) => cookie.value)
-    .map((cookie) => cookie.name);
+  // Reading cookies() here would make this page dynamic. <Banner> hides
+  // dismissed banners on the client, as on the landing page.
   const activeBanner = resolveActiveBanner({
     audience: 'loggedOut',
-    dismissedCookieKeys,
     lang,
     messages,
     placement: 'blog',

@@ -1,10 +1,9 @@
 import { allPosts } from 'contentlayer/generated';
 import { format, parseISO } from 'date-fns';
-import { cookies } from 'next/headers';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next/types';
-import { getMessages } from 'next-intl/server';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 
 import { Banner } from '@/components/banner';
 import Footer from '@/components/footer';
@@ -125,16 +124,13 @@ const PostLayout = async (props: {
 }) => {
   const params = await props.params;
   const { lang } = params;
+  setRequestLocale(lang);
   const post = await getPostFromParams(params);
   const messages = (await getMessages({ locale: lang })) as IntlMessages;
-  const cookieStore = await cookies();
-  const dismissedCookieKeys = cookieStore
-    .getAll()
-    .filter((cookie) => cookie.value)
-    .map((cookie) => cookie.name);
+  // Reading cookies() here would make this page dynamic. <Banner> hides
+  // dismissed banners on the client, as on the landing page.
   const activeBanner = resolveActiveBanner({
     audience: 'loggedOut',
-    dismissedCookieKeys,
     lang,
     messages,
     placement: 'blog',
