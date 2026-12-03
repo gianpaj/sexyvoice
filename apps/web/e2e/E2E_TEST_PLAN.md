@@ -267,6 +267,24 @@ The test uses a real Grok call with a synthetic account and prompt. The browser
 bypasses CSP for the local LiveKit server. Verify the hosted CSP and Krisp on a
 deployed preview. See [CI configuration](../../../docs/devops.md#live-call-smoke-test-in-ci).
 
+### Inworld playback during chat and voice switches
+
+Point Playwright at a running web app and SexyCall worker. Use a test account
+with an Inworld character and call credits, and pass its Playwright login state
+through `PLAYWRIGHT_VOICE_CHAT_STORAGE_STATE`.
+
+```bash
+PLAYWRIGHT_BASE_URL=http://localhost:3007 \
+PLAYWRIGHT_LINKED_CALL_CHARACTER_NAME=Cramer \
+PLAYWRIGHT_VOICE_CHAT_STORAGE_STATE=/path/to/test-auth.json \
+pnpm --filter @sexyvoice/web exec playwright test --config e2e/voice-chat.live.config.ts --project chromium voice-chat-playback.live.ts
+```
+
+The test uses a silent simulated mic and real Inworld replies. It checks that
+the browser keeps playing the same reply through mode switches with and without
+manual mute, then looks for the final words in the saved conversation. Check
+speaker routing and acoustic echo on a physical phone.
+
 ---
 
 ## 3. Clone Dashboard

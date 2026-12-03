@@ -2,14 +2,16 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'voice-chat.live.ts',
+  testMatch: ['voice-chat.live.ts', 'voice-chat-playback.live.ts'],
   timeout: 100_000,
   workers: 1,
   retries: 0,
   reporter: 'list',
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3007',
-    storageState: '.auth/voice-chat.json',
+    storageState:
+      process.env.PLAYWRIGHT_VOICE_CHAT_STORAGE_STATE ||
+      '.auth/voice-chat.json',
     trace: 'off',
     video: 'off',
     screenshot: 'off',

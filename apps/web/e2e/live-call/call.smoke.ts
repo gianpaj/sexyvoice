@@ -1,38 +1,9 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
 import en from '../../messages/en.json';
+import { observeCallAudio, readCallAudio } from './call-audio';
 import fixture from './fixture';
-
-declare global {
-  interface Window {
-    callSmokePeerConnections: RTCPeerConnection[];
-  }
-}
-
-function readAudioStats(page: Page) {
-  return page.evaluate(async () => {
-    let micEnergy = 0;
-    let replyEnergy = 0;
-    for (const connection of window.callSmokePeerConnections) {
-      const stats = await connection.getStats();
-      for (const stat of stats.values()) {
-        if (stat.kind !== 'audio') continue;
-        if (stat.type === 'media-source')
-          micEnergy += stat.totalAudioEnergy ?? 0;
-        if (stat.type === 'inbound-rtp')
-          replyEnergy += stat.totalAudioEnergy ?? 0;
-      }
-    }
-    const playing = Array.from(document.querySelectorAll('audio')).some(
-      (element) =>
-        element.srcObject instanceof MediaStream &&
-        element.srcObject.getAudioTracks().length > 0 &&
-        !element.paused,
-    );
-    return { micEnergy, replyEnergy, playing };
-  });
-}
 
 test('sends a WAV through the microphone, plays the reply, and ends the call', async ({
   page,
@@ -40,16 +11,7 @@ test('sends a WAV through the microphone, plays the reply, and ends the call', a
   const supabase = createClient(fixture.dbUrl, fixture.secretKey, {
     auth: { persistSession: false },
   });
-  await page.addInitScript(() => {
-    window.callSmokePeerConnections = [];
-    window.RTCPeerConnection = new Proxy(window.RTCPeerConnection, {
-      construct(Target, args, newTarget) {
-        const connection = Reflect.construct(Target, args, newTarget);
-        window.callSmokePeerConnections.push(connection);
-        return connection;
-      },
-    });
-  });
+  await observeCallAudio(page);
 
   const room = await test.step('Sign in and start the call', async () => {
     await page.goto('/en/login');
@@ -96,12 +58,12 @@ test('sends a WAV through the microphone, plays the reply, and ends the call', a
       timeout: 25_000,
     });
     await expect
-      .poll(async () => (await readAudioStats(page)).micEnergy, {
+      .poll(async () => (await readCallAudio(page)).micEnergy, {
         message: 'Chromium captured the WAV as microphone input',
         timeout: 25_000,
       })
       .toBeGreaterThan(0.001);
-    const { replyEnergy: baseline } = await readAudioStats(page);
+    const { replyEnergy: baseline } = await readCallAudio(page);
 
     await expect
       .poll(
@@ -134,7 +96,7 @@ test('sends a WAV through the microphone, plays the reply, and ends the call', a
     await expect
       .poll(
         async () => {
-          const { replyEnergy, playing } = await readAudioStats(page);
+          const { replyEnergy, playing } = await readCallAudio(page);
           return playing ? replyEnergy : 0;
         },
         {
