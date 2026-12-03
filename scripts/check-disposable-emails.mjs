@@ -22,6 +22,9 @@
  *                    (applied in addition to --limit).
  *   --out <dir>      Output directory for the summary / CSV (default: cwd).
  *   --no-clone       Skip cloning/updating the amieiro repo (use cached copy).
+ *   --deny-list <f>  Check against this JSON array of domains instead of the
+ *                    amieiro clone, e.g. the committed
+ *                    apps/web/lib/disposable-email/deny-domains.json.
  *   --reset-credits  Reset the flagged users' credits to 0: zeroes the
  *                    `credits` row and inserts an audit `credit_transactions`
  *                    row for each user that has credits remaining.
@@ -73,6 +76,7 @@ function parseArgs(argv) {
   const args = {
     clone: true,
     days: null,
+    denyList: null,
     domainsOnly: false,
     dryRun: false,
     limit: 10_000,
@@ -89,6 +93,8 @@ function parseArgs(argv) {
       args.days = Number.parseInt(rest.shift(), 10);
     } else if (arg === '--out') {
       args.out = rest.shift();
+    } else if (arg === '--deny-list') {
+      args.denyList = rest.shift();
     } else if (arg === '--no-clone') {
       args.clone = false;
     } else if (arg === '--reset-credits') {
@@ -162,6 +168,12 @@ function ensureAmieiroList() {
     }
   }
   return set;
+}
+
+/** Load a JSON array of domains, such as the committed deny-domains.json. */
+function loadDenyList(path) {
+  const domains = JSON.parse(readFileSync(path, 'utf8'));
+  return new Set(domains.map((d) => d.trim().toLowerCase()));
 }
 
 // ---------------------------------------------------------------------------
@@ -512,8 +524,12 @@ function classifyProfiles(profiles, denySet) {
 }
 
 async function main() {
-  const denySet = ensureAmieiroList();
-  console.log(`amieiro denyDomains.txt: ${denySet.size} domains loaded\n`);
+  const denySet = args.denyList
+    ? loadDenyList(args.denyList)
+    : ensureAmieiroList();
+  console.log(
+    `${args.denyList ?? 'amieiro denyDomains.txt'}: ${denySet.size} domains loaded\n`,
+  );
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
