@@ -61,7 +61,7 @@ The repository has three main workspaces:
   external API keys.
 - **Vercel Edge Config** supplies default call instructions. Character prompts
   come from PostgreSQL and are resolved again when the server mints a token.
-- **Stripe** manages subscriptions, top-ups, and credit purchases.
+- **Stripe** manages subscriptions and one-time credit purchases.
 - **Sentry**, **PostHog**, and **Axiom** provide error tracking, product
   analytics, and external API request logs.
 
@@ -76,7 +76,7 @@ The repository has three main workspaces:
 | Dashboard and API TTS    | `orpheus`                                                 | Replicate Orpheus                                                        | External API aliases supported Orpheus model paths to `orpheus`           |
 | Voice cloning            | Locale-dependent                                          | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual      | See the cloning locale table below                                        |
 | Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts`, `mistral-tts` | Grok realtime, or STT + LLM + Inworld/Mistral TTS                        | Built-in voices use Grok; saved voices select their provider              |
-| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                         | xAI Batch API (JSON-schema prompt)                                       | Async; queued by the webhook, drained by a cron                           |
+| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                         | xAI Batch API (JSON-schema prompt)                                       | Webhook enqueues analysis for the scheduled batch drain                   |
 
 ## External REST API
 
@@ -157,6 +157,34 @@ Routes whose user identity comes from an API key use the server-only admin
 query variants for user-scoped data. Public voice listing uses the regular
 Supabase client and public RLS policy. Never expose `SUPABASE_SECRET_KEY` to a
 browser or use it in a `NEXT_PUBLIC_` variable.
+
+## Speech generation preview
+
+Local development and Vercel Preview support allowlisted test accounts with
+one active job per account. Authenticated
+`POST /api/internal/speech-generation-jobs` takes `id` (a client-generated
+UUID), `script`, `language`, and `voiceId`.
+Select any public TTS voice in the catalog. For Gemini voices, `style` can
+describe the delivery. Grok voices accept delivery tags in the script and
+receive the requested language. For Orpheus, select a voice for the script's
+language. Use the same ID and payload to retry a submission if dispatch times out.
+
+The dashboard, public API, and worker share a model catalog and provider
+request helpers. The endpoint stores an owner-scoped job in Supabase and
+sends its ID to Inngest. The worker generates segments in order as separate durable
+steps and stores 24 kHz mono PCM in private R2. The script limit is 6,000
+characters. Gemini and Grok use up to 16 segments. Grok keeps wrapped
+delivery tags intact within its per-request limit. Orpheus uses up to 32
+shorter segments to leave room for its audio token budget. The worker sets a
+90-second timeout per request and sets the same deadline on Orpheus predictions
+at creation. Synthesis stops if the audio exceeds eight minutes. A separate
+step encodes one MP3.
+
+Preview uses test provider credentials and does not debit customer credits.
+
+Authenticated `GET /api/internal/speech-generation-jobs?id=<id>` returns the
+job status to its owner. After success it also returns the original script and
+a five-minute signed MP3 download. [Preview setup](./docs/devops.md#speech-generation-preview)
 
 ## Dashboard Speech Generation
 
@@ -332,9 +360,9 @@ provider; `CLONE_MIN_AUDIO_SECONDS` in `lib/clone/constants.ts` sets each one
 separately. Longer references are trimmed to 25 seconds for
 Voxtral or 10 seconds for Chatterbox when conversion permits.
 
-Accepted uploads include MP3, OGG/Opus, M4A, and WAV. Browser-recorded WebM is
-converted to WAV in the client; the route rejects unconverted WebM. The route
-normalizes other supported files to WAV. Only the Replicate path uploads a
+Accepted uploads include MP3, OGG/Opus, M4A, and WAV. The client converts M4A
+uploads to MP3 and browser-recorded WebM to WAV. The route rejects unconverted
+WebM and normalizes supported files to WAV. Only the Replicate path uploads a
 reference file to R2 because Chatterbox requires a fetchable URL; Mistral
 receives reference audio directly.
 
@@ -426,10 +454,10 @@ flowchart TD
     A["Choose a character or a custom voice and personality"] --> B["POST /api/call-token"]
     B --> C["Authenticate Supabase session"]
     C --> D["Check minimum credits and free-user lifetime call limit"]
-    D --> E["Validate configuration and normalize the call model"]
-    E --> F["Resolve character prompt from PostgreSQL"]
-    F --> G["Authorize paid custom-character and scene features"]
-    G --> H["Resolve voice ID"]
+    D --> E["Validate request configuration"]
+    E --> F["Load and authorize the selected character, if any"]
+    F --> G["Normalize the model and resolve the voice ID"]
+    G --> H["Check paid access for ad hoc calls, clones, and scenes"]
     H --> I["Mint LiveKit token with server-resolved metadata"]
     I --> J["Dispatch the sexycall agent"]
     J --> K["Browser and agent join the WebRTC room"]
@@ -443,6 +471,13 @@ flowchart TD
 The token route accepts 20 call languages. It requires at least 1,000 credits;
 free users also have a five-minute lifetime call allowance. The current billed
 rate is 1,000 credits per minute.
+
+For a selected character, the token uses the saved prompt, normalized model,
+and voice. Built-in voices use the character's `voice_id`. Cloned voices use
+`session_config.audioReferenceId` and must belong to the caller and match the
+model's provider. An unavailable saved voice returns 404. Language,
+temperature, and maximum output tokens come from the request for all calls.
+Calls without a selected character also use the submitted voice and model.
 
 The call-token request has a 30-second deadline covering the response body;
 expiry aborts the request, shows a localized error, and releases the call button.
@@ -569,9 +604,9 @@ call-session metadata. Selecting a built-in voice clears the saved reference.
 
 Completed calls of at least 120 seconds with a transcript are analysed by Grok
 and stored as one `call_session_analysis` row per session. Analysis is
-**asynchronous and best-effort**: nothing in the call UX waits on it, and
-results typically land minutes after the call, bounded by xAI batch processing
-time plus the cron interval.
+**asynchronous and best-effort**. The call experience continues independently
+of analysis. Results typically land minutes after the call, depending on xAI
+batch processing and the next scheduled run.
 
 Flow:
 
@@ -583,10 +618,10 @@ Flow:
    transcript, no existing analysis row) and inserts a `pending` row into
    `call_analysis_queue`, returning `202 { queued: true }`. Duplicate
    deliveries are no-ops thanks to the primary key on `session_id`.
-3. The Vercel cron `GET /api/call-sessions/analyze/batch` (every 15 minutes,
-   `CRON_SECRET`) first reconciles in-flight xAI batches, writing
-   `call_session_analysis` rows for settled ones, then coalesces pending rows
-   (up to 200) into a single new [xAI Batch API](https://docs.x.ai/developers/advanced-api-usage/batch-api)
+3. The `call-analysis-batch` Vercel schedule calls
+   `GET /api/call-sessions/analyze/batch`. The handler reconciles in-flight
+   xAI batches, writes `call_session_analysis` rows for settled ones, and
+   coalesces up to 200 pending rows into one [xAI Batch API](https://docs.x.ai/developers/advanced-api-usage/batch-api)
    request and waits up to a few minutes for it before handing off to the next
    run. Rows are claimed (`submitted`, no batch id yet) with a
    compare-and-set on `status = 'pending'` _before_ the paid xAI call, so
@@ -595,14 +630,24 @@ Flow:
    dies or fails between the claim and that write, the claim is left alone and
    parked as `failed` after 15 minutes (never resubmitted, since the batch may
    already be billed), with the batch id in the Sentry error when it is known.
-4. Failed requests never persist an analysis row. Retryable failures return to
-   `pending` for up to 3 submissions, then park as `failed` with `last_error`.
-   The analysis scripts count their failures in the same `attempts` column and
-   skip parked sessions; `backfill-call-analysis --retry-failed` reprocesses
-   them. Each in-flight batch is reconciled in isolation
-   (one unreadable batch id is reported to Sentry and skipped, not fatal), and
-   a batch that has not settled after 48 hours is abandoned: its rows return
-   to `pending` under the same attempt limit.
+4. The drain saves analyses only on success. `attempts` counts batches xAI
+   accepted. The drain returns retryable failures to `pending` until the
+   third submission, then marks them `failed` and records
+   the reason in `last_error`. It marks empty transcripts as `failed` before
+   submission and stops retrying as soon as xAI returns a recognized batch
+   refusal. The drain log counts these in `emptyTranscripts` and `refused`.
+   Other failures that stop automatic retries are reported to Sentry as
+   `Call analysis sessions parked as failed`, with session IDs and errors.
+   A batch failure only updates rows still submitted to that batch.
+
+   The [analysis scripts](./scripts/README.md#investigate-failed-analyses)
+   skip recognized refusals and sessions that failed three attempts by
+   default. A successful backfill marks an existing queue row `completed`.
+
+   The drain checks each in-flight batch separately. It reports unreadable
+   batches to Sentry and continues. If a batch is still in flight after
+   48 hours, the drain returns its rows to `pending` if they have attempts
+   left.
 
 Shared code: prompt, schema and row mapping in `apps/web/lib/ai/analyze-call.ts`,
 the Batch API client in `apps/web/lib/ai/xai-batch.ts`, and the call-analysis
@@ -614,7 +659,10 @@ scripts import the same modules, so every path writes identical rows.
 
 ### Core PostgreSQL Tables
 
-- `profiles` stores application users linked to Supabase Auth.
+- `profiles` stores application users linked to Supabase Auth. `username` holds
+  the sign-up email, so profile reads are owner-only. Anonymous roles have no
+  table privileges. Owners can update only `avatar_url`; profile creation and
+  Stripe customer links are managed by trusted server code.
 - `voices` stores catalog voices for speech generation and calls, including the
   shared cloned-audio row used by legacy foreign keys.
 - `audio_references` stores owned saved voices, provider IDs, locales, and preview
@@ -645,8 +693,8 @@ See `apps/web/supabase/migrations/` and
 - Browser and session-authenticated server code use
   `apps/web/lib/supabase/server.ts` or the browser client and rely on RLS.
 - Trusted server routes use `createAdminClient()` only when a service identity
-  must access another user's rows, such as resolving an API key owner or a
-  protected character prompt.
+  must access another user's rows, such as resolving an API key owner, the user
+  behind a Stripe customer, or a protected character prompt.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is safe for the browser.
   `SUPABASE_SECRET_KEY` bypasses RLS and must remain server-only.
 
@@ -699,6 +747,10 @@ and another deletion, even if cleanup outlasts the five-minute reservation.
 The action's `finally` releases its reservation and block after cleanup succeeds
 or fails; token checks prevent stale requests from releasing another request's
 block.
+
+After the commit, account deletion deletes the user's generated audio from R2. External API audio (`usage.sourceType` is
+`api_tts`) lives in `R2_SPEECH_API_BUCKET_NAME`. Other audio lives in
+`R2_BUCKET_NAME`, and its dashboard cache entries are evicted after deletion.
 
 Auth users remain able to sign in and check out after deletion finishes.
 Inactive profiles removed by the retention script are restored on dashboard
@@ -780,6 +832,22 @@ query retries. Direct browser reads remain single-attempt. The proxy's
 is best-effort. Read, Auth lookup, and restoration failures are reported to
 Sentry without blocking a claims-authenticated dashboard request.
 
+### Stripe webhooks
+
+`POST /api/stripe/webhook` grants credits for top-ups and subscription payments
+and syncs subscription status to Redis. It returns 400 for a missing or invalid
+signature and 500 when a handled event fails, so Stripe retries the delivery.
+A paid event with an unknown price ID or customer counts as a failure because
+it granted no credits. A top-up session without the expected metadata is
+reported and acknowledged, since a retry cannot repair it. Ignored event types
+return 200. Each failure is reported to Sentry once.
+
+The `grant_purchased_credits` database function records the credit transaction
+and adds its credits in one transaction, so a failed balance update leaves no
+row behind to block the retry. It grants nothing for a payment intent
+(`credit_transactions.reference_id`) that is already recorded, so a retried
+event cannot grant twice.
+
 ### Credit purchase information
 
 Paid credit validity and subscription renewal terms are defined in
@@ -853,6 +921,10 @@ TTL. Cache hits return the existing URL and consume zero credits.
 - Paid and free dashboard TTS outputs use separate R2 path prefixes.
 - `/api/v1/speech` bypasses this cache and always generates fresh audio.
 
+The Redis key of each entry is the output's main-bucket R2 key, stored as
+`audio_files.storage_key`. History and account deletion evict entries through
+`apps/web/lib/redis/audio-url-cache.ts`.
+
 External API rate limiting uses an Upstash token bucket with a capacity and
 refill rate of 60 requests per minute per API key hash.
 
@@ -870,7 +942,7 @@ apps/
 │   │   ├── generate-voice/            # Dashboard TTS
 │   │   ├── clone-voice/               # Dashboard voice cloning
 │   │   ├── call-token/                # LiveKit token and agent dispatch
-│   │   ├── call-sessions/analyze/     # Webhook enqueue + batch drain cron
+│   │   ├── call-sessions/analyze/     # Webhook enqueue and scheduled batch drain
 │   │   ├── characters/                # Custom character CRUD
 │   │   ├── memories/                  # User memory erasure
 │   │   ├── api-keys/                  # External API key management

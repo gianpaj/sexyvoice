@@ -182,7 +182,7 @@
       "customCharacter": {
         "title": "Chiama un personaggio con la tua voce",
         "subtitle": "Dagli una personalità, poi scegli una delle nostre voci o clonane una da 10 secondi di audio: la tua o una di cui hai i diritti. Chiamalo quando vuoi: risponde sempre restando nel personaggio.",
-        "note": "Sblocca i personaggi personalizzati con una ricarica o un abbonamento.",
+        "note": "Sblocca i personaggi personalizzati con un acquisto singolo o un abbonamento.",
         "action": "Crea il tuo personaggio",
         "cloningLink": "Scopri come funziona la clonazione vocale"
       },
@@ -201,7 +201,7 @@
       "callSection": {
         "title": "Poi chiamala",
         "subtitle": "Dai la tua voce clonata a un personaggio e parlaci dal vivo, in tempo reale.",
-        "note": "Sblocca le chiamate con una voce clonata con una ricarica o un abbonamento.",
+        "note": "Sblocca le chiamate con una voce clonata con un acquisto singolo o un abbonamento.",
         "action": "Prova una chiamata vocale"
       },
       "cta": {
@@ -263,7 +263,7 @@
             },
             {
               "question": "Come viene calcolato il prezzo della clonazione vocale?",
-              "answer": "Salvare una voce è gratis dopo una ricarica o un pagamento di abbonamento. Generare il parlato con una voce clonata consuma più crediti rispetto alle nostre voci standard, e i testi più lunghi ne consumano di più. Le chiamate live usano la tariffa delle chiamate. Dashboard e API condividono lo stesso saldo."
+              "answer": "Salvare una voce è gratis dopo un acquisto singolo o un pagamento di abbonamento. Generare il parlato con una voce clonata consuma più crediti rispetto alle nostre voci standard, e i testi più lunghi ne consumano di più. Le chiamate live usano la tariffa delle chiamate. Dashboard e API condividono lo stesso saldo."
             },
             {
               "question": "Quali lingue supporta la clonazione vocale?",
@@ -285,7 +285,7 @@
             },
             {
               "question": "Come faccio una chiamata vocale con una voce clonata?",
-              "answer": "Vai alla pagina delle chiamate, crea un personaggio e seleziona la tua voce clonata salvata. Salva il personaggio e avvia la chiamata. Se non hai ancora salvato una voce, scegli \"Clona una voce\" mentre crei il personaggio, oppure \"Salva una voce per le chiamate\" nella pagina Clona. Registra o carica almeno 10 secondi della tua voce. Una ricarica o un pagamento di abbonamento sblocca i personaggi personalizzati e le voci salvate."
+              "answer": "Vai alla pagina delle chiamate, crea un personaggio e seleziona la tua voce clonata salvata. Salva il personaggio e avvia la chiamata. Se non hai ancora salvato una voce, scegli \"Clona una voce\" mentre crei il personaggio, oppure \"Salva una voce per le chiamate\" nella pagina Clona. Registra o carica almeno 10 secondi della tua voce. Un acquisto singolo o un pagamento di abbonamento sblocca i personaggi personalizzati e le voci salvate."
             },
             {
               "question": "Quanto costa?",
@@ -412,35 +412,24 @@
           "Clona la tua voce con soli 10 secondi di audio"
         ]
       },
+      "paidFeatures": {
+        "title": "Incluso in tutti i piani a pagamento",
+        "customCharacters": "Personaggi personalizzati per le chiamate vocali",
+        "longerText": "Fino al doppio del testo per ogni generazione vocale",
+        "apiAccess": "Accesso alle API"
+      },
       "starter": {
-        "name": "Starter",
-        "description": "Per utenti occasionali che esplorano l'audio IA.",
-        "features": [
-          "Tutto in Gratuito",
-          "Generazione di testo 2× più lungo",
-          "Accesso API"
-        ]
+        "name": "Starter"
       },
       "standard": {
         "name": "Standard",
-        "description": "Per hobbisti che creano progetti con audio AI e voci personalizzate.",
         "creditsWithAudio": "{numCredits} crediti (~11 min di audio)",
-        "creditsWithPromo": "{numCredits} crediti",
-        "features": [
-          "Tutto in Gratuito",
-          "Generazione di testo 2× più lungo",
-          "Chiamata vocale: Personaggi personalizzati"
-        ]
+        "creditsWithPromo": "{numCredits} crediti"
       },
       "pro": {
         "name": "Pro",
-        "description": "Per esigenze creative più grandi e contenuti più audaci.",
         "creditsWithAudio": "{numCredits} crediti (~125 minuti di audio)",
-        "creditsWithPromo": "{numCredits} crediti",
-        "features": [
-          "Tutto in Gratuito",
-          "Chiamata vocale: Personaggi personalizzati"
-        ]
+        "creditsWithPromo": "{numCredits} crediti"
       }
     },
     "subscriptionScheduledToCancel": {
@@ -450,9 +439,9 @@
     },
     "topup": {
       "title": "Acquista crediti",
-      "description": "Ricarica i tuoi crediti istantaneamente o abbonati e ottieni più crediti",
+      "description": "Aggiungi crediti istantaneamente o abbonati e ottieni più crediti",
       "buyCredits": "Acquista crediti",
-      "onetimePurchase": "Acquisto una tantum",
+      "onetimePurchase": "Acquisto singolo",
       "processing": "Elaborazione...",
       "packages": {
         "starter": {
@@ -502,7 +491,7 @@
     "balanceError": "Non è stato possibile caricare il saldo dei crediti. Riprova.",
     "retryBalance": "Riprova",
     "title": "Crediti",
-    "topupButton": "Ricarica",
+    "topupButton": "Aggiungi crediti",
     "totalCredits": "Totale",
     "remainingCredits": "Rimanenti",
     "remainingTime": "Tempo rimanente"
@@ -814,7 +803,7 @@
       "stop": "Ferma l'anteprima di {name}",
       "showAll": "Mostra tutte ({count})",
       "showFewer": "Mostra meno",
-      "cloneLimit": "Hai {max} voci. Eliminane una nella pagina Clona per salvarne un'altra."
+      "cloneLimit": "Hai {max} voci. Eliminane una per salvarne un'altra."
     },
     "inCall": {
       "connecting": "Connessione…",
@@ -839,7 +828,10 @@
       "makeYourOwn": "Crea la tua versione",
       "back": "Torna ai personaggi",
       "downloadAudio": "Scarica audio",
-      "downloadVideo": "Scarica video"
+      "downloadVideo": "Scarica video",
+      "preparingVideo": "Preparazione dell’MP4…{progress, plural, =0 {} other { {progress, number, percent}}}",
+      "videoExportFailed": "Impossibile preparare l’MP4.",
+      "downloadOriginalVideo": "Scarica l’originale"
     },
     "clone": {
       "title": "Clona una voce",
@@ -1037,12 +1029,12 @@
     "dangerZone": {
       "title": "Zona pericolosa",
       "deleteAccount": {
-        "button": "Elimina contenuti",
-        "confirmTitle": "Eliminare i contenuti del tuo account?",
-        "confirmDescription": "Questa azione elimina:\n• I file audio generati dallo spazio di archiviazione e dalla tua cronologia\n• I personaggi personalizzati e i relativi prompt\n• I ricordi delle chiamate\n• Le voci clonate\n\nVerrai disconnesso. Conserviamo le tue credenziali di accesso, il tuo profilo e i tuoi crediti rimanenti. Conserviamo i dati di utilizzo per la fatturazione e il monitoraggio dei costi interni. Le tue chiavi API smetteranno di funzionare. Accedendo di nuovo con la stessa email, ritroverai lo stesso account con gli stessi crediti. I contenuti eliminati non possono essere recuperati.",
+        "button": "Elimina account o contenuti",
+        "confirmTitle": "Elimina contenuti",
+        "confirmDescription": "Il tuo account resta attivo. Questa azione elimina:\n• I file audio generati dallo spazio di archiviazione e dalla tua cronologia\n• I personaggi personalizzati e i relativi prompt\n• I ricordi delle chiamate\n• Le voci clonate\n\nVerrai disconnesso. Potrai accedere di nuovo con la stessa email e mantenere il tuo profilo e i crediti rimanenti. Le tue chiavi API smetteranno di funzionare. Conserviamo i dati di utilizzo per la fatturazione e il monitoraggio dei costi interni. I contenuti eliminati non possono essere recuperati.\n\nPer richiedere l'eliminazione completa del tuo account, scrivi a info@sexyvoice.ai o usa la chat integrata.",
         "alertTitle": "Elimina i contenuti del tuo account",
         "cancel": "Annulla",
-        "continue": "Continua",
+        "continue": "Elimina contenuti",
         "errors": {
           "manageBilling": "Gestisci fatturazione",
           "subscriptionExists": "Il tuo account ha ancora un abbonamento Stripe. Annullalo nel portale di fatturazione e attendi che termini prima di eliminare i tuoi contenuti.",
@@ -1072,7 +1064,7 @@
         "action": "Azione"
       },
       "empty": "Nessuna chiave API creata.",
-      "unpaidEmpty": "Abbonati o ricarica il tuo account per creare chiavi API.",
+      "unpaidEmpty": "Abbonati o aggiungi crediti per creare chiavi API.",
       "never": "Mai",
       "statusActive": "Attiva",
       "statusRevoked": "Revocata",

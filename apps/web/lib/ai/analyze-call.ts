@@ -12,6 +12,7 @@ import { z } from 'zod';
 // the batch drain job and the scripts so every path agrees on what counts as
 // analysable.
 export const MIN_ANALYSIS_CALL_DURATION_SECONDS = 120;
+export const NO_TRANSCRIPT_MESSAGES = 'No messages in transcript';
 
 // xAI flagship; supports structured outputs (generateObject). Override via env.
 const DEFAULT_MODEL = 'grok-4.3';
@@ -315,7 +316,7 @@ export async function analyzeTranscript(
 ): Promise<CallAnalysis> {
   const input = buildCallAnalysisPrompt(session);
   if (!input) {
-    throw new Error('No messages in transcript');
+    throw new Error(NO_TRANSCRIPT_MESSAGES);
   }
 
   const { object } = await generateObject({
