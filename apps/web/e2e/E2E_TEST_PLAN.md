@@ -240,6 +240,29 @@ The call spec also uses inline route handlers to mock:
 - live database contracts and custom-character editing are outside this screenshot
   suite; see the [coverage decision](../../../.agents/notes/implemented/operations/2026-09-18-call-screenshot-fixtures.md#coverage-limits)
 
+### Live call smoke test
+
+Run on Linux with Docker, Chrome, the Supabase CLI, and an xAI key.
+Install the locked dependencies in a [SexyCall checkout](https://github.com/gianpaj/sexycall)
+with `uv sync --locked --no-dev --python 3.13`. Export `XAI_API_KEY` in your shell,
+then run from this repository:
+
+```bash
+pnpm --filter @sexyvoice/web test:e2e:call /absolute/path/to/sexycall
+```
+
+The command starts Next.js, a disposable Supabase stack, a local LiveKit server,
+and the real SexyCall worker. Chromium plays `live-call/pineapple.wav` through
+its microphone. The spec checks audio in both directions, the transcript for
+that room, and the ended screen. It uses ports 3166 and 7880–7882 and the
+Supabase API and database ports 58321–58322. Run one instance per machine.
+Stop any other `next dev` for this checkout first. The smoke test uses the
+same `apps/web/.next/dev` directory and Next.js locks it to one server.
+
+The test uses a real Grok call with a synthetic account and prompt. The browser
+bypasses CSP for the local LiveKit server. Verify the hosted CSP and Krisp on a
+deployed preview. See [CI configuration](../../../docs/devops.md#live-call-smoke-test-in-ci).
+
 ---
 
 ## 3. Clone Dashboard
@@ -510,7 +533,8 @@ apps/web/e2e/
 Examples:
 
 - credits checkout verifies redirect-or-error outcome instead of assuming a specific server-action network path
-- call tests validate UI and mocked token responses without making a real LiveKit connection
+- the call dashboard spec validates UI and mocked token responses. The live call
+  smoke test exercises the real connection separately.
 - history tests tolerate either real rows or an empty-state row
 
 ### Keep destructive or billable actions safe

@@ -381,6 +381,30 @@ Confirm both schedules are active, the legacy Cron Jobs list is empty, and
 the next scheduled runs succeed in the execution history. Vercel starts each
 run within its [jitter window](https://vercel.com/docs/schedules/concepts#jitter).
 
+### Speech generation preview
+
+Use an isolated Supabase project with the speech generation migrations applied
+and public catalog voices available to the test accounts. The endpoint is
+disabled in production. Sync the Vercel Preview deployment to an Inngest branch
+environment with its event and signing keys. If Deployment Protection is
+enabled, configure Inngest's
+[Vercel automation bypass](https://www.inngest.com/docs/durable-execution/deploying-functions/platforms/vercel#bypassing-deployment-protection).
+
+- `SPEECH_GENERATION_TEST_USER_IDS` is a comma-separated list of test account UUIDs.
+  Set it in Preview or local development.
+- `R2_SPEECH_GENERATION_BUCKET_NAME` names a private test bucket. Grant the app's
+  R2 credentials read and write access. Keep public access disabled and set a
+  short lifecycle on the bucket for test artifacts, including segments and MP3s.
+- Use test credentials for the providers you want to exercise.
+  Set `GOOGLE_GENERATIVE_AI_API_KEY` for Gemini, `XAI_API_KEY` for Grok,
+  and `REPLICATE_API_TOKEN` for Orpheus.
+
+Submit a four-minute script for each provider through the
+[internal endpoint](../ARCHITECTURE.md#speech-generation-preview). Check the HTTP
+response before the job completes, close the client, and use the job ID
+to trace the Inngest run. Inspect its segment steps and final MP3 duration,
+listen to the joins and ending, and record elapsed time and assembly memory.
+
 ### Promotions and banners
 
 - `NEXT_PUBLIC_PROMO_ENABLED`: enables promo banners, bonus-credit pricing, and
@@ -496,6 +520,23 @@ For crashes and per-event browser/device details, use
 Gemini failures, use the [application-log investigation](../scripts/README.md#2-correlate-sentry-application-logs).
 Neither requires muting or resolving issues as a deployment check.
 
+## Live call smoke test in CI
+
+The [Live call smoke test](../.github/workflows/live-call-smoke.yml) runs on
+demand in GitHub Actions. It starts the app, Supabase, and LiveKit on the runner,
+then dispatches the pinned SexyCall worker. Grok realtime is the only hosted
+service the test requires. See [local run instructions](../apps/web/e2e/E2E_TEST_PLAN.md#live-call-smoke-test).
+
+Create the `Live Call Smoke` GitHub environment and add these Actions secrets:
+
+- `SEXYCALL_READ_TOKEN` is a GitHub token with contents read access to the
+  private `gianpaj/sexycall` repository.
+- `XAI_API_KEY` is a dedicated key that can make Grok realtime calls.
+
+Once the workflow is on the default branch, select **Live call smoke test**
+under Actions and choose **Run workflow**. If the run fails, download the
+`live-call-smoke` artifact for Playwright output and the redacted worker log.
+
 ## Deployment verification
 
 Verify the deployed commit and target environment before testing. Use test
@@ -541,27 +582,12 @@ for queue ownership, retries, and failure handling.
 
 Release checks:
 
-- The drain response and a `Call analysis batch drain:` log line summarise
-  reconciled batches and the new submission (the lifecycle is
-  `pending -> submitted -> completed | failed`, with `pending` again on a
-  retryable failure, visible in `call_analysis_queue.status` and its
-  timestamps; `attempts` counts batches xAI accepted, so an upload outage
-  never spends a session's retry budget).
+- Check the drain response and `Call analysis batch drain:` log for
+  reconciled batches and new submissions.
 - A batch still unsettled 24 hours after submission is reported to Sentry as
   `Call analysis batch appears stuck`; inspect it in the xAI console.
-- Sessions that reach the terminal `failed` state (attempts exhausted,
-  unusable transcript, session gone) are reported to Sentry as
-  `Call analysis sessions parked as failed` with their ids and errors. A
-  redelivered webhook does not revive them; run `pnpm backfill-call-analysis`
-  to reprocess.
-- Read-only check for stuck or failed work:
-
-  ```sql
-  select status, count(*), min(queued_at), max(submitted_at)
-  from public.call_analysis_queue
-  group by status;
-  ```
-
+- See [investigate failed analyses](../scripts/README.md#investigate-failed-analyses)
+  for queue queries and backfill recovery.
 - Emergency bypass: set `CALL_ANALYSIS_REALTIME=true` to analyse inline in the
   webhook (synchronous Grok call, realtime pricing) while the batch path is
   investigated. Local debugging can use the scripts' `--realtime` flag.
