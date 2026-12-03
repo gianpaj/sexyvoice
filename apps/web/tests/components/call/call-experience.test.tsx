@@ -380,7 +380,8 @@ describe('CallExperience panel', () => {
 
   it('opens the panel from a card and starts the call', async () => {
     const user = userEvent.setup();
-    const { rerender } = renderExperience();
+    const { rerender, unmount } = renderExperience();
+    expect(document.body).not.toHaveAttribute('data-active-call');
 
     await user.click(screen.getByRole('button', { name: 'Open Lily' }));
     const panel = await screen.findByTestId('call-panel');
@@ -412,9 +413,9 @@ describe('CallExperience panel', () => {
     rerender(tree());
     const activeCall = await screen.findByTestId('in-call-view');
     expect(activeCall).toHaveTextContent('Lily');
-    expect(screen.getByTestId('call-experience')).toHaveAttribute(
-      'data-active-call',
-    );
+    expect(document.body).toHaveAttribute('data-active-call');
+    unmount();
+    expect(document.body).not.toHaveAttribute('data-active-call');
   });
 
   it("starts a call from a card's Call without opening the panel", async () => {

@@ -1513,6 +1513,7 @@
     "backToCharacters": "Tilbage til karakterer",
     "typeInstead": "Skriv i stedet for at tale",
     "micOffWhileTyping": "Mikrofonen er slået fra, mens du skriver",
+    "micOn": "Mikrofonen er tændt",
     "muteToType": "Slå mikrofonen fra for at sende en besked",
     "switchToVoice": "Skift til tale",
     "switchToChat": "Skift til chat",

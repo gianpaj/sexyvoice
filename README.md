@@ -151,6 +151,8 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `R2_ACCESS_KEY_ID`
      - `R2_SECRET_ACCESS_KEY`
      - `R2_BUCKET_NAME`
+     - For the [speech generation preview](./docs/devops.md#speech-generation-preview),
+       set `SPEECH_GENERATION_TEST_USER_IDS` and `R2_SPEECH_GENERATION_BUCKET_NAME`.
      - `R2_SPEECH_API_BUCKET_NAME` - Dedicated bucket for `/api/v1/speech` generated audio
      - `R2_ENDPOINT` - Your Cloudflare R2 endpoint URL (`https://xxx.r2.cloudflarestorage.com`)
    - AI 3rd party services
@@ -303,6 +305,11 @@ pnpm test:ui
 ```
 
 ### Database Operations
+
+Run `supabase db reset --local` from `apps/web` to rebuild your local database
+with the call catalog and test accounts. The reset replaces existing local data.
+Sign in locally with `gianpa@sexyvoice.test` for paid or
+`gianpa.spain@sexyvoice.test` for freemium. Both use `password`.
 
 Generate TypeScript types from Supabase Cloud Database:
 

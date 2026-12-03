@@ -160,11 +160,14 @@ export async function generateXaiTts({
   if (!response.ok) {
     const responseText = await response.text();
 
-    throw new Error(
-      `xAI TTS request failed with status ${response.status}: ${responseText}`,
-      {
-        cause: 'XAI_TTS_ERROR',
-      },
+    throw Object.assign(
+      new Error(
+        `xAI TTS request failed with status ${response.status}: ${responseText}`,
+        {
+          cause: 'XAI_TTS_ERROR',
+        },
+      ),
+      { status: response.status },
     );
   }
 

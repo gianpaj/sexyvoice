@@ -8,6 +8,7 @@ import {
   RUNTIME_ATTRIBUTE,
   SEND_TURN_ACK_ATTRIBUTE,
   SEND_TURN_RPC,
+  SEND_WITH_MIC_ATTRIBUTE,
 } from '@sexyvoice/voice-chat';
 import { PYTHON_CALL_RUNTIME } from '@sexyvoice/voice-chat/dispatch';
 import {
@@ -32,6 +33,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import type { Preset } from '@/data/presets';
+import { useActiveCall } from '@/hooks/use-active-call';
 import type { CallRecordingFiles } from '@/hooks/use-call-recording';
 import { formatTime } from '@/hooks/use-call-timer';
 import { getCallerTime } from '@/lib/caller-time';
@@ -64,6 +66,7 @@ interface LiveMessage extends VoiceChatMessage {
   timestamp: number;
 }
 type State = 'idle' | 'connecting' | 'connected' | 'reconnecting';
+const TYPING_MIC_PAUSE_MS = 2000;
 
 export function LiveKitVoiceChat({
   audioReferenceId,
@@ -87,7 +90,8 @@ export function LiveKitVoiceChat({
   const t = useTranslations('voiceChat');
   const tCall = useTranslations('call');
   const callStatus = useTranslations('call.inCall');
-  const runtime = pythonCall ? PYTHON_CALL_RUNTIME : RUNTIME;
+  const isPythonCall = Boolean(pythonCall);
+  const runtime = isPythonCall ? PYTHON_CALL_RUNTIME : RUNTIME;
   const [room, setRoom] = useState<Room | null>(null);
   const active = useRef<Room | null>(null);
   const pendingMicrophone = useRef<LocalAudioTrack | null>(null);
@@ -105,11 +109,15 @@ export function LiveKitVoiceChat({
     roomName: string;
   }>();
   const [callingAgain, setCallingAgain] = useState(false);
+  useActiveCall(state !== 'idle' || callingAgain);
   const [muted, setMuted] = useState(false);
   const mutedRef = useRef(false);
   const [changingMute, setChangingMute] = useState(false);
   const [typing, setTyping] = useState(false);
-  const restoreMicrophone = useRef(false);
+  const [manuallyMuted, setManuallyMuted] = useState(false);
+  const [typingMute, setTypingMute] = useState<'idle' | 'opening' | 'editing'>(
+    'idle',
+  );
   const [agentState, setAgentState] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
   const [thinking, setThinking] = useState(false);
@@ -123,6 +131,7 @@ export function LiveKitVoiceChat({
   const [sending, setSending] = useState(false);
   const pendingTurn = useRef<LiveMessage | null>(null);
   const confirmsTurns = useRef(false);
+  const [sendWithMic, setSendWithMic] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [priorMessages, setPriorMessages] = useState<VoiceChatMessage[]>([]);
   const [messages, setMessages] = useState<LiveMessage[]>([]);
@@ -189,10 +198,13 @@ export function LiveKitVoiceChat({
     setError(null);
     pendingTurn.current = null;
     setSending(false);
+    setSendWithMic(false);
     if (pythonCall) setDraft('');
     setPriorMessages(history);
     setTyping(false);
-    restoreMicrophone.current = false;
+    setManuallyMuted(false);
+    setTypingMute('idle');
+    setChangingMute(false);
     setAgentState('');
     setMessages([]);
     setState('connecting');
@@ -274,6 +286,10 @@ export function LiveKitVoiceChat({
       setThinking(nextAgentState === 'thinking');
       confirmsTurns.current =
         participant.attributes[SEND_TURN_ACK_ATTRIBUTE] === '1';
+      setSendWithMic(
+        confirmsTurns.current &&
+          participant.attributes[SEND_WITH_MIC_ATTRIBUTE] === '1',
+      );
       if (accepting) return;
       accepting = true;
       agent.current = participant.identity;
@@ -470,21 +486,34 @@ export function LiveKitVoiceChat({
     return () => clearTimeout(timer);
   }, [linkedConversationId]);
 
-  const setMicrophoneMuted = async (next: boolean) => {
+  const setMicrophoneMuted = async (
+    next: boolean,
+    shouldKeepMuted?: () => boolean,
+  ) => {
     const current = active.current;
-    if (!(current && agent.current) || changingMute) return false;
+    const destinationIdentity = agent.current;
+    if (!(current && destinationIdentity) || changingMute) return false;
     if (next === mutedRef.current) return true;
-    setChangingMute(true);
-    try {
-      if (next) await current.localParticipant.setMicrophoneEnabled(false);
+    const confirmMute = async (target: boolean) => {
       const reply = await current.localParticipant.performRpc({
-        destinationIdentity: agent.current,
+        destinationIdentity,
         method: MUTE_RPC,
-        payload: JSON.stringify({ muted: next }),
+        payload: JSON.stringify({ muted: target }),
       });
       if (pythonCall && JSON.parse(reply).ok !== true)
         throw new Error('Microphone unavailable');
+    };
+    setChangingMute(true);
+    try {
+      if (next) await current.localParticipant.setMicrophoneEnabled(false);
       if (active.current !== current) return false;
+      await confirmMute(next);
+      if (active.current !== current) return false;
+      if (!next && shouldKeepMuted?.()) {
+        // A new edit arrived while the worker was acknowledging the unmute.
+        await confirmMute(true);
+        return false;
+      }
       if (!next) {
         await current.localParticipant.setMicrophoneEnabled(true);
         if (active.current !== current) {
@@ -504,26 +533,53 @@ export function LiveKitVoiceChat({
       }
       return false;
     } finally {
-      setChangingMute(false);
+      if (active.current === current) setChangingMute(false);
     }
   };
-  const returnToVoice = async () => {
+
+  const hasDraft = Boolean(draft.trim());
+  const editing = state !== 'idle' && typingMute === 'editing';
+  useEffect(() => {
+    if (!(editing && draft.trim())) return;
+    const timeout = setTimeout(
+      () => setTypingMute('idle'),
+      TYPING_MIC_PAUSE_MS,
+    );
+    return () => clearTimeout(timeout);
+  }, [draft, editing]);
+
+  const requestedMute =
+    manuallyMuted || typingMute === 'opening' || (editing && hasDraft);
+  const shouldKeepMuted = useEffectEvent(() => requestedMute);
+  const applyRequestedMute = useEffectEvent((next: boolean) => {
+    setMicrophoneMuted(next, () => shouldKeepMuted()).catch(() => undefined);
+  });
+  useEffect(() => {
+    if (
+      !isPythonCall ||
+      state !== 'connected' ||
+      changingMute ||
+      muted === requestedMute
+    )
+      return;
+    applyRequestedMute(requestedMute);
+  }, [isPythonCall, changingMute, muted, requestedMute, state]);
+
+  const returnToVoice = () => {
     input.current?.blur();
-    if (restoreMicrophone.current && !(await setMicrophoneMuted(false))) return;
+    setTypingMute('idle');
     setTyping(false);
   };
 
+  const sendDisabled =
+    state !== 'connected' ||
+    sending ||
+    Boolean(pythonCall && !sendWithMic && (changingMute || !muted));
   const send = async () => {
     const text = draft.trim();
     const current = active.current;
     const destinationIdentity = agent.current;
-    if (
-      !(text && current && destinationIdentity) ||
-      state !== 'connected' ||
-      sending ||
-      (pythonCall && (changingMute || !mutedRef.current))
-    )
-      return;
+    if (!(text && current && destinationIdentity) || sendDisabled) return;
     setSending(true);
     setThinking(true);
     setError(null);
@@ -648,17 +704,19 @@ export function LiveKitVoiceChat({
           inputRef={input}
           messages={[...priorMessages, ...messages]}
           muted={muted}
-          onDraft={setDraft}
+          onDraft={(value) => {
+            setDraft(value);
+            if (sendWithMic) setTypingMute(value.trim() ? 'editing' : 'idle');
+          }}
           onHangUp={() => stop().catch(() => undefined)}
-          onReturnToVoice={() => returnToVoice().catch(() => undefined)}
+          onReturnToVoice={returnToVoice}
           onSend={() => send().catch(() => undefined)}
           onToggleMute={() => {
-            restoreMicrophone.current = false;
-            setMicrophoneMuted(!muted).catch(() => undefined);
+            setManuallyMuted(!muted);
+            setTypingMute('idle');
           }}
           onType={() => {
-            restoreMicrophone.current = !mutedRef.current;
-            setMicrophoneMuted(true).catch(() => undefined);
+            setTypingMute(sendWithMic && hasDraft ? 'editing' : 'opening');
             // iOS needs the focus call inside the user's tap.
             flushSync(() => setTyping(true));
             input.current?.focus({ preventScroll: true });
@@ -666,7 +724,8 @@ export function LiveKitVoiceChat({
           preset={pythonCall.preset}
           ready={ready}
           renderIdle={idleChat}
-          sending={sending}
+          sendDisabled={sendDisabled}
+          sendWithMic={sendWithMic}
           status={status}
           thinking={thinking}
           transcriptRef={transcript}
@@ -677,10 +736,7 @@ export function LiveKitVoiceChat({
   }
   if (state === 'idle' && chatThreadId) return idleChat();
   return (
-    <section
-      className="mx-auto flex h-[calc(100dvh-10rem)] min-h-96 w-full max-w-2xl flex-col gap-4"
-      data-active-call={state === 'idle' ? undefined : ''}
-    >
+    <section className="mx-auto flex h-[calc(100dvh-10rem)] min-h-96 w-full max-w-2xl flex-col gap-4">
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="font-semibold text-xl">
@@ -730,7 +786,7 @@ export function LiveKitVoiceChat({
         onDraft={setDraft}
         onSend={() => send().catch(() => undefined)}
         placeholder={t('placeholder')}
-        sendDisabled={state !== 'connected' || sending}
+        sendDisabled={sendDisabled}
       />
       {room && (
         <RoomContext.Provider value={room}>

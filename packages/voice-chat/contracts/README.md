@@ -42,12 +42,17 @@ requires a named Python worker and runtime selection in the call page.
 
 The Python worker advertises `sv.voice-chat.send-ack=1` after registering
 `sv.voice-chat.send`. The caller sends `{"id":"<client UUID>","text":"…"}`
-over LiveKit RPC. The worker accepts a new turn only with audio input muted.
-It saves the user turn and queues the spoken reply before returning
+over LiveKit RPC. A worker that also advertises
+`sv.voice-chat.send-with-mic=1` accepts typed RPC turns with audio input on.
+The session handles both inputs with LiveKit's speech scheduling and
+interruption rules. The worker saves the user turn and queues the spoken
+reply before returning
 `{"ok":true}`. Repeating the same ID and text in the same room confirms the
 original turn without a second reply. The saved message ID is
 `<room name>:typed:<client UUID>`, which the browser can look up after
 reconnecting if the acknowledgment was lost.
 
-Browsers use `lk.chat` with workers that omit the capability. Deploy the
-worker before verifying acknowledgment and reconnect behavior in Preview.
+Browsers require a muted mic when the worker omits `send-with-mic`.
+They use `lk.chat` when the worker omits `send-ack`. Deploy the worker
+before verifying acknowledgment, reconnect, or sending with the mic on in
+Preview.

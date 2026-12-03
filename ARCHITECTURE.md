@@ -158,6 +158,34 @@ query variants for user-scoped data. Public voice listing uses the regular
 Supabase client and public RLS policy. Never expose `SUPABASE_SECRET_KEY` to a
 browser or use it in a `NEXT_PUBLIC_` variable.
 
+## Speech generation preview
+
+Local development and Vercel Preview support allowlisted test accounts with
+one active job per account. Authenticated
+`POST /api/internal/speech-generation-jobs` takes `id` (a client-generated
+UUID), `script`, `language`, and `voiceId`.
+Select any public TTS voice in the catalog. For Gemini voices, `style` can
+describe the delivery. Grok voices accept delivery tags in the script and
+receive the requested language. For Orpheus, select a voice for the script's
+language. Use the same ID and payload to retry a submission if dispatch times out.
+
+The dashboard, public API, and worker share a model catalog and provider
+request helpers. The endpoint stores an owner-scoped job in Supabase and
+sends its ID to Inngest. The worker generates segments in order as separate durable
+steps and stores 24 kHz mono PCM in private R2. The script limit is 6,000
+characters. Gemini and Grok use up to 16 segments. Grok keeps wrapped
+delivery tags intact within its per-request limit. Orpheus uses up to 32
+shorter segments to leave room for its audio token budget. The worker sets a
+90-second timeout per request and sets the same deadline on Orpheus predictions
+at creation. Synthesis stops if the audio exceeds eight minutes. A separate
+step encodes one MP3.
+
+Preview uses test provider credentials and does not debit customer credits.
+
+Authenticated `GET /api/internal/speech-generation-jobs?id=<id>` returns the
+job status to its owner. After success it also returns the original script and
+a five-minute signed MP3 download. [Preview setup](./docs/devops.md#speech-generation-preview)
+
 ## Dashboard Speech Generation
 
 Endpoint: `POST /api/generate-voice`
@@ -602,14 +630,24 @@ Flow:
    dies or fails between the claim and that write, the claim is left alone and
    parked as `failed` after 15 minutes (never resubmitted, since the batch may
    already be billed), with the batch id in the Sentry error when it is known.
-4. Failed requests never persist an analysis row. Retryable failures return to
-   `pending` for up to 3 submissions, then park as `failed` with `last_error`.
-   The analysis scripts count their failures in the same `attempts` column and
-   skip parked sessions; `backfill-call-analysis --retry-failed` reprocesses
-   them. Each in-flight batch is reconciled in isolation
-   (one unreadable batch id is reported to Sentry and skipped, not fatal), and
-   a batch that has not settled after 48 hours is abandoned: its rows return
-   to `pending` under the same attempt limit.
+4. The drain saves analyses only on success. `attempts` counts batches xAI
+   accepted. The drain returns retryable failures to `pending` until the
+   third submission, then marks them `failed` and records
+   the reason in `last_error`. It marks empty transcripts as `failed` before
+   submission and stops retrying as soon as xAI returns a recognized batch
+   refusal. The drain log counts these in `emptyTranscripts` and `refused`.
+   Other failures that stop automatic retries are reported to Sentry as
+   `Call analysis sessions parked as failed`, with session IDs and errors.
+   A batch failure only updates rows still submitted to that batch.
+
+   The [analysis scripts](./scripts/README.md#investigate-failed-analyses)
+   skip recognized refusals and sessions that failed three attempts by
+   default. A successful backfill marks an existing queue row `completed`.
+
+   The drain checks each in-flight batch separately. It reports unreadable
+   batches to Sentry and continues. If a batch is still in flight after
+   48 hours, the drain returns its rows to `pending` if they have attempts
+   left.
 
 Shared code: prompt, schema and row mapping in `apps/web/lib/ai/analyze-call.ts`,
 the Batch API client in `apps/web/lib/ai/xai-batch.ts`, and the call-analysis

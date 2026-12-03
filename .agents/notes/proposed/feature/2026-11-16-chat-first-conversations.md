@@ -70,12 +70,12 @@ recording downloads. Both call buttons send the thread ID in versioned
 dispatch metadata to the shared SexyCall worker.
 
 The keyboard button opens the full thread and composer and mutes the caller.
-The composer mic toggle preserves the draft and keyboard focus. Send requires
-the worker to confirm that audio input is off, which prevents background speech
-from starting another turn. The character's replies play aloud. The top-right
-chat button closes the composer and restores the mic if muting was automatic.
-An explicit mic change takes precedence. Grok Realtime keeps its existing
-voice controls.
+With a worker that supports sending with the mic on, editing the draft mutes
+the mic until two seconds after the last edit or until the draft clears.
+The composer mic toggle preserves the draft and keyboard focus. Manual mute
+stays in effect. Older workers require a muted mic to send. The character's
+replies play aloud. The top-right phone button closes the composer and
+restores the mic if muting was automatic. Grok Realtime keeps its voice controls.
 
 For workers that advertise typed-turn acknowledgments, the composer keeps
 the draft until the worker saves the turn and queues the spoken reply.
