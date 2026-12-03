@@ -71,6 +71,9 @@ jobs:
         env:
           REDISMS_DISABLE_POSTINSTALL: 1
 
+      - name: Validate changesets
+        run: pnpm changesets:validate
+
       - name: Start Redis
         uses: supercharge/redis-github-action@bc274cb7238cd63a45029db04ee48c07a72609fd # 1.8.1
         with:

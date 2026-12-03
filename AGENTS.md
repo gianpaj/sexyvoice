@@ -132,6 +132,10 @@ pnpm format              # Biome format check for web and docs
 pnpm fixall              # Apply Biome format, lint, and assist fixes
 pnpm check-translations  # Validate message key parity across locales
 pnpm build:content       # Build MDX content (Contentlayer2) for the web app
+pnpm changeset           # Add a Changeset for a user-facing PR
+pnpm changesets:validate # Validate pending changelog Changesets
+pnpm changelog:generate  # Regenerate dashboard data from Changelog.md
+pnpm release:prepare     # Consume Changesets into a release changelog entry
 pnpm knip                # Find unused files, exports, and dependencies
 ```
 
