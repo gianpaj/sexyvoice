@@ -61,7 +61,7 @@
     "@livekit/protocol": "1.53.0",
     "@lobehub/streamdown": "1.4.6",
     "@mistralai/mistralai": "^2.1.2",
-    "@next/bundle-analyzer": "16.4.3",
+    "@next/bundle-analyzer": "16.5.0",
     "@sentry/nextjs": "10.75.2",
     "@sexyvoice/voice-chat": "workspace:*",
     "@supabase-cache-helpers/postgrest-react-query": "^1.13.9",

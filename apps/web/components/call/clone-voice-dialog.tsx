@@ -239,11 +239,21 @@ export function CloneVoiceDialog({
       : 'en';
     try {
       let audio = file
-        ? await prepareReferenceUpload(file, ensureLoaded, convert)
+        ? await prepareReferenceUpload(
+            file,
+            ensureLoaded,
+            convert,
+            tClone('errors.audioConversionFailed'),
+          )
         : null;
       if (source === 'record' && recording) {
-        await ensureLoaded();
-        audio = await createMicrophoneReferenceAudioFile(recording, convert);
+        try {
+          await ensureLoaded();
+          audio = await createMicrophoneReferenceAudioFile(recording, convert);
+        } catch (error) {
+          console.error('Microphone audio conversion failed:', error);
+          throw new Error(tClone('audioConversionFailed'), { cause: error });
+        }
       }
       if (!current()) return;
       if (!audio) throw new Error(t('needFile'));

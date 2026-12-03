@@ -663,6 +663,15 @@
     "instructionsRejected": "Opkaldet kunne ikke starte, fordi karakteren eller scenen ikke bestod AI-udbyderens sikkerhedstjek. Rediger karakteren eller scenen, og prøv igen.",
     "microphonePermissionDenied": "Mikrofonadgang nægtet. Tillad venligst mikrofonadgang og prøv igen.",
     "microphoneUnavailable": "Kunne ikke få adgang til din mikrofon. Kontrollér, at den er tilsluttet, luk andre apps, der bruger den, og prøv igen.",
+    "microphone": {
+      "checkFailed": "Tjek mislykkedes",
+      "denied": "Mikrofonadgangen blev afvist, eller dialogen blev lukket. Tillad adgang i webstedets indstillinger ved adresselinjen, og prøv igen.",
+      "dismissed": "Tillad mikrofonadgang, når browseren spørger, og prøv igen.",
+      "missing": "Der blev ikke fundet en mikrofon. Tilslut en mikrofon, eller slå den til i enhedens lydindstillinger.",
+      "busy": "Mikrofonen kunne ikke åbnes. Luk andre apps, der bruger den, og tjek lydindstillingerne.",
+      "unsupported": "Åbn webstedet via HTTPS i en browser, der understøtter mikrofonadgang.",
+      "unavailable": "Mikrofonen sender ingen lyd. Slå den til, eller tilslut den igen, og prøv igen."
+    },
     "disconnected": "Afbrudt",
     "availableInputs": "Tilgængelige input",
     "audioSettings": "Lydindstillinger",
@@ -700,7 +709,7 @@
       "voice": "Stemme",
       "clonedVoice": "Din klonede stemme",
       "microphone": "Mikrofon",
-      "micReady": "Klar",
+      "micReady": "Adgang tilladt",
       "micUnknown": "Din browser spørger dig",
       "micBlocked": "Blokeret af din browser",
       "micBlockedHelp": "{name} kan ikke høre dig endnu. Klik på låsen ved siden af webadressen, tillad mikrofonen, og prøv igen.",
@@ -811,6 +820,7 @@
       "thinking": "Tænker…",
       "speaking": "Taler",
       "muted": "Din mikrofon er slået fra",
+      "microphoneInterrupted": "Mikrofonen blev afbrudt. Tjek den, eller vælg en anden lydindgang.",
       "mute": "Slå mikrofon fra",
       "unmute": "Slå mikrofon til",
       "end": "Afslut opkald",
@@ -967,7 +977,6 @@
     "audioDurationInvalidVoxtral": "Referenceaudio skal være mindst __MIN__ sekunder til stemmekloning.",
     "audioDurationInvalidFallback": "Audio skal være mindst __MIN__ sekunder.",
     "audioConversionFailed": "Lydkonvertering mislykkedes. Prøv at optage igen.",
-    "audioConversionFailedWithMessage": "Lydkonvertering mislykkedes: __ERROR__",
     "unexpectedError": "Der opstod en uventet fejl",
     "loadingAudioProcessor": "Indlæser lydprocessor...",
     "audioProcessorError": "Lydprocessorfejl",
@@ -1330,7 +1339,7 @@
     },
     "errors": {
       "loadingFailed": "Kunne ikke indlæse FFmpeg. Opdater venligst siden.",
-      "conversionFailed": "Konvertering mislykkedes. Prøv igen.",
+      "conversionFailed": "Filen kunne ikke konverteres. Tjek, at det er en gyldig lydfil.",
       "unsupportedFormat": "Ikke-understøttet filformat",
       "converterFailedToLoad": "Lydkonverteren kunne ikke indlæses. Opdater venligst siden.",
       "converterLoadFailed": "Kunne ikke indlæse lydkonverteren. Opdater venligst siden eller prøv en anden browser."
@@ -1431,6 +1440,7 @@
     "dropZone": {
       "title": "Tilføj lydfiler",
       "subtitle": "Upload en eller flere filer for at begynde redigering",
+      "subtitleMore": "Tilføj flere filer sidst på listen",
       "addFiles": "Tilføj filer"
     },
     "controls": {

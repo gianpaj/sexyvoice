@@ -663,6 +663,15 @@
     "instructionsRejected": "Dieser Anruf konnte nicht gestartet werden, weil der Charakter oder die Szene die Sicherheitsprüfungen des KI-Anbieters nicht bestanden haben. Bearbeite den Charakter oder die Szene und versuche es erneut.",
     "microphonePermissionDenied": "Mikrofonzugriff verweigert. Bitte erlaube den Mikrofonzugriff und versuche es erneut.",
     "microphoneUnavailable": "Auf dein Mikrofon konnte nicht zugegriffen werden. Prüfe, ob es angeschlossen ist, schließe andere Apps, die es verwenden, und versuche es erneut.",
+    "microphone": {
+      "checkFailed": "Prüfung fehlgeschlagen",
+      "denied": "Der Mikrofonzugriff wurde abgelehnt oder der Dialog geschlossen. Erlaube den Zugriff in den Website-Einstellungen neben der Adressleiste und versuche es erneut.",
+      "dismissed": "Erlaube den Mikrofonzugriff, wenn dein Browser danach fragt, und versuche es erneut.",
+      "missing": "Kein Mikrofon gefunden. Schließe ein Mikrofon an oder aktiviere es in den Toneinstellungen deines Geräts.",
+      "busy": "Das Mikrofon konnte nicht geöffnet werden. Schließe andere Apps, die es verwenden, und prüfe deine Toneinstellungen.",
+      "unsupported": "Öffne diese Website über HTTPS in einem Browser, der Mikrofonzugriff unterstützt.",
+      "unavailable": "Das Mikrofon sendet kein Audio. Aktiviere es oder schließe es erneut an und versuche es noch einmal."
+    },
     "disconnected": "Getrennt",
     "availableInputs": "Verfügbare Eingänge",
     "audioSettings": "Audio-Einstellungen",
@@ -700,7 +709,7 @@
       "voice": "Stimme",
       "clonedVoice": "Deine geklonte Stimme",
       "microphone": "Mikrofon",
-      "micReady": "Bereit",
+      "micReady": "Zugriff erlaubt",
       "micUnknown": "Dein Browser fragt nach",
       "micBlocked": "Von deinem Browser blockiert",
       "micBlockedHelp": "{name} kann dich noch nicht hören. Klicke auf das Schloss neben der Webadresse, erlaube das Mikrofon und versuche es erneut.",
@@ -811,6 +820,7 @@
       "thinking": "Denkt nach…",
       "speaking": "Spricht",
       "muted": "Du bist stummgeschaltet",
+      "microphoneInterrupted": "Mikrofon unterbrochen. Prüfe dein Mikrofon oder wähle einen anderen Eingang.",
       "mute": "Stummschalten",
       "unmute": "Stummschaltung aufheben",
       "end": "Anruf beenden",
@@ -967,7 +977,6 @@
     "audioDurationInvalidVoxtral": "Das Referenz-Audio muss für das Klonen der Stimme mindestens __MIN__ Sekunden lang sein.",
     "audioDurationInvalidFallback": "Das Audio muss mindestens __MIN__ Sekunden lang sein.",
     "audioConversionFailed": "Audiokonvertierung fehlgeschlagen. Bitte nehmen Sie erneut auf.",
-    "audioConversionFailedWithMessage": "Audiokonvertierung fehlgeschlagen: __ERROR__",
     "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten",
     "loadingAudioProcessor": "Audioprozessor wird geladen...",
     "audioProcessorError": "Audioprozessor-Fehler",
@@ -1330,7 +1339,7 @@
     },
     "errors": {
       "loadingFailed": "FFmpeg konnte nicht geladen werden. Bitte laden Sie die Seite neu.",
-      "conversionFailed": "Konvertierung fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "conversionFailed": "Diese Datei konnte nicht konvertiert werden. Bitte prüfen Sie, ob es eine gültige Audiodatei ist.",
       "unsupportedFormat": "Nicht unterstütztes Dateiformat",
       "converterFailedToLoad": "Der Audio-Konverter konnte nicht geladen werden. Bitte laden Sie die Seite neu.",
       "converterLoadFailed": "Audio-Konverter konnte nicht geladen werden. Bitte laden Sie die Seite neu oder versuchen Sie einen anderen Browser."
@@ -1431,6 +1440,7 @@
     "dropZone": {
       "title": "Audiodateien hinzufügen",
       "subtitle": "Eine oder mehrere Dateien hochladen, um mit der Bearbeitung zu beginnen",
+      "subtitleMore": "Weitere Dateien am Ende der Liste hinzufügen",
       "addFiles": "Dateien hinzufügen"
     },
     "controls": {

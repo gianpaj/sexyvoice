@@ -23,12 +23,12 @@ import { useCallRecording } from '@/hooks/use-call-recording';
 import { useCallTimer } from '@/hooks/use-call-timer';
 import { useConnection } from '@/hooks/use-connection';
 import { useDeferredCharacterDelete } from '@/hooks/use-deferred-character-delete';
-import { useMicrophonePermission } from '@/hooks/use-microphone-permission';
 import { usePlaygroundState } from '@/hooks/use-playground-state';
 import {
   SamplePlayerProvider,
   useSamplePlayer,
 } from '@/hooks/use-sample-player';
+import type { MicrophoneError } from '@/lib/call-microphone';
 import {
   callReadiness,
   type SavedCallVoice,
@@ -119,10 +119,9 @@ function CallExperienceScreens({
   const chat = useTranslations('voiceChat');
   const router = useRouter();
   const { pgState, dispatch, helpers, selectPreset } = usePlaygroundState();
-  const { connect, shouldConnect } = useConnection();
+  const { connect, microphoneStatus, shouldConnect } = useConnection();
   const connectionState = useConnectionState();
   const { formattedTime } = useCallTimer(connectionState);
-  const microphone = useMicrophonePermission();
   const player = useSamplePlayer();
   const { flush: flushDeletes, remove } = useDeferredCharacterDelete();
 
@@ -135,6 +134,8 @@ function CallExperienceScreens({
     presetId: string;
   } | null>(null);
   const [connecting, setConnecting] = useState(false);
+  const [microphoneError, setMicrophoneError] =
+    useState<MicrophoneError | null>(null);
   const [savedVoices, setSavedVoices] = useState(initialSavedVoices);
   const [voiceToDeleteId, setVoiceToDeleteId] = useState<string | null>(null);
   const voiceToDelete =
@@ -253,21 +254,23 @@ function CallExperienceScreens({
   };
 
   const startCall = async () => {
-    if (connecting) return;
+    if (connecting || shouldConnect) return;
     const presetId = pgState.selectedPresetId;
     if (presetId && chatCharacterIds.includes(presetId)) {
       await dialLinkedConversation(presetId);
       return;
     }
+    player.stop();
     setConnecting(true);
+    setMicrophoneError(null);
     try {
-      if (!(await microphone.request())) {
+      const error = await connect();
+      if (error) {
+        setMicrophoneError(error);
         setEnded(null);
         setPanelOpen(true);
         return;
       }
-      player.stop();
-      await connect();
       setCallPresetId(presetId);
       setEnded(null);
       setPanelOpen(false);
@@ -436,7 +439,12 @@ function CallExperienceScreens({
         callVoices={callVoices}
         connecting={connecting}
         isPaidUser={isPaidUser}
-        microphone={microphone.status}
+        microphone={microphoneStatus}
+        microphoneError={
+          microphoneStatus === 'ready' && microphoneError === 'denied'
+            ? null
+            : microphoneError
+        }
         onDelete={() => selected && handleDelete(selected)}
         onEdit={() =>
           selected && openCreator({ kind: 'edit', presetId: selected.id })
@@ -448,9 +456,6 @@ function CallExperienceScreens({
         onRemix={() =>
           selected && openCreator({ kind: 'remix', presetId: selected.id })
         }
-        onRetryMicrophone={() => {
-          microphone.request().catch(() => undefined);
-        }}
         onStartCall={startCall}
         open={panelOpen && !inCall}
         savedVoices={savedVoices}

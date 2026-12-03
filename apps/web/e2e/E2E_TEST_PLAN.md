@@ -36,7 +36,7 @@ The current suite covers the main dashboard surfaces with a mix of:
 | Area     | Route                    | Spec                         | POM                      | Mocking                                              |            Tests |
 | -------- | ------------------------ | ---------------------------- | ------------------------ | ---------------------------------------------------- | ---------------: |
 | Generate | `/en/dashboard/generate` | `generate-dashboard.spec.ts` | `pages/generate.page.ts` | `mocks/google-ai.mock.ts` and inline feedback mocks  | 19 _(1 skipped)_ |
-| Call     | `/en/dashboard/call`     | `call-dashboard.spec.ts`     | `pages/call.page.ts`     | server fixtures and inline `page.route()` mocks      |               13 |
+| Call     | `/en/dashboard/call`     | `call-dashboard.spec.ts`     | `pages/call.page.ts`     | server fixtures and inline `page.route()` mocks      |               14 |
 | Clone    | `/en/dashboard/clone`    | `clone-dashboard.spec.ts`    | `pages/clone.page.ts`    | inline clone generation and feedback mocks           |               16 |
 | Credits  | `/en/dashboard/credits`  | `credits-dashboard.spec.ts`  | `pages/credits.page.ts`  | no route mock; safe env-driven checkout failure path |               16 |
 | History  | `/en/dashboard/history`  | `history-dashboard.spec.ts`  | `pages/history.page.ts`  | none currently required                              |               12 |
@@ -163,6 +163,8 @@ Reason:
   Make your own version disabled next to an upgrade crown
 - the call panel opens from a card, with an enabled Start call, language
   options and scene options gated by plan
+- free and paid users see microphone permission guidance and a retry button
+  when capture is denied, with no request for a call token
 - notice text and FAQ are visible
 - paid users see the Create card; the creator reports missing fields, fills
   an example personality and selects a saved voice
@@ -208,6 +210,8 @@ the scene selector and check that all non-default scene options are disabled
 for free users and enabled for paid users. "No scene" stays enabled for both.
 Capture precedes interaction so hover and keyboard-focus styles do not alter
 the at-rest screenshots.
+
+Microphone denial screenshots use `call-microphone-denied-{user}-{project}`.
 
 Character and voice fixtures are a one-time snapshot of the linked database's
 public query results, including localized descriptions and voice assignments.
