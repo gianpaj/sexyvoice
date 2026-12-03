@@ -14,12 +14,15 @@ import type {
 } from '@/hooks/use-call-recording';
 import messages from '@/messages/en.json';
 
-const mocks = vi.hoisted(() => ({ microphoneTrack: undefined as unknown }));
+const mocks = vi.hoisted(() => ({
+  microphoneEnabled: true,
+  microphoneTrack: undefined as unknown,
+}));
 
 vi.mock('@livekit/components-react', () => ({
   useConnectionState: () => 'connected',
   useLocalParticipant: () => ({
-    isMicrophoneEnabled: true,
+    isMicrophoneEnabled: mocks.microphoneEnabled,
     localParticipant: { setMicrophoneEnabled: vi.fn() },
     microphoneTrack: mocks.microphoneTrack,
   }),
@@ -82,7 +85,29 @@ function renderView(mode: CallRecordingMode | null) {
 
 describe('InCallView microphone', () => {
   afterEach(() => {
+    mocks.microphoneEnabled = true;
     mocks.microphoneTrack = undefined;
+  });
+
+  it('shows muted status when the caller switched off the microphone', () => {
+    const source = Object.assign(new EventTarget(), {
+      muted: false,
+      readyState: 'ended',
+    });
+    mocks.microphoneEnabled = false;
+    mocks.microphoneTrack = {
+      audioTrack: {
+        mediaStream: { getAudioTracks: () => [source] },
+        off: vi.fn(),
+        on: vi.fn(),
+      },
+    };
+
+    renderView(null);
+    expect(screen.getByText(messages.call.inCall.muted)).toBeVisible();
+    expect(
+      screen.queryByText(messages.call.inCall.microphoneInterrupted),
+    ).not.toBeInTheDocument();
   });
 
   it('reports device mute and loss, then clears the warning when input returns', () => {

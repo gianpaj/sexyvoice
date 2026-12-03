@@ -213,11 +213,7 @@ function useMicrophoneInterrupted(track: Track | undefined) {
       source?.addEventListener('ended', update);
       source?.addEventListener('mute', update);
       source?.addEventListener('unmute', update);
-      if (track?.isMuted && source?.readyState === 'ended') {
-        setInterrupted(false);
-      } else {
-        update();
-      }
+      update();
     };
     watch();
     track?.on(TrackEvent.Restarted, watch);
@@ -254,8 +250,9 @@ export function InCallView({
   const connected = connectionState === ConnectionState.Connected;
   const muted = connected && !isMicrophoneEnabled;
   let status = t('connecting');
-  if (connected && microphoneInterrupted) status = t('microphoneInterrupted');
-  else if (muted) status = t('muted');
+  if (muted) status = t('muted');
+  else if (connected && microphoneInterrupted)
+    status = t('microphoneInterrupted');
   else if (connected && agentState === 'speaking') status = t('speaking');
   else if (connected && agentState === 'thinking') status = t('thinking');
   else if (connected && agentState === 'listening') status = t('listening');
