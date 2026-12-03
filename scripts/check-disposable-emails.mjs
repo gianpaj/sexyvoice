@@ -494,6 +494,14 @@ async function fetchRecentProfiles(supabase) {
   }
 
   console.log(`Fetched ${profiles.length} profiles\n`);
+  // A full --limit means older profiles in the --days window were dropped,
+  // and the next CI run's window would never revisit them.
+  if (sinceISO && profiles.length >= args.limit) {
+    console.error(
+      `Reached --limit ${args.limit} inside the ${args.days}-day window. Raise --limit to cover every profile.`,
+    );
+    process.exit(1);
+  }
   return profiles;
 }
 
