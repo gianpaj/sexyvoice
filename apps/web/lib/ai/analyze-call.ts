@@ -136,8 +136,8 @@ function userTurnKey({ content, role, timestamp }: ConversationMessage) {
 }
 
 /**
- * Normalize and sort one call's transcript, including legacy bare arrays and
- * transcripts with separate user transcriptions.
+ * Normalize and sort one call's transcript. Accept a bare array or an object
+ * with `messages`, `user_transcriptions`, or both.
  */
 export function extractMessages(
   transcript: Json | null,
@@ -188,8 +188,8 @@ export function extractMessages(
     }))
     .filter((msg) => msg.content);
 
-  // The worker writes the same text and timestamp to both arrays. Match one
-  // copy at a time and keep the original timestamp precision for matching.
+  // The worker writes the same text and full timestamp to both arrays.
+  // https://github.com/gianpaj/sexycall/blob/5fc2a1ee3dc740c1668dee57c0dfd0b8cd389abd/src/transcript_collector.py#L103-L129
   const userMessageCounts = new Map<string, number>();
   for (const message of messages) {
     const key = userTurnKey(message);
