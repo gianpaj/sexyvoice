@@ -495,7 +495,12 @@ function NewVoiceClientInner({
         formData.append(CLONE_FORM_FIELDS.voiceConsent, 'true');
       } else {
         let audioToProcess = file
-          ? await prepareReferenceUpload(file, ensureLoaded, convertWithFFmpeg)
+          ? await prepareReferenceUpload(
+              file,
+              ensureLoaded,
+              convertWithFFmpeg,
+              t('errors.audioConversionFailed'),
+            )
           : null;
         if (micBlob && !file) {
           const shouldConvertMicAudio = isWebmAudioBlob(micBlob);

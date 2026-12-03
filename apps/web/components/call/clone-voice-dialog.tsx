@@ -239,7 +239,12 @@ export function CloneVoiceDialog({
       : 'en';
     try {
       let audio = file
-        ? await prepareReferenceUpload(file, ensureLoaded, convert)
+        ? await prepareReferenceUpload(
+            file,
+            ensureLoaded,
+            convert,
+            tClone('errors.audioConversionFailed'),
+          )
         : null;
       if (source === 'record' && recording) {
         try {
