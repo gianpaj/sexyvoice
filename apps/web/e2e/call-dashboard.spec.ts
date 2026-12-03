@@ -289,6 +289,40 @@ for (const viewport of ['desktop', 'mobile'] as const) {
   });
 }
 
+for (const user of ['free', 'paid'] as const) {
+  test(`explains microphone denial before starting a call for a ${user} user`, async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException('Permission denied', 'NotAllowedError');
+      };
+    });
+    const tokenRequests: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/call-token') {
+        tokenRequests.push(request.url());
+      }
+    });
+    const callPage = await setupCallPage(page, baseURL, user);
+    await callPage.openCharacter('Lily');
+    const panel = callPage.panel;
+    await panel.getByRole('button', { name: en.call.startCall }).click();
+    await expect(panel.getByRole('alert')).toHaveText(
+      en.call.microphone.denied,
+    );
+    await expect(
+      panel.getByRole('button', { name: en.call.panel.tryAgain }),
+    ).toBeEnabled();
+    expect(tokenRequests).toHaveLength(0);
+    await argosScreenshot(
+      page,
+      `call-microphone-denied-${user}-${testInfo.project.name}`,
+    );
+  });
+}
+
 for (const locale of ['en', 'de'] as const) {
   test(`creates, duplicates and edits characters in ${locale}`, async ({
     page,

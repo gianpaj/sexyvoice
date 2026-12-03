@@ -6,7 +6,7 @@ import {
   useVoiceAssistant,
 } from '@livekit/components-react';
 import { useKrispNoiseFilter } from '@livekit/components-react/krisp';
-import { ConnectionState } from 'livekit-client';
+import { ConnectionState, type Track, TrackEvent } from 'livekit-client';
 import {
   AudioLines,
   Disc,
@@ -191,6 +191,41 @@ function RecordButton({ recording }: { recording: CallRecording }) {
   );
 }
 
+function useMicrophoneInterrupted(track: Track | undefined) {
+  const [interrupted, setInterrupted] = useState(false);
+
+  useEffect(() => {
+    let source: MediaStreamTrack | undefined;
+    const update = () => {
+      setInterrupted(
+        !!source && (source.muted || source.readyState === 'ended'),
+      );
+    };
+    const stopWatching = () => {
+      source?.removeEventListener('ended', update);
+      source?.removeEventListener('mute', update);
+      source?.removeEventListener('unmute', update);
+    };
+    const watch = () => {
+      stopWatching();
+      // The processed track can stay live after the physical mic stops.
+      source = track?.mediaStream?.getAudioTracks()[0];
+      source?.addEventListener('ended', update);
+      source?.addEventListener('mute', update);
+      source?.addEventListener('unmute', update);
+      update();
+    };
+    watch();
+    track?.on(TrackEvent.Restarted, watch);
+    return () => {
+      track?.off(TrackEvent.Restarted, watch);
+      stopWatching();
+    };
+  }, [track]);
+
+  return interrupted;
+}
+
 export function InCallView({
   elapsed,
   preset,
@@ -204,17 +239,38 @@ export function InCallView({
   const t = useTranslations('call.inCall');
   const connectionState = useConnectionState();
   const { state: agentState } = useVoiceAssistant();
-  const { isMicrophoneEnabled, localParticipant } = useLocalParticipant();
+  const { isMicrophoneEnabled, localParticipant, microphoneTrack } =
+    useLocalParticipant();
   const { disconnect } = useConnection();
   useAgentWatchdog();
 
+  const [mutedByCaller, setMutedByCaller] = useState(false);
+  const microphoneInterrupted = useMicrophoneInterrupted(
+    microphoneTrack?.audioTrack,
+  );
   const connected = connectionState === ConnectionState.Connected;
   const muted = connected && !isMicrophoneEnabled;
   let status = t('connecting');
-  if (muted) status = t('muted');
+  if (muted && mutedByCaller) status = t('muted');
+  else if (connected && (microphoneInterrupted || (muted && microphoneTrack)))
+    status = t('microphoneInterrupted');
   else if (connected && agentState === 'speaking') status = t('speaking');
   else if (connected && agentState === 'thinking') status = t('thinking');
   else if (connected && agentState === 'listening') status = t('listening');
+
+  const toggleMicrophone = () => {
+    const enable = !isMicrophoneEnabled;
+    if (!enable) setMutedByCaller(true);
+    localParticipant
+      .setMicrophoneEnabled(enable)
+      .then(() => {
+        if (enable) setMutedByCaller(false);
+      })
+      .catch((error) => {
+        setMutedByCaller(false);
+        console.warn('Microphone toggle failed', error);
+      });
+  };
 
   return (
     <div
@@ -242,11 +298,7 @@ export function InCallView({
           aria-pressed={muted}
           className={`${roundButton} border border-slate-700/70 bg-slate-800/60 text-slate-50 hover:bg-slate-800 disabled:opacity-50`}
           disabled={!connected}
-          onClick={() =>
-            localParticipant
-              .setMicrophoneEnabled(!isMicrophoneEnabled)
-              .catch((error) => console.warn('Microphone toggle failed', error))
-          }
+          onClick={toggleMicrophone}
           type="button"
         >
           {muted ? (

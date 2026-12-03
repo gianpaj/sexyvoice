@@ -451,7 +451,8 @@ Endpoint: `POST /api/call-token`
 
 ```mermaid
 flowchart TD
-    A["Choose a character or a custom voice and personality"] --> B["POST /api/call-token"]
+    A["Choose a character or a custom voice and personality"] --> MIC["Capture a live, enabled, unmuted microphone track"]
+    MIC --> B["POST /api/call-token"]
     B --> C["Authenticate Supabase session"]
     C --> D["Check minimum credits and free-user lifetime call limit"]
     D --> E["Validate request configuration"]
@@ -459,10 +460,11 @@ flowchart TD
     F --> G["Normalize the model and resolve the voice ID"]
     G --> H["Check paid access for ad hoc calls, clones, and scenes"]
     H --> I["Mint LiveKit token with server-resolved metadata"]
-    I --> J["Dispatch the sexycall agent"]
-    J --> K["Browser and agent join the WebRTC room"]
-    K --> L["Agent runs Grok realtime or STT + LLM + Inworld/Mistral TTS"]
-    L --> M["Agent meters credits and writes call session, transcript, and usage"]
+    I --> J["Browser joins the WebRTC room"]
+    J --> K["LiveKit dispatches SexyCall"]
+    J --> A1["Browser publishes the captured track"]
+    K --> L["Agent sees the caller, creates a call session, and starts the voice pipeline"]
+    L --> M["Agent meters credits and writes the final session, transcript, and usage"]
     M --> N["Client disconnects and refreshes credit balance"]
     M --> O["Supabase webhook requests analysis for eligible completed calls"]
     O --> P["Store structured Grok analysis"]
@@ -479,22 +481,21 @@ model's provider. An unavailable saved voice returns 404. Language,
 temperature, and maximum output tokens come from the request for all calls.
 Calls without a selected character also use the submitted voice and model.
 
-The call-token request has a 30-second deadline covering the response body;
-expiry aborts the request, shows a localized error, and releases the call button.
-The browser allows another 30 seconds for the initial LiveKit connection, including
-regional retries, after the call token is available. Connecting to the room
-clears the deadline. A deadline expiry or terminal connection error disconnects
-the room, shows a localized message, and resets the call controls so the user can
-try again with a fresh token. An unexpected disconnect after connection also
-resets the controls and refreshes credits; an intentional hangup does not show a
-connection error.
+The browser opens the microphone before requesting a token and prefers the
+saved audio input. Capture failures show localized guidance and a retry in the
+call panel. An unanswered permission request times out after 30 seconds, and a
+late capture is released.
+The call-token request has its own 30-second deadline covering the response
+body. The browser allows another 30 seconds to connect to LiveKit and publish
+the captured track, including regional retries. A deadline expiry or terminal
+connection error disconnects the room, shows a localized message, and resets
+the call controls so the user can try again with a fresh token. An unexpected
+disconnect after connection also resets the controls and refreshes credits.
 
-In this audio-only wrapper, `LiveKitRoom.onError` after connection reports
-microphone acquisition or publishing failures. Every such error shows localized
-microphone guidance and disconnects the room, including publish timeouts,
-negotiation failures, and capture aborts without a recognized device error name.
-Microphone permission, missing-device, busy-device, and constraint errors show
-localized microphone guidance and disconnect the room, including after connection.
+The in-call status reports when the microphone track ends or the device stops
+providing audio, and clears when the device or a replacement track recovers.
+Initial microphone publish failures show localized guidance and disconnect the
+room.
 
 Predefined character prompt text never reaches the browser. The token route loads
 it with an admin query, chooses the requested localized prompt or English
