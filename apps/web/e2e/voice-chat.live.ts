@@ -445,7 +445,7 @@ test('resumes a saved Inworld thread and starts a fresh one on redial', async ({
     await composer.fill(`${typed} draft`);
     await expect(page.getByText('Mic off while you type')).toBeVisible();
     await composer.fill('   ');
-    await expect(micOn).toBeVisible();
+    await expect(page.getByText('Mic off while you type')).toBeVisible();
     await composer.fill(typed);
     await expect(page.getByText('Mic off while you type')).toBeVisible();
     await expect(micOn).toBeVisible();

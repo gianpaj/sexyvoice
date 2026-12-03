@@ -4,14 +4,7 @@ import {
   RoomAudioRenderer,
   useConnectionState,
 } from '@livekit/components-react';
-import {
-  Keyboard,
-  MessageSquare,
-  Mic,
-  MicOff,
-  Phone,
-  PhoneOff,
-} from 'lucide-react';
+import { Keyboard, MessageSquare, Mic, MicOff, Phone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode, Ref } from 'react';
 
@@ -95,20 +88,6 @@ export function InworldCallView({
 
   const disabled = !ready || changingMute;
   const unmutedStatus = sendWithMic ? 'micOn' : 'muteToType';
-  const hangUp = (
-    <button
-      aria-label={call('end')}
-      className={cn(
-        round,
-        'bg-[#e0304a] text-white hover:bg-red-500',
-        typing ? 'size-12' : 'size-[clamp(50px,17vw,66px)]',
-      )}
-      onClick={onHangUp}
-      type="button"
-    >
-      <PhoneOff aria-hidden="true" className={typing ? 'size-5' : undefined} />
-    </button>
-  );
   const elapsed = (
     <time className="text-slate-400 text-sm tabular-nums">{formattedTime}</time>
   );
@@ -122,15 +101,13 @@ export function InworldCallView({
     >
       <header
         className={cn(
-          'flex shrink-0 items-center gap-2 px-4',
-          typing
-            ? 'justify-between border-[#3c3270] border-b text-[#c3b6ff] lg:bg-[#1b1636]'
-            : 'justify-end',
+          'flex shrink-0 items-center justify-end gap-2 px-4',
+          typing && 'border-[#3c3270] border-b text-[#c3b6ff] lg:bg-[#1b1636]',
         )}
       >
         {typing ? (
           <span
-            className="inline-flex items-center gap-2 text-xs"
+            className="mr-auto inline-flex items-center gap-2 text-xs"
             role="status"
           >
             {muted ? (
@@ -163,6 +140,16 @@ export function InworldCallView({
             <MessageSquare aria-hidden="true" />
           )}
         </Button>
+        <Button
+          aria-label={call('end')}
+          className="size-11 shrink-0 rounded-full bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 hover:text-rose-300 [&_svg]:size-5"
+          onClick={onHangUp}
+          size="icon"
+          type="button"
+          variant="ghost"
+        >
+          <Phone aria-hidden="true" className="rotate-[135deg]" />
+        </Button>
       </header>
       {typing ? (
         <div className="flex shrink-0 items-center gap-3 px-5 py-4">
@@ -182,7 +169,6 @@ export function InworldCallView({
               </p>
             )}
           </div>
-          {hangUp}
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
@@ -244,7 +230,6 @@ export function InworldCallView({
           >
             <Keyboard aria-hidden="true" />
           </button>
-          {hangUp}
           {canRecordCalls() && (
             <RecordButton
               buttonClass={round}

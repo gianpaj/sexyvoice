@@ -539,8 +539,9 @@ export function LiveKitVoiceChat({
 
   const hasDraft = Boolean(draft.trim());
   const editing = state !== 'idle' && typingMute === 'editing';
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Every draft change restarts the mic delay.
   useEffect(() => {
-    if (!(editing && draft.trim())) return;
+    if (!editing) return;
     const timeout = setTimeout(
       () => setTypingMute('idle'),
       TYPING_MIC_PAUSE_MS,
@@ -548,8 +549,7 @@ export function LiveKitVoiceChat({
     return () => clearTimeout(timeout);
   }, [draft, editing]);
 
-  const requestedMute =
-    manuallyMuted || typingMute === 'opening' || (editing && hasDraft);
+  const requestedMute = manuallyMuted || typingMute === 'opening' || editing;
   const shouldKeepMuted = useEffectEvent(() => requestedMute);
   const applyRequestedMute = useEffectEvent((next: boolean) => {
     setMicrophoneMuted(next, () => shouldKeepMuted()).catch(() => undefined);
@@ -706,7 +706,11 @@ export function LiveKitVoiceChat({
           muted={muted}
           onDraft={(value) => {
             setDraft(value);
-            if (sendWithMic) setTypingMute(value.trim() ? 'editing' : 'idle');
+            if (sendWithMic) {
+              setTypingMute((mode) =>
+                value.trim() || mode !== 'idle' ? 'editing' : 'idle',
+              );
+            }
           }}
           onHangUp={() => stop().catch(() => undefined)}
           onReturnToVoice={returnToVoice}

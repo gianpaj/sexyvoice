@@ -708,7 +708,9 @@ describe('Python Inworld call on the chat page', () => {
       ].map((name) => screen.findByRole('button', { name })),
     );
     for (const control of controls) expect(control).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'End call' })).toBeEnabled();
+    const hangUp = screen.getByRole('button', { name: 'End call' });
+    expect(hangUp).toBeEnabled();
+    expect(hangUp.parentElement?.closest('header')).toBeInTheDocument();
     await admitPythonAgent(room);
     for (const control of controls) expect(control).toBeEnabled();
     window.history.replaceState(null, '', '/');
@@ -746,6 +748,9 @@ describe('Python Inworld call on the chat page', () => {
     fireEvent.click(modeSwitch);
     expect(screen.getByRole('button', { name: 'Switch to voice' })).toBe(
       modeSwitch,
+    );
+    expect(screen.getByRole('button', { name: 'End call' }).parentElement).toBe(
+      modeSwitch.parentElement,
     );
     const composer = screen.getByRole('textbox', { name: 'Message' });
     expect(composer).toHaveFocus();
@@ -958,43 +963,32 @@ describe('Python Inworld call on the chat page', () => {
     expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
   });
 
-  it.each(['clear', 'send'] as const)(
-    'restores the mic immediately when the caller uses %s to empty the draft',
-    async (action) => {
-      const { room } = await startPythonCall();
-      await admitPythonAgent(room, true, true);
-      fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
-      const unmute = await screen.findByRole('button', {
-        name: 'Unmute microphone',
-      });
-      await waitFor(() => expect(unmute).toBeEnabled());
-      fireEvent.click(unmute);
-      await screen.findByText('Mic on');
-      const composer = screen.getByRole('textbox', { name: 'Message' });
-      vi.useFakeTimers();
+  it('keeps the mic muted through clearing and retyping until edits pause', async () => {
+    const { room } = await startPythonCall();
+    await admitPythonAgent(room, true, true);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
+    await screen.findByText('Mic off while you type');
+    const composer = screen.getByRole('textbox', { name: 'Message' });
+    const setMic = room.localParticipant.setMicrophoneEnabled;
+    setMic.mockClear();
+    vi.useFakeTimers();
 
-      await act(async () =>
-        fireEvent.change(composer, { target: { value: 'A new draft' } }),
-      );
-      expect(
-        room.localParticipant.setMicrophoneEnabled,
-      ).toHaveBeenLastCalledWith(false);
-      expect(screen.getByText('Mic off while you type')).toBeVisible();
+    fireEvent.change(composer, { target: { value: 'A new draft' } });
+    await act(async () => vi.advanceTimersByTimeAsync(1500));
+    fireEvent.change(composer, { target: { value: '' } });
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByText('Mic off while you type')).toBeVisible();
 
-      await act(async () => {
-        if (action === 'clear') {
-          fireEvent.change(composer, { target: { value: '   ' } });
-        } else {
-          fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-        }
-      });
-      expect(screen.getByText('Mic on')).toBeVisible();
-      expect(
-        room.localParticipant.setMicrophoneEnabled,
-      ).toHaveBeenLastCalledWith(true);
-      expect(composer).toHaveValue(action === 'clear' ? '   ' : '');
-    },
-  );
+    fireEvent.change(composer, { target: { value: 'A different draft' } });
+    await act(async () => vi.advanceTimersByTimeAsync(1500));
+    fireEvent.change(composer, { target: { value: '   ' } });
+    await act(async () => vi.advanceTimersByTimeAsync(1999));
+    expect(screen.getByText('Mic off while you type')).toBeVisible();
+    expect(setMic).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(screen.getByText('Mic on')).toBeVisible();
+    expect(setMic).toHaveBeenCalledExactlyOnceWith(true);
+  });
 
   it('keeps the local mic off if typing resumes during an unmute request', async () => {
     const { room } = await startPythonCall();
