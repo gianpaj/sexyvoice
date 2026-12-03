@@ -24,6 +24,7 @@
     "test:coverage": "vitest run --coverage",
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
+    "test:e2e:call": "bash e2e/live-call/run.sh",
     "test:ui": "vitest --ui --watch",
     "test:watch": "vitest --watch",
     "type-check": "tsc --noEmit"

@@ -413,6 +413,23 @@ For crashes and per-event browser/device details, use
 Gemini failures, use the [application-log investigation](../scripts/README.md#2-correlate-sentry-application-logs).
 Neither requires muting or resolving issues as a deployment check.
 
+## Live call smoke test in CI
+
+The [Live call smoke test](../.github/workflows/live-call-smoke.yml) runs on
+demand in GitHub Actions. It starts the app, Supabase, and LiveKit on the runner,
+then dispatches the pinned SexyCall worker. Grok realtime is the only hosted
+service the test requires. See [local run instructions](../apps/web/e2e/E2E_TEST_PLAN.md#live-call-smoke-test).
+
+Create the `Live Call Smoke` GitHub environment and add these Actions secrets:
+
+- `SEXYCALL_READ_TOKEN` is a GitHub token with contents read access to the
+  private `gianpaj/sexycall` repository.
+- `XAI_API_KEY` is a dedicated key that can make Grok realtime calls.
+
+Once the workflow is on the default branch, select **Live call smoke test**
+under Actions and choose **Run workflow**. If the run fails, download the
+`live-call-smoke` artifact for Playwright output and the redacted worker log.
+
 ## Deployment verification
 
 Verify the deployed commit and target environment before testing. Use test
