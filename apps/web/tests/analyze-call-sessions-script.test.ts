@@ -63,3 +63,33 @@ it('records and counts a refusal after one attempt', async () => {
   ]);
   expect(log).toHaveBeenCalledWith(expect.stringContaining('1 parked'));
 });
+
+it('marks a recovered queue entry completed after the analysis is saved', async () => {
+  const { client, fetch } = createTestClient();
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  fetch
+    .mockResolvedValueOnce(new Response(null, { status: 201 }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+  await saveAllSessionAnalyses(client, [
+    { analysis: { language: 'en' }, sessionId: 'recovered' },
+  ]);
+
+  expect(fetch).toHaveBeenCalledTimes(2);
+  const [analysisUrl] = fetch.mock.calls[0];
+  expect(new URL(String(analysisUrl)).pathname).toBe(
+    '/rest/v1/call_session_analysis',
+  );
+  const [queueUrl, request] = fetch.mock.calls[1];
+  const queue = new URL(String(queueUrl));
+  expect(queue.pathname).toBe('/rest/v1/call_analysis_queue');
+  expect(queue.searchParams.get('session_id')).toBe('in.(recovered)');
+  expect(queue.searchParams.get('status')).toBe('neq.completed');
+  expect(request?.method).toBe('PATCH');
+  expect(JSON.parse(String(request?.body))).toEqual({
+    completed_at: expect.any(String),
+    last_error: null,
+    status: 'completed',
+    updated_at: expect.any(String),
+  });
+});

@@ -15,6 +15,10 @@ When xAI returns a recognized refusal, mark the session as `failed` and set
 reason to skip the session by default. Count refusals and empty transcripts
 in the drain log.
 
+A drain records a batch failure only while the row is submitted to that
+batch. The backfill marks an existing queue row `completed` after it saves
+the analysis.
+
 ## Alternatives considered
 
 - Require structured output on batch requests. xAI returned the refusal as
@@ -28,6 +32,7 @@ in the drain log.
   counts them in its log. It sends a Sentry warning for other failures that
   stop automatic retries.
 - Analysis scripts skip recognized batch refusals by default.
+- A stale drain cannot overwrite a completed backfill or count it as failed.
 
 ## Risks
 

@@ -45,6 +45,7 @@ import {
   submitCallAnalysisBatch,
 } from '../apps/web/lib/ai/call-analysis-batch.ts';
 import { waitForBatch } from '../apps/web/lib/ai/xai-batch.ts';
+import { markCallAnalysesCompleted } from '../apps/web/lib/supabase/call-analysis-queries.ts';
 
 config({
   override: false,
@@ -355,7 +356,7 @@ async function recordFailedAnalyses(supabase, results) {
 }
 
 export async function saveAllSessionAnalyses(supabase, results) {
-  let successCount = 0;
+  const savedSessionIds = [];
   let errorCount = 0;
   let skippedCount = 0;
 
@@ -382,10 +383,12 @@ export async function saveAllSessionAnalyses(supabase, results) {
       );
       errorCount += 1;
     } else {
-      successCount += 1;
+      savedSessionIds.push(result.sessionId);
     }
   }
 
+  await markCallAnalysesCompleted(supabase, savedSessionIds);
+  const successCount = savedSessionIds.length;
   console.log(`   ✅ Saved ${successCount} session analyses`);
   if (skippedCount > 0) {
     const parkedCount = await recordFailedAnalyses(supabase, results);

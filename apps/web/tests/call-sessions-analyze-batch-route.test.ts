@@ -214,25 +214,25 @@ describe('GET /api/call-sessions/analyze/batch', () => {
       expect.anything(),
       's-retry',
       'parse failed: bad json',
-      { retry: true },
+      { batchId: 'batch_1', retry: true },
     );
     expect(mocks.queries.markCallAnalysisFailed).toHaveBeenCalledWith(
       expect.anything(),
       's-final',
       'model error',
-      { retry: false },
+      { batchId: 'batch_1', retry: false },
     );
     expect(mocks.queries.markCallAnalysisFailed).toHaveBeenCalledWith(
       expect.anything(),
       's-refused',
       'Provider declined transcript analysis',
-      { retry: false },
+      { batchId: 'batch_1', retry: false },
     );
     expect(mocks.queries.markCallAnalysisFailed).toHaveBeenCalledWith(
       expect.anything(),
       's-empty',
       'No messages in transcript',
-      { retry: false },
+      { batchId: null, retry: false },
     );
     expect(mocks.queries.upsertCallSessionAnalysis).toHaveBeenCalledTimes(1);
     expect(mocks.createCallAnalysisBatch).not.toHaveBeenCalled();
@@ -254,6 +254,30 @@ describe('GET /api/call-sessions/analyze/batch', () => {
         level: 'warning',
       }),
     );
+  });
+
+  it('does not count a failure that lost the queue update', async () => {
+    mocks.queries.getInFlightCallAnalysisBatches.mockResolvedValue([
+      { batchId: 'batch_1', submittedAt: '2026-01-01T00:00:00Z' },
+    ]);
+    mocks.getBatchState.mockResolvedValue({ num_pending: 0, num_requests: 1 });
+    mocks.queries.getSubmittedCallAnalysesForBatch.mockResolvedValue([
+      queueRow('s-recovered'),
+    ]);
+    mocks.collectCallAnalysisBatchResults.mockResolvedValue([
+      {
+        error: 'Provider declined transcript analysis',
+        sessionId: 's-recovered',
+      },
+    ]);
+    mocks.queries.markCallAnalysisFailed.mockResolvedValueOnce(null);
+
+    const body = await (await GET(request('Bearer cron-secret'))).json();
+
+    expect(body.reconciled.result.settled).toEqual([
+      { batchId: 'batch_1', completed: 0, failed: 0, retried: 0 },
+    ]);
+    expect(body.parked).toBe(0);
   });
 
   it('leaves unsettled batches alone and flags stale ones', async () => {
@@ -338,7 +362,7 @@ describe('GET /api/call-sessions/analyze/batch', () => {
       expect.anything(),
       's-empty',
       'No messages in transcript',
-      { retry: false },
+      { batchId: null, retry: false },
     );
     // Claim happens first, on exactly the analysable rows...
     expect(mocks.queries.claimPendingCallAnalyses).toHaveBeenCalledWith(
@@ -563,13 +587,13 @@ describe('GET /api/call-sessions/analyze/batch', () => {
       expect.anything(),
       's-retry',
       expect.stringContaining('batch_dead'),
-      { retry: true },
+      { batchId: 'batch_dead', retry: true },
     );
     expect(mocks.queries.markCallAnalysisFailed).toHaveBeenCalledWith(
       expect.anything(),
       's-final',
       expect.stringContaining('batch_dead'),
-      { retry: false },
+      { batchId: 'batch_dead', retry: false },
     );
     expect(mocks.collectCallAnalysisBatchResults).not.toHaveBeenCalled();
     expect(body.parked).toBe(1);
@@ -589,7 +613,7 @@ describe('GET /api/call-sessions/analyze/batch', () => {
       expect.anything(),
       's-gone',
       'Call session no longer available',
-      { retry: false },
+      { batchId: null, retry: false },
     );
     expect(body.submitted.result).toMatchObject({
       batchId: 'batch_5',

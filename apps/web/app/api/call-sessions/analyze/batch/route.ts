@@ -101,11 +101,14 @@ async function failSession(
   run: RunLog,
   sessionId: string,
   error: string,
-  retry: boolean,
+  options: { batchId: string | null; retry: boolean },
 ) {
-  const status = await markCallAnalysisFailed(supabase, sessionId, error, {
-    retry,
-  });
+  const status = await markCallAnalysisFailed(
+    supabase,
+    sessionId,
+    error,
+    options,
+  );
   if (status !== 'failed') {
     return status;
   }
@@ -172,12 +175,16 @@ async function settleBatch(
       run,
       result.sessionId,
       result.error ?? 'Unknown batch failure',
-      result.error !== CALL_ANALYSIS_REFUSED_ERROR &&
-        attempts < MAX_CALL_ANALYSIS_ATTEMPTS,
+      {
+        batchId,
+        retry:
+          result.error !== CALL_ANALYSIS_REFUSED_ERROR &&
+          attempts < MAX_CALL_ANALYSIS_ATTEMPTS,
+      },
     );
     if (status === 'pending') {
       summary.retried += 1;
-    } else {
+    } else if (status === 'failed') {
       summary.failed += 1;
     }
   }
@@ -185,14 +192,16 @@ async function settleBatch(
   // Rows whose session vanished (cascade) or had no context get no result.
   for (const row of rows) {
     if (!contexts.has(row.session_id)) {
-      await failSession(
+      const status = await failSession(
         supabase,
         run,
         row.session_id,
         SESSION_GONE_ERROR,
-        false,
+        { batchId, retry: false },
       );
-      summary.failed += 1;
+      if (status === 'failed') {
+        summary.failed += 1;
+      }
     }
   }
 
@@ -214,7 +223,7 @@ async function abandonBatch(
       run,
       row.session_id,
       `Batch ${batchId} did not settle within ${ABANDON_BATCH_MS / 3_600_000}h`,
-      row.attempts < MAX_CALL_ANALYSIS_ATTEMPTS,
+      { batchId, retry: row.attempts < MAX_CALL_ANALYSIS_ATTEMPTS },
     );
   }
   return rows.length;
@@ -353,7 +362,10 @@ async function submitPending(supabase: TypedSupabaseClient, run: RunLog) {
     }
     // The FK cascade should make this impossible, but a row with no session
     // would otherwise stay pending and be re-selected (FIFO) on every run.
-    await failSession(supabase, run, row.session_id, SESSION_GONE_ERROR, false);
+    await failSession(supabase, run, row.session_id, SESSION_GONE_ERROR, {
+      batchId: null,
+      retry: false,
+    });
     gone += 1;
   }
 
@@ -364,7 +376,7 @@ async function submitPending(supabase: TypedSupabaseClient, run: RunLog) {
       run,
       rejected.sessionId,
       rejected.error ?? 'Unusable transcript',
-      false,
+      { batchId: null, retry: false },
     );
   }
   const skipped = alreadyAnalyzed.size + prepared.rejected.length + gone;
