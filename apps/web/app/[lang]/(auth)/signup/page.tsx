@@ -1,11 +1,9 @@
 import { Sparkles } from 'lucide-react';
 import { getMessages, setRequestLocale } from 'next-intl/server';
-import { Suspense } from 'react';
 
 import Footer from '@/components/footer';
-import { HeaderStatic } from '@/components/header-static';
 import type { Locale } from '@/lib/i18n/i18n-config';
-import { AuthHeader, SignUpFormWithSearchParams } from '../auth-search-params';
+import { AuthHeader } from '../auth-header';
 import { SignUpForm } from './signup-form';
 
 export default async function SignUpPage(props: {
@@ -17,9 +15,7 @@ export default async function SignUpPage(props: {
 
   return (
     <>
-      <Suspense fallback={<HeaderStatic />}>
-        <AuthHeader />
-      </Suspense>
+      <AuthHeader />
       <main
         className="flex min-h-[calc(100vh-65px)] flex-col justify-center bg-linear-to-br from-gray-900 to-gray-800 p-4 pt-11 sm:min-h-screen sm:items-center sm:pt-0"
         id="main-content"
@@ -36,9 +32,7 @@ export default async function SignUpPage(props: {
             <p className="mb-8 text-center text-muted-foreground">
               {dict.auth.signup.subtitle}
             </p>
-            <Suspense fallback={<SignUpForm lang={lang} />}>
-              <SignUpFormWithSearchParams lang={lang} />
-            </Suspense>
+            <SignUpForm lang={lang} />
           </div>
         </div>
       </main>

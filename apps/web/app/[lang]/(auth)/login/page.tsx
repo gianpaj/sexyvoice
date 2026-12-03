@@ -1,10 +1,8 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Suspense } from 'react';
 
 import Footer from '@/components/footer';
-import { HeaderStatic } from '@/components/header-static';
 import type { Locale } from '@/lib/i18n/i18n-config';
-import { AuthHeader, LoginFormWithSearchParams } from '../auth-search-params';
+import { AuthHeader } from '../auth-header';
 import { LoginForm } from './login-form';
 
 export default async function LoginPage(props: {
@@ -16,9 +14,7 @@ export default async function LoginPage(props: {
 
   return (
     <>
-      <Suspense fallback={<HeaderStatic />}>
-        <AuthHeader />
-      </Suspense>
+      <AuthHeader />
       <main
         className="flex min-h-[calc(100vh-65px)] flex-col justify-center bg-linear-to-br from-gray-900 to-gray-800 p-4 pt-11 sm:min-h-screen sm:items-center sm:pt-0"
         id="main-content"
@@ -31,9 +27,7 @@ export default async function LoginPage(props: {
             <p className="mb-8 text-center text-muted-foreground">
               {t('login.subtitle')}
             </p>
-            <Suspense fallback={<LoginForm lang={lang} />}>
-              <LoginFormWithSearchParams lang={lang} />
-            </Suspense>
+            <LoginForm lang={lang} />
           </div>
         </div>
       </main>

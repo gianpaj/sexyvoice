@@ -3,32 +3,33 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocalStorage } from '@/hooks/use-local-storage';
+import { useSearchParam } from '@/hooks/use-search-param';
 import { getCloneDemoRedirect } from '@/lib/clone/demo-redirect';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { LogosGoogleIcon } from '@/lib/icons';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
-export function LoginForm({
-  lang,
-  redirectTo,
-  initialEmail,
-}: {
-  lang: Locale;
-  redirectTo?: string | null;
-  initialEmail?: string | null;
-}) {
+export function LoginForm({ lang }: { lang: Locale }) {
   const t = useTranslations('auth.login');
+  const redirectTo = useSearchParam('redirect_to');
+  const initialEmail = useSearchParam('email');
   const [lastUsedAuth, setLastUsedAuth] = useLocalStorage('lastUsedAuth', '');
   const [lastUsedAuthFixed] = useState(lastUsedAuth);
 
-  const [email, setEmail] = useState(initialEmail || '');
+  const [email, setEmail] = useState('');
+  // The URL is only readable after hydration; keep anything already typed.
+  useEffect(() => {
+    if (initialEmail) {
+      setEmail((current) => current || initialEmail);
+    }
+  }, [initialEmail]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
