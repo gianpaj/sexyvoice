@@ -1481,5 +1481,14 @@
     "emotions": "Emociones",
     "pace": "Ritmo",
     "vocalSounds": "Sonidos vocales"
+  },
+  "telegramStats": {
+    "signupConversion": {
+      "title": "Conversión de registros a {days} días",
+      "description": "Porcentaje de registros que realizan su primer pago en {days} días. Solo se muestran días con el plazo completo.",
+      "dailyRate": "Tasa diaria",
+      "movingAverage": "Media móvil de {days} días",
+      "latestAverage": "Última media {rate}"
+    }
   }
 }

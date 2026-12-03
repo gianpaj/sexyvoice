@@ -1,4 +1,7 @@
 import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
+
+import messages from '@/messages/en.json';
 
 import '../globals.css';
 
@@ -15,7 +18,14 @@ export default function TelegramLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <NextIntlClientProvider
+          locale="en"
+          messages={{ telegramStats: messages.telegramStats }}
+        >
+          {children}
+        </NextIntlClientProvider>
+      </body>
     </html>
   );
 }
