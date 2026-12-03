@@ -1,4 +1,6 @@
-import { Room } from 'livekit-client';
+import { LocalAudioTrack, Room, Track } from 'livekit-client';
+
+import { acquireCallMicrophone } from '@/lib/call-microphone';
 
 export const audioCaptureDefaults = {
   echoCancellation: true,
@@ -12,42 +14,60 @@ export function createVoiceChatRoom() {
   });
 }
 
-interface PreparedCall {
-  audioReady: Promise<void>;
-  room: Room;
+export function prepareVoiceChatCall() {
+  const room = createVoiceChatRoom();
+  // iOS needs the original tap to unlock playback and request microphone access.
+  const audioReady = room.startAudio();
+  audioReady.catch(() => undefined);
+  const controller = new AbortController();
+  const microphoneReady = acquireCallMicrophone(
+    controller.signal,
+    audioCaptureDefaults,
+  ).then((track) => {
+    if (typeof track === 'string') return track;
+    // LiveKit needs to manage the track so mute releases the microphone.
+    const microphone = new LocalAudioTrack(track, undefined, false);
+    microphone.source = Track.Source.Microphone;
+    return microphone;
+  });
+  const discard = () => {
+    controller.abort();
+    microphoneReady
+      .then((microphone) => {
+        if (typeof microphone !== 'string') microphone.stop();
+      })
+      .catch(() => undefined);
+    room.disconnect().catch(() => undefined);
+  };
+  return { audioReady, discard, microphoneReady, room };
 }
+
+type PreparedCall = ReturnType<typeof prepareVoiceChatCall>;
 
 let pending:
   | {
       call: PreparedCall;
       conversationId: string;
-      discard: () => void;
       timeout: ReturnType<typeof setTimeout>;
     }
   | undefined;
 
 export function prepareCallFromCard() {
-  const room = createVoiceChatRoom();
-  // iOS needs the original tap to unlock audio, before we create the thread.
-  const audioReady = room.startAudio();
-  audioReady.catch(() => undefined);
-  const discard = () => {
-    room.disconnect().catch(() => undefined);
-  };
+  const call = prepareVoiceChatCall();
   return {
-    discard,
+    discard: call.discard,
+    microphoneReady: call.microphoneReady,
     handOff(conversationId: string) {
       if (pending) {
         clearTimeout(pending.timeout);
-        pending.discard();
+        pending.call.discard();
       }
       pending = {
-        call: { audioReady, room },
+        call,
         conversationId,
-        discard,
         timeout: setTimeout(() => {
           pending = undefined;
-          discard();
+          call.discard();
         }, 30_000),
       };
     },

@@ -16,6 +16,7 @@ export function isUsableMicrophone(track: MediaStreamTrack) {
 
 export async function acquireCallMicrophone(
   signal: AbortSignal,
+  audioOptions?: MediaTrackConstraints,
 ): Promise<MediaStreamTrack | MicrophoneError> {
   signal.throwIfAborted();
   if (!(window.isSecureContext && navigator.mediaDevices?.getUserMedia)) {
@@ -28,7 +29,9 @@ export async function acquireCallMicrophone(
   try {
     const deviceId = getPreferredAudioInput();
     const request = navigator.mediaDevices.getUserMedia({
-      audio: deviceId ? { deviceId: { ideal: deviceId } } : true,
+      audio: deviceId
+        ? { ...audioOptions, deviceId: { ideal: deviceId } }
+        : (audioOptions ?? true),
     });
     const cancelled = new Promise<MicrophoneError>((resolve, reject) => {
       onAbort = () => reject(signal.reason);

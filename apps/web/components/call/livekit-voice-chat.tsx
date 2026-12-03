@@ -45,6 +45,7 @@ import {
   audioCaptureDefaults,
   createVoiceChatRoom,
   prepareCallFromCard,
+  prepareVoiceChatCall,
   takeCallFromCard,
 } from './voice-chat-room';
 import {
@@ -194,7 +195,12 @@ export function LiveKitVoiceChat({
     history: VoiceChatMessage[] = [],
     prepared?: ReturnType<typeof takeCallFromCard>,
   ) => {
-    if (active.current) return;
+    if (active.current) {
+      prepared?.discard();
+      return;
+    }
+    const preflight =
+      prepared ?? (pythonCall ? prepareVoiceChatCall() : undefined);
     setError(null);
     pendingTurn.current = null;
     setSending(false);
@@ -209,7 +215,7 @@ export function LiveKitVoiceChat({
     setMessages([]);
     setState('connecting');
     const firefox = /Firefox\//.test(navigator.userAgent);
-    const current = prepared?.room ?? createVoiceChatRoom();
+    const current = preflight?.room ?? createVoiceChatRoom();
     active.current = current;
     current.registerTextStreamHandler(
       'lk.transcription',
@@ -408,9 +414,21 @@ export function LiveKitVoiceChat({
     );
     try {
       // Unlock audio synchronously from the user's call gesture, before any fetch.
-      const audioReady = prepared?.audioReady ?? current.startAudio();
+      const audioReady = preflight?.audioReady ?? current.startAudio();
       // Attach a handler immediately, including when the token request fails.
       audioReady.catch(() => undefined);
+      if (preflight) {
+        const microphone = await preflight.microphoneReady;
+        if (typeof microphone === 'string') {
+          failWithMessage(tCall(`microphone.${microphone}`));
+          return;
+        }
+        if (active.current !== current) {
+          microphone.stop();
+          return;
+        }
+        pendingMicrophone.current = microphone;
+      }
       const response = pythonCall
         ? await fetch('/api/call-token', {
             method: 'POST',
@@ -448,7 +466,7 @@ export function LiveKitVoiceChat({
       assignedThread = token.conversationId;
       await audioReady;
       if (active.current !== current) return;
-      if (firefox) {
+      if (firefox && !preflight) {
         // Before capture permission, Firefox can restrict ICE to the Tailnet interface.
         const microphone = await createLocalAudioTrack(audioCaptureDefaults);
         if (active.current !== current) {
@@ -638,6 +656,15 @@ export function LiveKitVoiceChat({
     let prepared: ReturnType<typeof prepareCallFromCard> | undefined;
     try {
       prepared = prepareCallFromCard();
+      const microphone = await prepared.microphoneReady;
+      if (!mounted.current || typeof microphone === 'string') {
+        prepared.discard();
+        if (mounted.current && typeof microphone === 'string') {
+          toast.error(tCall(`microphone.${microphone}`));
+          setCallingAgain(false);
+        }
+        return;
+      }
       const id = await pythonCall.openConversation();
       if (!id) throw new Error('Conversation unavailable');
       if (!mounted.current) {

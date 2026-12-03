@@ -22,6 +22,7 @@ const sdk = vi.hoisted(() => ({
   rooms: [] as any[],
   push: vi.fn(),
   createLocalAudioTrack: vi.fn(),
+  getUserMedia: vi.fn(),
 }));
 vi.mock('@/lib/i18n/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/i18n/navigation')>()),
@@ -40,6 +41,23 @@ vi.mock('@livekit/components-react', async () => {
 vi.mock('livekit-client', () => ({
   ConnectionState: { Connected: 'connected' },
   createLocalAudioTrack: sdk.createLocalAudioTrack,
+  LocalAudioTrack: class {
+    source?: string;
+    readonly mediaStreamTrack: MediaStreamTrack;
+    readonly isUserProvided: boolean;
+    constructor(
+      mediaStreamTrack: MediaStreamTrack,
+      _constraints: undefined,
+      isUserProvided: boolean,
+    ) {
+      this.mediaStreamTrack = mediaStreamTrack;
+      this.isUserProvided = isUserProvided;
+    }
+    stop() {
+      this.mediaStreamTrack.stop();
+    }
+  },
+  Track: { Source: { Microphone: 'microphone' } },
   RoomEvent: {
     ParticipantConnected: 'participant',
     ParticipantDisconnected: 'participantDisconnected',
@@ -495,9 +513,34 @@ describe('JS browser call', () => {
 });
 
 describe('Python Inworld call on the chat page', () => {
-  async function startPythonCall(
+  function microphoneStream() {
+    const track = {
+      readyState: 'live',
+      enabled: true,
+      muted: false,
+      stop: vi.fn(),
+    };
+    return {
+      getAudioTracks: () => [track],
+      getTracks: () => [track],
+    };
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('isSecureContext', true);
+    sdk.getUserMedia.mockReset().mockResolvedValue(microphoneStream());
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: sdk.getUserMedia },
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'mediaDevices');
+  });
+
+  function renderPythonCall(
     fromCard = false,
-    openConversation = vi.fn().mockResolvedValue(null),
+    openConversation: () => Promise<string | null> = async () => null,
   ) {
     const conversationId = '60606060-6060-4060-8060-606060606061';
     const preset = {
@@ -537,6 +580,14 @@ describe('Python Inworld call on the chat page', () => {
         />
       </NextIntlClientProvider>,
     );
+    return conversationId;
+  }
+
+  async function startPythonCall(
+    fromCard = false,
+    openConversation?: () => Promise<string | null>,
+  ) {
+    const conversationId = renderPythonCall(fromCard, openConversation);
     if (!fromCard) {
       await screen.findByText('Earlier text');
       const room = await start();
@@ -566,10 +617,78 @@ describe('Python Inworld call on the chat page', () => {
     );
   }
 
+  it('asks for permission on tap and waits before fetching a token', async () => {
+    const capture =
+      Promise.withResolvers<ReturnType<typeof microphoneStream>>();
+    sdk.getUserMedia.mockReturnValueOnce(capture.promise);
+    renderPythonCall();
+    await screen.findByText('Earlier text');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
+    expect(sdk.getUserMedia).toHaveBeenCalledOnce();
+    expect(fetch).not.toHaveBeenCalledWith(
+      '/api/call-token',
+      expect.anything(),
+    );
+    const [room] = sdk.rooms;
+    expect(room.connect).not.toHaveBeenCalled();
+
+    const stream = microphoneStream();
+    await act(async () => capture.resolve(stream));
+    await waitFor(() => expect(room.connect).toHaveBeenCalledOnce());
+    expect(room.localParticipant.publishTrack).not.toHaveBeenCalled();
+
+    await admitPythonAgent(room);
+    expect(room.localParticipant.publishTrack).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        mediaStreamTrack: stream.getAudioTracks()[0],
+        isUserProvided: false,
+        source: 'microphone',
+      }),
+    );
+  });
+
+  it('leaves chat available and skips the call when permission is denied', async () => {
+    sdk.getUserMedia.mockRejectedValueOnce(
+      new DOMException('Denied', 'NotAllowedError'),
+    );
+    renderPythonCall();
+    await screen.findByText('Earlier text');
+    fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
+
+    expect(
+      await screen.findByText(messages.call.microphone.denied),
+    ).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled();
+    expect(fetch).not.toHaveBeenCalledWith(
+      '/api/call-token',
+      expect.anything(),
+    );
+  });
+
+  it('releases a microphone granted after hanging up during the prompt', async () => {
+    const capture =
+      Promise.withResolvers<ReturnType<typeof microphoneStream>>();
+    sdk.getUserMedia.mockReturnValueOnce(capture.promise);
+    renderPythonCall();
+    await screen.findByText('Earlier text');
+    fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'End call' }));
+
+    const stream = microphoneStream();
+    await act(async () => capture.resolve(stream));
+    expect(stream.getAudioTracks()[0].stop).toHaveBeenCalledOnce();
+    expect(fetch).not.toHaveBeenCalledWith(
+      '/api/call-token',
+      expect.anything(),
+    );
+  });
+
   it('dials once on arrival from a card and reuses its unlocked room', async () => {
     const { room, conversationId } = await startPythonCall(true);
     expect(sdk.rooms).toHaveLength(1);
     expect(room.startAudio).toHaveBeenCalledOnce();
+    expect(sdk.getUserMedia).toHaveBeenCalledOnce();
     expect(fetch).toHaveBeenCalledWith(
       '/api/call-token',
       expect.objectContaining({
@@ -739,9 +858,7 @@ describe('Python Inworld call on the chat page', () => {
     });
     await waitFor(() => expect(modeSwitch).toBeEnabled());
     expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
-    expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(
-      true,
-    );
+    expect(room.localParticipant.publishTrack).toHaveBeenCalledOnce();
 
     const muted = Promise.withResolvers<string>();
     room.localParticipant.performRpc.mockReturnValueOnce(muted.promise);

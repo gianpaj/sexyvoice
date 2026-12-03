@@ -134,6 +134,16 @@ function CallExperienceScreens({
     presetId: string;
   } | null>(null);
   const [connecting, setConnecting] = useState(false);
+  const linkedDial = useRef<ReturnType<typeof prepareCallFromCard> | null>(
+    null,
+  );
+  useEffect(
+    () => () => {
+      linkedDial.current?.discard();
+      linkedDial.current = null;
+    },
+    [],
+  );
   const [microphoneError, setMicrophoneError] =
     useState<MicrophoneError | null>(null);
   const [savedVoices, setSavedVoices] = useState(initialSavedVoices);
@@ -224,30 +234,34 @@ function CallExperienceScreens({
   }, []);
 
   const dialLinkedConversation = async (presetId: string) => {
-    if (connecting || !openConversation) return;
+    if (connecting || linkedDial.current || !openConversation) return;
     setConnecting(true);
     player.stop();
-    let prepared: ReturnType<typeof prepareCallFromCard> | undefined;
-    let handedOff = false;
+    const prepared = prepareCallFromCard();
+    linkedDial.current = prepared;
     try {
-      prepared = prepareCallFromCard();
+      const microphone = await prepared.microphoneReady;
+      if (linkedDial.current !== prepared) return;
+      if (typeof microphone === 'string') {
+        toast.error(t(`microphone.${microphone}`));
+        return;
+      }
       const id = await openConversation({
         characterId: presetId,
         language: pgState.language,
         scene: pgState.sceneInstructions ?? null,
       });
-      if (!id) {
-        toast.error(chat('chatError'));
-        return;
-      }
+      if (linkedDial.current !== prepared) return;
+      if (!id) throw new Error('Conversation unavailable');
       prepared.handOff(id);
-      handedOff = true;
+      linkedDial.current = null;
       router.push(`/dashboard/call?conversation=${id}`);
     } catch {
-      toast.error(chat('chatError'));
+      if (linkedDial.current === prepared) toast.error(chat('chatError'));
     } finally {
-      if (!handedOff) {
-        prepared?.discard();
+      if (linkedDial.current === prepared) {
+        linkedDial.current = null;
+        prepared.discard();
         setConnecting(false);
       }
     }

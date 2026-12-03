@@ -31,8 +31,9 @@ const toastMock = vi.hoisted(() =>
 );
 const routerPush = vi.hoisted(() => vi.fn());
 const handOff = vi.hoisted(() => vi.fn());
+const prepareCall = vi.hoisted(() => vi.fn());
 vi.mock('@/components/call/voice-chat-room', () => ({
-  prepareCallFromCard: () => ({ discard: vi.fn(), handOff }),
+  prepareCallFromCard: prepareCall,
 }));
 const convertAudio = vi.hoisted(() => vi.fn());
 
@@ -201,6 +202,7 @@ beforeEach(() => {
   toastMock.error.mockClear();
   routerPush.mockClear();
   handOff.mockClear();
+  prepareCall.mockReset();
   window.scrollTo = vi.fn();
   fetchMock = vi.fn(async (url: string, init: RequestInit) => {
     if (url === '/api/clone-voice') {
@@ -254,6 +256,12 @@ describe('CallExperience picker', () => {
     'starts a conversation call from an eligible Inworld %s',
     async (entry) => {
       const openConversation = vi.fn().mockResolvedValue('linked-thread');
+      const permission = Promise.withResolvers<object>();
+      prepareCall.mockReturnValue({
+        discard: vi.fn(),
+        handOff,
+        microphoneReady: permission.promise,
+      });
       const clonedCharacter = {
         ...own,
         name: 'Inworld companion',
@@ -290,6 +298,10 @@ describe('CallExperience picker', () => {
           screen.getByRole('button', { name: 'Call Inworld companion' }),
         );
       }
+      expect(prepareCall).toHaveBeenCalledOnce();
+      expect(openConversation).not.toHaveBeenCalled();
+      expect(routerPush).not.toHaveBeenCalled();
+      permission.resolve({});
       await waitFor(() =>
         expect(routerPush).toHaveBeenCalledWith(
           '/dashboard/call?conversation=linked-thread',
