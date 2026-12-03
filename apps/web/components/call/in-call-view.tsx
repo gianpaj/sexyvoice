@@ -259,9 +259,13 @@ export function InCallView({
   else if (connected && agentState === 'listening') status = t('listening');
 
   const toggleMicrophone = () => {
-    setMutedByCaller(isMicrophoneEnabled);
+    const enable = !isMicrophoneEnabled;
+    if (!enable) setMutedByCaller(true);
     localParticipant
-      .setMicrophoneEnabled(!isMicrophoneEnabled)
+      .setMicrophoneEnabled(enable)
+      .then(() => {
+        if (enable) setMutedByCaller(false);
+      })
       .catch((error) => {
         setMutedByCaller(false);
         console.warn('Microphone toggle failed', error);

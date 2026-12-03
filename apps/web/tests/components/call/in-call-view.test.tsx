@@ -92,7 +92,7 @@ describe('InCallView microphone', () => {
     mocks.setMicrophoneEnabled.mockClear();
   });
 
-  it('shows muted status when the caller switched off the microphone', async () => {
+  it('shows muted status until the caller’s microphone restarts', async () => {
     const source = Object.assign(new EventTarget(), {
       muted: false,
       readyState: 'live',
@@ -116,6 +116,23 @@ describe('InCallView microphone', () => {
     expect(
       screen.queryByText(messages.call.inCall.microphoneInterrupted),
     ).not.toBeInTheDocument();
+
+    const restart = Promise.withResolvers<void>();
+    mocks.setMicrophoneEnabled.mockReturnValueOnce(restart.promise);
+    await user.click(screen.getByRole('button', { name: 'Unmute' }));
+    expect(mocks.setMicrophoneEnabled).toHaveBeenLastCalledWith(true);
+    expect(screen.getByText(messages.call.inCall.muted)).toBeVisible();
+    expect(
+      screen.queryByText(messages.call.inCall.microphoneInterrupted),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      mocks.microphoneEnabled = true;
+      source.readyState = 'live';
+      refresh();
+      restart.resolve();
+    });
+    expect(screen.getByText(messages.call.inCall.listening)).toBeVisible();
   });
 
   it('reports device mute and loss, then clears the warning when input returns', () => {
