@@ -17,13 +17,14 @@ import messages from '@/messages/en.json';
 const mocks = vi.hoisted(() => ({
   microphoneEnabled: true,
   microphoneTrack: undefined as unknown,
+  setMicrophoneEnabled: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('@livekit/components-react', () => ({
   useConnectionState: () => 'connected',
   useLocalParticipant: () => ({
     isMicrophoneEnabled: mocks.microphoneEnabled,
-    localParticipant: { setMicrophoneEnabled: vi.fn() },
+    localParticipant: { setMicrophoneEnabled: mocks.setMicrophoneEnabled },
     microphoneTrack: mocks.microphoneTrack,
   }),
   useVoiceAssistant: () => ({ state: 'listening' }),
@@ -75,26 +76,27 @@ function renderView(mode: CallRecordingMode | null) {
     start: vi.fn(),
     stop: vi.fn(),
   };
-  render(
+  const view = () => (
     <NextIntlClientProvider locale="en" messages={messages}>
       <InCallView elapsed="00:12" preset={preset} recording={recording} />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
-  return recording;
+  const { rerender } = render(view());
+  return { ...recording, refresh: () => rerender(view()) };
 }
 
 describe('InCallView microphone', () => {
   afterEach(() => {
     mocks.microphoneEnabled = true;
     mocks.microphoneTrack = undefined;
+    mocks.setMicrophoneEnabled.mockClear();
   });
 
-  it('shows muted status when the caller switched off the microphone', () => {
+  it('shows muted status when the caller switched off the microphone', async () => {
     const source = Object.assign(new EventTarget(), {
       muted: false,
-      readyState: 'ended',
+      readyState: 'live',
     });
-    mocks.microphoneEnabled = false;
     mocks.microphoneTrack = {
       audioTrack: {
         mediaStream: { getAudioTracks: () => [source] },
@@ -103,7 +105,13 @@ describe('InCallView microphone', () => {
       },
     };
 
-    renderView(null);
+    const { refresh } = renderView(null);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Mute' }));
+    expect(mocks.setMicrophoneEnabled).toHaveBeenCalledWith(false);
+    mocks.microphoneEnabled = false;
+    source.readyState = 'ended';
+    refresh();
     expect(screen.getByText(messages.call.inCall.muted)).toBeVisible();
     expect(
       screen.queryByText(messages.call.inCall.microphoneInterrupted),
@@ -123,7 +131,7 @@ describe('InCallView microphone', () => {
       on: trackEvents.addEventListener.bind(trackEvents),
     };
     mocks.microphoneTrack = { audioTrack: track };
-    renderView(null);
+    const { refresh } = renderView(null);
     const warning = messages.call.inCall.microphoneInterrupted;
 
     act(() => {
@@ -142,6 +150,13 @@ describe('InCallView microphone', () => {
     });
     expect(screen.getByText(warning)).toBeVisible();
 
+    mocks.microphoneEnabled = false;
+    refresh();
+    expect(screen.getByText(warning)).toBeVisible();
+    expect(
+      screen.queryByText(messages.call.inCall.muted),
+    ).not.toBeInTheDocument();
+
     const replacement = Object.assign(new EventTarget(), {
       muted: false,
       readyState: 'live',
@@ -150,6 +165,8 @@ describe('InCallView microphone', () => {
       track.mediaStream = { getAudioTracks: () => [replacement] };
       trackEvents.dispatchEvent(new Event('restarted'));
     });
+    mocks.microphoneEnabled = true;
+    refresh();
     expect(screen.queryByText(warning)).not.toBeInTheDocument();
   });
 });

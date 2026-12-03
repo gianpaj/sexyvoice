@@ -244,18 +244,29 @@ export function InCallView({
   const { disconnect } = useConnection();
   useAgentWatchdog();
 
+  const [mutedByCaller, setMutedByCaller] = useState(false);
   const microphoneInterrupted = useMicrophoneInterrupted(
     microphoneTrack?.audioTrack,
   );
   const connected = connectionState === ConnectionState.Connected;
   const muted = connected && !isMicrophoneEnabled;
   let status = t('connecting');
-  if (muted) status = t('muted');
-  else if (connected && microphoneInterrupted)
+  if (muted && mutedByCaller) status = t('muted');
+  else if (connected && (microphoneInterrupted || (muted && microphoneTrack)))
     status = t('microphoneInterrupted');
   else if (connected && agentState === 'speaking') status = t('speaking');
   else if (connected && agentState === 'thinking') status = t('thinking');
   else if (connected && agentState === 'listening') status = t('listening');
+
+  const toggleMicrophone = () => {
+    setMutedByCaller(isMicrophoneEnabled);
+    localParticipant
+      .setMicrophoneEnabled(!isMicrophoneEnabled)
+      .catch((error) => {
+        setMutedByCaller(false);
+        console.warn('Microphone toggle failed', error);
+      });
+  };
 
   return (
     <div
@@ -283,11 +294,7 @@ export function InCallView({
           aria-pressed={muted}
           className={`${roundButton} border border-slate-700/70 bg-slate-800/60 text-slate-50 hover:bg-slate-800 disabled:opacity-50`}
           disabled={!connected}
-          onClick={() =>
-            localParticipant
-              .setMicrophoneEnabled(!isMicrophoneEnabled)
-              .catch((error) => console.warn('Microphone toggle failed', error))
-          }
+          onClick={toggleMicrophone}
           type="button"
         >
           {muted ? (
