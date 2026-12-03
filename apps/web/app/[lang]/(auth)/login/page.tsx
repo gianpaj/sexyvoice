@@ -1,26 +1,20 @@
-import { getTranslations } from 'next-intl/server';
-import { Suspense } from 'react';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import Footer from '@/components/footer';
-import { HeaderStatic } from '@/components/header-static';
-import { getCloneDemoRedirect } from '@/lib/clone/demo-redirect';
 import type { Locale } from '@/lib/i18n/i18n-config';
+import { AuthHeader } from '../auth-header';
 import { LoginForm } from './login-form';
 
 export default async function LoginPage(props: {
   params: Promise<{ lang: Locale }>;
-  searchParams?: Promise<{ redirect_to?: string | string[] }>;
 }) {
-  const [{ lang }, searchParams] = await Promise.all([
-    props.params,
-    props.searchParams ?? Promise.resolve({ redirect_to: undefined }),
-  ]);
-  const redirectTo = getCloneDemoRedirect(searchParams.redirect_to);
+  const { lang } = await props.params;
+  setRequestLocale(lang);
   const t = await getTranslations({ locale: lang, namespace: 'auth' });
 
   return (
     <>
-      <HeaderStatic authRedirectTo={redirectTo} />
+      <AuthHeader />
       <main
         className="flex min-h-[calc(100vh-65px)] flex-col justify-center bg-linear-to-br from-gray-900 to-gray-800 p-4 pt-11 sm:min-h-screen sm:items-center sm:pt-0"
         id="main-content"
@@ -33,9 +27,7 @@ export default async function LoginPage(props: {
             <p className="mb-8 text-center text-muted-foreground">
               {t('login.subtitle')}
             </p>
-            <Suspense>
-              <LoginForm lang={lang} />
-            </Suspense>
+            <LoginForm lang={lang} />
           </div>
         </div>
       </main>
