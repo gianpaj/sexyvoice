@@ -10,8 +10,11 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LoginForm } from '@/app/[lang]/(auth)/login/login-form';
-import { SignUpForm } from '@/app/[lang]/(auth)/signup/signup-form';
+import {
+  AuthHeader,
+  LoginFormWithSearchParams,
+  SignUpFormWithSearchParams,
+} from '@/app/[lang]/(auth)/auth-search-params';
 import messages from '@/messages/en.json';
 
 const { auth, push, fetchMock } = vi.hoisted(() => ({
@@ -34,6 +37,32 @@ vi.mock('@/hooks/use-local-storage', () => ({
   useLocalStorage: () => ['', vi.fn()],
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), dismiss: vi.fn() } }));
+vi.mock('@/hooks/use-mobile', () => ({
+  useIsMobileSizes: () => ({ isMobile375: false }),
+}));
+vi.mock('@/lib/i18n/navigation', () => ({
+  Link: ({
+    children,
+    href,
+    prefetch: _prefetch,
+    ...rest
+  }: {
+    children: React.ReactNode;
+    href: string | { pathname: string; query: Record<string, string> };
+    prefetch?: boolean;
+  }) => {
+    const query =
+      typeof href === 'string'
+        ? ''
+        : new URLSearchParams(href.query).toString();
+    const path = typeof href === 'string' ? href : href.pathname;
+    return (
+      <a href={query ? `${path}?${query}` : path} {...rest}>
+        {children}
+      </a>
+    );
+  },
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -64,8 +93,23 @@ const submitEmail = () => {
 };
 
 describe('demo auth handoff', () => {
+  it('keeps the selection in the header login and signup links', () => {
+    wrap(<AuthHeader />);
+    const query = `?redirect_to=${encodeURIComponent(destination)}`;
+    for (const [name, path] of [
+      [messages.header.login, '/login'],
+      [messages.header.signup, '/signup'],
+    ]) {
+      const links = screen.getAllByRole('link', { name });
+      expect(links).toHaveLength(2);
+      for (const link of links) {
+        expect(link).toHaveAttribute('href', `${path}${query}`);
+      }
+    }
+  });
+
   it('keeps the selection in login and the signup link', async () => {
-    wrap(<LoginForm lang="en" />);
+    wrap(<LoginFormWithSearchParams lang="en" />);
     expect(
       screen.getByRole('link', { name: messages.auth.login.signUp }),
     ).toHaveAttribute(
@@ -77,7 +121,7 @@ describe('demo auth handoff', () => {
   });
 
   it('passes the selection into both OAuth callbacks', async () => {
-    const { unmount } = wrap(<LoginForm lang="en" />);
+    const { unmount } = wrap(<LoginFormWithSearchParams lang="en" />);
     fireEvent.click(screen.getByText(messages.auth.login.signInWithGoogle));
     await waitFor(() => expect(auth.signInWithOAuth).toHaveBeenCalled());
     expect(
@@ -87,7 +131,7 @@ describe('demo auth handoff', () => {
     ).toBe(destination);
     unmount();
     auth.signInWithOAuth.mockClear();
-    wrap(<SignUpForm lang="en" redirectTo={destination} />);
+    wrap(<SignUpFormWithSearchParams lang="en" />);
     fireEvent.click(screen.getByText('Sign up with Google'));
     await waitFor(() => expect(auth.signInWithOAuth).toHaveBeenCalled());
     expect(
@@ -98,7 +142,7 @@ describe('demo auth handoff', () => {
   });
 
   it('passes the selection into email signup and the login link', async () => {
-    wrap(<SignUpForm lang="en" redirectTo={destination} />);
+    wrap(<SignUpFormWithSearchParams lang="en" />);
     expect(
       screen.getByRole('link', { name: messages.auth.signup.signIn }),
     ).toHaveAttribute(

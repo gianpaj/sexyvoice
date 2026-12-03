@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -15,14 +15,20 @@ import type { Locale } from '@/lib/i18n/i18n-config';
 import { LogosGoogleIcon } from '@/lib/icons';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
-export function LoginForm({ lang }: { lang: Locale }) {
+export function LoginForm({
+  lang,
+  redirectTo,
+  initialEmail,
+}: {
+  lang: Locale;
+  redirectTo?: string | null;
+  initialEmail?: string | null;
+}) {
   const t = useTranslations('auth.login');
-  const searchParams = useSearchParams();
-  const redirectTo = searchParams.get('redirect_to');
   const [lastUsedAuth, setLastUsedAuth] = useLocalStorage('lastUsedAuth', '');
   const [lastUsedAuthFixed] = useState(lastUsedAuth);
 
-  const [email, setEmail] = useState(searchParams.get('email') || '');
+  const [email, setEmail] = useState(initialEmail || '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
