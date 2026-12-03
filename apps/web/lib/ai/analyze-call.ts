@@ -127,11 +127,15 @@ function pickTimestamp(turn: TranscriptTurn): string | null {
   return typeof ts === 'string' ? ts : null;
 }
 
+function userTurnKey({ content, role, timestamp }: ConversationMessage) {
+  return role === 'user' && timestamp && Number.isFinite(Date.parse(timestamp))
+    ? JSON.stringify([timestamp, content])
+    : null;
+}
+
 /**
- * The transcript JSON is written by the external LiveKit agent and is not a
- * guaranteed shape. Handle a bare array, `{ messages }` (assistant turns) and
- * `{ user_transcriptions }` (user turns), normalising to role/content/timestamp
- * and sorting chronologically.
+ * Normalize and sort one call's transcript, including legacy bare arrays and
+ * transcripts with separate user transcriptions.
  */
 export function extractMessages(
   transcript: Json | null,
@@ -145,18 +149,18 @@ export function extractMessages(
     user_transcriptions?: unknown;
   };
 
-  let assistantTurns: TranscriptTurn[] = [];
+  let messageTurns: TranscriptTurn[] = [];
   if (Array.isArray(transcript)) {
-    assistantTurns = transcript as TranscriptTurn[];
+    messageTurns = transcript as TranscriptTurn[];
   } else if (Array.isArray(root.messages)) {
-    assistantTurns = root.messages as TranscriptTurn[];
+    messageTurns = root.messages as TranscriptTurn[];
   }
 
   const userTurns: TranscriptTurn[] = Array.isArray(root.user_transcriptions)
     ? (root.user_transcriptions as TranscriptTurn[])
     : [];
 
-  const normalizedAssistant = assistantTurns
+  const messages = messageTurns
     .filter(
       (turn): turn is TranscriptTurn => !!turn && typeof turn === 'object',
     )
@@ -182,9 +186,27 @@ export function extractMessages(
     }))
     .filter((msg) => msg.content);
 
-  return [...normalizedAssistant, ...normalizedUser].sort(
-    (a, b) => toEpoch(a.timestamp) - toEpoch(b.timestamp),
-  );
+  // The worker writes the same text and timestamp to both arrays. Match one
+  // copy at a time and keep the original timestamp precision for matching.
+  const userMessageCounts = new Map<string, number>();
+  for (const message of messages) {
+    const key = userTurnKey(message);
+    if (key !== null) {
+      userMessageCounts.set(key, (userMessageCounts.get(key) ?? 0) + 1);
+    }
+  }
+
+  for (const message of normalizedUser) {
+    const key = userTurnKey(message);
+    const count = key === null ? 0 : (userMessageCounts.get(key) ?? 0);
+    if (key !== null && count > 0) {
+      userMessageCounts.set(key, count - 1);
+    } else {
+      messages.push(message);
+    }
+  }
+
+  return messages.sort((a, b) => toEpoch(a.timestamp) - toEpoch(b.timestamp));
 }
 
 /** Parse a timestamp to epoch ms; missing/invalid values sort first (0). */
