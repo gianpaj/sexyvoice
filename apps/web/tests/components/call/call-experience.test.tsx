@@ -18,6 +18,7 @@ import messages from '@/messages/en.json';
 const connection = vi.hoisted(() => ({
   connect: vi.fn(),
   disconnect: vi.fn(),
+  microphoneStatus: 'unknown',
   shouldConnect: false,
   state: 'disconnected',
 }));
@@ -45,6 +46,7 @@ vi.mock('@/hooks/use-connection', () => ({
   useConnection: () => ({
     connect: connection.connect,
     disconnect: connection.disconnect,
+    microphoneStatus: connection.microphoneStatus,
     shouldConnect: connection.shouldConnect,
   }),
 }));
@@ -58,9 +60,6 @@ vi.mock('@/hooks/use-call-recording', () => ({
 }));
 vi.mock('@/hooks/use-call-timer', () => ({
   useCallTimer: () => ({ formattedTime: '01:42' }),
-}));
-vi.mock('@/hooks/use-microphone-permission', () => ({
-  useMicrophonePermission: () => 'unknown',
 }));
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => false }));
 vi.mock('next/dynamic', () => ({

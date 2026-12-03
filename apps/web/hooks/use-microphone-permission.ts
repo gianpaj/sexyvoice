@@ -17,8 +17,7 @@ export function useMicrophonePermission() {
   useEffect(() => {
     let permission: PermissionStatus | undefined;
     let cancelled = false;
-    // Firefox and older Safari reject the `microphone` name; status then
-    // stays `unknown` until `request()` runs.
+    // Some browsers only reveal the permission through the capture result.
     navigator.permissions
       ?.query({ name: 'microphone' as PermissionName })
       .then((result) => {
@@ -34,5 +33,5 @@ export function useMicrophonePermission() {
     };
   }, []);
 
-  return status;
+  return { setStatus, status };
 }

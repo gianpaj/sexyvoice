@@ -21,7 +21,6 @@ import { useCallRecording } from '@/hooks/use-call-recording';
 import { useCallTimer } from '@/hooks/use-call-timer';
 import { useConnection } from '@/hooks/use-connection';
 import { useDeferredCharacterDelete } from '@/hooks/use-deferred-character-delete';
-import { useMicrophonePermission } from '@/hooks/use-microphone-permission';
 import { usePlaygroundState } from '@/hooks/use-playground-state';
 import {
   SamplePlayerProvider,
@@ -108,10 +107,9 @@ function CallExperienceScreens({
 }: CallExperienceProps) {
   const t = useTranslations('call');
   const { pgState, dispatch, helpers, selectPreset } = usePlaygroundState();
-  const { connect, shouldConnect } = useConnection();
+  const { connect, microphoneStatus, shouldConnect } = useConnection();
   const connectionState = useConnectionState();
   const { formattedTime } = useCallTimer(connectionState);
-  const microphone = useMicrophonePermission();
   const player = useSamplePlayer();
   const { flush: flushDeletes, remove } = useDeferredCharacterDelete();
 
@@ -376,8 +374,12 @@ function CallExperienceScreens({
         callVoices={callVoices}
         connecting={connecting}
         isPaidUser={isPaidUser}
-        microphone={microphone}
-        microphoneError={microphoneError}
+        microphone={microphoneStatus}
+        microphoneError={
+          microphoneStatus === 'ready' && microphoneError === 'denied'
+            ? null
+            : microphoneError
+        }
         onDelete={() => selected && handleDelete(selected)}
         onEdit={() =>
           selected && openCreator({ kind: 'edit', presetId: selected.id })

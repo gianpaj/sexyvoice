@@ -104,6 +104,7 @@ it('refreshes credits when a call is rejected for insufficient balance', async (
   });
   expect(mocks.refetchQueries).not.toHaveBeenCalled();
   expect(result.current.shouldConnect).toBe(false);
+  expect(result.current.microphoneStatus).toBe('ready');
 });
 
 it('sends a fresh browser timestamp and time zone on every connection', async () => {

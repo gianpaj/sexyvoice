@@ -24,6 +24,10 @@ import { invalidateCredits } from '@/lib/credits-query';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import useSupabaseBrowser from '@/lib/supabase/client';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
+import {
+  type MicrophoneStatus,
+  useMicrophonePermission,
+} from './use-microphone-permission';
 import { usePlaygroundState } from './use-playground-state';
 
 type ConnectFn = () => Promise<MicrophoneError | undefined>;
@@ -33,6 +37,7 @@ const TOKEN_REQUEST_TIMEOUT_MS = 30_000;
 interface TokenGeneratorData {
   connect: ConnectFn;
   disconnect: () => Promise<void>;
+  microphoneStatus: MicrophoneStatus;
   microphoneTrack: MediaStreamTrack | null;
   pgState: PlaygroundState;
   shouldConnect: boolean;
@@ -65,6 +70,8 @@ export const ConnectionProvider = ({
   });
   const pendingConnection = useRef<AbortController | null>(null);
   const microphone = useRef<MediaStreamTrack | null>(null);
+  const { status: microphoneStatus, setStatus: setMicrophoneStatus } =
+    useMicrophonePermission();
 
   const releaseMicrophone = useCallback(() => {
     pendingConnection.current?.abort();
@@ -93,10 +100,14 @@ export const ConnectionProvider = ({
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       const result = await acquireCallMicrophone(request.signal);
-      if (typeof result === 'string') return result;
+      if (typeof result === 'string') {
+        if (result === 'denied') setMicrophoneStatus('blocked');
+        return result;
+      }
       track = result;
       request.signal.throwIfAborted();
       if (!isUsableMicrophone(track)) return 'unavailable';
+      setMicrophoneStatus('ready');
       microphone.current = track;
       timeout = setTimeout(() => {
         tokenTimedOut = true;
@@ -166,6 +177,7 @@ export const ConnectionProvider = ({
       value={{
         connect,
         disconnect,
+        microphoneStatus,
         microphoneTrack: connectionDetails.microphoneTrack,
         pgState,
         shouldConnect: connectionDetails.shouldConnect,
