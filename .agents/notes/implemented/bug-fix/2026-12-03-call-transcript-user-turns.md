@@ -17,4 +17,4 @@ The shared parser matches user turns across the two arrays one for one using cle
 
 ## Consequences
 
-Batch, realtime, and backfill prompts use the same normalized turns from one call. Unmatched entries survive, including entries without a usable timestamp. The parser needs matching timestamp strings to identify two copies of a turn.
+Batch, realtime, and backfill prompts use the same normalized turns from one call. Unmatched entries survive, including entries without a valid ISO datetime. The parser needs matching timestamp strings to identify two copies of a turn.

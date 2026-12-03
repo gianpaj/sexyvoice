@@ -127,8 +127,10 @@ function pickTimestamp(turn: TranscriptTurn): string | null {
   return typeof ts === 'string' ? ts : null;
 }
 
+const transcriptTimestamp = z.iso.datetime({ offset: true });
+
 function userTurnKey({ content, role, timestamp }: ConversationMessage) {
-  return role === 'user' && timestamp && Number.isFinite(Date.parse(timestamp))
+  return role === 'user' && transcriptTimestamp.safeParse(timestamp).success
     ? JSON.stringify([timestamp, content])
     : null;
 }

@@ -97,14 +97,17 @@ describe('extractMessages()', () => {
     expect(messages.at(-1)?.content === 'Continue').toBe(true);
   });
 
-  it.each([null, 'invalid'])('keeps turns with timestamp %s', (timestamp) => {
-    const messages = extractMessages({
-      messages: [{ content: 'Ready', role: 'user', timestamp }],
-      user_transcriptions: [{ timestamp, transcript: 'Ready' }],
-    });
+  it.each([null, 'invalid', '2026-02-30T00:00:00Z'])(
+    'keeps turns with timestamp %s',
+    (timestamp) => {
+      const messages = extractMessages({
+        messages: [{ content: 'Ready', role: 'user', timestamp }],
+        user_transcriptions: [{ timestamp, transcript: 'Ready' }],
+      });
 
-    expect(messages).toHaveLength(2);
-  });
+      expect(messages.length).toBe(2);
+    },
+  );
 
   it('drops empty content', () => {
     const messages = extractMessages([
