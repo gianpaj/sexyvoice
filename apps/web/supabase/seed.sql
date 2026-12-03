@@ -18,8 +18,8 @@ select
   '', '', '', ''
 from (values
   ('00000000-0000-4000-a000-000000000001', 'catalog@sexyvoice.local', false),
-  ('00000000-0000-4000-a000-000000000002', 'gianpa@test.com', true),
-  ('00000000-0000-4000-a000-000000000003', 'gianpa.spain@test.com', true)
+  ('00000000-0000-4000-a000-000000000002', 'gianpa@sexyvoice.test', true),
+  ('00000000-0000-4000-a000-000000000003', 'gianpa.spain@sexyvoice.test', true)
 ) as seed_users (id, email, can_log_in)
 on conflict (id) do nothing;
 
@@ -30,10 +30,10 @@ select
   jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
   'email', now(), now()
 from auth.users u
-where u.email in ('gianpa@test.com', 'gianpa.spain@test.com')
+where u.email in ('gianpa@sexyvoice.test', 'gianpa.spain@sexyvoice.test')
 on conflict (provider_id, provider) do nothing;
 
--- A top-up makes gianpa@test.com a paid user (see hasUserPaid). The fixed
+-- A top-up makes gianpa@sexyvoice.test a paid user (see hasUserPaid). The fixed
 -- reference_id keeps reruns from adding credits twice.
 with topup as (
   insert into public.credit_transactions
