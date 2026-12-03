@@ -1463,7 +1463,20 @@ For each user that is reset, the script:
      `previous_amount`, and a `timestamp`
 
 > ⚠️ Detection is **domain-based** and the amieiro list is broad. Spot-check the
-> generated CSV before a live reset to make sure no legitimate users are caught.
+> generated CSV before a manual live reset to make sure no legitimate users are
+> caught.
+
+The script exits 1 when any reset fails, so a failed reset fails its CI run.
+
+### Weekly CI run
+
+`.github/workflows/sync-deny-domains.yml` runs a live reset every Monday with
+`--days 8 --reset-credits --yes --domains-only` against production. The window
+overlaps the previous run because scheduled runs start late. The output goes in
+the weekly deny-list PR body.
+
+If the reset fails, the run fails after it opens the PR. GitHub emails the user
+who last changed the workflow's cron schedule.
 
 ### Requirements
 

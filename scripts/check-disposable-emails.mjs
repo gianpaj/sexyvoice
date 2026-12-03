@@ -298,7 +298,7 @@ async function resetFlaggedCredits(supabase, flagged, dryRun, domainsOnly) {
       continue;
     }
 
-    const ok = await zeroUserCredits(supabase, flag, current, ts);
+    const ok = await zeroUserCredits(supabase, flag, label, current, ts);
     if (ok) {
       console.log(`  ✅ ${label}: ${current} → 0`);
       result.reset++;
@@ -315,13 +315,13 @@ async function resetFlaggedCredits(supabase, flagged, dryRun, domainsOnly) {
  * Zero a single user's `credits` balance and insert the audit transaction.
  * Logs and returns false on failure.
  */
-async function zeroUserCredits(supabase, flag, current, ts) {
+async function zeroUserCredits(supabase, flag, label, current, ts) {
   const { error: updateError } = await supabase
     .from('credits')
     .update({ amount: 0, updated_at: ts })
     .eq('user_id', flag.id);
   if (updateError) {
-    console.log(`  ❌ ${flag.email}: ${updateError.message}`);
+    console.log(`  ❌ ${label}: ${updateError.message}`);
     return false;
   }
 
@@ -345,7 +345,7 @@ async function zeroUserCredits(supabase, flag, current, ts) {
   if (txError) {
     // Balance was already zeroed; surface the audit failure loudly.
     console.log(
-      `  ⚠️  ${flag.email}: credits zeroed but transaction insert failed: ${txError.message}`,
+      `  ⚠️  ${label}: credits zeroed but transaction insert failed: ${txError.message}`,
     );
     return false;
   }
@@ -411,6 +411,10 @@ async function handleCreditReset(supabase, flagged) {
   console.log(`  Skipped (≤0):     ${reset.skipped}`);
   console.log(`  Failed:            ${reset.failed}`);
   console.log(`  Credits removed:   ${reset.creditsRemoved}`);
+  // A non-zero exit fails the weekly CI run, which is how failures get noticed.
+  if (reset.failed > 0) {
+    process.exitCode = 1;
+  }
   if (args.dryRun) {
     console.log(
       '\n💡 Dry run — no changes were made. Re-run without --dry-run to apply.',

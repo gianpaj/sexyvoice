@@ -3,6 +3,10 @@ name: Sync disposable email domains
 # Refreshes apps/web/lib/disposable-email/deny-domains.json from
 # amieiro/disposable-email-domains and opens a PR when it changes, so the
 # blocklist update is reviewed instead of shipped automatically at build time.
+#
+# Also resets credits for recent disposable-email signups on production. If
+# the reset fails, the PR still opens and the run then fails, so GitHub
+# emails the user who last changed the cron schedule.
 
 permissions:
   contents: write
@@ -45,7 +49,10 @@ jobs:
       - name: Regenerate deny list
         run: node scripts/sync-deny-domains.mjs
 
-      - name: Run disposable email impact check
+      # --days 8 overlaps the previous weekly run, because scheduled runs
+      # start hours late. Rerunning a user is a no-op: their balance is 0.
+      - name: Reset credits for disposable email signups
+        id: reset
         continue-on-error: true
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
@@ -54,9 +61,9 @@ jobs:
           : > /tmp/check-output.txt
           set +e
           node scripts/check-disposable-emails.mjs \
-            --days 7 \
+            --days 8 \
             --reset-credits \
-            --dry-run \
+            --yes \
             --domains-only \
             2>&1 | tee /tmp/check-output.txt
           exit_code=${PIPESTATUS[0]}
@@ -67,6 +74,7 @@ jobs:
               echo "(check exited with code $exit_code)"
             } >> /tmp/check-output.txt
           fi
+          exit "$exit_code"
 
       - name: Prepare PR body
         run: |
@@ -79,20 +87,14 @@ jobs:
               'before merging — additions here block matching signups, so watch for' \
               'any legitimate domains that may have been added upstream.' \
               '' \
-              '## Disposable email impact (dry run)' \
+              '## Disposable email credit reset' \
               '' \
-              'Preview of flagged signups from the last 7 days and credits that would' \
-              'be reset (`--reset-credits --dry-run --domains-only`):' \
+              'Credits reset for flagged signups from the last 8 days' \
+              '(`--reset-credits --yes --domains-only`):' \
               '' \
               '```'
             cat /tmp/check-output.txt
-            printf '%s\n' '```' \
-              '' \
-              'To actually reset credits for the flagged users, run:' \
-              '' \
-              '```' \
-              'node scripts/check-disposable-emails.mjs --days 10 --reset-credits --domains-only' \
-              '```'
+            printf '%s\n' '```'
           } > /tmp/pr-body.md
 
       - name: Create Pull Request
@@ -105,3 +107,9 @@ jobs:
           title: "chore: sync disposable email deny list"
           body-path: /tmp/pr-body.md
           labels: dependencies
+
+      - name: Fail if the credit reset failed
+        if: steps.reset.outcome == 'failure'
+        run: |
+          echo "::error::Disposable email credit reset failed. See the 'Reset credits for disposable email signups' step log."
+          exit 1
