@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { renderToString } from 'react-dom/server';
@@ -22,7 +23,9 @@ const { auth, push, fetchMock } = vi.hoisted(() => ({
   fetchMock: vi.fn(),
 }));
 const destination = '/en/dashboard/clone?demo=heike&take=calmSlow';
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: () => '/en/login',
   useRouter: () => ({ push, refresh: vi.fn() }),
 }));
 const setSearch = (search: string) =>
@@ -36,29 +39,6 @@ vi.mock('@/hooks/use-local-storage', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), dismiss: vi.fn() } }));
 vi.mock('@/hooks/use-mobile', () => ({
   useIsMobileSizes: () => ({ isMobile375: false }),
-}));
-vi.mock('@/lib/i18n/navigation', () => ({
-  Link: ({
-    children,
-    href,
-    prefetch: _prefetch,
-    ...rest
-  }: {
-    children: React.ReactNode;
-    href: string | { pathname: string; query: Record<string, string> };
-    prefetch?: boolean;
-  }) => {
-    const query =
-      typeof href === 'string'
-        ? ''
-        : new URLSearchParams(href.query).toString();
-    const path = typeof href === 'string' ? href : href.pathname;
-    return (
-      <a href={query ? `${path}?${query}` : path} {...rest}>
-        {children}
-      </a>
-    );
-  },
 }));
 
 beforeEach(() => {
@@ -116,7 +96,7 @@ describe('demo auth handoff', () => {
       const links = screen.getAllByRole('link', { name });
       expect(links).toHaveLength(2);
       for (const link of links) {
-        expect(link).toHaveAttribute('href', `${path}${query}`);
+        expect(link).toHaveAttribute('href', `/en${path}${query}`);
       }
     }
   });
@@ -201,8 +181,11 @@ describe('demo auth handoff', () => {
         expect(link.getAttribute('href')).not.toContain('redirect_to');
       }
     }
-    // The form's own signup link (the header's points to /signup).
-    expect(document.querySelector('a[href="/en/signup"]')).not.toBeNull();
+    expect(
+      within(document.querySelector('form')!).getByRole('link', {
+        name: messages.auth.login.signUp,
+      }),
+    ).toHaveAttribute('href', '/en/signup');
     submitEmail();
     await waitFor(() => expect(push).toHaveBeenCalledWith(historyPath));
   });
