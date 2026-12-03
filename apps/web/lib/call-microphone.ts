@@ -58,6 +58,7 @@ export async function acquireCallMicrophone(
         : undefined;
     switch (name) {
       case 'NotAllowedError':
+      case 'PermissionDeniedError':
         return 'denied';
       case 'AbortError':
         return 'dismissed';

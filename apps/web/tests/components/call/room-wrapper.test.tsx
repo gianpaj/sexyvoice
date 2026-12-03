@@ -226,6 +226,7 @@ describe('microphone pre-check', () => {
 
   it.each([
     ['NotAllowedError', 'denied'],
+    ['PermissionDeniedError', 'denied'],
     ['NotFoundError', 'missing'],
     ['NotReadableError', 'busy'],
     ['AbortError', 'dismissed'],
