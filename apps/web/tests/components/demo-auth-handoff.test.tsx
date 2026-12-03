@@ -176,4 +176,34 @@ describe('demo auth handoff', () => {
       ),
     );
   });
+
+  it('prefills the login email from the URL', async () => {
+    setSearch('?email=voice%40example.com');
+    wrap(<LoginForm lang="en" />);
+
+    expect(
+      await screen.findByDisplayValue('voice@example.com'),
+    ).toBeInTheDocument();
+  });
+
+  it('sends a non-demo redirect to login only', async () => {
+    const historyPath = '/en/dashboard/history';
+    setSearch(`?redirect_to=${encodeURIComponent(historyPath)}`);
+    wrap(
+      <>
+        <AuthHeader />
+        <LoginForm lang="en" />
+      </>,
+    );
+
+    for (const name of [messages.header.login, messages.header.signup]) {
+      for (const link of screen.getAllByRole('link', { name })) {
+        expect(link.getAttribute('href')).not.toContain('redirect_to');
+      }
+    }
+    // The form's own signup link (the header's points to /signup).
+    expect(document.querySelector('a[href="/en/signup"]')).not.toBeNull();
+    submitEmail();
+    await waitFor(() => expect(push).toHaveBeenCalledWith(historyPath));
+  });
 });
