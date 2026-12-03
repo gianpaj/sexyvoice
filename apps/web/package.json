@@ -60,7 +60,7 @@
     "@livekit/krisp-noise-filter": "^0.4.5",
     "@livekit/protocol": "1.53.0",
     "@mistralai/mistralai": "^2.1.2",
-    "@next/bundle-analyzer": "16.4.3",
+    "@next/bundle-analyzer": "16.5.0",
     "@sentry/nextjs": "10.75.2",
     "@supabase-cache-helpers/postgrest-react-query": "^1.13.9",
     "@supabase/ssr": "^0.12.7",
