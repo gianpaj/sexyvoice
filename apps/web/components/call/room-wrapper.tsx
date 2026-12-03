@@ -107,6 +107,10 @@ export function RoomWrapper({ children }: { children: ReactNode }) {
         source: Track.Source.Microphone,
       });
       clearTimeout(timeout);
+      if (hasConnected.current && connectionTimeout.current === timeout) {
+        // Manual publication skips LiveKit's automatic audio playback setup.
+        room.startAudio().catch(() => undefined);
+      }
     } catch (error) {
       if (hasConnected.current && connectionTimeout.current === timeout) {
         handleError(error instanceof Error ? error : undefined);

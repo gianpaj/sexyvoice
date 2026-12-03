@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   publishTrack: vi.fn(),
   queryClient: { invalidateQueries: vi.fn(() => Promise.resolve()) },
   roomProps: undefined as LiveKitRoomProps | undefined,
+  startAudio: vi.fn(),
   toastError: vi.fn(),
   toastInfo: vi.fn(),
 }));
@@ -38,6 +39,7 @@ vi.mock('livekit-client', async (importOriginal) => ({
   },
   Room: class {
     localParticipant = { publishTrack: mocks.publishTrack };
+    startAudio = mocks.startAudio;
   },
 }));
 vi.mock('@livekit/components-react', () => ({
@@ -153,6 +155,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.roomProps = undefined;
   mocks.publishTrack.mockResolvedValue(undefined);
+  mocks.startAudio.mockResolvedValue(undefined);
   mocks.getClaims.mockResolvedValue({
     data: { claims: { sub: 'call-user' } },
     error: null,
@@ -201,6 +204,8 @@ describe('microphone pre-check', () => {
       { source: 'microphone' },
     );
     expect(mocks.publishTrack.mock.calls[0][0].rawTrack).toBe(track);
+    expect(mocks.startAudio).toHaveBeenCalledOnce();
+    expect(mocks.publishTrack).toHaveBeenCalledBefore(mocks.startAudio);
     expect(getUserMedia).toHaveBeenCalledOnce();
     expect(track.stop).not.toHaveBeenCalled();
     await act(async () => {
@@ -229,7 +234,7 @@ describe('microphone pre-check', () => {
     ['PermissionDeniedError', 'denied'],
     ['NotFoundError', 'missing'],
     ['NotReadableError', 'busy'],
-    ['AbortError', 'dismissed'],
+    ['AbortError', 'unavailable'],
     ['SecurityError', 'unsupported'],
     ['OverconstrainedError', 'unavailable'],
   ])('does not request a token after %s', async (name, reason) => {

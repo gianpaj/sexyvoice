@@ -60,8 +60,6 @@ export async function acquireCallMicrophone(
       case 'NotAllowedError':
       case 'PermissionDeniedError':
         return 'denied';
-      case 'AbortError':
-        return 'dismissed';
       case 'NotFoundError':
         return 'missing';
       case 'NotReadableError':
