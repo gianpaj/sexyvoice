@@ -1,10 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   Cell,
+  Line,
+  LineChart,
   ReferenceLine,
   type TooltipContentProps,
   XAxis,
@@ -15,6 +19,9 @@ import {
   baselineAverage,
   type ChartsResponse,
   type DailyChartRow,
+  SIGNUP_CONVERSION_AVERAGE_DAYS,
+  SIGNUP_CONVERSION_DAYS,
+  type SignupConversionRow,
 } from '@/app/api/daily-stats/charts';
 import {
   type ChartConfig,
@@ -45,19 +52,23 @@ const formatNumber = (value: number) =>
 const formatUsd = (value: number) =>
   `$${value.toLocaleString('en', { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`;
 
-function CallMinutesTooltip({ active, label, payload }: TooltipContentProps) {
-  return (
+const formatPercent = (value: number) =>
+  value.toLocaleString('en', { maximumFractionDigits: 1, style: 'percent' });
+
+function formattedTooltip(format: (value: number) => string) {
+  return ({ active, label, payload }: TooltipContentProps) => (
     <ChartTooltipContent
       active={active}
       label={label}
       payload={payload.map((item) => ({
         ...item,
-        value:
-          typeof item.value === 'number' ? formatNumber(item.value) : undefined,
+        value: typeof item.value === 'number' ? format(item.value) : undefined,
       }))}
     />
   );
 }
+
+const conversionTooltip = formattedTooltip(formatPercent);
 
 const freeUsersSeries = { color: 'var(--chart-1)', label: 'Free users' };
 const payingUsersSeries = { color: 'var(--chart-2)', label: 'Paying users' };
@@ -88,7 +99,7 @@ const CHARTS: ChartSpec[] = [
       { ...payingUsersSeries, key: 'paidCallMinutes' },
     ],
     title: 'Call minutes',
-    tooltip: CallMinutesTooltip,
+    tooltip: formattedTooltip(formatNumber),
     totalKey: 'callMinutes',
   },
   {
@@ -195,6 +206,73 @@ function DailyChart({
   );
 }
 
+function SignupConversionChart({ days }: { days: SignupConversionRow[] }) {
+  const t = useTranslations('telegramStats.signupConversion');
+  const config = {
+    rate: { color: 'hsl(var(--muted-foreground))', label: t('dailyRate') },
+    movingAverage: {
+      color: 'var(--chart-2)',
+      label: t('movingAverage', { days: SIGNUP_CONVERSION_AVERAGE_DAYS }),
+    },
+  } satisfies ChartConfig;
+  const latest = days.at(-1)?.movingAverage;
+
+  return (
+    <section className="mt-6">
+      <h2 className="font-semibold">
+        {t('title', { days: SIGNUP_CONVERSION_DAYS })}
+      </h2>
+      <p className="text-muted-foreground text-sm">
+        {t('description', { days: SIGNUP_CONVERSION_DAYS })}
+      </p>
+      {typeof latest === 'number' && (
+        <p className="mt-1 text-sm tabular-nums">
+          {t('latestAverage', { rate: formatPercent(latest) })}
+        </p>
+      )}
+      <ChartContainer className="mt-2 aspect-auto h-51" config={config}>
+        <LineChart
+          accessibilityLayer
+          data={days}
+          margin={{ left: -12, right: 8 }}
+        >
+          <CartesianGrid vertical={false} />
+          <XAxis
+            axisLine={false}
+            dataKey="date"
+            minTickGap={24}
+            tickFormatter={(date: string) => date.slice(5)}
+            tickLine={false}
+          />
+          <YAxis
+            axisLine={false}
+            domain={[0, 'auto']}
+            tickFormatter={formatPercent}
+            tickLine={false}
+            width={48}
+          />
+          <ChartTooltip content={conversionTooltip} cursor={false} />
+          <ChartLegend content={<ChartLegendContent />} />
+          <Line
+            dataKey="rate"
+            dot={false}
+            isAnimationActive={false}
+            stroke="var(--color-rate)"
+            strokeOpacity={0.55}
+          />
+          <Line
+            dataKey="movingAverage"
+            dot={false}
+            isAnimationActive={false}
+            stroke="var(--color-movingAverage)"
+            strokeWidth={2}
+          />
+        </LineChart>
+      </ChartContainer>
+    </section>
+  );
+}
+
 // Opened from the daily report's charts message. Telegram passes the signed
 // init data in the URL fragment, so the page needs no Telegram script.
 export default function TelegramStatsPage() {
@@ -231,6 +309,7 @@ export default function TelegramStatsPage() {
           spec={spec}
         />
       ))}
+      <SignupConversionChart days={state.signupConversions} />
     </main>
   );
 }

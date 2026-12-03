@@ -7,6 +7,9 @@ import type {
 } from './queries';
 import { isFreeUserCall, reduceAmountUsd, subtractDays } from './utils';
 
+export const SIGNUP_CONVERSION_DAYS = 7;
+export const SIGNUP_CONVERSION_AVERAGE_DAYS = 7;
+
 /** One UTC day of the charts Mini App. */
 export interface DailyChartRow {
   /** Audio files from models other than voice cloning. */
@@ -34,9 +37,9 @@ export interface ChartSources {
   >[];
   creditTransactions: Pick<
     DailyStatsCreditTransaction,
-    'created_at' | 'metadata'
+    'created_at' | 'metadata' | 'type' | 'user_id'
   >[];
-  profiles: Pick<DailyStatsProfile, 'created_at'>[];
+  profiles: Pick<DailyStatsProfile, 'created_at' | 'id'>[];
 }
 
 const utcDate = (timestamp: string | Date) =>
@@ -103,6 +106,62 @@ export function buildDailyChartRows(
   }));
 }
 
+export interface SignupConversionRow {
+  date: string;
+  movingAverage: number | null;
+  rate: number | null;
+}
+
+/** First payments by signup day, for cohorts with a full conversion window. */
+export function buildSignupConversionRows(
+  {
+    creditTransactions,
+    profiles,
+  }: Pick<ChartSources, 'creditTransactions' | 'profiles'>,
+  days: Pick<DailyChartRow, 'date' | 'profiles'>[],
+): SignupConversionRow[] {
+  const cohorts = days
+    .slice(0, -SIGNUP_CONVERSION_DAYS)
+    .map(({ date, profiles }) => ({ date, profiles, converted: 0 }));
+  const cohortsByDate = new Map(cohorts.map((cohort) => [cohort.date, cohort]));
+
+  // The range starts before every signup in the chart, covering its first payment.
+  const firstPayments = new Map<string, number>();
+  for (const { created_at, type, user_id } of creditTransactions) {
+    if (type !== 'purchase' && type !== 'topup') continue;
+    const paidAt = Date.parse(created_at);
+    if (paidAt < (firstPayments.get(user_id) ?? Number.POSITIVE_INFINITY)) {
+      firstPayments.set(user_id, paidAt);
+    }
+  }
+
+  for (const profile of profiles) {
+    const paidAt = firstPayments.get(profile.id);
+    if (!profile.created_at || paidAt === undefined) continue;
+    const cohort = cohortsByDate.get(utcDate(profile.created_at));
+    const signup = new Date(profile.created_at);
+    const deadline = subtractDays(signup, -SIGNUP_CONVERSION_DAYS);
+    if (cohort && paidAt >= signup.getTime() && paidAt <= deadline.getTime()) {
+      cohort.converted += 1;
+    }
+  }
+
+  return cohorts.map(({ date, profiles, converted }, index) => {
+    const windowStart = index + 1 - SIGNUP_CONVERSION_AVERAGE_DAYS;
+    const window = windowStart < 0 ? [] : cohorts.slice(windowStart, index + 1);
+    const signups = window.reduce((sum, cohort) => sum + cohort.profiles, 0);
+    const conversions = window.reduce(
+      (sum, cohort) => sum + cohort.converted,
+      0,
+    );
+    return {
+      date,
+      rate: profiles > 0 ? converted / profiles : null,
+      movingAverage: signups > 0 ? conversions / signups : null,
+    };
+  });
+}
+
 /**
  * Average of the last `baselineDays` daily totals, matching the report line
  * the chart mirrors. The Calls section averages the days before yesterday;
@@ -125,4 +184,5 @@ export interface ChartsResponse {
   /** UTC days before yesterday that form each chart's average line. */
   baselineDays: number;
   days: DailyChartRow[];
+  signupConversions: SignupConversionRow[];
 }

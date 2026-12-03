@@ -1491,5 +1491,14 @@
     "emotions": "Emotionen",
     "pace": "Tempo",
     "vocalSounds": "Stimmliche Laute"
+  },
+  "telegramStats": {
+    "signupConversion": {
+      "title": "Anmeldekonversion nach {days} Tagen",
+      "description": "Anteil der Anmeldungen mit einer ersten Zahlung innerhalb von {days} Tagen. Nur Tage mit vollständigem Zeitraum werden angezeigt.",
+      "dailyRate": "Tagesrate",
+      "movingAverage": "Gleitender {days}-Tage-Durchschnitt",
+      "latestAverage": "Letzter Durchschnitt {rate}"
+    }
   }
 }

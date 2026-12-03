@@ -1491,5 +1491,14 @@
     "emotions": "Følelser",
     "pace": "Tempo",
     "vocalSounds": "Stemmelyde"
+  },
+  "telegramStats": {
+    "signupConversion": {
+      "title": "Konvertering inden for {days} dage efter tilmelding",
+      "description": "Andel af tilmeldinger med en første betaling inden for {days} dage. Kun dage med en fuld periode vises.",
+      "dailyRate": "Daglig andel",
+      "movingAverage": "Glidende gennemsnit over {days} dage",
+      "latestAverage": "Seneste gennemsnit {rate}"
+    }
   }
 }
