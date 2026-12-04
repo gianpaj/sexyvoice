@@ -1,5 +1,6 @@
 import { captureException } from '@sentry/nextjs';
 
+import { hasUserPaid } from '@/lib/supabase/queries';
 import { listVoiceChatCharacters } from '@/lib/voice-chat/characters';
 import { createChatDb } from '@/lib/voice-chat/chat';
 
@@ -20,6 +21,8 @@ export async function createCharacterConversation(
       ({ id }) => id === characterId,
     );
     if (!character) return null;
+    // Scenes need a paid account, as they do for calls.
+    if (scene?.trim() && !(await hasUserPaid(userId))) return null;
     const { data, error } = await createChatDb()
       .from('conversations')
       .insert({
