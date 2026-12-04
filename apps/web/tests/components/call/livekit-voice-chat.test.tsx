@@ -925,9 +925,7 @@ describe('Python Inworld call on the chat page', () => {
     const muted = Promise.withResolvers<string>();
     room.localParticipant.performRpc.mockReturnValueOnce(muted.promise);
     fireEvent.click(modeSwitch);
-    expect(screen.getByRole('button', { name: 'Switch to voice' })).toBe(
-      modeSwitch,
-    );
+    expect(screen.getByRole('button', { name: 'Close chat' })).toBe(modeSwitch);
     expect(screen.getByRole('button', { name: 'End call' }).parentElement).toBe(
       modeSwitch.parentElement,
     );
@@ -955,7 +953,7 @@ describe('Python Inworld call on the chat page', () => {
     expect(room.localParticipant.sendText).not.toHaveBeenCalled();
 
     expect(await screen.findByText('Earlier text')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to voice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close chat' }));
     await waitFor(() =>
       expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull(),
     );
@@ -1217,7 +1215,7 @@ describe('Python Inworld call on the chat page', () => {
     await act(async () => vi.advanceTimersByTimeAsync(2000));
     fireEvent.change(composer, { target: { value: '' } });
     await act(async () =>
-      fireEvent.click(screen.getByRole('button', { name: 'Switch to voice' })),
+      fireEvent.click(screen.getByRole('button', { name: 'Close chat' })),
     );
     expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
     expect(
@@ -1229,9 +1227,7 @@ describe('Python Inworld call on the chat page', () => {
   it('toggles the mic without closing the composer or losing the draft', async () => {
     const { room } = await startPythonCall();
     await admitPythonAgent(room);
-    expect(
-      screen.queryByRole('button', { name: 'Switch to voice' }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close chat' })).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Turn speaker off' }),
     ).toBeNull();
@@ -1262,7 +1258,7 @@ describe('Python Inworld call on the chat page', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled(),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to voice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close chat' }));
     await waitFor(() => expect(composer).not.toBeInTheDocument());
     expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(
       false,

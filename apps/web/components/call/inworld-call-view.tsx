@@ -4,7 +4,14 @@ import {
   RoomAudioRenderer,
   useConnectionState,
 } from '@livekit/components-react';
-import { Keyboard, MessageSquare, Mic, MicOff, Phone } from 'lucide-react';
+import {
+  Keyboard,
+  MessageSquare,
+  MessageSquareX,
+  Mic,
+  MicOff,
+  Phone,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode, Ref } from 'react';
 
@@ -128,13 +135,8 @@ export function InworldCallView({
           elapsed
         )}
         <Button
-          aria-label={t(typing ? 'switchToVoice' : 'switchToChat')}
-          className={cn(
-            'size-11 shrink-0',
-            typing
-              ? 'text-teal-300 hover:bg-teal-950 hover:text-teal-200'
-              : 'text-[#c3b6ff] hover:bg-[#221e52] hover:text-[#c3b6ff]',
-          )}
+          aria-label={t(typing ? 'closeChat' : 'switchToChat')}
+          className="size-11 shrink-0 text-[#c3b6ff] hover:bg-[#221e52] hover:text-[#c3b6ff]"
           disabled={disabled}
           onClick={typing ? onReturnToVoice : onType}
           size="icon"
@@ -142,7 +144,7 @@ export function InworldCallView({
           variant="ghost"
         >
           {typing ? (
-            <Phone aria-hidden="true" />
+            <MessageSquareX aria-hidden="true" />
           ) : (
             <MessageSquare aria-hidden="true" />
           )}

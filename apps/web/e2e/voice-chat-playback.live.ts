@@ -37,7 +37,7 @@ test('keeps the same spoken reply playing when switching between chat and voice'
     .click();
 
   const switchToChat = page.getByRole('button', { name: 'Switch to chat' });
-  const switchToVoice = page.getByRole('button', { name: 'Switch to voice' });
+  const closeChat = page.getByRole('button', { name: 'Close chat' });
   const mute = page.getByRole('button', {
     name: 'Mute microphone',
     exact: true,
@@ -116,11 +116,11 @@ test('keeps the same spoken reply playing when switching between chat and voice'
             })
             .toBeGreaterThan(baseline + 0.04);
 
-          await expectSpeechAfterSwitch(switchToVoice);
+          await expectSpeechAfterSwitch(closeChat);
           await expect(scenario.manuallyMuted ? unmute : mute).toBeEnabled();
           await expectSpeechAfterSwitch(switchToChat);
           await expect(unmute).toBeEnabled();
-          await expectSpeechAfterSwitch(switchToVoice);
+          await expectSpeechAfterSwitch(closeChat);
           await expect(scenario.manuallyMuted ? unmute : mute).toBeEnabled();
 
           await expect
@@ -171,7 +171,7 @@ test('keeps the same spoken reply playing when switching between chat and voice'
             });
           await expect(finalCaption).toHaveCount(1);
           await expect(finalCaption).toBeVisible();
-          await switchToVoice.click();
+          await closeChat.click();
           await expect(scenario.manuallyMuted ? unmute : mute).toBeEnabled();
         },
       );
