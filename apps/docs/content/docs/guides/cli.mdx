@@ -46,18 +46,15 @@ brew install gianpaj/sexyvoice-cli/sexyvoice-cli
 # Open the dashboard login flow and save an API key locally
 sexyvoice login
 
-# Generate speech and play it immediately
-sexyvoice tts "Hello from SexyVoice" --voice achernar --model-id gpro
-
-# Save generated speech to a file
-sexyvoice tts "Hello from SexyVoice" --voice achernar --model-id gpro -o hello.wav
-
 # List available voices
 sexyvoice voices
-
-# Print the equivalent curl request
-sexyvoice curl "Hello from SexyVoice" --voice achernar --model-id gpro --format wav
 ```
+
+<Callout type="warn">
+  The CLI accepts the retired Gemini model ID `gpro` and rejects `gpro38`. To
+  generate speech with Gemini 3.8, send a request directly to the speech API
+  using the [API Quickstart](./api#using-gemini-38-flash-tts).
+</Callout>
 
 ## Commands
 
@@ -71,16 +68,16 @@ Generate speech audio from text.
 
 Common flags:
 
-| Flag         | Short | Description                                          |
-| ------------ | ----- | ---------------------------------------------------- |
-| `--voice`    | `-v`  | Voice name to use                                    |
-| `--model-id` | `-m`  | Model ID: `gpro`, `grok`, or `orpheus`               |
-| `--format`   | `-f`  | Response format: `wav` or `mp3`                      |
-| `--style`    |       | Optional style prompt                                |
-| `--seed`     |       | Integer seed for Gemini; no guaranteed repeatability |
-| `--output`   | `-o`  | Save to a file, or use `-` for stdout                |
-| `--play`     | `-p`  | Play audio locally                                   |
-| `--json`     |       | Emit CLI result metadata as JSON                     |
+| Flag         | Short | Description                                                   |
+| ------------ | ----- | ------------------------------------------------------------- |
+| `--voice`    | `-v`  | Voice name to use                                             |
+| `--model-id` | `-m`  | Model ID accepted by the CLI and listed by `sexyvoice voices` |
+| `--format`   | `-f`  | Response format: `wav` or `mp3`                               |
+| `--style`    |       | Optional style prompt                                         |
+| `--seed`     |       | Integer seed for Gemini; no guaranteed repeatability          |
+| `--output`   | `-o`  | Save to a file, or use `-` for stdout                         |
+| `--play`     | `-p`  | Play audio locally                                            |
+| `--json`     |       | Emit CLI result metadata as JSON                              |
 
 ### `sexyvoice voices`
 
@@ -98,11 +95,7 @@ sexyvoice voices --json
 
 ### `sexyvoice curl TEXT`
 
-Print the equivalent `curl` request for the speech endpoint. Use this when you want to debug a request or move from the CLI to a backend integration.
-
-```bash
-sexyvoice curl "Hello from SexyVoice" --voice achernar --model-id gpro --format wav
-```
+Print the equivalent `curl` request for a voice and model supported by your CLI. For a Gemini 3.8 request, use the example in the [API Quickstart](./api#using-gemini-38-flash-tts).
 
 ### `sexyvoice key`
 
