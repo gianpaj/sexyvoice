@@ -1286,6 +1286,19 @@ declare type Database = {
         Args: { credit_amount_var: number; user_id_var: string };
         Returns: undefined;
       };
+      insert_voice_call_message_before: {
+        Args: {
+          p_before_item_id: string;
+          p_conversation_id: string;
+          p_interrupted: boolean;
+          p_item_id: string;
+          p_role: string;
+          p_room_name: string;
+          p_text: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
       match_agent_memories_hybrid: {
         Args: {
           match_count?: number;

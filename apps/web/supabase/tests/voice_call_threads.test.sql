@@ -1,6 +1,6 @@
 begin;
 set local search_path = public, extensions;
-select plan(15);
+select plan(20);
 
 insert into auth.users (id, aud, role, email) values
   ('10101010-1010-4010-8010-101010101010', 'authenticated', 'authenticated', 'voice-thread-a@example.test'),
@@ -12,6 +12,10 @@ select ok(not has_function_privilege('authenticated', 'public.open_voice_call(uu
   'the browser cannot open a worker lease');
 select ok(not has_function_privilege('authenticated', 'public.append_voice_call_message(uuid,uuid,text,text,text,text,boolean)', 'EXECUTE'),
   'the browser cannot write committed turns');
+
+select ok(not has_function_privilege('authenticated',
+  'public.insert_voice_call_message_before(uuid,uuid,text,text,text,text,boolean,text)', 'EXECUTE'),
+  'the browser cannot insert ordered committed turns');
 
 set local role service_role;
 select is((public.open_voice_call(
@@ -50,6 +54,21 @@ select throws_ok($$select public.append_voice_call_message(
 select lives_ok($$select public.append_voice_call_message(
   '10101010-1010-4010-8010-101010101010', '60606060-6060-4060-8060-606060606061', 'room-b',
   'sdk-1', 'user', 'Second call', false)$$, 'a new call can reuse an SDK item ID');
+
+prepare commit_speech as select public.insert_voice_call_message_before(
+  '10101010-1010-4010-8010-101010101010', '60606060-6060-4060-8060-606060606061', 'room-b',
+  'speech', 'assistant', 'Prior reply', true, 'sdk-1');
+select lives_ok('execute commit_speech', 'speech can finish after the typed turn is saved');
+select lives_ok('execute commit_speech', 'replay keeps the interrupted turn in place');
+select lives_ok($$select public.insert_voice_call_message_before(
+  '10101010-1010-4010-8010-101010101010', '60606060-6060-4060-8060-606060606061', 'room-b',
+  'natural-end', 'assistant', 'Finished reply', false, 'typed:missing')$$,
+  'a failed typed save does not lose finished speech');
+select results_eq($$select source_item_id, status from public.conversation_messages
+  where conversation_id = '60606060-6060-4060-8060-606060606061' order by position$$,
+  $$values ('sdk-1', 'completed'), ('sdk-2', 'interrupted'),
+    ('speech', 'interrupted'), ('sdk-1', 'completed'), ('natural-end', 'completed')$$,
+  'history puts the interrupted reply before the accepted typed turn exactly once');
 
 select * from finish();
 rollback;
