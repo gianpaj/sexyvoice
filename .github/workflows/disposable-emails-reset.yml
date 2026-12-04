@@ -82,6 +82,9 @@ jobs:
       # the dry-run preview in the PR body. Manual runs have no merged PR.
       - name: Post the reset output on the merged PR
         if: always() && github.event_name == 'push'
+        # A failed post must not fail the run: that reads as a failed reset,
+        # and re-running it would run the live reset again.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           JOB_STATUS: ${{ job.status }}
