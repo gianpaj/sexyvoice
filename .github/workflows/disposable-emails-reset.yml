@@ -107,7 +107,11 @@ jobs:
               "Live reset after merge: ${JOB_STATUS} ([run](${run_url}))" \
               '' \
               '```'
-            # GitHub caps comments at 65,536 characters.
+            # GitHub caps comments at 65,536 characters. Keep the end, where
+            # the reset summary is.
+            if [ "$(wc -c < /tmp/reset-output.txt)" -gt 60000 ]; then
+              echo '(output truncated; start of the output is in the run log)'
+            fi
             tail -c 60000 /tmp/reset-output.txt
             printf '%s\n' '```'
           } > /tmp/comment.md
