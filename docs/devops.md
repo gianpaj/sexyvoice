@@ -290,7 +290,9 @@ A public Inworld character's `voice_id` names a public `voices` row with
 ID. Leave `audioReferenceId` out of its `session_config`. Any caller can
 resolve that row, and the call voice picker offers it for custom characters.
 Deploy SexyCall before adding one: older workers look up Inworld voices only
-among the caller's saved voices.
+among the caller's saved voices. Apply
+`20261204193000_drop_voice_owner_updates.sql` before deploying SexyCall, so
+the owner of a `voices` row cannot turn it into a public Inworld voice.
 
 ### LiveKit and call analysis
 
