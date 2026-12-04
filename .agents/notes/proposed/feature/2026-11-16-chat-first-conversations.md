@@ -1,6 +1,6 @@
 # Agent Note: Chat-first conversations
 
-Status: proposed — local Inworld pilot implemented on the call page
+Status: proposed — paid Inworld calls and chat are implemented. Thread browsing and standalone memory writes are follow-ups.
 
 ## Problem
 
@@ -57,7 +57,7 @@ SexyVoice owns the [shared contracts](../../../../packages/voice-chat/contracts/
 SexyCall tests a pinned dispatch schema and generates its RPC types from the
 migrated database. The Postgres tests cover shared history and admission.
 
-Paid local users can call an owned Inworld character from its
+Paid users can call an owned Inworld character from its
 card on `/dashboard/call`. The tap unlocks LiveKit audio before navigation.
 A one-use browser handoff dials the new thread after navigation. Opening a saved
 URL shows the conversation in the Call layout, with a phone button. The
@@ -155,14 +155,10 @@ deployment verification. Memory extraction/check calls and embeddings add
 cost beyond the metered chat-token estimate. New threads retain enabled
 long-term memory; forgetting remains a separate user action.
 
-### Hosted preview
+### Hosted deployment
 
-The branch-scoped `VOICE_CHAT_PREVIEW_USER_IDS` allowlist enables the Python
-Inworld call and Next.js text chat for paid test accounts. Preview uses the
-shared Supabase project and the deployed SexyCall worker. Local access uses
-Supabase sign-in and the existing character eligibility checks. The unbilled
-WebSocket comparison requires a separate enable switch on Preview so the
-chat allowlist alone leaves it closed. See [deployment order](../../../../docs/devops.md#python-calls-and-nextjs-chat-on-vercel-preview).
+Paid accounts can use the Python Inworld call and Next.js text chat with an
+eligible custom character. See [deployment order](../../../../docs/devops.md#python-calls-and-nextjs-chat).
 
 Chat status treats a Python call as stale when its metering timestamp is
 over five minutes old or the call started over six hours ago, matching the

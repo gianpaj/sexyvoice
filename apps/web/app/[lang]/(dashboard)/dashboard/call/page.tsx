@@ -32,7 +32,6 @@ import {
   hasUserPaid,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import { canUseCallChat } from '@/lib/voice-chat/access';
 import { getCharacterVoiceReferenceId } from '@/lib/voice-chat/characters';
 import { openCallConversation } from './actions';
 
@@ -98,13 +97,12 @@ export default async function Call(props: {
     mapCharacterToPreset(character as CharacterRow),
   );
 
-  const chatEnabled = isPaidUser && canUseCallChat(userId);
   const inworldVoiceIds = new Set(
     savedVoices
       .filter(({ provider }) => provider === 'inworld')
       .map(({ id }) => id),
   );
-  const chatCharacterIds = chatEnabled
+  const chatCharacterIds = isPaidUser
     ? initialCustomCharacters.flatMap(({ id, sessionConfig, instructions }) => {
         const voiceId = getCharacterVoiceReferenceId(sessionConfig);
         return voiceId && inworldVoiceIds.has(voiceId) && instructions.trim()
@@ -112,7 +110,7 @@ export default async function Call(props: {
           : [];
       })
     : [];
-  if (conversation !== undefined && chatEnabled) {
+  if (conversation !== undefined && isPaidUser) {
     const thread = z.uuid().safeParse(conversation);
     if (!thread.success) notFound();
     const { data, error } = await supabase
@@ -172,7 +170,7 @@ export default async function Call(props: {
                   />
                 </div>
               }
-              openConversation={chatEnabled ? openCallConversation : undefined}
+              openConversation={isPaidUser ? openCallConversation : undefined}
               returnFromClone={returnFromClone}
               savedVoices={savedVoices}
             >

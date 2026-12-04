@@ -6,10 +6,10 @@ import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { hasUserPaid } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
 import {
-  canUseCallChat,
-  isCallChatEnabled,
+  isLocalVoiceChatEnvironment,
   isVoiceChatRequestOrigin,
 } from '@/lib/voice-chat/access';
+import { listVoiceChatCharacters } from '@/lib/voice-chat/characters';
 import {
   chatEventsResponse,
   chatRunId,
@@ -39,23 +39,18 @@ const offsetSchema = z
   .transform(Number);
 
 async function authorize() {
-  if (!isCallChatEnabled()) return APIErrorResponse('Not found', 404);
   const claims = await getVerifiedClaims(await createClient());
   if (!claims?.sub) return APIErrorResponse('Unauthorized', 401);
-  if (!canUseCallChat(claims.sub)) return APIErrorResponse('Not found', 404);
-  if (process.env.VERCEL_ENV === 'preview') {
-    try {
-      if (!(await hasUserPaid(claims.sub)))
-        return APIErrorResponse('Not found', 404);
-    } catch {
-      return APIErrorResponse('Chat is unavailable', 503);
-    }
+  try {
+    if (!(await hasUserPaid(claims.sub)))
+      return APIErrorResponse('Not found', 404);
+  } catch {
+    return APIErrorResponse('Chat is unavailable', 503);
   }
   return claims.sub;
 }
 
 export async function POST(request: Request) {
-  if (!isCallChatEnabled()) return APIErrorResponse('Not found', 404);
   if (!isVoiceChatRequestOrigin(request))
     return APIErrorResponse('Invalid origin', 403);
   const userId = await authorize();
@@ -76,6 +71,23 @@ export async function POST(request: Request) {
     if (!request.headers.has('Last-Event-ID')) {
       if (!process.env.XAI_API_KEY)
         return APIErrorResponse('Chat is unavailable', 503);
+      if (!isLocalVoiceChatEnvironment()) {
+        const { data: thread, error: threadError } = await db
+          .from('conversations')
+          .select('character_id,uses_default_character')
+          .eq('user_id', userId)
+          .eq('id', threadId)
+          .maybeSingle();
+        if (threadError) throw new Error('Could not check conversation');
+        if (
+          !thread?.character_id ||
+          thread.uses_default_character ||
+          !(await listVoiceChatCharacters(userId)).some(
+            ({ id }) => id === thread.character_id,
+          )
+        )
+          return APIErrorResponse('Conversation unavailable', 404);
+      }
       const { data: admitted, error } = await db.rpc('start_voice_chat', {
         p_user_id: userId,
         p_conversation_id: threadId,

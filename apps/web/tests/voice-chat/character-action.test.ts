@@ -1,3 +1,4 @@
+import { captureException } from '@sentry/nextjs';
 import { redirect } from 'next/navigation';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -7,6 +8,7 @@ import { hasUserPaid } from '@/lib/supabase/queries';
 import { listVoiceChatCharacters } from '@/lib/voice-chat/characters';
 import { createChatDb } from '@/lib/voice-chat/chat';
 
+vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
 vi.mock('@/lib/supabase/auth', () => ({ getVerifiedClaims: vi.fn() }));
@@ -71,4 +73,24 @@ it('does not create threads for free accounts, unavailable characters, or produc
   expect(await submit(id)).toBe(false);
   expect(createChatDb).not.toHaveBeenCalled();
   expect(redirect).not.toHaveBeenCalled();
+});
+
+it('reports database failures without including submitted character or scene details', async () => {
+  const query = {
+    insert: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    single: vi.fn().mockResolvedValue({
+      error: { code: '23503', details: 'private row contents' },
+    }),
+  };
+  vi.mocked(createChatDb).mockReturnValue({
+    from: vi.fn().mockReturnValue(query),
+  } as never);
+
+  expect(await submit(id)).toBe(false);
+  expect(redirect).not.toHaveBeenCalled();
+  expect(captureException).toHaveBeenCalledExactlyOnceWith(
+    new Error('Could not create character conversation'),
+    { extra: { code: '23503' } },
+  );
 });

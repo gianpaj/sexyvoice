@@ -55,12 +55,12 @@ execution; test review changes after they reach the default branch.
    already has migrations newer than the pending files. Supabase applies
    pending migrations in timestamp order.
 3. Apply the schema before deploying the web app. Account deletion needs the
-   erasure RPC and feedback table even when voice chat is disabled. Apply the
+   erasure RPC and feedback table. Apply the
    [turn-order migration](../apps/web/supabase/migrations/20261204131758_preserve_voice_turn_order.sql)
    before deploying a SexyCall worker that calls `insert_voice_call_message_before`.
 
 The `expire-voice-chat-runs` cron job releases credit reservations for expired
-replies every minute, including when voice chat is disabled.
+replies every minute.
 
 ## Deployment targets
 
@@ -256,28 +256,19 @@ on credit settlement and spend limits. If pilot accounts can also use the
 Python call path, enforce one active interaction across both runtimes. See the
 [runbook](../apps/voice-agent/README.md).
 
-### Python calls and Next.js chat on Vercel Preview
+### Python calls and Next.js chat
 
-The allowlisted `/dashboard/call` flow uses the existing SexyCall worker,
-LiveKit Cloud project, and Supabase project. Follow the [migration order](#conversation-and-account-deletion-migration-order)
-before enabling the preview.
+The `/dashboard/call` flow uses the existing SexyCall worker, LiveKit Cloud
+project, and Supabase project. Follow the [migration order](#conversation-and-account-deletion-migration-order).
+Vercel uses `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `XAI_API_KEY`,
+and the existing LiveKit credentials.
 
-Set `VOICE_CHAT_PREVIEW_USER_IDS` only for the Vercel Preview branch with the
-Supabase IDs of paid test accounts. Local development uses the existing sign-in
-and character eligibility checks. Preview uses `NEXT_PUBLIC_SUPABASE_URL`,
-`SUPABASE_SECRET_KEY`, `XAI_API_KEY`, and the existing LiveKit credentials.
-The production deployment keeps this feature closed.
+Sign in as a paid account and select a custom character with an owned Inworld
+voice. Test typed replies in a call, hangup, and resuming an existing thread.
+Confirm that a Grok Realtime character starts a regular call. Calls and text
+replies use the account's normal credit balance.
 
-```sh
-vercel env add VOICE_CHAT_PREVIEW_USER_IDS --environment preview \
-  --git-branch feat/tanstack-voice-spike --project sexyvoice
-```
-
-Deploy or redeploy the branch after adding the variable. Sign in to the
-preview as an allowlisted paid account and select a custom character with
-an owned Inworld voice. Test typed replies in a call, hangup, and resuming
-an existing thread. Confirm that a Grok Realtime character starts a regular
-call. Calls and text replies use the account's normal credit balance.
+For local testing, use an account with a `purchase` or `topup` credit transaction.
 
 ### LiveKit and call analysis
 

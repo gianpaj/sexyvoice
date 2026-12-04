@@ -61,7 +61,7 @@ function enable() {
 }
 
 describe('Next.js voice probe route', () => {
-  it('keeps the unbilled probe off when Preview only configures the chat allowlist', async () => {
+  it('keeps the unbilled probe off without the explicit Preview probe flag', async () => {
     enable();
     vi.stubEnv('VOICE_WEBSOCKET_PROBE_ENABLED', undefined);
     expect((await GET(request())).status).toBe(404);
