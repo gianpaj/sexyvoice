@@ -28,7 +28,7 @@ const { createSelectedMetadata, getDefinedMetadata } =
 const { createMetadataElements } =
   require('next/dist/lib/metadata/metadata-elements') as typeof import('next/dist/lib/metadata/metadata-elements');
 const { JSDOM } = require('jsdom') as {
-  JSDOM: new (html: string) => { window: { document: Document } };
+  JSDOM: { fragment: (html: string) => DocumentFragment };
 };
 
 interface PageProps {
@@ -54,9 +54,8 @@ export interface PublicRoute {
 type MetadataItems = Parameters<typeof accumulateMetadata>[1];
 
 /**
- * The `<head>` tags Next renders from the metadata of the root layout and the
- * page, one tag per line. Each folder between them is a tree level, which
- * decides whether the layout's title template applies to the page.
+ * Each folder between the layout and page is a tree level, which decides
+ * whether the layout's title template applies to the page.
  */
 export async function renderHead(
   route: PublicRoute,
@@ -92,14 +91,19 @@ export async function renderHead(
       ...createMetadataElements(createSelectedMetadata(resolved)),
     ),
   );
-  return markup.replaceAll('><', '>\n<').split('\n');
+  const head = JSDOM.fragment(markup).querySelectorAll(
+    'title, link[rel="canonical"], link[rel="alternate"][hreflang], meta[property^="og:"], meta[name^="twitter:"]',
+  );
+  return [
+    ...Array.from(head, (element) => element.outerHTML),
+    ...(await renderJsonLd(route, lang)),
+  ];
 }
 
-/** Server-renders the page the way Next streams it, inside the intl provider. */
-export async function renderPage(
+async function renderJsonLd(
   route: PublicRoute,
   lang: Locale,
-): Promise<Document> {
+): Promise<string[]> {
   const Page = (await route.load()).default as FunctionComponent<PageProps>;
   const errors: unknown[] = [];
   const stream = await renderToReadableStream(
@@ -120,11 +124,8 @@ export async function renderPage(
   if (errors.length > 0) {
     throw errors[0];
   }
-  return new JSDOM(html).window.document;
-}
-
-export function jsonLdOf(document: Document): unknown[] {
-  return [
-    ...document.querySelectorAll('script[type="application/ld+json"]'),
-  ].map((script) => JSON.parse(script.textContent ?? ''));
+  return Array.from(
+    JSDOM.fragment(html).querySelectorAll('script[type="application/ld+json"]'),
+    (script) => script.outerHTML,
+  );
 }
