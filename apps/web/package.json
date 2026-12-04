@@ -98,7 +98,7 @@
     "lucide-react": "1.31.0",
     "motion": "^13.4.6",
     "mpg123-decoder": "^1.0.3",
-    "music-metadata": "11.16.0",
+    "music-metadata": "11.16.1",
     "nanoid": "5.1.16",
     "next": "catalog:",
     "next-contentlayer2": "^0.5.8",
