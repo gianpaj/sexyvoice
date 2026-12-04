@@ -508,7 +508,10 @@ export function CharacterCreator({
                 disabled={saving}
                 labelledBy="creator-voice"
                 newVoiceId={newVoiceId}
-                onChange={(config) => update({ sessionConfig: config })}
+                onChange={(config) => {
+                  if (previewPlaying) player.stop();
+                  update({ sessionConfig: config });
+                }}
                 onCloneVoice={() => {
                   player.stop();
                   setCloneOpen(true);

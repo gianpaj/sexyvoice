@@ -565,6 +565,69 @@ describe('CallExperience creator', () => {
     expect(toastMock.success).toHaveBeenCalledWith('Max saved');
   });
 
+  it('shows playback progress in both editor previews and stops when the voice changes', async () => {
+    const instances: PreviewAudio[] = [];
+    class PreviewAudio {
+      currentTime = 0;
+      duration = 10;
+      pause = vi.fn();
+      play = vi.fn().mockResolvedValue(undefined);
+      src = '';
+
+      constructor() {
+        instances.push(this);
+      }
+    }
+    vi.stubGlobal('Audio', PreviewAudio);
+    const user = userEvent.setup();
+    renderExperience({
+      customCharacters: [
+        {
+          ...own,
+          sessionConfig: {
+            ...own.sessionConfig,
+            audioReferenceId: savedVoice.id,
+            voice: savedVoice.name,
+          },
+        },
+      ],
+    });
+    await user.click(
+      screen.getByRole('button', { name: 'More options for Marco' }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const editor = within(await screen.findByTestId('character-creator'));
+    const previews = editor.getAllByRole('button', { name: 'Hear this voice' });
+    expect(previews).toHaveLength(2);
+
+    await user.click(previews[0]);
+    const [audio] = instances;
+    expect(audio.src).toBe(`/api/audio-references/${savedVoice.id}/sample`);
+    audio.currentTime = 4;
+    await waitFor(() => {
+      for (const button of previews) {
+        expect(button).toHaveAccessibleName('Stop the voice sample');
+        expect(
+          button.querySelector('circle[stroke-dasharray]'),
+        ).toHaveAttribute('stroke-dasharray', '0.4 1');
+      }
+    });
+
+    audio.pause.mockClear();
+    await user.click(editor.getByRole('radio', { name: /Ara/ }));
+    expect(audio.pause).toHaveBeenCalledOnce();
+    expect(previews[0]).toHaveAccessibleName('Hear this voice');
+
+    audio.currentTime = 0;
+    await user.click(previews[0]);
+    expect(audio.src).toBe(callVoices[0].sample_url);
+    await waitFor(() =>
+      expect(
+        previews[0].querySelector('circle[stroke-dasharray]'),
+      ).toHaveAttribute('stroke-dasharray', '0 1'),
+    );
+  });
+
   it('calls an unchanged character from the editor preview', async () => {
     const user = userEvent.setup();
     renderExperience();
