@@ -728,7 +728,7 @@ async function main(): Promise<void> {
   };
 
   loadScriptEnv();
-  if (options.delete && !options.download) {
+  if (options.delete) {
     assertMatchingDeleteTargets(
       requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
       requiredEnv('R2_ENDPOINT'),
