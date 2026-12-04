@@ -306,7 +306,8 @@ The command requires:
 - `KV_REST_API_TOKEN` (deletion mode)
 
 R2 credentials need list, read, and head access. Deletion mode also needs delete
-access. The destructive loop rechecks and deletes one object at a time to keep
+access and refuses to mix a local Supabase URL with a remote R2 endpoint or vice
+versa. The destructive loop rechecks and deletes one object at a time to keep
 the gap between the final database check and deletion small. After deleting an
 object from the main dashboard bucket, the command evicts the matching Redis URL
 cache entry.

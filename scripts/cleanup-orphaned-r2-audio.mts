@@ -5,6 +5,7 @@ import { Redis } from '@upstash/redis';
 
 import {
   inputPath,
+  isLocalUrl,
   loadScriptEnv,
   requiredEnv,
   runScript,
@@ -141,6 +142,17 @@ Options:
   --force                     Skip backup checks when deleting
   --yes                       Required for deletion
   -h, --help                  Show this help`);
+}
+
+export function assertMatchingDeleteTargets(
+  supabaseUrl: string,
+  r2Endpoint: string,
+): void {
+  if (isLocalUrl(supabaseUrl) !== isLocalUrl(r2Endpoint)) {
+    throw new Error(
+      'Refusing to delete: Supabase and R2 must both be local or both be remote.',
+    );
+  }
 }
 
 function readConfig(): CleanupConfig {
@@ -716,6 +728,12 @@ async function main(): Promise<void> {
   };
 
   loadScriptEnv();
+  if (options.delete && !options.download) {
+    assertMatchingDeleteTargets(
+      requiredEnv('NEXT_PUBLIC_SUPABASE_URL'),
+      requiredEnv('R2_ENDPOINT'),
+    );
+  }
   const config = readConfig();
   const r2 = createR2Client();
 

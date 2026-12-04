@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 
-import { runAction } from './cleanup-orphaned-r2-audio.mts';
+import {
+  assertMatchingDeleteTargets,
+  runAction,
+} from './cleanup-orphaned-r2-audio.mts';
 import {
   analyzeInventory,
   buildAllowedLocations,
@@ -40,6 +43,24 @@ const config: CleanupConfig = {
   mainBucket: 'main-audio',
 };
 const now = new Date('2026-08-22T12:00:00.000Z');
+
+it('refuses deletion when Supabase and R2 have different targets', () => {
+  const local = 'http://127.0.0.1:54321';
+  const supabase = 'https://example.supabase.co';
+  const r2 = 'https://example.r2.cloudflarestorage.com';
+  assert.throws(
+    () => assertMatchingDeleteTargets(local, r2),
+    /Refusing to delete/,
+  );
+  assert.throws(
+    () => assertMatchingDeleteTargets(supabase, local),
+    /Refusing to delete/,
+  );
+  assert.doesNotThrow(() => assertMatchingDeleteTargets(supabase, r2));
+  assert.doesNotThrow(() =>
+    assertMatchingDeleteTargets(local, 'http://localhost:9000'),
+  );
+});
 
 function actionOptions(
   manifest: string,
