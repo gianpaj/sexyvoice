@@ -18,6 +18,7 @@ import {
 
 import { useFFmpegJoiner } from '@/app/[lang]/tools/audio-joiner/hooks/use-ffmpeg-joiner';
 import { useAudio } from '@/components/audio-provider';
+import { AudioVoteButtons } from '@/components/audio-vote-buttons';
 import { toast } from '@/components/services/toast';
 import { SpotlightField } from '@/components/spotlight-field';
 import { Button } from '@/components/ui/button';
@@ -1293,7 +1294,7 @@ export function AudioGenerator({
             )}
           </div>
 
-          <div className="flex justify-start gap-2 sm:w-full">
+          <div className="flex flex-wrap items-start justify-start gap-2 sm:w-full">
             {!shouldUseSplitMode && streamingPlayer.phase !== 'idle' && (
               <>
                 <StreamingWaveformPlayer
@@ -1324,6 +1325,9 @@ export function AudioGenerator({
                     >
                       <Download className="size-6" />
                     </Button>
+                    {audioURL && (
+                      <AudioVoteButtons audioUrl={audioURL} key={audioURL} />
+                    )}
                   </>
                 )}
               </>
@@ -1359,6 +1363,7 @@ export function AudioGenerator({
                   >
                     <Download className="size-6" />
                   </Button>
+                  <AudioVoteButtons audioUrl={audioURL} key={audioURL} />
                 </>
               )}
           </div>
