@@ -75,7 +75,7 @@ test.describe('Generate Dashboard - Authenticated User', () => {
       await expect(picker).toBeInViewport({ ratio: 0.99 });
       await expect(search).toBeInViewport({ ratio: 1 });
       await argosScreenshot(page, 'generate-dashboard-mobile-voice-picker', {
-        element: picker,
+        fullPage: false,
       });
 
       await search.tap();
