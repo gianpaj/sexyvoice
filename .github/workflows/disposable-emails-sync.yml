@@ -1,4 +1,4 @@
-name: Sync disposable email domains
+name: "Disposable emails: sync list"
 
 # Refreshes apps/web/lib/disposable-email/deny-domains.json from
 # amieiro/disposable-email-domains and opens a PR when it changes, so the
@@ -88,7 +88,7 @@ jobs:
             cat /tmp/check-output.txt
             printf '%s\n' '```' \
               '' \
-              'Merging this PR runs the live reset (`reset-disposable-credits.yml`)' \
+              'Merging this PR runs the live reset (`disposable-emails-reset.yml`)' \
               'against the merged list, for signups since the previous list change.'
           } > /tmp/pr-body.md
 

@@ -9,7 +9,7 @@ only previewed the reset, so someone had to run it locally after each merge.
 
 ## Decision
 
-`reset-disposable-credits.yml` runs the live reset when a change to
+`disposable-emails-reset.yml` runs the live reset when a change to
 `deny-domains.json` lands on `main`. It checks the committed list, not the
 upstream clone, so it only uses domains a person approved by merging.
 

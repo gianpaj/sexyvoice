@@ -1473,11 +1473,11 @@ The script exits 1 when any reset fails, so a failed reset fails its CI run.
 
 ### CI runs
 
-- **Weekly preview.** `.github/workflows/sync-deny-domains.yml` runs a dry run
+- **Weekly preview.** `.github/workflows/disposable-emails-sync.yml` runs a dry run
   against the fresh amieiro list and puts the output in the deny-list PR body.
   That PR, and so the preview, exists only in weeks the list changes. Otherwise
   the output is only in the Actions log.
-- **Live reset on merge.** `.github/workflows/reset-disposable-credits.yml`
+- **Live reset on merge.** `.github/workflows/disposable-emails-reset.yml`
   runs when a change to `deny-domains.json` lands on `main`. It checks the
   committed list against signups since the previous list change, plus a day.
   If it fails, GitHub emails the person who merged.

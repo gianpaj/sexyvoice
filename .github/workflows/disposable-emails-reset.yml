@@ -1,4 +1,4 @@
-name: Reset disposable email credits
+name: "Disposable emails: reset credits"
 
 # Resets credits for signups on disposable email domains once a deny-list
 # change lands on main. Merging the weekly sync PR is the approval, so the
