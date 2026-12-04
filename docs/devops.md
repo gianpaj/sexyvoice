@@ -268,6 +268,8 @@ voice. Test typed replies in a call, hangup, and resuming an existing thread.
 Confirm that a Grok Realtime character starts a regular call. Calls and text
 replies use the account's normal credit balance.
 
+For local testing, use an account with a `purchase` or `topup` credit transaction.
+
 ### LiveKit and call analysis
 
 - `LIVEKIT_URL`: server URL returned by `/api/call-token`.
