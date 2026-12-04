@@ -310,7 +310,15 @@ export function VoicePicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-(--radix-popover-trigger-width) min-w-80 p-0"
+        className="flex max-h-(--radix-popover-content-available-height) w-[max(20rem,var(--radix-popover-trigger-width))] max-w-(--radix-popover-content-available-width) flex-col overflow-y-auto p-0"
+        collisionPadding={8}
+        onOpenAutoFocus={(event) => {
+          if (!window.matchMedia('(pointer: coarse)').matches) return;
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus({ preventScroll: true });
+          }
+        }}
       >
         {/* Search */}
         <div className="border-b p-2">
@@ -324,8 +332,7 @@ export function VoicePicker({
               }
               aria-autocomplete="list"
               aria-controls="voice-picker-listbox"
-              autoFocus
-              className="h-9 pl-8 text-sm"
+              className="pl-8"
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={t('searchPlaceholder')}
@@ -399,7 +406,7 @@ export function VoicePicker({
         )}
 
         {/* Results */}
-        <ScrollArea className="h-64 sm:h-72">
+        <ScrollArea className="h-64 min-h-16 sm:h-72">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-1 px-4 py-10 text-center">
               <Search className="size-5 text-muted-foreground" />
