@@ -1,3 +1,5 @@
+import { captureException } from '@sentry/nextjs';
+
 import { hasUserPaid } from '@/lib/supabase/queries';
 import { listVoiceChatCharacters } from '@/lib/voice-chat/characters';
 import { createChatDb } from '@/lib/voice-chat/chat';
@@ -31,8 +33,20 @@ export async function createCharacterConversation(
       })
       .select('id')
       .single();
-    return error ? null : (data?.id ?? null);
-  } catch {
+    if (error) throw error;
+    return data.id;
+  } catch (error) {
+    const code =
+      error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      typeof error.code === 'string' &&
+      /^[A-Z0-9]{5}$/.test(error.code)
+        ? error.code
+        : undefined;
+    captureException(new Error('Could not create character conversation'), {
+      extra: { code },
+    });
     return null;
   }
 }
