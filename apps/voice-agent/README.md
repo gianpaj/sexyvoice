@@ -23,7 +23,7 @@ Inworld. Set `VOICE_CHAT_WORKER_ENABLED=true` to enable the worker.
 Local users sign in to Supabase. Keep the worker off in
 production. Calls use Ashley by default and speak English.
 
-Apply the [voice chat schema](../../docs/devops.md#conversation-and-account-deletion-migration-order)
+Apply the [web app migrations](../web/supabase/migrations/)
 to the isolated local Supabase project first. Set
 `NEXT_PUBLIC_SUPABASE_URL` in the worker file to its loopback API URL and
 `SUPABASE_SECRET_KEY` to that project's server key. The worker rejects non-local

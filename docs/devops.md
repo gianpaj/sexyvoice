@@ -47,42 +47,20 @@ execution; test review changes after they reach the default branch.
 
 ### Conversation and account-deletion migration order
 
-Deploy [SexyCall's admission conflict handler](../packages/voice-chat/contracts/README.md#thread-history-and-admission)
-before running `supabase db push`. The push installs the admission trigger
-on the production `call_sessions` table along with the erasure and history
-RPCs. Verify that `20261118090000_restrict_call_session_writes.sql` is applied,
-then apply these migrations in timestamp order:
+1. Deploy [SexyCall's admission conflict handler](../packages/voice-chat/contracts/README.md#thread-history-and-admission)
+   before applying the shared admission trigger. The trigger applies to regular calls too.
+2. From the repository root, review pending migrations with
+   `supabase --workdir apps/web db push --dry-run`, then run the push without
+   `--dry-run`. Add `--include-all` to both commands if the linked database
+   already has migrations newer than the pending files. Supabase applies
+   pending migrations in timestamp order.
+3. Apply the schema before deploying the web app. Account deletion needs the
+   erasure RPC and feedback table even when voice chat is disabled. Apply the
+   [turn-order migration](../apps/web/supabase/migrations/20261204131758_preserve_voice_turn_order.sql)
+   before deploying a SexyCall worker that calls `insert_voice_call_message_before`.
 
-1. `20261118130000_create_conversations.sql`
-2. `20261118170000_create_voice_conversation_leases.sql`
-3. `20261123140000_create_voice_chat_runs.sql`
-4. `20261123150000_erase_account_conversations.sql`
-5. `20261123160000_bound_conversation_erasure.sql`
-6. `20261123180000_read_conversation_context.sql`
-7. `20261123190000_share_conversation_admission.sql`
-8. `20261124200000_add_text_chat_usage.sql`
-9. `20261124200100_bill_voice_chat_runs.sql`
-10. `20261124200200_update_voice_chat_rates.sql`
-11. `20261126183738_create_feedback.sql`
-12. `20261126184519_index_active_audio_file_lookup.sql`
-13. `20261128120000_expire_stale_call_admission.sql`
-14. `20261201082000_preserve_chat_settlement_on_erasure.sql`
-15. `20261204131758_preserve_voice_turn_order.sql`
-
-Apply the voice turn order migration before deploying a SexyCall worker that
-uses `insert_voice_call_message_before`.
-
-Apply the voice chat schema with erasure so messages, chat runs, and
-conversation leases retain their cascade rules. The billing migration schedules
-the `expire-voice-chat-runs` job in `pg_cron`. It runs every minute to release
-credit reservations for expired replies, regardless of web feature access.
-The internal LiveKit JS worker and `/dashboard/voice-spike` require a local database.
-Apply these migrations before the web deployment that uses them. The
-production account-deletion action needs the erasure RPC and the feedback
-table.
-
-The standalone audio lookup migration builds its index concurrently so
-audio history writes can continue during the build.
+The `expire-voice-chat-runs` cron job releases credit reservations for expired
+replies every minute, including when voice chat is disabled.
 
 ## Deployment targets
 
@@ -281,10 +259,8 @@ Python call path, enforce one active interaction across both runtimes. See the
 ### Python calls and Next.js chat on Vercel Preview
 
 The allowlisted `/dashboard/call` flow uses the existing SexyCall worker,
-LiveKit Cloud project, and Supabase project. Deploy the worker with shared
-thread admission and apply the [conversation migrations](#conversation-and-account-deletion-migration-order)
-before enabling the preview. Use `supabase db push --include-all` from the
-linked branch when the project already has later main migrations.
+LiveKit Cloud project, and Supabase project. Follow the [migration order](#conversation-and-account-deletion-migration-order)
+before enabling the preview.
 
 Set `VOICE_CHAT_PREVIEW_USER_IDS` only for the Vercel Preview branch with the
 Supabase IDs of paid test accounts. Local development uses the existing sign-in
