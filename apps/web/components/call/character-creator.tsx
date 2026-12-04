@@ -26,6 +26,7 @@ import { useSamplePlayer } from '@/hooks/use-sample-player';
 import {
   type SavedCallVoice,
   savedVoiceSampleUrl,
+  usesCallVoice,
   withCallVoice,
 } from '@/lib/call-voices';
 import {
@@ -178,9 +179,9 @@ export function CharacterCreator({
   const savedVoice = sessionConfig.audioReferenceId
     ? savedVoices.find((v) => v.id === sessionConfig.audioReferenceId)
     : undefined;
-  const builtInVoice = sessionConfig.audioReferenceId
-    ? undefined
-    : callVoices.find((v) => v.name === sessionConfig.voice);
+  const builtInVoice = callVoices.find((v) =>
+    usesCallVoice(sessionConfig, { name: v.name, provider: v.model }),
+  );
   const voiceValid = Boolean(savedVoice ?? builtInVoice);
   const complete = !(nameMissing || personalityMissing) && voiceValid;
   // Only a saved character without edits can call; the panel uses what is

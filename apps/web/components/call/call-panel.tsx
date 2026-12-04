@@ -34,7 +34,11 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { usePlaygroundState } from '@/hooks/use-playground-state';
 import { useSamplePlayer } from '@/hooks/use-sample-player';
 import type { MicrophoneError } from '@/lib/call-microphone';
-import { callReadiness, type SavedCallVoice } from '@/lib/call-voices';
+import {
+  callReadiness,
+  type SavedCallVoice,
+  usesCallVoice,
+} from '@/lib/call-voices';
 import {
   getPresetDescription,
   getPresetSampleUrl,
@@ -104,7 +108,12 @@ export function CallPanel({
   if (!voiceMissing) {
     voiceDescription = audioReferenceId
       ? t('clonedVoice')
-      : callVoices.find((voice) => voice.name === voiceName)?.description;
+      : callVoices.find((voice) =>
+          usesCallVoice(preset.sessionConfig, {
+            name: voice.name,
+            provider: voice.model,
+          }),
+        )?.description;
   }
   const sampleUrl = getPresetSampleUrl(preset, pgState.language);
   const listenKey = `panel:${preset.id}`;

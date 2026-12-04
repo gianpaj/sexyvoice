@@ -23,6 +23,7 @@ import { useSamplePlayer } from '@/hooks/use-sample-player';
 import {
   type SavedCallVoice,
   savedVoiceSampleUrl,
+  usesCallVoice,
   withCallVoice,
 } from '@/lib/call-voices';
 import { MAX_SAVED_CALL_VOICES } from '@/lib/clone/call-voice-config';
@@ -33,7 +34,7 @@ interface VoiceOption {
   description: string;
   id: string;
   name: string;
-  provider?: string;
+  provider: string;
   sampleUrl: string | null;
   savedId?: string;
 }
@@ -339,14 +340,12 @@ export function VoicePicker({
     description: voice.description ?? voice.type ?? '',
     id: voice.id,
     name: voice.name,
+    provider: voice.model,
     sampleUrl: voice.sample_url,
   }));
 
   const renderTile = (voice: VoiceOption) => {
     const { savedId } = voice;
-    const selected = savedId
-      ? config.audioReferenceId === savedId
-      : !config.audioReferenceId && config.voice === voice.name;
     return (
       <VoiceTile
         disabled={disabled}
@@ -355,16 +354,8 @@ export function VoicePicker({
         onDelete={
           savedId && onDeleteVoice ? () => onDeleteVoice(savedId) : undefined
         }
-        onPick={() =>
-          onChange(
-            withCallVoice(config, {
-              name: voice.name,
-              savedId,
-              provider: voice.provider,
-            }),
-          )
-        }
-        selected={selected}
+        onPick={() => onChange(withCallVoice(config, voice))}
+        selected={usesCallVoice(config, voice)}
         voice={voice}
       />
     );

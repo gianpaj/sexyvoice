@@ -171,8 +171,8 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - Configure the worker with isolated local Supabase credentials and an optional OpenAI key for [hybrid memory recall](apps/voice-agent/README.md#supabase-memory).
    - [Voice chat](docs/devops.md#python-calls-and-nextjs-chat)
      - Every account can use chat at `/dashboard/call` with a public Inworld
-       character. Paid accounts can also use custom characters with a saved
-       Inworld voice.
+       character. Paid accounts can also use custom characters with an
+       Inworld voice, saved or built-in.
        **Call** starts a linked call on the [shared SexyCall Python worker](https://github.com/gianpaj/sexycall#inworld-voices).
        After hang-up, **Chat** opens the same thread for text replies. For local testing,
        point Next.js and the worker at the same local Supabase and LiveKit project.
@@ -568,7 +568,8 @@ Grok text-to-speech voices:
 AI voice calls use the Grok call voices `Ara`, `Carina`, `Eve`, `Leo`, `Rex`,
 and `Sal`.
 
-Custom characters can use owned saved Inworld or Mistral voices.
+Custom characters can use built-in Grok or Inworld call voices, or owned
+saved Inworld or Mistral voices.
 `CALL_CLONE_PROVIDER=inworld` selects the provider for new call clones; set it
 to `mistral` to create Mistral profiles. Existing profiles retain their provider.
 Set `INWORLD_API_KEY` to the Basic credential exactly as Inworld shows it
