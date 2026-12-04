@@ -1429,6 +1429,9 @@ pnpm check-disposable-emails -- --days 14 --reset-credits --yes
 - `--days <n>` - Only consider profiles created in the last `<n>` days
 - `--out <dir>` - Output directory for the summary / CSV (default: cwd)
 - `--no-clone` - Skip cloning/updating the amieiro repo (use cached copy)
+- `--deny-list <file>` - Check against a JSON array of domains, such as the
+  committed `apps/web/lib/disposable-email/deny-domains.json`, instead of the
+  amieiro clone
 - `--reset-credits` - Reset flagged users' credits to 0
 - `--dry-run` - With `--reset-credits`, only report what would change
 - `--yes` - Skip the interactive confirmation for a live reset
@@ -1463,7 +1466,21 @@ For each user that is reset, the script:
      `previous_amount`, and a `timestamp`
 
 > ⚠️ Detection is **domain-based** and the amieiro list is broad. Spot-check the
-> generated CSV before a live reset to make sure no legitimate users are caught.
+> generated CSV before a manual live reset to make sure no legitimate users are
+> caught.
+
+The script exits 1 when any reset fails, so a failed reset fails its CI run.
+
+### CI runs
+
+- **Weekly preview.** `.github/workflows/disposable-emails-sync.yml` runs a dry run
+  against the fresh amieiro list and puts the output in the deny-list PR body.
+  That PR, and so the preview, exists only in weeks the list changes. Otherwise
+  the output is only in the Actions log.
+- **Live reset on merge.** `.github/workflows/disposable-emails-reset.yml`
+  runs when a change to `deny-domains.json` lands on `main`. It checks the
+  committed list against signups since the previous list change, plus a day.
+  If it fails, GitHub emails the person who merged.
 
 ### Requirements
 

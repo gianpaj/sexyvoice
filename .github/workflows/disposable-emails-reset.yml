@@ -1,0 +1,76 @@
+name: "Disposable emails: reset credits"
+
+# Resets credits for signups on disposable email domains once a deny-list
+# change lands on main. Merging the weekly sync PR is the approval, so the
+# reset only uses domains a person has reviewed. A failed run makes GitHub
+# email the person who merged.
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/lib/disposable-email/deny-domains.json
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  # A cancel between zeroing a balance and writing its audit row would lose
+  # the audit row, so runs queue instead.
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.9.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter @sexyvoice/scripts
+        env:
+          REDISMS_DISABLE_POSTINSTALL: 1
+
+      # Domains added by this change were not blocked at signup since the
+      # previous list change, so check signups from then on, plus a day.
+      - name: Find days since the previous list change
+        id: window
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev=$(gh api "repos/${GITHUB_REPOSITORY}/commits?sha=${GITHUB_SHA}&path=apps/web/lib/disposable-email/deny-domains.json&per_page=2" \
+            --jq '.[1].commit.committer.date // empty')
+          if [ -z "$prev" ]; then
+            days=8
+          else
+            days=$(( ($(date +%s) - $(date -d "$prev" +%s)) / 86400 + 2 ))
+          fi
+          echo "Previous list change: ${prev:-none}; checking the last $days days"
+          echo "days=$days" >> "$GITHUB_OUTPUT"
+
+      - name: Reset credits for disposable email signups
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          DAYS: ${{ steps.window.outputs.days }}
+        run: |
+          node scripts/check-disposable-emails.mjs \
+            --deny-list apps/web/lib/disposable-email/deny-domains.json \
+            --days "$DAYS" \
+            --reset-credits \
+            --yes \
+            --domains-only
