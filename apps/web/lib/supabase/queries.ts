@@ -657,7 +657,8 @@ export const hasUserPaid = cache(async (userId: string): Promise<boolean> => {
       .from('credit_transactions')
       .select('type')
       .eq('user_id', userId)
-      .in('type', ['purchase', 'topup']);
+      .in('type', ['purchase', 'topup'])
+      .limit(1);
 
   if (nonFreemiumError) {
     throw nonFreemiumError;
