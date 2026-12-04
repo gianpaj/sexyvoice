@@ -291,8 +291,7 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
 
 ### Voice chat
 
-Paid accounts can use linked Inworld calls and standalone text chat. See the
-[deployment guide](docs/devops.md#python-calls-and-nextjs-chat).
+See the [voice chat deployment guide](docs/devops.md#python-calls-and-nextjs-chat).
 
 `NEXT_PUBLIC_SITE_URL` supplies an additional dev hostname and the exact
 allowed origin for the internal call-token route behind an HTTPS proxy.
