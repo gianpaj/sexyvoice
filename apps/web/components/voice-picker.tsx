@@ -1,20 +1,7 @@
 'use client';
 
-import {
-  AudioLines,
-  Check,
-  ChevronsUpDown,
-  Play,
-  Search,
-  Square,
-  X,
-} from 'lucide-react';
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useTransform,
-} from 'motion/react';
+import { AudioLines, Check, ChevronsUpDown, Search, X } from 'lucide-react';
+import { useMotionValue } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import {
   type KeyboardEvent,
@@ -25,7 +12,7 @@ import {
   useState,
 } from 'react';
 
-import { IconSwap } from '@/components/motion-primitives/icon-swap';
+import { AudioPreviewButton } from '@/components/audio-preview-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -34,7 +21,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { attemptPlayback } from '@/lib/media-playback';
+import { attemptPlayback, trackPlaybackProgress } from '@/lib/media-playback';
 import { cn } from '@/lib/utils';
 import { getVoiceDisplayName } from '@/lib/voice-names';
 import {
@@ -112,10 +99,6 @@ export function VoicePicker({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const previewProgress = useMotionValue(0);
-  // A round cap on a zero-length stroke still paints a dot.
-  const previewLinecap = useTransform(previewProgress, (progress) =>
-    progress > 0 ? 'round' : 'butt',
-  );
 
   const selectedId = value ?? internalValue;
   const selected = voices.find((v) => v.id === selectedId);
@@ -131,16 +114,6 @@ export function VoicePicker({
     }
     const audio = new Audio(voice.sample_url);
     audioRef.current = audio;
-    let frameId: number;
-
-    const updateProgress = () => {
-      previewProgress.set(
-        Number.isFinite(audio.duration) && audio.duration > 0
-          ? Math.min(1, Math.max(0, audio.currentTime / audio.duration))
-          : 0,
-      );
-      frameId = requestAnimationFrame(updateProgress);
-    };
     const stopPreview = () => {
       if (audioRef.current === audio) setPlayingId(null);
     };
@@ -148,10 +121,12 @@ export function VoicePicker({
     audio.addEventListener('ended', stopPreview);
     audio.addEventListener('error', stopPreview);
     attemptPlayback(() => audio.play(), stopPreview).catch(() => undefined);
-    frameId = requestAnimationFrame(updateProgress);
+    const stopTracking = trackPlaybackProgress(audio, (progress) =>
+      previewProgress.set(progress),
+    );
 
     return () => {
-      cancelAnimationFrame(frameId);
+      stopTracking();
       audio.removeEventListener('ended', stopPreview);
       audio.removeEventListener('error', stopPreview);
       audioRef.current = null;
@@ -438,59 +413,18 @@ export function VoicePicker({
                     tabIndex={-1}
                   >
                     {hasSample ? (
-                      <button
-                        aria-label={
-                          isPlaying
-                            ? t('stopPreview', {
-                                name: getVoiceDisplayName(voice),
-                              })
-                            : t('previewVoice', {
-                                name: getVoiceDisplayName(voice),
-                              })
-                        }
-                        className="hit-area-1.5 relative flex size-8 shrink-0 items-center justify-center rounded-full bg-background text-foreground transition-[scale] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-[0.96] motion-reduce:transition-none"
+                      <AudioPreviewButton
+                        ariaLabel={t(
+                          isPlaying ? 'stopPreview' : 'previewVoice',
+                          {
+                            name: getVoiceDisplayName(voice),
+                          },
+                        )}
+                        className="hit-area-1.5"
                         onClick={() => togglePreview(voice.id)}
-                        type="button"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 size-full -rotate-90"
-                          fill="none"
-                          viewBox="0 0 32 32"
-                        >
-                          <circle
-                            className="text-border"
-                            cx="16"
-                            cy="16"
-                            r="14.5"
-                            stroke="currentColor"
-                          />
-                          <AnimatePresence>
-                            {isPlaying && (
-                              <motion.circle
-                                animate={{ opacity: 1 }}
-                                cx="16"
-                                cy="16"
-                                exit={{ opacity: 0 }}
-                                key="progress"
-                                r="14.5"
-                                stroke="currentColor"
-                                strokeLinecap={previewLinecap}
-                                strokeWidth="2"
-                                style={{ pathLength: previewProgress }}
-                                transition={{ duration: 0.3 }}
-                              />
-                            )}
-                          </AnimatePresence>
-                        </svg>
-                        <IconSwap swapKey={isPlaying ? 'stop' : 'play'}>
-                          {isPlaying ? (
-                            <Square className="size-3.5 fill-current" />
-                          ) : (
-                            <Play className="size-3.5 translate-x-px fill-current" />
-                          )}
-                        </IconSwap>
-                      </button>
+                        playing={isPlaying}
+                        progress={previewProgress}
+                      />
                     ) : (
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-transparent" />
                     )}
