@@ -162,26 +162,24 @@ export function buildSignupConversionRows(
   });
 }
 
-/**
- * Average of the last `baselineDays` daily totals, matching the report line
- * the chart mirrors. The Calls section averages the days before yesterday;
- * revenue, audio files and new profiles average a window that includes it.
- */
-export function baselineAverage(
+/** Trailing daily averages, starting with the first full window. */
+export function movingAverages(
   totals: number[],
-  baselineDays: number,
-  includesYesterday: boolean,
-): number {
-  const window = includesYesterday
-    ? totals.slice(-baselineDays)
-    : totals.slice(-1 - baselineDays, -1);
-  if (window.length === 0) return 0;
-  return window.reduce((sum, total) => sum + total, 0) / window.length;
+  windowDays: number,
+): (number | null)[] {
+  return totals.map((_, index) => {
+    const end = index + 1;
+    if (end < windowDays) return null;
+    const sum = totals
+      .slice(end - windowDays, end)
+      .reduce((total, value) => total + value, 0);
+    return sum / windowDays;
+  });
 }
 
 /** Response of `GET /api/daily-stats/charts`. */
 export interface ChartsResponse {
-  /** UTC days before yesterday that form each chart's average line. */
+  /** Days in the Telegram report's baseline comparison. */
   baselineDays: number;
   days: DailyChartRow[];
   signupConversions: SignupConversionRow[];

@@ -4,21 +4,20 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import {
   Bar,
-  BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   Line,
   LineChart,
-  ReferenceLine,
   type TooltipContentProps,
   XAxis,
   YAxis,
 } from 'recharts';
 
 import {
-  baselineAverage,
   type ChartsResponse,
   type DailyChartRow,
+  movingAverages,
   SIGNUP_CONVERSION_AVERAGE_DAYS,
   SIGNUP_CONVERSION_DAYS,
   type SignupConversionRow,
@@ -35,12 +34,12 @@ import {
 type Metric = Exclude<keyof DailyChartRow, 'date'>;
 
 interface ChartSpec {
-  /** Whether the report's average for this metric includes yesterday. */
-  baselineIncludesYesterday: boolean;
   format: (value: number) => string;
   heightClassName?: string;
+  movingAverageDays: number;
   /** Stacked bottom to top. */
   series: { color: string; key: Metric; label: string }[];
+  showSeriesAverages?: boolean;
   title: string;
   tooltip?: (props: TooltipContentProps) => React.ReactNode;
   totalKey?: Metric;
@@ -70,54 +69,77 @@ function formattedTooltip(format: (value: number) => string) {
 
 const conversionTooltip = formattedTooltip(formatPercent);
 
-const freeUsersSeries = { color: 'var(--chart-1)', label: 'Free users' };
-const payingUsersSeries = { color: 'var(--chart-2)', label: 'Paying users' };
+const CALL_MOVING_AVERAGE_DAYS = 7;
 
-const CHARTS: ChartSpec[] = [
-  {
-    baselineIncludesYesterday: true,
-    format: formatUsd,
-    series: [{ color: 'var(--chart-2)', key: 'revenueUsd', label: 'Revenue' }],
-    title: 'Revenue',
-  },
-  {
-    baselineIncludesYesterday: false,
-    format: formatNumber,
-    heightClassName: 'h-51',
-    series: [
-      { ...freeUsersSeries, key: 'freeCalls' },
-      { ...payingUsersSeries, key: 'paidCalls' },
-    ],
-    title: 'Calls',
-  },
-  {
-    baselineIncludesYesterday: false,
-    format: (value) => `${formatNumber(value)} min`,
-    heightClassName: 'h-51',
-    series: [
-      { ...freeUsersSeries, key: 'freeCallMinutes' },
-      { ...payingUsersSeries, key: 'paidCallMinutes' },
-    ],
-    title: 'Call minutes',
-    tooltip: formattedTooltip(formatNumber),
-    totalKey: 'callMinutes',
-  },
-  {
-    baselineIncludesYesterday: true,
-    format: formatNumber,
-    series: [
-      { color: 'var(--chart-3)', key: 'audio', label: 'TTS' },
-      { color: 'var(--chart-4)', key: 'clonedAudio', label: 'Cloned voice' },
-    ],
-    title: 'Audio files',
-  },
-  {
-    baselineIncludesYesterday: true,
-    format: formatNumber,
-    series: [{ color: 'var(--chart-5)', key: 'profiles', label: 'Profiles' }],
-    title: 'New profiles',
-  },
-];
+const movingAverageLine = {
+  activeDot: false,
+  dot: false,
+  isAnimationActive: false,
+  legendType: 'none',
+  strokeDasharray: '4 4',
+  strokeWidth: 1.5,
+  tooltipType: 'none',
+} as const;
+
+function getCharts(
+  freeUsersLabel: string,
+  payingUsersLabel: string,
+): ChartSpec[] {
+  const freeUsersSeries = { color: 'var(--chart-1)', label: freeUsersLabel };
+  const payingUsersSeries = {
+    color: 'var(--chart-2)',
+    label: payingUsersLabel,
+  };
+  return [
+    {
+      format: formatUsd,
+      movingAverageDays: 14,
+      series: [
+        { color: 'var(--chart-2)', key: 'revenueUsd', label: 'Revenue' },
+      ],
+      title: 'Revenue',
+    },
+    {
+      format: formatNumber,
+      heightClassName: 'h-51',
+      movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
+      series: [
+        { ...freeUsersSeries, key: 'freeCalls' },
+        { ...payingUsersSeries, key: 'paidCalls' },
+      ],
+      showSeriesAverages: true,
+      title: 'Calls',
+    },
+    {
+      format: (value) => `${formatNumber(value)} min`,
+      heightClassName: 'h-51',
+      movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
+      series: [
+        { ...freeUsersSeries, key: 'freeCallMinutes' },
+        { ...payingUsersSeries, key: 'paidCallMinutes' },
+      ],
+      showSeriesAverages: true,
+      title: 'Call minutes',
+      tooltip: formattedTooltip(formatNumber),
+      totalKey: 'callMinutes',
+    },
+    {
+      format: formatNumber,
+      movingAverageDays: 7,
+      series: [
+        { color: 'var(--chart-3)', key: 'audio', label: 'TTS' },
+        { color: 'var(--chart-4)', key: 'clonedAudio', label: 'Cloned voice' },
+      ],
+      title: 'Audio files',
+    },
+    {
+      format: formatNumber,
+      movingAverageDays: 7,
+      series: [{ color: 'var(--chart-5)', key: 'profiles', label: 'Profiles' }],
+      title: 'New profiles',
+    },
+  ];
+}
 
 type State = ChartsResponse | { error: string } | null;
 
@@ -130,24 +152,43 @@ async function fetchCharts(initData: string): Promise<State> {
 }
 
 function DailyChart({
-  baselineDays,
   days,
   spec,
 }: {
-  baselineDays: number;
   days: DailyChartRow[];
   spec: ChartSpec;
 }) {
+  const t = useTranslations('telegramStats');
   const total = (day: DailyChartRow) =>
     spec.totalKey
       ? day[spec.totalKey]
       : spec.series.reduce((sum, { key }) => sum + day[key], 0);
   const yesterday = days.at(-1);
-  const average = baselineAverage(
-    days.map(total),
-    baselineDays,
-    spec.baselineIncludesYesterday,
-  );
+  const { movingAverageDays } = spec;
+  const averagesFor = (metric: (day: DailyChartRow) => number) =>
+    movingAverages(days.map(metric), movingAverageDays);
+  const overallAverages = averagesFor(total);
+  const seriesAverages = spec.showSeriesAverages
+    ? spec.series.map((series) => ({
+        ...series,
+        averages: averagesFor((day) => day[series.key]),
+      }))
+    : [];
+  const chartDays = days.map((day, index) => ({
+    ...day,
+    overallAverage: overallAverages[index],
+    seriesAverages: Object.fromEntries(
+      seriesAverages.map(({ key, averages }) => [key, averages[index]]),
+    ),
+  }));
+  const latestAverage = overallAverages.at(-1);
+  const averageSummary =
+    typeof latestAverage === 'number'
+      ? t('latestMovingAverage', {
+          days: movingAverageDays,
+          average: spec.format(latestAverage),
+        })
+      : undefined;
   const config: ChartConfig = Object.fromEntries(
     spec.series.map(({ color, key, label }) => [key, { color, label }]),
   );
@@ -156,14 +197,16 @@ function DailyChart({
     <section className="mt-6">
       <h2 className="font-semibold">{spec.title}</h2>
       <p className="text-muted-foreground text-sm">
-        Yesterday {spec.format(yesterday ? total(yesterday) : 0)} ·{' '}
-        {baselineDays}d avg {spec.format(average)}
+        {t('yesterdayValue', {
+          value: spec.format(yesterday ? total(yesterday) : 0),
+        })}
+        {averageSummary && ` · ${averageSummary}`}
       </p>
       <ChartContainer
         className={`mt-2 aspect-auto ${spec.heightClassName ?? 'h-44'}`}
         config={config}
       >
-        <BarChart data={days} margin={{ left: -16, right: 4 }}>
+        <ComposedChart data={chartDays} margin={{ left: -16, right: 4 }}>
           <XAxis
             axisLine={false}
             dataKey="date"
@@ -177,12 +220,50 @@ function DailyChart({
             cursor={false}
           />
           {spec.series.length > 1 && (
-            <ChartLegend content={<ChartLegendContent />} />
+            <ChartLegend
+              content={
+                spec.showSeriesAverages ? (
+                  () => (
+                    <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-3 tabular-nums">
+                      {seriesAverages.map(({ averages, color, key, label }) => {
+                        const latest = averages.at(-1);
+                        return (
+                          <div className="flex items-center gap-1.5" key={key}>
+                            <span
+                              aria-hidden="true"
+                              className="size-2 shrink-0 rounded-[2px]"
+                              style={{ backgroundColor: color }}
+                            />
+                            {typeof latest === 'number'
+                              ? t('seriesAverage', {
+                                  label,
+                                  average: spec.format(latest),
+                                })
+                              : label}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
+                ) : (
+                  <ChartLegendContent />
+                )
+              }
+            />
           )}
-          <ReferenceLine
+          {seriesAverages.map(({ color, key }, index) => (
+            <Line
+              {...movingAverageLine}
+              dataKey={`seriesAverages.${key}`}
+              key={key}
+              stroke={color}
+              strokeDashoffset={index * 4}
+            />
+          ))}
+          <Line
+            {...movingAverageLine}
+            dataKey="overallAverage"
             stroke="var(--color-muted-foreground)"
-            strokeDasharray="4 4"
-            y={average}
           />
           {spec.series.map(({ key }, index) => (
             <Bar
@@ -200,7 +281,7 @@ function DailyChart({
               ))}
             </Bar>
           ))}
-        </BarChart>
+        </ComposedChart>
       </ChartContainer>
     </section>
   );
@@ -276,6 +357,7 @@ function SignupConversionChart({ days }: { days: SignupConversionRow[] }) {
 // Opened from the daily report's charts message. Telegram passes the signed
 // init data in the URL fragment, so the page needs no Telegram script.
 export default function TelegramStatsPage() {
+  const t = useTranslations('telegramStats');
   const [state, setState] = useState<State>(null);
 
   useEffect(() => {
@@ -294,20 +376,17 @@ export default function TelegramStatsPage() {
   if (!state) return <p className="p-4 text-muted-foreground">Loading…</p>;
   if ('error' in state) return <p className="p-4">{state.error}</p>;
 
+  const charts = getCharts(t('freeUsers'), t('payingUsers'));
   return (
     <main className="p-4">
       <h1 className="font-semibold text-lg">SexyVoice stats</h1>
       <p className="text-muted-foreground text-sm">
-        Last {state.days.length} UTC days, excluding internal users. Dashed
-        line: the report's {state.baselineDays}-day average.
+        {t('chartDescription', {
+          days: state.days.length,
+        })}
       </p>
-      {CHARTS.map((spec) => (
-        <DailyChart
-          baselineDays={state.baselineDays}
-          days={state.days}
-          key={spec.title}
-          spec={spec}
-        />
+      {charts.map((spec) => (
+        <DailyChart days={state.days} key={spec.title} spec={spec} />
       ))}
       <SignupConversionChart days={state.signupConversions} />
     </main>

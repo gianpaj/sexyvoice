@@ -1493,6 +1493,12 @@
     "vocalSounds": "Stimmliche Laute"
   },
   "telegramStats": {
+    "chartDescription": "Die letzten {days} UTC-Tage ohne interne Nutzer.",
+    "freeUsers": "Kostenlose Nutzer",
+    "latestMovingAverage": "Gleitender {days}-Tage-Durchschnitt {average}",
+    "payingUsers": "Zahlende Nutzer",
+    "seriesAverage": "{label} · Ø {average}",
+    "yesterdayValue": "Gestern {value}",
     "signupConversion": {
       "title": "Anmeldekonversion nach {days} Tagen",
       "description": "Anteil der Anmeldungen mit einer ersten Zahlung innerhalb von {days} Tagen. Nur Tage mit vollständigem Zeitraum werden angezeigt.",

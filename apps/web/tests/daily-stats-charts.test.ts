@@ -3,9 +3,9 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  baselineAverage,
   buildDailyChartRows,
   buildSignupConversionRows,
+  movingAverages,
 } from '@/app/api/daily-stats/charts';
 import { GET } from '@/app/api/daily-stats/charts/route';
 import { VOICE_CLONING_MODELS } from '@/lib/clone/constants';
@@ -216,20 +216,22 @@ describe('buildSignupConversionRows', () => {
   });
 });
 
-describe('baselineAverage', () => {
-  // Oldest first; the last value is yesterday.
-  const totals = [100, 1, 2, 3, 10];
-
-  it('averages the days before yesterday, like the Calls section', () => {
-    expect(baselineAverage(totals, 3, false)).toBe(2);
+describe('movingAverages', () => {
+  it('returns null for every day when there is no full window', () => {
+    expect(movingAverages([7, 0, 14], 7)).toEqual([null, null, null]);
   });
 
-  it('includes yesterday, like the revenue, audio and profile lines', () => {
-    expect(baselineAverage(totals, 3, true)).toBe(5);
-  });
-
-  it('returns 0 without data', () => {
-    expect(baselineAverage([], 14, true)).toBe(0);
+  it('includes the plotted day and zero-activity days in each full window', () => {
+    expect(movingAverages([7, 0, 0, 0, 0, 0, 14, 21], 7)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      3,
+      5,
+    ]);
   });
 });
 
