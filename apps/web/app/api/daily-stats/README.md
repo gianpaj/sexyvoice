@@ -61,11 +61,11 @@ free users, paying users and the total. Each point includes the plotted day
 and the six days before it, starting with the first full seven-day window.
 The legend shows the latest average for each group.
 
-Audio files stack TTS and cloned voice. Revenue, audio files and new profiles
-show the report's 14-day average, including yesterday. Revenue sums
-`metadata.dollarAmount` over purchases, top-ups and refunds, like the report's
-`💰 Revenue` line. Each bar chart highlights yesterday. `charts.ts` builds the
-per-day rows.
+Revenue shows a 14-day moving average. It sums `metadata.dollarAmount` over
+purchases, top-ups and refunds, like the report's `💰 Revenue` line. Audio
+files stack TTS and cloned voice. Audio files and new profiles show the
+report's 14-day average, including yesterday. Each bar chart highlights
+yesterday. `charts.ts` builds the per-day rows.
 
 The signup conversion chart groups users by UTC signup day. Each user counts
 once if their first recorded subscription payment or one-time purchase falls

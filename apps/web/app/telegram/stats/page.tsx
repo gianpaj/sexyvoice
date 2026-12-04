@@ -39,9 +39,10 @@ type Metric = Exclude<keyof DailyChartRow, 'date'>;
 interface ChartSpec {
   format: (value: number) => string;
   heightClassName?: string;
+  movingAverageDays?: number;
   /** Stacked bottom to top. */
   series: { color: string; key: Metric; label: string }[];
-  showMovingAverages?: boolean;
+  showSeriesAverages?: boolean;
   title: string;
   tooltip?: (props: TooltipContentProps) => React.ReactNode;
   totalKey?: Metric;
@@ -87,27 +88,30 @@ const movingAverageLine = {
 const CHARTS: ChartSpec[] = [
   {
     format: formatUsd,
+    movingAverageDays: 14,
     series: [{ color: 'var(--chart-2)', key: 'revenueUsd', label: 'Revenue' }],
     title: 'Revenue',
   },
   {
     format: formatNumber,
     heightClassName: 'h-51',
+    movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
     series: [
       { ...freeUsersSeries, key: 'freeCalls' },
       { ...payingUsersSeries, key: 'paidCalls' },
     ],
-    showMovingAverages: true,
+    showSeriesAverages: true,
     title: 'Calls',
   },
   {
     format: (value) => `${formatNumber(value)} min`,
     heightClassName: 'h-51',
+    movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
     series: [
       { ...freeUsersSeries, key: 'freeCallMinutes' },
       { ...payingUsersSeries, key: 'paidCallMinutes' },
     ],
-    showMovingAverages: true,
+    showSeriesAverages: true,
     title: 'Call minutes',
     tooltip: formattedTooltip(formatNumber),
     totalKey: 'callMinutes',
@@ -152,16 +156,19 @@ function DailyChart({
       ? day[spec.totalKey]
       : spec.series.reduce((sum, { key }) => sum + day[key], 0);
   const yesterday = days.at(-1);
+  const { movingAverageDays } = spec;
   const averagesFor = (metric: (day: DailyChartRow) => number) =>
-    movingAverages(days.map(metric), CALL_MOVING_AVERAGE_DAYS);
-  const overallAverages = spec.showMovingAverages ? averagesFor(total) : [];
-  const seriesAverages = spec.showMovingAverages
+    movingAverageDays
+      ? movingAverages(days.map(metric), movingAverageDays)
+      : [];
+  const overallAverages = averagesFor(total);
+  const seriesAverages = spec.showSeriesAverages
     ? spec.series.map((series) => ({
         ...series,
         averages: averagesFor((day) => day[series.key]),
       }))
     : [];
-  const chartDays = spec.showMovingAverages
+  const chartDays = movingAverageDays
     ? days.map((day, index) => ({
         ...day,
         overallAverage: overallAverages[index],
@@ -171,19 +178,19 @@ function DailyChart({
       }))
     : days;
   const latestAverage = overallAverages.at(-1);
-  const reportAverage = spec.showMovingAverages
+  const reportAverage = movingAverageDays
     ? null
     : baselineAverage(days.map(total), baselineDays);
   let averageSummary: string | undefined;
-  if (typeof latestAverage === 'number') {
+  if (movingAverageDays && typeof latestAverage === 'number') {
     averageSummary = t('latestMovingAverage', {
-      days: CALL_MOVING_AVERAGE_DAYS,
+      days: movingAverageDays,
       average: spec.format(latestAverage),
     });
   } else if (reportAverage !== null) {
     averageSummary = `${baselineDays}d avg ${spec.format(reportAverage)}`;
   }
-  const Chart = spec.showMovingAverages ? ComposedChart : BarChart;
+  const Chart = movingAverageDays ? ComposedChart : BarChart;
   const config: ChartConfig = Object.fromEntries(
     spec.series.map(({ color, key, label }) => [key, { color, label }]),
   );
@@ -215,7 +222,7 @@ function DailyChart({
           {spec.series.length > 1 && (
             <ChartLegend
               content={
-                spec.showMovingAverages ? (
+                spec.showSeriesAverages ? (
                   () => (
                     <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-3 tabular-nums">
                       {seriesAverages.map(({ averages, color, key, label }) => {
