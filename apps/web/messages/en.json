@@ -1493,6 +1493,9 @@
     "vocalSounds": "Vocal sounds"
   },
   "telegramStats": {
+    "chartDescription": "Last {days} UTC days, excluding internal users.",
+    "latestMovingAverage": "{days}d moving avg {average}",
+    "seriesAverage": "{label} · avg {average}",
     "signupConversion": {
       "title": "{days}-day signup conversion",
       "description": "Share of signups who make a first payment within {days} days. Only days with a complete window are shown.",

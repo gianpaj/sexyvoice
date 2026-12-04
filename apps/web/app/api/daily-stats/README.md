@@ -56,13 +56,16 @@ either message, so the cron check-in reports the failure.
 The page shows revenue, calls, call minutes, audio files and new profiles over
 the last 30 complete UTC days, excluding internal users. The Calls and Call
 minutes charts stack free and paying users in each day's bar, using the same
-split as the report. Audio files stack TTS and cloned voice. Each chart highlights
-yesterday and draws a dashed line at the report's 14-day average. Calls and
-call minutes average the 14 days before yesterday. Revenue, audio files and
-new profiles include yesterday in their 14-day averages. Revenue sums
+split as the report. Their dashed lines show seven-day moving averages for
+free users, paying users and the total. Each point includes the plotted day
+and the six days before it, starting with the first full seven-day window.
+The legend shows the latest average for each group.
+
+Audio files stack TTS and cloned voice. Revenue, audio files and new profiles
+show the report's 14-day average, including yesterday. Revenue sums
 `metadata.dollarAmount` over purchases, top-ups and refunds, like the report's
-`💰 Revenue` line.
-`charts.ts` builds the per-day rows.
+`💰 Revenue` line. Each bar chart highlights yesterday. `charts.ts` builds the
+per-day rows.
 
 The signup conversion chart groups users by UTC signup day. Each user counts
 once if their first recorded subscription payment or one-time purchase falls

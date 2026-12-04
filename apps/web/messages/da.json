@@ -1493,6 +1493,9 @@
     "vocalSounds": "Stemmelyde"
   },
   "telegramStats": {
+    "chartDescription": "De seneste {days} UTC-dage uden interne brugere.",
+    "latestMovingAverage": "Glidende {days}-dages gns. {average}",
+    "seriesAverage": "{label} · gns. {average}",
     "signupConversion": {
       "title": "Konvertering inden for {days} dage efter tilmelding",
       "description": "Andel af tilmeldinger med en første betaling inden for {days} dage. Kun dage med en fuld periode vises.",

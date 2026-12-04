@@ -1493,6 +1493,9 @@
     "vocalSounds": "Suoni vocali"
   },
   "telegramStats": {
+    "chartDescription": "Ultimi {days} giorni UTC, esclusi gli utenti interni.",
+    "latestMovingAverage": "Media mobile a {days} giorni {average}",
+    "seriesAverage": "{label} · media {average}",
     "signupConversion": {
       "title": "Conversione delle registrazioni a {days} giorni",
       "description": "Percentuale di registrazioni con un primo pagamento entro {days} giorni. Sono mostrati solo i giorni con una finestra completa.",

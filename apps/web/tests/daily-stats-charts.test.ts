@@ -6,6 +6,7 @@ import {
   baselineAverage,
   buildDailyChartRows,
   buildSignupConversionRows,
+  movingAverages,
 } from '@/app/api/daily-stats/charts';
 import { GET } from '@/app/api/daily-stats/charts/route';
 import { VOICE_CLONING_MODELS } from '@/lib/clone/constants';
@@ -217,19 +218,27 @@ describe('buildSignupConversionRows', () => {
 });
 
 describe('baselineAverage', () => {
-  // Oldest first; the last value is yesterday.
-  const totals = [100, 1, 2, 3, 10];
-
-  it('averages the days before yesterday, like the Calls section', () => {
-    expect(baselineAverage(totals, 3, false)).toBe(2);
-  });
-
   it('includes yesterday, like the revenue, audio and profile lines', () => {
-    expect(baselineAverage(totals, 3, true)).toBe(5);
+    expect(baselineAverage([100, 1, 2, 3, 10], 3)).toBe(5);
   });
 
   it('returns 0 without data', () => {
-    expect(baselineAverage([], 14, true)).toBe(0);
+    expect(baselineAverage([], 14)).toBe(0);
+  });
+});
+
+describe('movingAverages', () => {
+  it('includes the plotted day and zero-activity days in each full window', () => {
+    expect(movingAverages([7, 0, 0, 0, 0, 0, 14, 21], 7)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      3,
+      5,
+    ]);
   });
 });
 
