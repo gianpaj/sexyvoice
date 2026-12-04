@@ -15,6 +15,7 @@ import { trackPlaybackProgress } from '@/lib/media-playback';
 interface SamplePlayer {
   /** Key of the sample that is playing, or null. */
   playingKey: string | null;
+  /** The active sample's playback position on a 0 to 1 scale. */
   progress: MotionValue<number>;
   stop: () => void;
   /** Plays `url` under `key`, or stops it if `key` is already playing. */

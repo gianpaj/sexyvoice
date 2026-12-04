@@ -35,6 +35,7 @@ export interface AudioPreviewButtonProps {
   ariaLabel: string;
   className?: string;
   disabled?: boolean;
+  /** Optional text beside the play or stop icon. */
   label?: string;
   onClick: () => void;
   playing: boolean;

@@ -22,6 +22,7 @@ export function PlayingBars({ className }: { className?: string }) {
   );
 }
 
+/** Reads playback progress from the enclosing SamplePlayerProvider. */
 export function ListenButton({
   className,
   ...props
