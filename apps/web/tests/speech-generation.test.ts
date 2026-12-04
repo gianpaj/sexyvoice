@@ -41,7 +41,7 @@ vi.mock('@/lib/supabase/admin', () => ({
           single: async () => ({
             data: {
               language: 'en',
-              model: 'gpro31',
+              model: 'gpro38',
               script: [
                 'The first paragraph. '.repeat(21),
                 'The middle paragraph. '.repeat(20),

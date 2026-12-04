@@ -14,7 +14,7 @@ export function buildGeminiTtsConfig({
   abortSignal,
 }: {
   voiceName: string;
-  model?: string;
+  model: string;
   seed?: number;
   temperature?: number;
   abortSignal?: AbortSignal;

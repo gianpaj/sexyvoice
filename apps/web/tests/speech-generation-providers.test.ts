@@ -17,9 +17,9 @@ import {
 
 const generateContent = vi.fn();
 const input = {
-  catalogModel: 'gpro31' as const,
+  catalogModel: 'gpro38' as const,
   language: 'en',
-  model: 'gpro31',
+  model: 'gpro38',
   text: 'A short script.',
   voiceName: 'kore',
 };

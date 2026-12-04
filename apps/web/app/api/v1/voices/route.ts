@@ -12,6 +12,7 @@ import {
   resolveTtsCatalogModel,
   TTS_MODEL_CATALOG,
 } from '@/lib/tts/model-catalog';
+import { RETIRED_TTS_MODELS_FILTER } from '@/lib/tts/models';
 
 export async function GET(request: Request) {
   const requestId = getExternalApiRequestId();
@@ -46,6 +47,7 @@ export async function GET(request: Request) {
       .from('voices')
       .select('id, name, language, model, feature, is_public')
       .eq('feature', 'tts')
+      .not('model', 'in', RETIRED_TTS_MODELS_FILTER)
       .eq('is_public', true)
       .order('sort_order')
       .order('name');

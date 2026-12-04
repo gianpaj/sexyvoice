@@ -38,7 +38,7 @@ export const VoiceGenerationRequestSchema = z
       .min(1)
       .max(1000)
       .describe(
-        'The text to synthesize (max 1000 chars for gpro/gpro31/gpro38/xai, 500 for orpheus)',
+        'The text to synthesize (max 1000 chars for gpro38/xai, 500 for orpheus)',
       ),
     model: ExternalApiModelSchema.optional().describe(
       'The voice model to use when selecting a voice by name. Omit when using voiceId.',
@@ -72,7 +72,7 @@ export const VoiceGenerationRequestSchema = z
       .max(2)
       .optional()
       .describe(
-        'Sampling temperature for Gemini voices (gpro/gpro31/gpro38). Range 0-2; higher is more expressive. Ignored by other models.',
+        'Sampling temperature for Gemini voices (gpro38). Range 0-2; higher is more expressive. Ignored by other models.',
       ),
     voice: z
       .string()

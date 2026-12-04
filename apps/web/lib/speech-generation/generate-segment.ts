@@ -8,7 +8,6 @@ import {
 import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
   buildGeminiTtsContents,
-  buildGeminiTtsPrompt,
   resolveGeminiTtsModel,
 } from '@/lib/tts/gemini-prompt';
 import { readGeminiTtsResponse } from '@/lib/tts/gemini-response';
@@ -83,9 +82,9 @@ async function requestGeminiSegment(
       contents: buildGeminiTtsContents({
         model,
         styleVariant: style,
-        text: buildGeminiTtsPrompt({ model, styleVariant: style, text }),
+        text,
       }),
-      model: resolveGeminiTtsModel({ model, userHasPaid: true }),
+      model: resolveGeminiTtsModel({ model }),
     })
     .catch((error: unknown) => throwProviderError('gemini', error));
   const { data, mimeType, outcome } = readGeminiTtsResponse(response);

@@ -1,20 +1,4 @@
 export const TTS_MODEL_CATALOG = {
-  gpro: {
-    dbModelIds: ['gpro'],
-    id: 'gpro',
-    maxInputLength: 1000,
-    name: 'GPro (Gemini 2.5)',
-    provider: 'gemini',
-    supportedFormats: ['wav'] as const,
-  },
-  gpro31: {
-    dbModelIds: ['gpro31'],
-    id: 'gpro31',
-    maxInputLength: 1000,
-    name: 'Gemini 3.1 Flash TTS',
-    provider: 'gemini',
-    supportedFormats: ['wav'] as const,
-  },
   gpro38: {
     dbModelIds: ['gpro38'],
     id: 'gpro38',
