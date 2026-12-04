@@ -7,6 +7,7 @@ name: "Disposable emails: reset credits"
 
 permissions:
   contents: read
+  pull-requests: write
 
 on:
   push:
@@ -68,9 +69,50 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           DAYS: ${{ steps.window.outputs.days }}
         run: |
+          set -o pipefail
           node scripts/check-disposable-emails.mjs \
             --deny-list apps/web/lib/disposable-email/deny-domains.json \
             --days "$DAYS" \
             --reset-credits \
             --yes \
-            --domains-only
+            --domains-only \
+            2>&1 | tee /tmp/reset-output.txt
+
+      # Run logs expire after 90 days. The comment keeps the result next to
+      # the dry-run preview in the PR body. Manual runs have no merged PR.
+      - name: Post the reset output on the merged PR
+        if: always() && github.event_name == 'push'
+        # A failed post must not fail the run: that reads as a failed reset,
+        # and re-running it would run the live reset again.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ ! -s /tmp/reset-output.txt ]; then
+            echo "No reset output to post"
+            exit 0
+          fi
+          pr=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+            --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "No PR for ${GITHUB_SHA}; the output stays in this run's log"
+            exit 0
+          fi
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          {
+            printf '%s\n' \
+              '## Disposable email credit reset' \
+              '' \
+              "Live reset after merge: ${JOB_STATUS} ([run](${run_url}))" \
+              '' \
+              '```'
+            # GitHub caps comments at 65,536 characters. Keep the end, where
+            # the reset summary is.
+            if [ "$(wc -c < /tmp/reset-output.txt)" -gt 60000 ]; then
+              echo '(output truncated; start of the output is in the run log)'
+            fi
+            tail -c 60000 /tmp/reset-output.txt
+            printf '%s\n' '```'
+          } > /tmp/comment.md
+          gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body-file /tmp/comment.md

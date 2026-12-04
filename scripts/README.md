@@ -1480,7 +1480,8 @@ The script exits 1 when any reset fails, so a failed reset fails its CI run.
 - **Live reset on merge.** `.github/workflows/disposable-emails-reset.yml`
   runs when a change to `deny-domains.json` lands on `main`. It checks the
   committed list against signups since the previous list change, plus a day.
-  If it fails, GitHub emails the person who merged.
+  It posts its output as a comment on the merged PR, because run logs expire
+  after 90 days. If it fails, GitHub emails the person who merged.
 
 ### Requirements
 
