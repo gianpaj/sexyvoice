@@ -70,7 +70,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const routes: MetadataRoute.Sitemap = [];
 
   const translatedPostSlugs = new Map(
-    allPosts.map((post) => [`${post.locale}:${post.slugAsParams}`, post]),
+    allPosts
+      .filter((post) => !post.draft)
+      .map((post) => [`${post.locale}:${post.slugAsParams}`, post]),
   );
 
   routing.locales.forEach((lang) => {
@@ -112,7 +114,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // Blog posts (sourced from Contentlayer, not the filesystem glob)
     allPosts
-      .filter((post) => post.locale === lang)
+      .filter((post) => post.locale === lang && !post.draft)
       .forEach((post) => {
         const postUrl = `${BASE_URL}/${post.locale}/blog/${post.slugAsParams}`;
 

@@ -20,7 +20,7 @@ import { JsonLd } from '@/components/json-ld';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { demoCallData } from '@/data/demo-transcripts';
-import { resolveActiveBanner } from '@/lib/banners/resolve-banner';
+import { resolveActiveBanners } from '@/lib/banners/resolve-banner';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { Link } from '@/lib/i18n/navigation';
 import { routing } from '@/src/i18n/routing';
@@ -100,7 +100,7 @@ export default async function LandingPage(props: Props) {
   // The <Banner> client component already re-reads the dismissal cookies on the
   // client (it renders visible and hides itself after hydration when dismissed
   // or expired), so server-side filtering here is redundant.
-  const activeBanner = resolveActiveBanner({
+  const activeBanners = resolveActiveBanners({
     audience: 'loggedOut',
     lang,
     messages,
@@ -168,7 +168,7 @@ export default async function LandingPage(props: Props) {
     <>
       <JsonLd data={jsonLd} />
 
-      {activeBanner && <Banner banner={activeBanner} />}
+      <Banner banners={activeBanners} />
       <HeaderStatic />
       <main id="main-content">
         <div className="min-h-screen bg-linear-to-br from-background to-zinc-800">
