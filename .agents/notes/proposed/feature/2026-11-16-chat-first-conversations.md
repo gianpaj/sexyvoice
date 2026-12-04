@@ -1,6 +1,6 @@
 # Agent Note: Chat-first conversations
 
-Status: proposed — local Inworld pilot implemented on the call page
+Status: proposed — paid Inworld calls and chat are implemented. Thread browsing and standalone memory writes are follow-ups.
 
 ## Problem
 
@@ -57,7 +57,7 @@ SexyVoice owns the [shared contracts](../../../../packages/voice-chat/contracts/
 SexyCall tests a pinned dispatch schema and generates its RPC types from the
 migrated database. The Postgres tests cover shared history and admission.
 
-Paid local users can call an owned Inworld character from its
+Paid users can call an owned Inworld character from its
 card on `/dashboard/call`. The tap unlocks LiveKit audio before navigation.
 A one-use browser handoff dials the new thread after navigation. Opening a saved
 URL shows the conversation in the Call layout, with a phone button. The
