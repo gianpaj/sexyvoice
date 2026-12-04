@@ -1555,6 +1555,8 @@
     "workerMissing": "L’assistant vocal n’a pas pu se connecter. Réessayez.",
     "connectError": "Impossible de démarrer ou de poursuivre l’appel. Vérifiez votre connexion réseau et l’autorisation du microphone, puis réessayez.",
     "providerError": "Le chat vocal est temporairement indisponible. Terminez l’appel et réessayez.",
+    "deliveryUnconfirmed": "Envoi non confirmé",
+    "retrySend": "Réessayer",
     "sendError": "Échec de l’envoi. Votre message est toujours ici.",
     "ended": "L’appel est terminé. Vous pouvez en démarrer un autre."
   }

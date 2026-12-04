@@ -1555,6 +1555,8 @@
     "workerMissing": "El asistente de voz no pudo conectarse. Inténtalo de nuevo.",
     "connectError": "No se pudo iniciar o continuar la llamada. Comprueba tu conexión de red y el permiso del micrófono, e inténtalo de nuevo.",
     "providerError": "El chat de voz no está disponible temporalmente. Finaliza la llamada e inténtalo de nuevo.",
+    "deliveryUnconfirmed": "Entrega sin confirmar",
+    "retrySend": "Reintentar",
     "sendError": "No se pudo enviar. Tu mensaje sigue aquí.",
     "ended": "La llamada terminó. Puedes iniciar otra."
   }

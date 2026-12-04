@@ -37,6 +37,7 @@ interface InworldCallViewProps {
   muted: boolean;
   onDraft: (value: string) => void;
   onHangUp: () => void;
+  onRetrySend: (id: string) => void;
   onReturnToVoice: () => void;
   onSend: () => void;
   onToggleMute: () => void;
@@ -77,6 +78,7 @@ export function InworldCallView({
   onToggleMute,
   onType,
   onReturnToVoice,
+  onRetrySend,
   onDraft,
   onSend,
 }: InworldCallViewProps) {
@@ -200,7 +202,9 @@ export function InworldCallView({
           <VoiceChatTranscript
             inCall
             messages={messages}
+            onRetrySend={onRetrySend}
             ref={transcriptRef}
+            retryDisabled={sendDisabled}
             status={thinking ? t('thinking') : undefined}
           />
           <VoiceChatComposer

@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { VoiceChatReply } from './voice-chat-reply';
 
 export interface VoiceChatMessage {
+  deliveryFailed?: boolean;
   id: string;
   text: string;
   user: boolean;
@@ -28,7 +29,9 @@ export interface VoiceChatTranscriptHandle {
 interface VoiceChatTranscriptProps {
   inCall?: boolean;
   messages: VoiceChatMessage[];
+  onRetrySend?: (id: string) => void;
   ref?: Ref<VoiceChatTranscriptHandle>;
+  retryDisabled?: boolean;
   revealReplyId?: string;
   status?: string;
   streamingReply?: boolean;
@@ -38,8 +41,10 @@ interface VoiceChatTranscriptProps {
 export function VoiceChatTranscript({
   inCall,
   messages,
+  onRetrySend,
   ref,
   revealReplyId,
+  retryDisabled,
   status,
   streamingReply,
 }: VoiceChatTranscriptProps) {
@@ -104,9 +109,12 @@ export function VoiceChatTranscript({
           ref={content}
         >
           <div className="mt-auto flex flex-col gap-2">
-            {messages.map(({ id, text, user }) => (
+            {messages.map(({ id, text, user, deliveryFailed }) => (
               <div
-                className={cn('flex min-w-0', user && 'justify-end')}
+                className={cn(
+                  'flex min-w-0 flex-col',
+                  user ? 'items-end' : 'items-start',
+                )}
                 key={id}
               >
                 <div
@@ -136,6 +144,21 @@ export function VoiceChatTranscript({
                     />
                   )}
                 </div>
+                {deliveryFailed && onRetrySend && (
+                  <div className="flex items-center gap-1 text-red-300 text-xs">
+                    <span role="alert">{t('deliveryUnconfirmed')}</span>
+                    <Button
+                      className="min-h-11 px-2 text-inherit underline"
+                      disabled={retryDisabled}
+                      onClick={() => onRetrySend(id)}
+                      size="sm"
+                      type="button"
+                      variant="ghost"
+                    >
+                      {t('retrySend')}
+                    </Button>
+                  </div>
+                )}
               </div>
             ))}
             {status && (

@@ -364,6 +364,17 @@ describe('JS browser call', () => {
       'Remember the blue bicycle',
       { topic: 'lk.chat' },
     );
+    expect(screen.queryByText('Thinking…')).not.toBeInTheDocument();
+    await act(async () =>
+      room.emit(
+        'attributes',
+        {},
+        {
+          ...jsAgent,
+          attributes: { ...jsAgent.attributes, 'lk.agent.state': 'thinking' },
+        },
+      ),
+    );
     expect(screen.getByText('Thinking…')).toBeInTheDocument();
     const [topic, onTranscript] = room.registerTextStreamHandler.mock.calls[0];
     expect(topic).toBe('lk.transcription');
@@ -908,7 +919,7 @@ describe('Python Inworld call on the chat page', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('keeps an unconfirmed draft and retries the same turn after a timeout', async () => {
+  it('shows a typed turn immediately and retries it without changing a new draft', async () => {
     const { room } = await startPythonCall();
     await admitPythonAgent(room);
     fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
@@ -921,24 +932,28 @@ describe('Python Inworld call on the chat page', () => {
     room.localParticipant.performRpc.mockReturnValueOnce(ack.promise);
     fireEvent.click(send);
     const request = room.localParticipant.performRpc.mock.lastCall?.[0];
-    expect(request?.method).toBe('sv.voice-chat.send');
-    expect(composer).toHaveValue('Try me');
-    expect(
-      screen.queryByText('Try me', {
+    const bubble = () =>
+      screen.getByText('Try me', {
         selector: '[data-slot="voice-chat-bubble"]',
-      }),
-    ).toBeNull();
-    await act(async () => ack.reject(new Error('RPC timed out')));
-    expect(await screen.findByText(messages.voiceChat.sendError)).toBeVisible();
-    expect(composer).toHaveValue('Try me');
-
-    fireEvent.click(send);
-    expect(room.localParticipant.performRpc).toHaveBeenLastCalledWith(request);
-    await screen.findByText('Try me', {
-      selector: '[data-slot="voice-chat-bubble"]',
-    });
+      });
+    expect(request?.method).toBe('sv.voice-chat.send');
     expect(composer).toHaveValue('');
-    expect(screen.queryByText(messages.voiceChat.sendError)).toBeNull();
+    expect(bubble()).toBeVisible();
+    expect(screen.queryByText('Thinking…')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+
+    fireEvent.change(composer, { target: { value: 'Another draft' } });
+    await act(async () => ack.reject(new Error('RPC timed out')));
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(bubble()).toBeVisible();
+    expect(composer).toHaveValue('Another draft');
+
+    await act(async () => fireEvent.click(retry));
+    expect(room.localParticipant.performRpc).toHaveBeenLastCalledWith(request);
+    expect(screen.getAllByText('Try me')).toHaveLength(1);
+    expect(composer).toHaveValue('Another draft');
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.queryByText('Thinking…')).toBeNull();
   });
 
   it('can send during a call with an older Python worker', async () => {
@@ -1004,7 +1019,7 @@ describe('Python Inworld call on the chat page', () => {
       new Error('RPC timed out'),
     );
     fireEvent.click(send);
-    await screen.findByText(messages.voiceChat.sendError);
+    await screen.findByRole('button', { name: 'Retry' });
     const call = room.localParticipant.performRpc.mock.lastCall?.[0];
     const { id } = JSON.parse(call.payload);
     vi.mocked(fetch).mockResolvedValueOnce(
@@ -1026,6 +1041,7 @@ describe('Python Inworld call on the chat page', () => {
       selector: '[data-slot="voice-chat-bubble"]',
     });
     expect(composer).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(
       room.localParticipant.performRpc.mock.calls.filter(
         ([request]: [{ method: string }]) =>
