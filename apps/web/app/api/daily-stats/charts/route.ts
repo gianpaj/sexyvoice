@@ -8,7 +8,11 @@ import {
   TELEGRAM_ADMIN_CHAT_ID,
   verifyTelegramInitData,
 } from '@/lib/telegram';
-import { buildDailyChartRows, type ChartsResponse } from '../charts';
+import {
+  buildDailyChartRows,
+  buildSignupConversionRows,
+  type ChartsResponse,
+} from '../charts';
 import {
   getAudioFilesInRange,
   getCallSessionsInRange,
@@ -50,14 +54,13 @@ export async function GET(request: NextRequest) {
     getProfilesInRange(supabase, start, today, internalUserIds),
   ]);
 
+  const sources = { audioFiles, calls, creditTransactions, profiles };
+  const days = buildDailyChartRows(sources, start, CHART_DAYS);
   return NextResponse.json<ChartsResponse>(
     {
       baselineDays: ROLLING_WINDOW_DAYS,
-      days: buildDailyChartRows(
-        { audioFiles, calls, creditTransactions, profiles },
-        start,
-        CHART_DAYS,
-      ),
+      days,
+      signupConversions: buildSignupConversionRows(sources, days),
     },
     { headers: { 'Cache-Control': 'no-store' } },
   );

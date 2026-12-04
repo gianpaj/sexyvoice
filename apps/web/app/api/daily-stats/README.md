@@ -64,6 +64,14 @@ new profiles include yesterday in their 14-day averages. Revenue sums
 `💰 Revenue` line.
 `charts.ts` builds the per-day rows.
 
+The signup conversion chart groups users by UTC signup day. Each user counts
+once if their first recorded subscription payment or one-time purchase falls
+within seven days of signup. The window uses the credit transaction's creation
+time. Later refunds or chargebacks leave the conversion counted. Profiles and
+payments come from the same 30-day chart range. The chart omits the newest
+seven signup days until their windows close. The moving average divides total
+conversions by total signups across seven complete signup days.
+
 Telegram passes signed init data in the page's URL fragment. The page sends it
 to `charts/route.ts` as `Authorization: tma <init data>`.
 `verifyTelegramInitData` in `apps/web/lib/telegram.ts` checks the signature

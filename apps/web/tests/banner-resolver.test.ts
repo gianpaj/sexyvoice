@@ -5,7 +5,7 @@ import { isBannerCountdownExpired } from '@/lib/banners/countdown';
 import * as bannerRegistry from '@/lib/banners/registry';
 import {
   getActivePromoBannerId,
-  resolveActiveBanner,
+  resolveActiveBanners,
 } from '@/lib/banners/resolve-banner';
 import da from '@/messages/da.json';
 import de from '@/messages/de.json';
@@ -13,6 +13,11 @@ import en from '@/messages/en.json';
 import es from '@/messages/es.json';
 import fr from '@/messages/fr.json';
 import it_ from '@/messages/it.json';
+
+// The banner a visitor with no dismissal cookies sees.
+const resolveActiveBanner = (
+  options: Parameters<typeof resolveActiveBanners>[0],
+) => resolveActiveBanners(options)[0] ?? null;
 
 const originalEnv = {
   NEXT_PUBLIC_ACTIVE_ANNOUNCEMENT_BANNER:
@@ -304,17 +309,33 @@ describe('resolveActiveBanner', () => {
     });
   });
 
+  it('returns every active banner, highest priority first', () => {
+    process.env.NEXT_PUBLIC_PROMO_ENABLED = 'true';
+    process.env.NEXT_PUBLIC_ACTIVE_PROMO_BANNER = 'blackFridayBanner';
+    process.env.NEXT_PUBLIC_ACTIVE_ANNOUNCEMENT_BANNER =
+      'expressiveVoicesLaunch';
+
+    expect(
+      resolveActiveBanners({
+        audience: 'loggedOut',
+        lang: 'en',
+        messages,
+        placement: 'blog',
+      }).map(({ id }) => id),
+    ).toEqual(['blackFridayBanner', 'expressiveVoicesLaunch']);
+  });
+
   it('ignores expired legacy promo dismissal cookies', async () => {
     process.env.NEXT_PUBLIC_PROMO_ENABLED = 'true';
     process.env.NEXT_PUBLIC_ACTIVE_PROMO_BANNER = 'blackFridayBanner';
     unsetEnv('NEXT_PUBLIC_ACTIVE_ANNOUNCEMENT_BANNER');
     process.env.NEXT_PUBLIC_PROMO_ID = 'legacy-promo';
     vi.resetModules();
-    const { resolveActiveBanner: resolveWithPromoId } = await import(
+    const { resolveActiveBanners: resolveWithPromoId } = await import(
       '@/lib/banners/resolve-banner'
     );
 
-    const banner = resolveWithPromoId({
+    const [banner] = resolveWithPromoId({
       audience: 'loggedOut',
       dismissedCookieKeys: ['legacy-promo-dismissed'],
       lang: 'en',

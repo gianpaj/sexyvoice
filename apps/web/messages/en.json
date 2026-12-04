@@ -1559,5 +1559,14 @@
     "retrySend": "Retry",
     "sendError": "Could not send. Your message is still here.",
     "ended": "The call ended. You can start another call."
+  },
+  "telegramStats": {
+    "signupConversion": {
+      "title": "{days}-day signup conversion",
+      "description": "Share of signups who make a first payment within {days} days. Only days with a complete window are shown.",
+      "dailyRate": "Daily rate",
+      "movingAverage": "{days}-day moving average",
+      "latestAverage": "Latest average {rate}"
+    }
   }
 }

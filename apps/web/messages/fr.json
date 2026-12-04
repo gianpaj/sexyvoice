@@ -1559,5 +1559,14 @@
     "retrySend": "Réessayer",
     "sendError": "Échec de l’envoi. Votre message est toujours ici.",
     "ended": "L’appel est terminé. Vous pouvez en démarrer un autre."
+  },
+  "telegramStats": {
+    "signupConversion": {
+      "title": "Conversion des inscriptions à {days} jours",
+      "description": "Part des inscriptions suivies d’un premier paiement sous {days} jours. Seuls les jours dont la période est complète sont affichés.",
+      "dailyRate": "Taux quotidien",
+      "movingAverage": "Moyenne mobile sur {days} jours",
+      "latestAverage": "Dernière moyenne {rate}"
+    }
   }
 }
