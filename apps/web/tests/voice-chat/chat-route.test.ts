@@ -3,10 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET, POST } from '@/app/api/voice-chat/chat/route';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { hasUserPaid } from '@/lib/supabase/queries';
+import { listVoiceChatCharacters } from '@/lib/voice-chat/characters';
+import { chatRunId, createChatDb } from '@/lib/voice-chat/chat';
 
 vi.mock('@/lib/supabase/auth', () => ({ getVerifiedClaims: vi.fn() }));
 vi.mock('@/lib/supabase/queries', () => ({ hasUserPaid: vi.fn() }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
+vi.mock('@/lib/voice-chat/characters', () => ({
+  listVoiceChatCharacters: vi.fn(),
+}));
+vi.mock('@/lib/voice-chat/chat', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/voice-chat/chat')>();
+  return { ...actual, createChatDb: vi.fn(actual.createChatDb) };
+});
 
 const origin = 'https://example.test';
 const url = new URL('/api/voice-chat/chat', origin);
@@ -18,6 +27,45 @@ const send = (requestOrigin = origin) =>
       body: '{}',
     }),
   );
+const threadId = '7fcfa021-c5a5-4251-a6ab-0fae9393f90c';
+const characterId = '1ee6535f-a9c0-47c0-a7cd-d4dafa4e04e0';
+const runId = 'test-run';
+const newTurn = () =>
+  POST(
+    new Request(url, {
+      method: 'POST',
+      headers: { origin },
+      body: JSON.stringify({
+        threadId,
+        runId,
+        messages: [{ role: 'user', content: 'Hello' }],
+      }),
+    }),
+  );
+
+const characterThread = {
+  character_id: characterId,
+  uses_default_character: false,
+};
+function stubThread(
+  data:
+    | typeof characterThread
+    | { character_id: null; uses_default_character: boolean }
+    | null,
+) {
+  const query = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data }),
+  };
+  const db = {
+    from: vi.fn().mockReturnValue(query),
+    rpc: vi.fn().mockResolvedValue({ data: false }),
+  };
+  vi.mocked(createChatDb).mockReturnValueOnce(db as never);
+  return { ...db, query };
+}
+
 const read = () => GET(new Request(new URL('?threadId=invalid', url)));
 
 describe('voice chat admission', () => {
@@ -33,6 +81,7 @@ describe('voice chat admission', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    vi.mocked(listVoiceChatCharacters).mockReset();
     vi.unstubAllEnvs();
   });
 
@@ -57,6 +106,62 @@ describe('voice chat admission', () => {
       expect(hasUserPaid).toHaveBeenNthCalledWith(2, 'paid-user');
     },
   );
+
+  it('admits a hosted thread for a character with an eligible voice', async () => {
+    vi.stubEnv('XAI_API_KEY', 'test-key');
+    const { from, query, rpc } = stubThread(characterThread);
+    vi.mocked(listVoiceChatCharacters).mockResolvedValueOnce([
+      { id: characterId, name: 'Mira' },
+    ]);
+
+    expect((await newTurn()).status).toBe(303);
+    expect(from).toHaveBeenCalledExactlyOnceWith('conversations');
+    expect(query.eq).toHaveBeenNthCalledWith(1, 'user_id', 'paid-user');
+    expect(query.eq).toHaveBeenNthCalledWith(2, 'id', threadId);
+    expect(listVoiceChatCharacters).toHaveBeenCalledExactlyOnceWith(
+      'paid-user',
+    );
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('start_voice_chat', {
+      p_user_id: 'paid-user',
+      p_conversation_id: threadId,
+      p_run_id: chatRunId(runId),
+      p_text: 'Hello',
+    });
+  });
+
+  it.each([
+    { name: 'missing or unowned', data: null },
+    {
+      name: 'default character',
+      data: { character_id: null, uses_default_character: true },
+    },
+    {
+      name: 'deleted character',
+      data: { character_id: null, uses_default_character: false },
+    },
+    { name: 'character without an eligible voice', data: characterThread },
+  ])(
+    'rejects a hosted thread with $name before reserving credits',
+    async ({ data }) => {
+      vi.stubEnv('XAI_API_KEY', 'test-key');
+      const { rpc } = stubThread(data);
+      vi.mocked(listVoiceChatCharacters).mockResolvedValueOnce([]);
+
+      expect((await newTurn()).status).toBe(404);
+      expect(rpc).not.toHaveBeenCalled();
+    },
+  );
+
+  it('lets the local demo start a default thread', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('VERCEL_ENV', 'development');
+    vi.stubEnv('XAI_API_KEY', 'test-key');
+    const { from, rpc } = stubThread(null);
+
+    expect((await newTurn()).status).toBe(303);
+    expect(from).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledOnce();
+  });
 
   it('rejects free accounts', async () => {
     vi.mocked(hasUserPaid).mockResolvedValue(false);

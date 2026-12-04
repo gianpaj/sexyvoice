@@ -131,6 +131,12 @@ export async function generateChatReply(
     if (rate.model !== REPLY_MODEL)
       throw new Error('Chat model price unavailable');
     const config = threadSchema.parse(thread.data);
+    // Admission can create a demo thread if the original thread was deleted.
+    if (
+      !isLocalVoiceChatEnvironment() &&
+      (config.uses_default_character || !config.character_id)
+    )
+      throw new Error('Character unavailable');
     const character = config.character_id
       ? await loadThreadCharacter(
           db,
