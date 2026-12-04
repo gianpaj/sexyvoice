@@ -52,6 +52,11 @@ original turn without a second reply. The saved message ID is
 `<room name>:typed:<client UUID>`, which the browser can look up after
 reconnecting if the acknowledgment was lost.
 
+The worker saves the typed turn before interrupting playback. It uses
+`insert_voice_call_message_before` to put speech committed during that wait
+before the typed turn. Follow the [migration order](../../../docs/devops.md#conversation-and-account-deletion-migration-order)
+before deploying a worker that calls the function.
+
 Browsers require a muted mic when the worker omits `send-with-mic`.
 They use `lk.chat` when the worker omits `send-ack`. Deploy the worker
 before verifying acknowledgment, reconnect, or sending with the mic on in

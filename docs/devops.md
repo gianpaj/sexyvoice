@@ -67,6 +67,10 @@ then apply these migrations in timestamp order:
 12. `20261126184519_index_active_audio_file_lookup.sql`
 13. `20261128120000_expire_stale_call_admission.sql`
 14. `20261201082000_preserve_chat_settlement_on_erasure.sql`
+15. `20261204131758_preserve_voice_turn_order.sql`
+
+Apply the voice turn order migration before deploying a SexyCall worker that
+uses `insert_voice_call_message_before`.
 
 Apply the voice chat schema with erasure so messages, chat runs, and
 conversation leases retain their cascade rules. The billing migration schedules
