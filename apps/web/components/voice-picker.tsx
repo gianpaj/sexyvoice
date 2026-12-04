@@ -329,7 +329,7 @@ export function VoicePicker({
         }}
       >
         {/* Search */}
-        <div className="border-b p-2">
+        <div className="shrink-0 border-b p-2">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -352,7 +352,7 @@ export function VoicePicker({
 
         {/* Filters */}
         {(presentModels.length > 0 || presentGenders.length > 0) && (
-          <div className="space-y-2 border-b p-2">
+          <div className="min-h-0 space-y-2 overflow-y-auto border-b p-2">
             {presentModels.length > 0 && (
               <>
                 <div className="flex items-center justify-between">

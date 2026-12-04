@@ -61,7 +61,7 @@ test.describe('Generate Dashboard - Authenticated User', () => {
     test.use({
       hasTouch: true,
       isMobile: true,
-      viewport: { width: 360, height: 420 },
+      viewport: { width: 360, height: 800 },
     });
 
     test('keeps voice search visible without auto-focusing it', async ({
@@ -71,12 +71,23 @@ test.describe('Generate Dashboard - Authenticated User', () => {
 
       const picker = page.getByRole('dialog');
       const search = picker.getByRole('combobox');
+      const firstVoice = picker.getByRole('option').first();
       await expect(picker).toBeFocused();
       await expect(picker).toBeInViewport({ ratio: 0.99 });
       await expect(search).toBeInViewport({ ratio: 1 });
+      await expect(firstVoice).toBeInViewport({ ratio: 1 });
       await argosScreenshot(page, 'generate-dashboard-mobile-voice-picker', {
         fullPage: false,
       });
+
+      await page.keyboard.press('Escape');
+      await expect(picker).toBeHidden();
+      await page.setViewportSize({ width: 360, height: 420 });
+      await generatePage.voiceSelector.tap();
+      await expect(picker).toBeFocused();
+      await expect(picker).toBeInViewport({ ratio: 0.99 });
+      await expect(search).toBeInViewport({ ratio: 1 });
+      await expect(firstVoice).toBeInViewport({ ratio: 1 });
 
       await search.tap();
       await expect(search).toBeFocused();
