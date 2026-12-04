@@ -1,5 +1,24 @@
 # Scripts
 
+## Running operator commands
+
+Run `pnpm <command> --help` from the repository root for options and defaults.
+The root aliases delegate to `scripts/package.json`. Explicit path arguments
+resolve from the directory you ran the command in; default report outputs
+remain under `scripts/` when using the aliases.
+
+Migrated commands look for env files in this order: `scripts/.env.local`,
+`apps/web/.env.local`, the root `.env.local`, `scripts/.env`, `apps/web/.env`,
+then the root `.env`. The first value wins, and the shell takes precedence
+over every file. A command that accepts `--env-file` loads only the requested
+files and fails if any is missing.
+
+Migrated Supabase commands print the host, LOCAL or PRODUCTION, and the
+access mode before the first request. Reports and dry runs that query
+Supabase use a client that rejects writes before they leave the process.
+Check the target before confirming a write. The disposable-email checker
+and call-analysis scripts retain the invocation rules documented below.
+
 ## Generate prepared cloning demos
 
 The voices, delivery prompts, and supported voice/take pairs live in
@@ -18,8 +37,7 @@ a draft prompt to an existing recording with different text.
 Generate all supported pairs with:
 
 ```bash
-pnpm --filter @sexyvoice/scripts exec node \
-  --disable-warning=MODULE_TYPELESS_PACKAGE_JSON generate-clone-demos.mts \
+pnpm generate-clone-demos \
   --reference-dir /absolute/path/references \
   --output-dir /absolute/path/new-demo-run
 ```
@@ -293,12 +311,19 @@ the gap between the final database check and deletion small. After deleting an
 object from the main dashboard bucket, the command evicts the matching Redis URL
 cache entry.
 
-## TypeScript maintenance scripts
+## Writing a maintenance command
 
-New TypeScript maintenance scripts must call `loadScriptEnv()` from
-`lib/env.mts` and create privileged Supabase clients with
-`createScriptAdminClient()` from `lib/supabase.mts`. Keep command-specific
-warnings and confirmation policy in the command.
+- Use `parseCliArgs`, `inputPath`, `loadScriptEnv` and `runScript` from
+  `lib/cli.mts`. The parser strips one leading `--` and rejects unknown
+  options; the entry guard reports thrown errors with exit code 1.
+- Use `createScriptAdminClient()` from `lib/supabase.mts`, setting
+  `readOnly: true` for reports and dry runs. Keep command-specific warnings
+  and confirmation policy in the command.
+- Use `lib/files.mts` for checksums and JSON output, `lib/csv.mts` for CSV,
+  `lib/ffmpeg.mts` for ffmpeg and ffprobe, and `lib/r2-keys.mts` for object
+  keys and public URLs.
+- Register maintained commands in `scripts/package.json` and alias them in
+  the root `package.json` as `pnpm --filter @sexyvoice/scripts <command>`.
 
 ## Gemini 3.8 voice samples
 
@@ -496,13 +521,13 @@ cannot be explained by recorded credit transactions and usage events.
 
 ```bash
 # Scan users whose balance changed in the last 3 days
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 3
+pnpm audit-unexplained-credits --days 3
 
 # Raise the reporting threshold (default: 50 credits)
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 7 --min-credits 100
+pnpm audit-unexplained-credits --days 7 --min-credits 100
 
 # Limit candidates while testing
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 1 --limit 25
+pnpm audit-unexplained-credits --days 1 --limit 25
 ```
 
 ### CLI Options
@@ -1604,21 +1629,10 @@ python scripts/generate_waveform_video.py song.mp3 preview.mp4 --style minimal -
 
 ## Stripe Payments Comparison and Analysis Scripts
 
-```bash
-# Set your database URL
-export SUPABASE_DB_URL="postgresql://postgres:xxx@db.yyyy.supabase.co:5432/postgres"
-
-# Run complete comparison
-./compare-all-payments.sh
-```
-
-This will:
-
-1. Fetch 500 Stripe payment intents (with pagination)
-2. Export Supabase credit transactions
-3. Clean both datasets
-4. Detect duplicates in both systems
-5. Compare and generate reports including CSV exports
+Export Stripe payment intents with `get-and-clean-stripe-payments.sh` and
+Supabase transactions with `get-and-clean-transactions.sh`, then compare the
+exports with `compare-payments.py`. Run `setup-analysis-environment.sh` to
+install the Python requirements in a virtual environment.
 
 ## Credit Transaction Analysis Scripts
 

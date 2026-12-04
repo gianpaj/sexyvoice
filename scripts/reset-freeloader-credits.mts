@@ -1,16 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { stdin as input, stdout as output } from 'node:process';
 import { createInterface } from 'node:readline/promises';
-import { parseArgs } from 'node:util';
 
-import { loadScriptEnv } from './lib/env.mts';
-import { createScriptAdminClient } from './lib/supabase.mts';
-
-loadScriptEnv();
-
-// UUID validation regex at top level for performance
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import {
+  inputPath,
+  loadScriptEnv,
+  parseCliArgs,
+  runScript,
+} from './lib/cli.mts';
+import { parseCsv } from './lib/csv.mts';
+import {
+  createScriptAdminClient,
+  type ScriptSupabaseClient,
+} from './lib/supabase.mts';
+import { UUID_PATTERN } from './lib/uuid.mts';
 
 // Batch size for fetching credit balances
 const BATCH_SIZE = 10;
@@ -40,69 +43,57 @@ interface ProcessingResult {
   username: string;
 }
 
-const createAdminClient = () =>
-  createScriptAdminClient({ persistSession: true });
+const CSV_COLUMNS = [
+  'id',
+  'username',
+  'created_at',
+  'total_credits_received',
+  'total_credits_used',
+  'current_credits',
+  'usage_percentage',
+] as const;
 
-/**
- * Parse CSV file and extract freeloader records
- */
+/** Read the freeloader CSV that identify-freeloaders.sql exports. */
 function parseCsvFile(filepath: string): FreeloaderRecord[] {
-  try {
-    const content = readFileSync(filepath, 'utf-8');
-    const lines = content.trim().split('\n');
-
-    if (lines.length < 2) {
-      throw new Error('CSV file is empty or has no data rows');
-    }
-
-    // Skip header line
-    const dataLines = lines.slice(1);
-    const records: FreeloaderRecord[] = [];
-
-    for (const line of dataLines) {
-      // Handle CSV with potential commas in fields
-      const parts = line.split(',');
-
-      if (parts.length < 7) {
-        console.warn(`Skipping malformed line: ${line}`);
-        continue;
-      }
-
-      const record: FreeloaderRecord = {
-        created_at: parts[2].trim(),
-        current_credits: Number.parseFloat(parts[5].trim()),
-        id: parts[0].trim(),
-        total_credits_received: Number.parseFloat(parts[3].trim()),
-        total_credits_used: Number.parseFloat(parts[4].trim()),
-        usage_percentage: Number.parseFloat(parts[6].trim()),
-        username: parts[1].trim(),
-      };
-
-      // Validate UUID format
-      if (!UUID_REGEX.test(record.id)) {
-        console.warn(`Skipping invalid UUID: ${record.id}`);
-        continue;
-      }
-
-      records.push(record);
-    }
-
-    return records;
-  } catch (error) {
-    throw new Error(
-      `Failed to parse CSV file: ${error instanceof Error ? error.message : String(error)}`,
-      { cause: error },
-    );
+  const { columns, rows } = parseCsv(readFileSync(filepath, 'utf8'));
+  const missing = CSV_COLUMNS.filter((column) => !columns.includes(column));
+  if (missing.length > 0) {
+    throw new Error(`CSV is missing columns: ${missing.join(', ')}`);
   }
+  if (rows.length === 0) {
+    throw new Error('CSV file is empty or has no data rows');
+  }
+
+  const records: FreeloaderRecord[] = [];
+  for (const row of rows) {
+    const record: FreeloaderRecord = {
+      created_at: row.created_at.trim(),
+      current_credits: Number.parseFloat(row.current_credits),
+      id: row.id.trim(),
+      total_credits_received: Number.parseFloat(row.total_credits_received),
+      total_credits_used: Number.parseFloat(row.total_credits_used),
+      usage_percentage: Number.parseFloat(row.usage_percentage),
+      username: row.username.trim(),
+    };
+
+    if (!UUID_PATTERN.test(record.id)) {
+      console.warn(`Skipping invalid UUID: ${record.id}`);
+      continue;
+    }
+
+    records.push(record);
+  }
+
+  return records;
 }
 
 /**
  * Get credit balances for multiple users in a single query
  */
 async function getUserCreditBalancesBatch(
+  supabase: ScriptSupabaseClient,
   userIds: string[],
 ): Promise<Map<string, number | null>> {
-  const supabase = createAdminClient();
   const balanceMap = new Map<string, number | null>();
 
   // Initialize all users as not found
@@ -137,6 +128,7 @@ async function getUserCreditBalancesBatch(
  * Get credit balances for all records in batches
  */
 async function getAllCreditBalances(
+  supabase: ScriptSupabaseClient,
   records: FreeloaderRecord[],
 ): Promise<Map<string, number | null>> {
   const allBalances = new Map<string, number | null>();
@@ -153,7 +145,7 @@ async function getAllCreditBalances(
       `  Fetching batch ${batchNumber}/${totalBatches} (${batch.length} users)...`,
     );
 
-    const balances = await getUserCreditBalancesBatch(batch);
+    const balances = await getUserCreditBalancesBatch(supabase, batch);
 
     // Merge batch results into all balances
     balances.forEach((balance, userId) => {
@@ -169,11 +161,10 @@ async function getAllCreditBalances(
  * Reset user credits to zero
  */
 async function resetUserCredits(
+  supabase: ScriptSupabaseClient,
   userId: string,
   currentCredits: number,
 ): Promise<void> {
-  const supabase = createAdminClient();
-
   if (currentCredits < 50) {
     console.log('  → User already less than 50 credits, skipping');
     return;
@@ -194,12 +185,11 @@ async function resetUserCredits(
  * Insert adjustment transaction for audit trail
  */
 async function insertAdjustmentTransaction(
+  supabase: ScriptSupabaseClient,
   userId: string,
   creditAmount: number,
   reason: string,
 ): Promise<void> {
-  const supabase = createAdminClient();
-
   const { error } = await supabase.from('credit_transactions').insert({
     amount: -Math.abs(creditAmount),
     description: reason,
@@ -221,6 +211,7 @@ async function insertAdjustmentTransaction(
  * Process a single user with pre-fetched balance
  */
 async function processUser(
+  supabase: ScriptSupabaseClient,
   record: FreeloaderRecord,
   currentBalance: number | null,
   dryRun: boolean,
@@ -257,11 +248,12 @@ async function processUser(
       };
     }
 
-    await resetUserCredits(record.id, currentBalance);
+    await resetUserCredits(supabase, record.id, currentBalance);
 
     // Optionally insert transaction record for audit trail
     if (insertTransaction && currentBalance > 0) {
       await insertAdjustmentTransaction(
+        supabase,
         record.id,
         currentBalance,
         `Credit adjustment - Freeloader bug exploitation (${record.usage_percentage}% over limit)`,
@@ -338,40 +330,22 @@ async function promptUser(
 /**
  * Parse CLI arguments
  */
-function parseCliArgs(): CliOptions {
-  try {
-    const { values, positionals } = parseArgs({
-      allowPositionals: true,
-      args: process.argv.slice(2),
-      options: {
-        dryrun: {
-          default: false,
-          type: 'boolean',
-        },
-        help: {
-          default: false,
-          short: 'h',
-          type: 'boolean',
-        },
-        limit: {
-          short: 'l',
-          type: 'string',
-        },
-      },
-    });
+function readOptions(): CliOptions {
+  const { values, positionals } = parseCliArgs({
+    allowPositionals: true,
+    options: {
+      dryrun: { default: false, short: 'd', type: 'boolean' },
+      help: { default: false, short: 'h', type: 'boolean' },
+      limit: { short: 'l', type: 'string' },
+    },
+  });
 
-    return {
-      csvPath: positionals[0],
-      dryrun: values.dryrun as boolean,
-      help: values.help as boolean,
-      limit: values.limit
-        ? Number.parseInt(values.limit as string, 10)
-        : undefined,
-    };
-  } catch (error) {
-    console.error('Error parsing arguments:', error);
-    process.exit(1);
-  }
+  return {
+    csvPath: positionals[0],
+    dryrun: values.dryrun,
+    help: values.help,
+    limit: values.limit ? Number.parseInt(values.limit, 10) : undefined,
+  };
 }
 
 /**
@@ -379,7 +353,7 @@ function parseCliArgs(): CliOptions {
  */
 function displayHelp(): void {
   console.log(`
-Usage: pnpm tsx scripts/reset-freeloader-credits.ts [options] <csv-file>
+Usage: pnpm reset-freeloader-credits [options] <csv-file>
 
 Reset credits to 0 for users who exploited a bug where credits weren't deducted.
 
@@ -393,16 +367,16 @@ Options:
 
 Examples:
   # Interactive mode (prompts for confirmation)
-  pnpm tsx scripts/reset-freeloader-credits.ts freeloaders.csv
+  pnpm reset-freeloader-credits freeloaders.csv
 
   # Dry-run mode
-  pnpm tsx scripts/reset-freeloader-credits.ts --dryrun freeloaders.csv
+  pnpm reset-freeloader-credits --dryrun freeloaders.csv
 
   # Process only first 10 records
-  pnpm tsx scripts/reset-freeloader-credits.ts --limit 10 freeloaders.csv
+  pnpm reset-freeloader-credits --limit 10 freeloaders.csv
 
   # Dry-run with limit
-  pnpm tsx scripts/reset-freeloader-credits.ts -d -l 5 freeloaders.csv
+  pnpm reset-freeloader-credits -d -l 5 freeloaders.csv
 
 CSV Format:
   id,username,created_at,total_credits_received,total_credits_used,current_credits,usage_percentage
@@ -464,17 +438,6 @@ function displayRecords(records: FreeloaderRecord[], limit?: number): void {
 }
 
 /**
- * Display environment warning
- */
-function displayEnvironmentWarning(): void {
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('127.0.0.1')) {
-    console.log('⚠️  WARNING: Using LOCAL Supabase URL\n');
-  } else {
-    console.log('⚠️  WARNING: Using PRODUCTION Supabase URL\n');
-  }
-}
-
-/**
  * Get dry run confirmation
  */
 async function getDryRunMode(
@@ -522,6 +485,7 @@ async function getFinalConfirmation(
  * Process all records with pre-fetched balances
  */
 async function processRecords(
+  supabase: ScriptSupabaseClient,
   records: FreeloaderRecord[],
   balances: Map<string, number | null>,
   dryRun: boolean,
@@ -538,6 +502,7 @@ async function processRecords(
     );
 
     const result = await processUser(
+      supabase,
       record,
       currentBalance,
       dryRun,
@@ -563,22 +528,20 @@ async function processRecords(
  * Main function
  */
 async function main() {
-  // Parse CLI arguments
-  const options = parseCliArgs();
+  const options = readOptions();
 
-  // Show help if requested
   if (options.help) {
     displayHelp();
-    process.exit(0);
+    return;
   }
 
+  loadScriptEnv();
   const rl = createInterface({ input, output });
 
   try {
     console.log('\n=== Reset Freeloader Credits ===\n');
 
-    // Get CSV file path
-    const csvPath = await getCsvPath(rl, options.csvPath);
+    const csvPath = inputPath(await getCsvPath(rl, options.csvPath));
     console.log(`\nReading CSV file: ${csvPath}\n`);
 
     // Read and parse CSV
@@ -597,13 +560,11 @@ async function main() {
 
     // Display summary
     displayRecords(records, options.limit);
-    displayEnvironmentWarning();
-
-    // Batch fetch all credit balances upfront
-    const balances = await getAllCreditBalances(records);
 
     // Get user preferences
     const dryRun = await getDryRunMode(rl, options.dryrun);
+    const supabase = createScriptAdminClient({ readOnly: dryRun });
+    const balances = await getAllCreditBalances(supabase, records);
     let insertTransaction = false;
     if (!dryRun) {
       insertTransaction = await getTransactionLogging(rl);
@@ -622,6 +583,7 @@ async function main() {
     // Process records
     console.log(`\n${dryRun ? '[DRY RUN] ' : ''}Processing records...\n`);
     const results = await processRecords(
+      supabase,
       records,
       balances,
       dryRun,
@@ -631,24 +593,18 @@ async function main() {
     // Display summary
     displaySummary(results);
 
-    if (dryRun) {
+    if (results.some((result) => !result.success)) {
+      process.exitCode = 1;
+    } else if (dryRun) {
       console.log(
         '💡 This was a dry run. No changes were made. Run without --dryrun to apply changes.\n',
       );
     } else {
       console.log('✅ All records processed successfully!\n');
     }
-  } catch (error) {
-    console.error(
-      '\n❌ Error:',
-      error instanceof Error ? error.message : error,
-      '\n',
-    );
-    process.exit(1);
   } finally {
     rl.close();
   }
 }
 
-// Run the script
-await main();
+runScript(import.meta.url, main);
