@@ -626,6 +626,15 @@ describe('CallExperience creator', () => {
         previews[0].querySelector('circle[stroke-dasharray]'),
       ).toHaveAttribute('stroke-dasharray', '0 1'),
     );
+
+    const rexPreview = editor.getByRole('button', { name: 'Play Rex sample' });
+    await user.click(rexPreview);
+    expect(rexPreview).toHaveAccessibleName('Stop Rex sample');
+
+    audio.pause.mockClear();
+    await user.click(editor.getByRole('radio', { name: /My voice/ }));
+    expect(audio.pause).toHaveBeenCalledOnce();
+    expect(rexPreview).toHaveAccessibleName('Play Rex sample');
   });
 
   it('calls an unchanged character from the editor preview', async () => {
