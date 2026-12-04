@@ -54,18 +54,19 @@ cannot block the report. `sendTelegramMessage` throws when Telegram rejects
 either message, so the cron check-in reports the failure.
 
 The page shows revenue, calls, call minutes, audio files and new profiles over
-the last 30 complete UTC days, excluding internal users. The Calls and Call
-minutes charts stack free and paying users in each day's bar, using the same
-split as the report. Their dashed lines show seven-day moving averages for
-free users, paying users and the total. Each point includes the plotted day
-and the six days before it, starting with the first full seven-day window.
-The legend shows the latest average for each group.
+the last 30 complete UTC days, excluding internal users. Each bar chart
+highlights yesterday. Dashed lines average the plotted day and the preceding
+days in the window, starting with the first full window.
+
+The Calls and Call minutes charts stack free and paying users in each day's
+bar, using the same split as the report. They show seven-day moving averages
+for free users, paying users and the total. The legend shows the latest
+average for each group.
 
 Revenue shows a 14-day moving average. It sums `metadata.dollarAmount` over
-purchases, top-ups and refunds, like the report's `💰 Revenue` line. The New
-profiles chart shows a seven-day moving average. Audio files stack TTS and
-cloned voice and show the report's 14-day average, including yesterday. Each
-bar chart highlights yesterday. `charts.ts` builds the per-day rows.
+purchases, top-ups and refunds, like the report's `💰 Revenue` line. New
+profiles and Audio files show seven-day moving averages of their daily totals.
+Audio files stack TTS and cloned voice. `charts.ts` builds the per-day rows.
 
 The signup conversion chart groups users by UTC signup day. Each user counts
 once if their first recorded subscription payment or one-time purchase falls

@@ -3,7 +3,6 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  baselineAverage,
   buildDailyChartRows,
   buildSignupConversionRows,
   movingAverages,
@@ -214,16 +213,6 @@ describe('buildSignupConversionRows', () => {
       { date: '2026-09-07', rate: 1 / 3, movingAverage: 2 / 4 },
       { date: '2026-09-08', rate: null, movingAverage: 1 / 3 },
     ]);
-  });
-});
-
-describe('baselineAverage', () => {
-  it('includes yesterday, like the revenue, audio and profile lines', () => {
-    expect(baselineAverage([100, 1, 2, 3, 10], 3)).toBe(5);
-  });
-
-  it('returns 0 without data', () => {
-    expect(baselineAverage([], 14)).toBe(0);
   });
 });
 

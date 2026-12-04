@@ -4,20 +4,17 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import {
   Bar,
-  BarChart,
   CartesianGrid,
   Cell,
   ComposedChart,
   Line,
   LineChart,
-  ReferenceLine,
   type TooltipContentProps,
   XAxis,
   YAxis,
 } from 'recharts';
 
 import {
-  baselineAverage,
   type ChartsResponse,
   type DailyChartRow,
   movingAverages,
@@ -39,7 +36,7 @@ type Metric = Exclude<keyof DailyChartRow, 'date'>;
 interface ChartSpec {
   format: (value: number) => string;
   heightClassName?: string;
-  movingAverageDays?: number;
+  movingAverageDays: number;
   /** Stacked bottom to top. */
   series: { color: string; key: Metric; label: string }[];
   showSeriesAverages?: boolean;
@@ -80,6 +77,7 @@ const movingAverageLine = {
   activeDot: false,
   dot: false,
   isAnimationActive: false,
+  legendType: 'none',
   strokeDasharray: '4 4',
   strokeWidth: 1.5,
   tooltipType: 'none',
@@ -118,6 +116,7 @@ const CHARTS: ChartSpec[] = [
   },
   {
     format: formatNumber,
+    movingAverageDays: 7,
     series: [
       { color: 'var(--chart-3)', key: 'audio', label: 'TTS' },
       { color: 'var(--chart-4)', key: 'clonedAudio', label: 'Cloned voice' },
@@ -143,11 +142,9 @@ async function fetchCharts(initData: string): Promise<State> {
 }
 
 function DailyChart({
-  baselineDays,
   days,
   spec,
 }: {
-  baselineDays: number;
   days: DailyChartRow[];
   spec: ChartSpec;
 }) {
@@ -159,9 +156,7 @@ function DailyChart({
   const yesterday = days.at(-1);
   const { movingAverageDays } = spec;
   const averagesFor = (metric: (day: DailyChartRow) => number) =>
-    movingAverageDays
-      ? movingAverages(days.map(metric), movingAverageDays)
-      : [];
+    movingAverages(days.map(metric), movingAverageDays);
   const overallAverages = averagesFor(total);
   const seriesAverages = spec.showSeriesAverages
     ? spec.series.map((series) => ({
@@ -169,29 +164,21 @@ function DailyChart({
         averages: averagesFor((day) => day[series.key]),
       }))
     : [];
-  const chartDays = movingAverageDays
-    ? days.map((day, index) => ({
-        ...day,
-        overallAverage: overallAverages[index],
-        seriesAverages: Object.fromEntries(
-          seriesAverages.map(({ key, averages }) => [key, averages[index]]),
-        ),
-      }))
-    : days;
+  const chartDays = days.map((day, index) => ({
+    ...day,
+    overallAverage: overallAverages[index],
+    seriesAverages: Object.fromEntries(
+      seriesAverages.map(({ key, averages }) => [key, averages[index]]),
+    ),
+  }));
   const latestAverage = overallAverages.at(-1);
-  const reportAverage = movingAverageDays
-    ? null
-    : baselineAverage(days.map(total), baselineDays);
-  let averageSummary: string | undefined;
-  if (movingAverageDays && typeof latestAverage === 'number') {
-    averageSummary = t('latestMovingAverage', {
-      days: movingAverageDays,
-      average: spec.format(latestAverage),
-    });
-  } else if (reportAverage !== null) {
-    averageSummary = `${baselineDays}d avg ${spec.format(reportAverage)}`;
-  }
-  const Chart = movingAverageDays ? ComposedChart : BarChart;
+  const averageSummary =
+    typeof latestAverage === 'number'
+      ? t('latestMovingAverage', {
+          days: movingAverageDays,
+          average: spec.format(latestAverage),
+        })
+      : undefined;
   const config: ChartConfig = Object.fromEntries(
     spec.series.map(({ color, key, label }) => [key, { color, label }]),
   );
@@ -207,7 +194,7 @@ function DailyChart({
         className={`mt-2 aspect-auto ${spec.heightClassName ?? 'h-44'}`}
         config={config}
       >
-        <Chart data={chartDays} margin={{ left: -16, right: 4 }}>
+        <ComposedChart data={chartDays} margin={{ left: -16, right: 4 }}>
           <XAxis
             axisLine={false}
             dataKey="date"
@@ -261,19 +248,11 @@ function DailyChart({
               strokeDashoffset={index * 4}
             />
           ))}
-          {reportAverage === null ? (
-            <Line
-              {...movingAverageLine}
-              dataKey="overallAverage"
-              stroke="var(--color-muted-foreground)"
-            />
-          ) : (
-            <ReferenceLine
-              stroke="var(--color-muted-foreground)"
-              strokeDasharray="4 4"
-              y={reportAverage}
-            />
-          )}
+          <Line
+            {...movingAverageLine}
+            dataKey="overallAverage"
+            stroke="var(--color-muted-foreground)"
+          />
           {spec.series.map(({ key }, index) => (
             <Bar
               dataKey={key}
@@ -290,7 +269,7 @@ function DailyChart({
               ))}
             </Bar>
           ))}
-        </Chart>
+        </ComposedChart>
       </ChartContainer>
     </section>
   );
@@ -394,12 +373,7 @@ export default function TelegramStatsPage() {
         })}
       </p>
       {CHARTS.map((spec) => (
-        <DailyChart
-          baselineDays={state.baselineDays}
-          days={state.days}
-          key={spec.title}
-          spec={spec}
-        />
+        <DailyChart days={state.days} key={spec.title} spec={spec} />
       ))}
       <SignupConversionChart days={state.signupConversions} />
     </main>

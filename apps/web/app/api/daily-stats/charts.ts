@@ -162,19 +162,6 @@ export function buildSignupConversionRows(
   });
 }
 
-function average(totals: number[]): number {
-  if (totals.length === 0) return 0;
-  return totals.reduce((sum, total) => sum + total, 0) / totals.length;
-}
-
-/** Average over the report window ending yesterday. */
-export function baselineAverage(
-  totals: number[],
-  baselineDays: number,
-): number {
-  return average(totals.slice(-baselineDays));
-}
-
 /** Trailing daily averages, starting with the first full window. */
 export function movingAverages(
   totals: number[],
@@ -182,15 +169,17 @@ export function movingAverages(
 ): (number | null)[] {
   return totals.map((_, index) => {
     const end = index + 1;
-    return end < windowDays
-      ? null
-      : average(totals.slice(end - windowDays, end));
+    if (end < windowDays) return null;
+    const sum = totals
+      .slice(end - windowDays, end)
+      .reduce((total, value) => total + value, 0);
+    return sum / windowDays;
   });
 }
 
 /** Response of `GET /api/daily-stats/charts`. */
 export interface ChartsResponse {
-  /** Days in the report average for revenue, audio files and new profiles. */
+  /** Days in the Telegram report's baseline comparison. */
   baselineDays: number;
   days: DailyChartRow[];
   signupConversions: SignupConversionRow[];
