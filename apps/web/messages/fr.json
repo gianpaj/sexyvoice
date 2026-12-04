@@ -1494,8 +1494,11 @@
   },
   "telegramStats": {
     "chartDescription": "Les {days} derniers jours en UTC, hors utilisateurs internes.",
+    "freeUsers": "Utilisateurs gratuits",
     "latestMovingAverage": "Moy. mobile sur {days} jours {average}",
+    "payingUsers": "Utilisateurs payants",
     "seriesAverage": "{label} · moy. {average}",
+    "yesterdayValue": "Hier {value}",
     "signupConversion": {
       "title": "Conversion des inscriptions à {days} jours",
       "description": "Part des inscriptions suivies d’un premier paiement sous {days} jours. Seuls les jours dont la période est complète sont affichés.",

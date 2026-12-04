@@ -1494,8 +1494,11 @@
   },
   "telegramStats": {
     "chartDescription": "Last {days} UTC days, excluding internal users.",
+    "freeUsers": "Free users",
     "latestMovingAverage": "{days}d moving avg {average}",
+    "payingUsers": "Paying users",
     "seriesAverage": "{label} · avg {average}",
+    "yesterdayValue": "Yesterday {value}",
     "signupConversion": {
       "title": "{days}-day signup conversion",
       "description": "Share of signups who make a first payment within {days} days. Only days with a complete window are shown.",

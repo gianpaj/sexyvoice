@@ -69,8 +69,6 @@ function formattedTooltip(format: (value: number) => string) {
 
 const conversionTooltip = formattedTooltip(formatPercent);
 
-const freeUsersSeries = { color: 'var(--chart-1)', label: 'Free users' };
-const payingUsersSeries = { color: 'var(--chart-2)', label: 'Paying users' };
 const CALL_MOVING_AVERAGE_DAYS = 7;
 
 const movingAverageLine = {
@@ -83,53 +81,65 @@ const movingAverageLine = {
   tooltipType: 'none',
 } as const;
 
-const CHARTS: ChartSpec[] = [
-  {
-    format: formatUsd,
-    movingAverageDays: 14,
-    series: [{ color: 'var(--chart-2)', key: 'revenueUsd', label: 'Revenue' }],
-    title: 'Revenue',
-  },
-  {
-    format: formatNumber,
-    heightClassName: 'h-51',
-    movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
-    series: [
-      { ...freeUsersSeries, key: 'freeCalls' },
-      { ...payingUsersSeries, key: 'paidCalls' },
-    ],
-    showSeriesAverages: true,
-    title: 'Calls',
-  },
-  {
-    format: (value) => `${formatNumber(value)} min`,
-    heightClassName: 'h-51',
-    movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
-    series: [
-      { ...freeUsersSeries, key: 'freeCallMinutes' },
-      { ...payingUsersSeries, key: 'paidCallMinutes' },
-    ],
-    showSeriesAverages: true,
-    title: 'Call minutes',
-    tooltip: formattedTooltip(formatNumber),
-    totalKey: 'callMinutes',
-  },
-  {
-    format: formatNumber,
-    movingAverageDays: 7,
-    series: [
-      { color: 'var(--chart-3)', key: 'audio', label: 'TTS' },
-      { color: 'var(--chart-4)', key: 'clonedAudio', label: 'Cloned voice' },
-    ],
-    title: 'Audio files',
-  },
-  {
-    format: formatNumber,
-    movingAverageDays: 7,
-    series: [{ color: 'var(--chart-5)', key: 'profiles', label: 'Profiles' }],
-    title: 'New profiles',
-  },
-];
+function getCharts(
+  freeUsersLabel: string,
+  payingUsersLabel: string,
+): ChartSpec[] {
+  const freeUsersSeries = { color: 'var(--chart-1)', label: freeUsersLabel };
+  const payingUsersSeries = {
+    color: 'var(--chart-2)',
+    label: payingUsersLabel,
+  };
+  return [
+    {
+      format: formatUsd,
+      movingAverageDays: 14,
+      series: [
+        { color: 'var(--chart-2)', key: 'revenueUsd', label: 'Revenue' },
+      ],
+      title: 'Revenue',
+    },
+    {
+      format: formatNumber,
+      heightClassName: 'h-51',
+      movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
+      series: [
+        { ...freeUsersSeries, key: 'freeCalls' },
+        { ...payingUsersSeries, key: 'paidCalls' },
+      ],
+      showSeriesAverages: true,
+      title: 'Calls',
+    },
+    {
+      format: (value) => `${formatNumber(value)} min`,
+      heightClassName: 'h-51',
+      movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
+      series: [
+        { ...freeUsersSeries, key: 'freeCallMinutes' },
+        { ...payingUsersSeries, key: 'paidCallMinutes' },
+      ],
+      showSeriesAverages: true,
+      title: 'Call minutes',
+      tooltip: formattedTooltip(formatNumber),
+      totalKey: 'callMinutes',
+    },
+    {
+      format: formatNumber,
+      movingAverageDays: 7,
+      series: [
+        { color: 'var(--chart-3)', key: 'audio', label: 'TTS' },
+        { color: 'var(--chart-4)', key: 'clonedAudio', label: 'Cloned voice' },
+      ],
+      title: 'Audio files',
+    },
+    {
+      format: formatNumber,
+      movingAverageDays: 7,
+      series: [{ color: 'var(--chart-5)', key: 'profiles', label: 'Profiles' }],
+      title: 'New profiles',
+    },
+  ];
+}
 
 type State = ChartsResponse | { error: string } | null;
 
@@ -187,7 +197,9 @@ function DailyChart({
     <section className="mt-6">
       <h2 className="font-semibold">{spec.title}</h2>
       <p className="text-muted-foreground text-sm">
-        Yesterday {spec.format(yesterday ? total(yesterday) : 0)}
+        {t('yesterdayValue', {
+          value: spec.format(yesterday ? total(yesterday) : 0),
+        })}
         {averageSummary && ` · ${averageSummary}`}
       </p>
       <ChartContainer
@@ -364,6 +376,7 @@ export default function TelegramStatsPage() {
   if (!state) return <p className="p-4 text-muted-foreground">Loading…</p>;
   if ('error' in state) return <p className="p-4">{state.error}</p>;
 
+  const charts = getCharts(t('freeUsers'), t('payingUsers'));
   return (
     <main className="p-4">
       <h1 className="font-semibold text-lg">SexyVoice stats</h1>
@@ -372,7 +385,7 @@ export default function TelegramStatsPage() {
           days: state.days.length,
         })}
       </p>
-      {CHARTS.map((spec) => (
+      {charts.map((spec) => (
         <DailyChart days={state.days} key={spec.title} spec={spec} />
       ))}
       <SignupConversionChart days={state.signupConversions} />
