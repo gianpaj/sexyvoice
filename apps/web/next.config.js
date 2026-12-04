@@ -42,6 +42,7 @@ let nextConfig = {
     // turbopackFileSystemCacheForDev: true,
     useTypeScriptCli: true,
   },
+  agentRules: false,
   async headers() {
     return [
       {
