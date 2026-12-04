@@ -55,7 +55,9 @@ const CSV_COLUMNS = [
 
 /** Read the freeloader CSV that identify-freeloaders.sql exports. */
 function parseCsvFile(filepath: string): FreeloaderRecord[] {
-  const { columns, rows } = parseCsv(readFileSync(filepath, 'utf8'));
+  const { columns, rows } = parseCsv(readFileSync(filepath, 'utf8'), {
+    requireCompleteRows: true,
+  });
   const missing = CSV_COLUMNS.filter((column) => !columns.includes(column));
   if (missing.length > 0) {
     throw new Error(`CSV is missing columns: ${missing.join(', ')}`);

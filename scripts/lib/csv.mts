@@ -24,19 +24,28 @@ export function toCsv(header: string[], rows: CsvValue[][]): string {
  * Parse CSV text whose first row names the columns. Quoted cells may contain
  * commas, newlines and doubled quotes; blank lines are skipped.
  */
-export function parseCsv(text: string): {
+export function parseCsv(
+  text: string,
+  { requireCompleteRows = false }: { requireCompleteRows?: boolean } = {},
+): {
   columns: string[];
   rows: Record<string, string>[];
 } {
   const [header = [], ...body] = parseCells(text);
   const columns = header.map((name) => name.trim());
-  const rows = body
-    .filter((cells) => cells.some((cell) => cell.trim() !== ''))
-    .map((cells) =>
+  const rows = body.flatMap((cells, index) => {
+    if (cells.every((cell) => cell.trim() === '')) return [];
+    if (requireCompleteRows && cells.length < columns.length) {
+      throw new Error(
+        `CSV record ${index + 2}: expected ${columns.length} fields, found ${cells.length}`,
+      );
+    }
+    return [
       Object.fromEntries(
         columns.map((name, index) => [name, cells[index] ?? '']),
       ),
-    );
+    ];
+  });
   return { columns, rows };
 }
 

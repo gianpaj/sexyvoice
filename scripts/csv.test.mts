@@ -49,6 +49,22 @@ test('parses quoted commas, doubled quotes, newlines and CRLF', () => {
   ]);
 });
 
+test('rejects truncated records when complete rows are required', () => {
+  assert.throws(
+    () =>
+      parseCsv('id,username,current_credits\n\na,alice', {
+        requireCompleteRows: true,
+      }),
+    /CSV record 3: expected 3 fields, found 2/,
+  );
+  assert.deepEqual(
+    parseCsv('id,username,current_credits\n\na,alice,', {
+      requireCompleteRows: true,
+    }).rows,
+    [{ current_credits: '', id: 'a', username: 'alice' }],
+  );
+});
+
 test('reads back what it writes', () => {
   const text = toCsv(
     ['name', 'value'],
