@@ -115,7 +115,9 @@ export function CallPanel({
   if (microphoneError) microphoneHelp = tCall(`microphone.${microphoneError}`);
   else if (microphone === 'blocked')
     microphoneHelp = t('micBlockedHelp', { name });
-  const startLabel = microphoneError ? t('tryAgain') : tCall('startCall');
+  const startLabel = microphoneError
+    ? t('tryAgain')
+    : tCall(isOwn ? 'picker.call' : 'startCall');
 
   const rowLabel = 'text-slate-300 text-sm';
   const primaryButton =

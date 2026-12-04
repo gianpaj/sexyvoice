@@ -1,11 +1,16 @@
 import { RoomAgentDispatch, RoomConfiguration } from '@livekit/protocol';
 import { captureException, logger } from '@sentry/nextjs';
+import { callerIdentity } from '@sexyvoice/voice-chat';
+import {
+  createPythonCallDispatchMetadata,
+  PYTHON_CALL_RUNTIME,
+} from '@sexyvoice/voice-chat/dispatch';
 import { AccessToken } from 'livekit-server-sdk';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { callScenes } from '@/data/call-scenes';
-import { normalizeModelId } from '@/data/models';
+import { ModelId, normalizeModelId } from '@/data/models';
 import {
   defaultLanguage,
   getInitialInstruction,
@@ -28,6 +33,7 @@ import {
   resolveCharacterPrompt,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+import { canUseCallChat } from '@/lib/voice-chat/access';
 
 const savedVoiceConfigSchema = z.object({
   audioReferenceId: z.uuid().nullish(),
@@ -127,7 +133,9 @@ export async function POST(request: Request) {
       return APIErrorResponse('Invalid JSON in request body', 400);
     }
 
-    const roomName = `ro-${crypto.randomUUID()}`;
+    const { conversationId } = playgroundState;
+    const linked = conversationId !== undefined;
+    const roomName = `${linked ? 'voice-chat' : 'ro'}-${crypto.randomUUID()}`;
     const apiKey = process.env.LIVEKIT_API_KEY;
     const apiSecret = process.env.LIVEKIT_API_SECRET;
     if (!(apiKey && apiSecret)) {
@@ -140,7 +148,7 @@ export async function POST(request: Request) {
     const {
       instructions: clientInstructions,
       language = defaultLanguage,
-      sceneInstructions,
+      sceneInstructions: clientSceneInstructions,
       selectedPresetId,
       selectedSceneId,
       memory,
@@ -150,6 +158,27 @@ export async function POST(request: Request) {
     } = playgroundState;
     const { temperature, maxOutputTokens } = sessionConfig;
     let { model } = sessionConfig;
+
+    let sceneInstructions = clientSceneInstructions;
+    if (linked) {
+      if (!(canUseCallChat(user.id) && selectedPresetId))
+        return APIErrorResponse('Conversation not found', 404);
+      const { data: thread, error } = await supabase
+        .from('conversations')
+        .select('character_id, language, scene_instructions')
+        .eq('user_id', user.id)
+        .eq('id', conversationId)
+        .maybeSingle();
+      if (error)
+        return APIErrorResponse('Conversation lookup unavailable', 503);
+      if (
+        !thread ||
+        thread.character_id !== selectedPresetId ||
+        thread.language !== language
+      )
+        return APIErrorResponse('Conversation not found', 404);
+      sceneInstructions = thread.scene_instructions;
+    }
 
     const selectedLanguage = languageInitialInstructions[language]
       ? language
@@ -220,6 +249,8 @@ export async function POST(request: Request) {
       }
       const { audioReferenceId } = savedConfig.data;
       model = normalizeModelId(savedConfig.data.model);
+      if (linked && model !== ModelId.INWORLD_TTS)
+        return APIErrorResponse('Conversation not found', 404);
       const voice =
         character.voices?.is_public && character.voice_id !== CLONED_VOICE_ID
           ? { id: character.voice_id }
@@ -297,7 +328,8 @@ export async function POST(request: Request) {
 
     // Create access token
     const at = new AccessToken(apiKey, apiSecret, {
-      identity: 'human',
+      identity: linked ? callerIdentity(user.id) : 'human',
+      ...(linked && { ttl: 120 }),
       metadata: JSON.stringify(metadata),
     });
 
@@ -306,7 +338,7 @@ export async function POST(request: Request) {
       canPublish: true,
       canPublishData: true,
       canSubscribe: true,
-      canUpdateOwnMetadata: true,
+      canUpdateOwnMetadata: !linked,
       room: roomName,
       roomJoin: true,
     });
@@ -315,10 +347,19 @@ export async function POST(request: Request) {
     at.roomConfig = new RoomConfiguration({
       agents: [
         new RoomAgentDispatch({
-          // Must match the agent's LIVEKIT_AGENT_NAME; use a dev name locally.
           agentName: process.env.LIVEKIT_AGENT_NAME || 'sexycall',
+          ...(linked && {
+            metadata: createPythonCallDispatchMetadata({
+              roomName,
+              userId: user.id,
+              conversationId,
+              resume: true,
+              audioReferenceId: voiceId,
+            }),
+          }),
         }),
       ],
+      ...(linked && { maxParticipants: 2, emptyTimeout: 30 }),
       name: roomName,
     });
 
@@ -337,6 +378,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       accessToken: await at.toJwt(),
       url: process.env.LIVEKIT_URL,
+      ...(linked && { conversationId, runtime: PYTHON_CALL_RUNTIME }),
     });
   } catch (error) {
     console.error('Error generating token:', error);

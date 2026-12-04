@@ -14,9 +14,11 @@ import {
 import { toast } from 'sonner';
 
 import { defaultSessionConfig } from '@/data/default-config';
-import type { CustomCallDraft } from '@/data/playground-state';
+import { ModelId } from '@/data/models';
+import type { CustomCallDraft, PlaygroundState } from '@/data/playground-state';
 import type { Preset } from '@/data/presets';
 import type { DBVoice } from '@/data/voices';
+import { useActiveCall } from '@/hooks/use-active-call';
 import { useCallRecording } from '@/hooks/use-call-recording';
 import { useCallTimer } from '@/hooks/use-call-timer';
 import { useConnection } from '@/hooks/use-connection';
@@ -34,11 +36,13 @@ import {
 } from '@/lib/call-voices';
 import { MAX_CUSTOM_CHARACTERS } from '@/lib/characters';
 import type { CallCloneProvider } from '@/lib/clone/call-voice-config';
+import { useRouter } from '@/lib/i18n/navigation';
 import { CallEndedView } from './call-ended-view';
 import { CallPanel } from './call-panel';
 import { CharacterCreator, type CreatorIntent } from './character-creator';
 import { CharacterPicker } from './character-picker';
 import { DeleteSavedVoiceDialog } from './delete-saved-voice-dialog';
+import { prepareCallFromCard } from './voice-chat-room';
 
 // Krisp touches browser-only APIs when it loads.
 const InCallView = dynamic(
@@ -56,6 +60,11 @@ interface CallExperienceProps {
   isPaidUser: boolean;
   /** Credits summary shown above the picker on small screens. */
   mobileCredits?: ReactNode;
+  openConversation?: (selection: {
+    characterId: string;
+    language: PlaygroundState['language'];
+    scene: string | null;
+  }) => Promise<string | null>;
   /**
    * Set when the Clone page links back with `?custom=1&voice=<id>`: open the
    * creator with that saved voice. The page reads the query on the server
@@ -98,6 +107,7 @@ function returnedCloneDraft(
 function CallExperienceScreens({
   callCloneProvider = 'inworld',
   callVoices,
+  openConversation,
   children,
   e2eFixtures,
   isPaidUser,
@@ -106,6 +116,8 @@ function CallExperienceScreens({
   savedVoices: initialSavedVoices,
 }: CallExperienceProps) {
   const t = useTranslations('call');
+  const chat = useTranslations('voiceChat');
+  const router = useRouter();
   const { pgState, dispatch, helpers, selectPreset } = usePlaygroundState();
   const { connect, microphoneStatus, shouldConnect } = useConnection();
   const connectionState = useConnectionState();
@@ -122,6 +134,16 @@ function CallExperienceScreens({
     presetId: string;
   } | null>(null);
   const [connecting, setConnecting] = useState(false);
+  const linkedDial = useRef<ReturnType<typeof prepareCallFromCard> | null>(
+    null,
+  );
+  useEffect(
+    () => () => {
+      linkedDial.current?.discard();
+      linkedDial.current = null;
+    },
+    [],
+  );
   const [microphoneError, setMicrophoneError] =
     useState<MicrophoneError | null>(null);
   const [savedVoices, setSavedVoices] = useState(initialSavedVoices);
@@ -130,6 +152,20 @@ function CallExperienceScreens({
     savedVoices.find(({ id }) => id === voiceToDeleteId) ?? null;
 
   const allPresets = helpers.getAllPresets(pgState);
+  const chatCharacterIds =
+    openConversation && isPaidUser
+      ? pgState.customCharacters.flatMap(
+          ({ id, instructions, sessionConfig }) =>
+            sessionConfig.model === ModelId.INWORLD_TTS &&
+            instructions.trim() &&
+            savedVoices.some(
+              ({ id, provider }) =>
+                id === sessionConfig.audioReferenceId && provider === 'inworld',
+            )
+              ? [id]
+              : [],
+        )
+      : [];
   const findPreset = (id: string | null) =>
     allPresets.find((preset) => preset.id === id);
   const canCreate =
@@ -140,6 +176,7 @@ function CallExperienceScreens({
   const inCall =
     callPresetId !== null &&
     (shouldConnect || connectionState !== ConnectionState.Disconnected);
+  useActiveCall(connecting || inCall);
   const recording = useCallRecording(findPreset(callPresetId), inCall);
   const lastDuration = useRef('');
   const reachedConnected = useRef(false);
@@ -196,9 +233,47 @@ function CallExperienceScreens({
     if (findPreset(presetId)) setPanelOpen(true);
   }, []);
 
+  const dialLinkedConversation = async (presetId: string) => {
+    if (connecting || linkedDial.current || !openConversation) return;
+    setConnecting(true);
+    player.stop();
+    const prepared = prepareCallFromCard();
+    linkedDial.current = prepared;
+    try {
+      const microphone = await prepared.microphoneReady;
+      if (linkedDial.current !== prepared) return;
+      if (typeof microphone === 'string') {
+        toast.error(t(`microphone.${microphone}`));
+        return;
+      }
+      const id = await openConversation({
+        characterId: presetId,
+        language: pgState.language,
+        scene: pgState.sceneInstructions ?? null,
+      });
+      if (linkedDial.current !== prepared) return;
+      if (!id) throw new Error('Conversation unavailable');
+      prepared.handOff(id);
+      linkedDial.current = null;
+      router.push(`/dashboard/call?conversation=${id}`);
+    } catch {
+      if (linkedDial.current === prepared) toast.error(chat('chatError'));
+    } finally {
+      if (linkedDial.current === prepared) {
+        linkedDial.current = null;
+        prepared.discard();
+        setConnecting(false);
+      }
+    }
+  };
+
   const startCall = async () => {
     if (connecting || shouldConnect) return;
     const presetId = pgState.selectedPresetId;
+    if (presetId && chatCharacterIds.includes(presetId)) {
+      await dialLinkedConversation(presetId);
+      return;
+    }
     player.stop();
     setConnecting(true);
     setMicrophoneError(null);
@@ -226,6 +301,10 @@ function CallExperienceScreens({
   const callCharacter = (presetId: string) => {
     if (connecting || pendingCallId) return;
     selectPreset(presetId);
+    if (chatCharacterIds.includes(presetId)) {
+      dialLinkedConversation(presetId).catch(() => undefined);
+      return;
+    }
     setPendingCallId(presetId);
   };
   const startPendingCall = useEffectEvent(() => {

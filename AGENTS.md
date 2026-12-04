@@ -82,6 +82,10 @@ Contentlayer2, Inngest, and `next-intl`.
 Supabase access uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for browser clients
 and `SUPABASE_SECRET_KEY` for privileged server operations.
 
+The internal JS voice worker uses the isolated local Supabase project.
+See [its runbook](apps/voice-agent/README.md) for its server-only Supabase
+settings and optional `OPENAI_API_KEY` for memory embeddings.
+
 Runtime and tooling:
 
 - Node.js `24.x` (see `engines.node` in each `package.json`).
@@ -284,6 +288,28 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   asynchronous. `scripts/` imports the shared modules in `apps/web/lib/ai/`
   through Node type stripping. Use relative imports with `.ts` extensions in
   those modules.
+
+### Internal voice chat
+
+`NEXT_PUBLIC_SITE_URL` supplies an additional dev hostname and the exact
+allowed origin for the internal call-token route behind an HTTPS proxy.
+Remote browser tests also need a reachable `NEXT_PUBLIC_SUPABASE_URL`;
+localhost addresses refer to the browser's device. Setup belongs in the
+[JS call runbook](apps/voice-agent/README.md#access-from-another-device).
+
+The internal `/dashboard/voice-spike` chat uses `XAI_API_KEY` in Next.js
+and requires a loopback Supabase API. Set `VOICE_CHAT_LOCAL_SUPABASE_URL`
+to that API when the browser uses a Tailnet proxy.
+
+Local voice chat and the WebSocket comparison require a Supabase sign-in.
+Vercel Preview uses `VOICE_CHAT_PREVIEW_USER_IDS`. The WebSocket comparison
+also needs `VOICE_WEBSOCKET_PROBE_ENABLED=true` on Preview because it uses
+provider resources without charging credits. Both hosted paths reject production.
+The JS browser demo at `/{lang}/dashboard/voice-spike` is local only and uses
+the `sexyvoice-voice-chat` worker. Enable that worker with
+`VOICE_CHAT_WORKER_ENABLED=true` and configure the test LiveKit project, xAI,
+Inworld, and local Supabase credentials.
+See the [JS call runbook](apps/voice-agent/README.md) and [Next.js probe runbook](apps/web/lib/voice-websocket/README.md).
 
 ## Banners
 

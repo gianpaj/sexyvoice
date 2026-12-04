@@ -35,9 +35,9 @@ The current suite covers the main dashboard surfaces with a mix of:
 
 | Area     | Route                    | Spec                         | POM                      | Mocking                                              |            Tests |
 | -------- | ------------------------ | ---------------------------- | ------------------------ | ---------------------------------------------------- | ---------------: |
-| Generate | `/en/dashboard/generate` | `generate-dashboard.spec.ts` | `pages/generate.page.ts` | `mocks/google-ai.mock.ts`                            | 14 _(1 skipped)_ |
+| Generate | `/en/dashboard/generate` | `generate-dashboard.spec.ts` | `pages/generate.page.ts` | `mocks/google-ai.mock.ts` and inline feedback mocks  | 19 _(1 skipped)_ |
 | Call     | `/en/dashboard/call`     | `call-dashboard.spec.ts`     | `pages/call.page.ts`     | server fixtures and inline `page.route()` mocks      |               14 |
-| Clone    | `/en/dashboard/clone`    | `clone-dashboard.spec.ts`    | `pages/clone.page.ts`    | none currently required                              |               15 |
+| Clone    | `/en/dashboard/clone`    | `clone-dashboard.spec.ts`    | `pages/clone.page.ts`    | inline clone generation and feedback mocks           |               16 |
 | Credits  | `/en/dashboard/credits`  | `credits-dashboard.spec.ts`  | `pages/credits.page.ts`  | no route mock; safe env-driven checkout failure path |               16 |
 | History  | `/en/dashboard/history`  | `history-dashboard.spec.ts`  | `pages/history.page.ts`  | none currently required                              |               12 |
 | Usage    | `/en/dashboard/usage`    | `usage-dashboard.spec.ts`    | `pages/usage.page.ts`    | `mocks/usage.mock.ts`                                |               14 |
@@ -101,6 +101,9 @@ Implemented mock/helper files:
 
 - page renders heading, voice selector, textarea, and generate button
 - successful audio generation with mocked `/api/generate-voice`
+- ratings for a saved result and for individual split segments using their
+  distinct audio IDs
+- playback on a cache hit without an owned file row
 - Grok TTS flow with a featured Grok voice
 - disabled state when text is empty
 - character count display
@@ -264,6 +267,24 @@ The test uses a real Grok call with a synthetic account and prompt. The browser
 bypasses CSP for the local LiveKit server. Verify the hosted CSP and Krisp on a
 deployed preview. See [CI configuration](../../../docs/devops.md#live-call-smoke-test-in-ci).
 
+### Inworld playback during chat and voice switches
+
+Point Playwright at a running web app and SexyCall worker. Use a test account
+with an Inworld character and call credits, and pass its Playwright login state
+through `PLAYWRIGHT_VOICE_CHAT_STORAGE_STATE`.
+
+```bash
+PLAYWRIGHT_BASE_URL=http://localhost:3007 \
+PLAYWRIGHT_LINKED_CALL_CHARACTER_NAME=Cramer \
+PLAYWRIGHT_VOICE_CHAT_STORAGE_STATE=/path/to/test-auth.json \
+pnpm --filter @sexyvoice/web exec playwright test --config e2e/voice-chat.live.config.ts --project chromium voice-chat-playback.live.ts
+```
+
+The test uses a silent simulated mic and real Inworld replies. It checks that
+the browser keeps playing the same reply through mode switches with and without
+manual mute, then looks for the final words in the saved conversation. Check
+speaker routing and acoustic echo on a physical phone.
+
 ---
 
 ## 3. Clone Dashboard
@@ -287,6 +308,7 @@ deployed preview. See [CI configuration](../../../docs/devops.md#live-call-smoke
 - generate button is disabled with incomplete form state
 - preview tab is disabled before generation
 - text input and character count are visible
+- a saved voice generates a preview that submits feedback against its audio ID
 
 #### Unauthenticated
 
@@ -294,8 +316,7 @@ deployed preview. See [CI configuration](../../../docs/devops.md#live-call-smoke
 
 ### Current implementation notes
 
-This spec is intentionally UI-focused.
-It currently does **not** submit a real clone request and does **not** exercise the preview success state.
+The preview test mocks clone generation and feedback submission.
 
 In E2E mode the page reads entitlement from the `e2e-call-user` cookie, like
 the call page. Saved call voices come from `E2E_SAVED_CALL_VOICES` for paid
@@ -564,9 +585,8 @@ And it intentionally does **not** mean mocking every dashboard page.
    - currently skipped for performance reasons
    - could be re-enabled with a faster text-injection strategy
 
-2. **Clone success flow**
-   - current coverage focuses on static UI and validation state
-   - could be extended to mock clone submission and preview state
+2. **Live clone generation**
+   - the preview test uses a mocked provider response
 
 3. **Call interaction depth**
    - current coverage verifies page state and mocked token wiring
@@ -592,3 +612,28 @@ When updating dashboard UI or flows, update the following together:
 - this document if scope or behavior meaningfully changes
 
 Treat this file as the source of truth for **implemented E2E coverage**, not proposed coverage.
+
+## Internal JS call experiment
+
+`/{lang}/dashboard/voice-spike` requires Supabase sign-in in local
+Next.js development. Component tests cover worker selection, startup cancellation,
+streamed transcripts, typed turns, and mute across reconnect.
+
+`voice-chat.live.config.ts` tests the chat-to-call-to-chat flow with real
+providers in Chromium, Firefox, desktop WebKit, and mobile WebKit. It uses an
+authenticated local account. The test drops the first SSE stream, checks that
+both modes remember the same conversation, plays Inworld audio, toggles mute,
+and verifies that the saved thread reloads after hangup. Real Safari devices are
+also required for browser acceptance. See the [worker runbook](../../voice-agent/README.md).
+
+The same live configuration covers the Python-backed Inworld call page. It
+dials from a character card and the character panel, opens chat from the call
+summary, resumes a chat in a call, and checks typing mute and mic restoration
+after a pause or clearing the draft. It sends with the mic on, starts a fresh
+thread with Call again, submits both kinds of
+feedback to a mocked endpoint, and checks that the ratings refer to distinct
+rooms. The original thread can still load its history and send another message.
+
+Physical iOS/Android capture, keyboard/safe-area behavior, bandwidth limits,
+packet loss, background/resume, and deployed 30/60-minute calls are pending.
+Do not treat the local 390px viewport check as those device/network results.

@@ -29,9 +29,8 @@ before merging to `main` and after deploying.
   storage when the change touches those integrations. For call dashboard
   screenshots, follow the [fixture and local-server requirements](../apps/web/e2e/E2E_TEST_PLAN.md#current-mocking-behavior-1).
 - Review pending migrations, generated database types, environment changes, and
-  secret-rotation dependencies. Migrations require a human operator; agents must
-  not apply them. Run `pnpm test:db` against a local database with pending
-  migrations already applied when migrations or pgTAP tests change.
+  secret-rotation dependencies. Apply and test pending migrations locally. A
+  human operator applies production migrations.
 - Confirm feature gates and commit-message deployment skips are intentional.
 
 Claude reviews run automatically when a non-draft PR opens or is marked ready
@@ -45,6 +44,23 @@ not a merge gate.
 Claude GitHub App authentication requires the workflow content to match the
 default branch. A PR that edits `.github/workflows/claude.yml` skips Claude
 execution; test review changes after they reach the default branch.
+
+### Conversation and account-deletion migration order
+
+1. Deploy [SexyCall's admission conflict handler](../packages/voice-chat/contracts/README.md#thread-history-and-admission)
+   before applying the shared admission trigger. The trigger applies to regular calls too.
+2. From the repository root, review pending migrations with
+   `supabase --workdir apps/web db push --dry-run`, then run the push without
+   `--dry-run`. Add `--include-all` to both commands if the linked database
+   already has migrations newer than the pending files. Supabase applies
+   pending migrations in timestamp order.
+3. Apply the schema before deploying the web app. Account deletion needs the
+   erasure RPC and feedback table even when voice chat is disabled. Apply the
+   [turn-order migration](../apps/web/supabase/migrations/20261204131758_preserve_voice_turn_order.sql)
+   before deploying a SexyCall worker that calls `insert_voice_call_message_before`.
+
+The `expire-voice-chat-runs` cron job releases credit reservations for expired
+replies every minute, including when voice chat is disabled.
 
 ## Deployment targets
 
@@ -191,13 +207,84 @@ without the column, the call page fails to load.
 - `XAI_API_BASE_URL`: optional xAI Batch API REST host override; default
   `https://api.x.ai`.
 
+### Next.js WebSocket voice comparison
+
+The probe reuses `XAI_API_KEY` and `INWORLD_API_KEY` and charges no customer
+credits. Local access requires Supabase sign-in. For a dedicated Preview test,
+set `VOICE_WEBSOCKET_PROBE_ENABLED=true` on that branch and add test users to
+`VOICE_CHAT_PREVIEW_USER_IDS`. Production is blocked.
+
+Local WebSocket tests require Vercel CLI 54.14.2+ and
+`vercel dev`; `next dev` cannot run the upgrade helper. The probe uses a
+300-second function limit and 10–240 second leases. It does not resume after a
+lease expires. See [the runbook](../apps/web/lib/voice-websocket/README.md) and
+[the long-call experiments](../plans/2026-11-16-nextjs-voice-websocket.md).
+
+### LiveKit voice chat
+
+The internal `/dashboard/voice-spike` chat uses `XAI_API_KEY` in Next.js
+and requires a loopback Supabase API. Set `VOICE_CHAT_LOCAL_SUPABASE_URL`
+to that API when the browser uses a Tailnet proxy.
+
+For a browser on another device, bind Next.js to `0.0.0.0` and use a private
+HTTPS proxy. Set `NEXT_PUBLIC_SITE_URL` to its web origin and
+`NEXT_PUBLIC_SUPABASE_URL` to a reachable HTTPS proxy for the local API;
+keep the isolated project's keys. Next.js permits the configured hostname for
+dev assets. The JS token handler accepts the exact configured origin only in
+development, alongside the direct request origin, so a TLS-terminating proxy
+can pass the origin check without trusting arbitrary forwarded headers. See
+[remote access](../apps/voice-agent/README.md#access-from-another-device).
+
+`/{lang}/dashboard/voice-spike` requires sign-in in local Next.js development.
+Set
+`VOICE_CHAT_WORKER_ENABLED=true` only on that worker. Both services need matching
+`LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`; the worker also needs
+`XAI_API_KEY` and `INWORLD_API_KEY`. The token route dispatches
+`sexyvoice-voice-chat` independently of `LIVEKIT_AGENT_NAME`. Run Next.js and
+the worker locally with the same isolated Supabase project.
+The worker uses `NEXT_PUBLIC_SUPABASE_URL` with the local loopback API origin
+and the same local project's `SUPABASE_SECRET_KEY` for thread persistence.
+Optional `OPENAI_API_KEY` on the voice worker enables embeddings for hybrid
+memory recall. Without it, the worker uses full-text recall.
+
+The browser uses LiveKit media directly, so the agent requires persistent Node
+hosting. Local calls have a five-minute cap and use Ashley or an owned Inworld
+voice. Chat and call turns share a saved thread and opted-in memory recall.
+Chat records token usage and calls log projected credits. A hosted pilot
+requires a dedicated worker deployment, a server-side allowlist, and a decision
+on credit settlement and spend limits. If pilot accounts can also use the
+Python call path, enforce one active interaction across both runtimes. See the
+[runbook](../apps/voice-agent/README.md).
+
+### Python calls and Next.js chat on Vercel Preview
+
+The allowlisted `/dashboard/call` flow uses the existing SexyCall worker,
+LiveKit Cloud project, and Supabase project. Follow the [migration order](#conversation-and-account-deletion-migration-order)
+before enabling the preview.
+
+Set `VOICE_CHAT_PREVIEW_USER_IDS` only for the Vercel Preview branch with the
+Supabase IDs of paid test accounts. Local development uses the existing sign-in
+and character eligibility checks. Preview uses `NEXT_PUBLIC_SUPABASE_URL`,
+`SUPABASE_SECRET_KEY`, `XAI_API_KEY`, and the existing LiveKit credentials.
+The production deployment keeps this feature closed.
+
+```sh
+vercel env add VOICE_CHAT_PREVIEW_USER_IDS --environment preview \
+  --git-branch feat/tanstack-voice-spike --project sexyvoice
+```
+
+Deploy or redeploy the branch after adding the variable. Sign in to the
+preview as an allowlisted paid account and select a custom character with
+an owned Inworld voice. Test typed replies in a call, hangup, and resuming
+an existing thread. Confirm that a Grok Realtime character starts a regular
+call. Calls and text replies use the account's normal credit balance.
+
 ### LiveKit and call analysis
 
 - `LIVEKIT_URL`: server URL returned by `/api/call-token`.
 - `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`: server-only token-signing credentials.
-- `LIVEKIT_AGENT_NAME`: agent dispatch name, default `sexycall`. Match the
-  name registered by the deployed SexyCall worker; a different name leaves
-  calls waiting for an agent.
+- `LIVEKIT_AGENT_NAME`: dispatch name for regular and linked Python calls.
+  Defaults to `sexycall`. Match the name registered by the SexyCall worker.
 - `CALL_SUMMARY_SECRET`: authenticates the call-analysis webhook. Store the same
   value in Supabase Vault as `call_summary_secret`, alongside `app_base_url`, so
   the `pg_net` trigger can call `/api/call-sessions/analyze`.

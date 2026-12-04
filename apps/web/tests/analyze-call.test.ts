@@ -74,6 +74,55 @@ describe('extractMessages()', () => {
     });
   });
 
+  it('keeps unmatched turns and only matches user copies across arrays', () => {
+    const timestamp = '2026-01-01T00:00:01.123456+00:00';
+    const messages = extractMessages({
+      messages: [
+        { content: 'Ready', role: 'assistant', timestamp },
+        { content: 'Ready', role: 'user', timestamp },
+      ],
+      user_transcriptions: [
+        { created_at: timestamp, transcript: 'Ready' },
+        { created_at: timestamp, transcript: 'Ready' },
+        { time: timestamp, transcript: 'Continue' },
+      ],
+    });
+
+    expect(messages.map((message) => message.role)).toEqual([
+      'assistant',
+      'user',
+      'user',
+      'user',
+    ]);
+    expect(messages.at(-1)?.content === 'Continue').toBe(true);
+  });
+
+  it('keeps same-text turns at distinct timestamps in the same millisecond', () => {
+    const first = '2026-01-01T00:00:01.123456+00:00';
+    const second = '2026-01-01T00:00:01.123789+00:00';
+    const messages = extractMessages({
+      messages: [{ content: 'Ready', role: 'user', timestamp: first }],
+      user_transcriptions: [{ timestamp: second, transcript: 'Ready' }],
+    });
+
+    expect(messages.map((message) => message.timestamp)).toEqual([
+      first,
+      second,
+    ]);
+  });
+
+  it.each([null, 'invalid', '2026-02-30T00:00:00Z'])(
+    'keeps turns with timestamp %s',
+    (timestamp) => {
+      const messages = extractMessages({
+        messages: [{ content: 'Ready', role: 'user', timestamp }],
+        user_transcriptions: [{ timestamp, transcript: 'Ready' }],
+      });
+
+      expect(messages.length).toBe(2);
+    },
+  );
+
   it('drops empty content', () => {
     const messages = extractMessages([
       { role: 'user' },
@@ -94,6 +143,54 @@ describe('extractMessages()', () => {
 describe('buildCallAnalysisPrompt()', () => {
   it('returns null for an empty transcript', () => {
     expect(buildCallAnalysisPrompt({ id: 's1', transcript: null })).toBeNull();
+  });
+
+  it('includes each typed and spoken turn once in chronological order', () => {
+    const spoken = '2026-01-01T00:00:15.012345+00:00';
+    const typed = '2026-01-01T00:01:03.123456+00:00';
+    const repeated = '2026-01-01T00:01:03.123789+00:00';
+    const reply = '2026-01-01T00:00:18.000001+00:00';
+    const input = buildCallAnalysisPrompt({
+      duration_seconds: 150,
+      id: 'mixed-call',
+      transcript: {
+        messages: [
+          { content: 'Ready', role: 'user', timestamp: typed },
+          { content: 'Begin', role: 'user', timestamp: spoken },
+          { content: 'Go ahead', role: 'assistant', timestamp: reply },
+          { content: 'Ready', role: 'user', timestamp: repeated },
+        ],
+        user_transcriptions: [
+          {
+            is_final: true,
+            language: 'en',
+            timestamp: repeated,
+            transcript: 'Ready',
+          },
+          {
+            is_final: true,
+            language: 'en',
+            timestamp: spoken,
+            transcript: 'Begin',
+          },
+          {
+            is_final: true,
+            language: 'en',
+            timestamp: typed,
+            transcript: 'Ready',
+          },
+        ],
+      },
+    });
+
+    expect(input?.messageCount).toBe(4);
+    expect(input?.userMessageCount).toBe(3);
+    expect(input?.assistantOnlyNote).toBeNull();
+    expect(
+      input?.prompt.includes(
+        'USER: Begin\nAI: Go ahead\nUSER: Ready\nUSER: Ready\n',
+      ),
+    ).toBe(true);
   });
 
   it('embeds the conversation, context and assistant-only note', () => {

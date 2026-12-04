@@ -84,14 +84,21 @@ function createUpdateQuery(result: object) {
 }
 
 function setupAccountDeletion({
+  conversationResult = { data: 2, error: null },
   audioFiles = [{ id: 'audio-1', storage_key: 'audio/one.mp3', usage: null }],
+  feedbackResult = { error: null },
   usageResult = { count: 3, error: null },
   memoryResult = { data: [{ id: 1 }, { id: 2 }], error: null },
   transcriptResult = { data: [{ id: 'call-1' }], error: null },
   apiKeysResult = { data: [{ id: 'key-1' }, { id: 'key-2' }], error: null },
   references = [],
 }: {
+  conversationResult?: {
+    data: number | null;
+    error: (Error & { code?: string }) | null;
+  };
   audioFiles?: { id: string; storage_key: string; usage: object | null }[];
+  feedbackResult?: { error: Error | null };
   usageResult?: { count: number | null; error: Error | null };
   memoryResult?: { data: { id: number }[] | null; error: Error | null };
   transcriptResult?: { data: { id: string }[] | null; error: Error | null };
@@ -152,10 +159,17 @@ function setupAccountDeletion({
     data: audioFiles.map(({ id }) => ({ id })),
     error: null,
   });
+  const feedbackDelete = {
+    delete: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockResolvedValue(feedbackResult),
+  };
   const adminSupabase = {
-    from: vi.fn((table: string) =>
-      table === 'call_sessions' ? transcriptUpdate : audioUpdate,
-    ),
+    from: vi.fn((table: string) => {
+      if (table === 'call_sessions') return transcriptUpdate;
+      if (table === 'feedback') return feedbackDelete;
+      return audioUpdate;
+    }),
+    rpc: vi.fn().mockResolvedValue(conversationResult),
   };
 
   vi.mocked(createClient).mockResolvedValue(sessionSupabase as never);
@@ -165,6 +179,7 @@ function setupAccountDeletion({
     adminSupabase,
     apiKeysUpdate,
     audioUpdate,
+    feedbackDelete,
     memoryDelete,
     transcriptUpdate,
     sessionSupabase,
@@ -506,6 +521,99 @@ describe('account deletion', () => {
       'User deleted',
       expect.objectContaining({ clearedCallTranscripts: 1 }),
     );
+  });
+
+  it('erases only the signed-in account history after the billing check', async () => {
+    const { adminSupabase, sessionSupabase } = setupAccountDeletion();
+
+    await handleDeleteAccountAction({ lang: 'en' });
+
+    expect(adminSupabase.rpc).toHaveBeenCalledExactlyOnceWith(
+      'erase_account_conversations',
+      { p_user_id: 'user-1' },
+    );
+    expect(
+      vi.mocked(commitAccountDeletion).mock.invocationCallOrder[0],
+    ).toBeLessThan(adminSupabase.rpc.mock.invocationCallOrder[0]);
+    expect(adminSupabase.rpc.mock.invocationCallOrder[0]).toBeLessThan(
+      sessionSupabase.auth.signOut.mock.invocationCallOrder[0],
+    );
+    expect(logger.info).toHaveBeenCalledWith(
+      'User deleted',
+      expect.objectContaining({ deletedConversations: 2 }),
+    );
+  });
+
+  it('asks the user to retry when chat billing is still pending', async () => {
+    const { sessionSupabase } = setupAccountDeletion({
+      conversationResult: {
+        data: null,
+        error: Object.assign(new Error('Chat settlement pending'), {
+          code: 'SV409',
+        }),
+      },
+    });
+
+    await expect(handleDeleteAccountAction({ lang: 'en' })).resolves.toEqual({
+      error: 'chatSettlementPending',
+    });
+
+    expect(sessionSupabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(sessionSupabase.auth.signOut).not.toHaveBeenCalled();
+    expect(releaseAccountBillingOperation).toHaveBeenCalledOnce();
+  });
+
+  it('fails account deletion if erasing conversations fails', async () => {
+    const error = new Error('Conversation cleanup unavailable');
+    const { sessionSupabase } = setupAccountDeletion({
+      conversationResult: { data: null, error },
+    });
+
+    await expect(handleDeleteAccountAction({ lang: 'en' })).rejects.toThrow(
+      'User deletion failed',
+    );
+
+    expect(captureException).toHaveBeenCalledWith(error, {
+      extra: { context: 'conversation_account_cleanup' },
+      user: { id: 'user-1' },
+    });
+    expect(sessionSupabase.auth.signOut).not.toHaveBeenCalled();
+    expect(encodedRedirect).not.toHaveBeenCalled();
+    expect(releaseAccountBillingOperation).toHaveBeenCalled();
+  });
+
+  it('erases feedback for the signed-in account after blocking late writes', async () => {
+    const { adminSupabase, feedbackDelete } = setupAccountDeletion();
+
+    await handleDeleteAccountAction({ lang: 'en' });
+
+    expect(adminSupabase.from).toHaveBeenCalledWith('feedback');
+    expect(feedbackDelete.delete).toHaveBeenCalledOnce();
+    expect(feedbackDelete.eq).toHaveBeenCalledExactlyOnceWith(
+      'user_id',
+      'user-1',
+    );
+    expect(adminSupabase.rpc.mock.invocationCallOrder[0]).toBeLessThan(
+      feedbackDelete.delete.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('fails account deletion if feedback erasure fails', async () => {
+    const error = new Error('Feedback cleanup unavailable');
+    const { sessionSupabase } = setupAccountDeletion({
+      feedbackResult: { error },
+    });
+
+    await expect(handleDeleteAccountAction({ lang: 'en' })).rejects.toThrow(
+      'User deletion failed',
+    );
+
+    expect(captureException).toHaveBeenCalledWith(error, {
+      extra: { context: 'feedback_account_cleanup' },
+      user: { id: 'user-1' },
+    });
+    expect(sessionSupabase.auth.signOut).not.toHaveBeenCalled();
+    expect(releaseAccountBillingOperation).toHaveBeenCalled();
   });
 
   it('revokes every owned API key without changing immutable usage or credit records', async () => {

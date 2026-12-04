@@ -659,7 +659,7 @@
     "connecting": "Verbinden",
     "connectionFailed": "Die Verbindung zum Anruf konnte nicht hergestellt werden. Bitte versuche es erneut.",
     "agentUnavailable": "Agent nicht verfügbar",
-    "activeCallError": "Du hast bereits einen aktiven Anruf",
+    "activeCallError": "Es läuft bereits ein Anruf oder eine Antwort wird erstellt",
     "instructionsRejected": "Dieser Anruf konnte nicht gestartet werden, weil der Charakter oder die Szene die Sicherheitsprüfungen des KI-Anbieters nicht bestanden haben. Bearbeite den Charakter oder die Szene und versuche es erneut.",
     "microphonePermissionDenied": "Mikrofonzugriff verweigert. Bitte erlaube den Mikrofonzugriff und versuche es erneut.",
     "microphoneUnavailable": "Auf dein Mikrofon konnte nicht zugegriffen werden. Prüfe, ob es angeschlossen ist, schließe andere Apps, die es verwenden, und versuche es erneut.",
@@ -1050,7 +1050,8 @@
           "subscriptionExists": "Für Ihr Konto besteht noch ein Stripe-Abonnement. Kündigen Sie es im Abrechnungsportal und warten Sie, bis es endet, bevor Sie Ihre Inhalte löschen.",
           "subscriptionCheckFailed": "Wir konnten Ihren Abonnementstatus nicht prüfen. Ihre Inhalte wurden nicht gelöscht. Bitte versuchen Sie es erneut.",
           "accountBillingBlocked": "Eine frühere Löschanfrage blockiert das Löschen Ihrer Inhalte. Kontaktieren Sie den Support über den Chat im Dashboard oder info@sexyvoice.ai.",
-          "accountBillingBusy": "Eine andere Abrechnungs- oder Löschanfrage wird bearbeitet. Bitte versuchen Sie es später erneut."
+          "accountBillingBusy": "Eine andere Abrechnungs- oder Löschanfrage wird bearbeitet. Bitte versuchen Sie es später erneut.",
+          "chatSettlementPending": "Warten Sie, bis die Chatantwort abgeschlossen ist, und versuchen Sie es erneut."
         }
       }
     },
@@ -1212,6 +1213,7 @@
         "tts": "Stimmgenerierung",
         "voice_cloning": "Stimmklonen",
         "live_call": "Live-Anruf",
+        "text_chat": "Textchat",
         "audio_processing": "Audiobereinigung",
         "api_tts": "API-Stimmgenerierung",
         "api_voice_cloning": "API-Stimmklonen"
@@ -1237,6 +1239,7 @@
     "units": {
       "chars": "Zeichen",
       "mins": "Minuten",
+      "tokens": "Tokens",
       "secs": "Sekunden",
       "operation": "Operation"
     }
@@ -1491,6 +1494,71 @@
     "emotions": "Emotionen",
     "pace": "Tempo",
     "vocalSounds": "Stimmliche Laute"
+  },
+  "feedback": {
+    "goodAudio": "Guter Ton",
+    "badAudio": "Schlechter Ton",
+    "rateCall": "Anruf bewerten",
+    "goodCall": "Guter Anruf",
+    "leaveFeedback": "Feedback geben",
+    "whatWentWrong": "Was ist schiefgelaufen?",
+    "reasons": {
+      "misheard": "Hat mich falsch verstanden",
+      "interrupted": "Hat mich unterbrochen",
+      "audio": "Der Ton klang schlecht",
+      "awkward": "Das Gespräch fühlte sich unangenehm an",
+      "dropped": "Der Anruf wurde unterbrochen",
+      "other": "Etwas anderes"
+    },
+    "optionalNote": "Notiz hinzufügen (optional)",
+    "sendFeedback": "Feedback senden",
+    "thanks": "Danke für dein Feedback",
+    "failed": "Das Feedback konnte nicht gespeichert werden. Versuch es erneut.",
+    "ending": "Der Anruf wird noch beendet. Versuch es gleich noch einmal.",
+    "close": "Schließen"
+  },
+  "voiceChat": {
+    "openChat": "Chatten",
+    "chatName": "Mit {name} chatten",
+    "backToCharacters": "Zurück zu den Charakteren",
+    "typeInstead": "Tippen statt sprechen",
+    "micOffWhileTyping": "Mikrofon beim Tippen aus",
+    "micOn": "Mikrofon an",
+    "muteToType": "Schalte dein Mikrofon stumm, um eine Nachricht zu senden",
+    "closeChat": "Chat schließen",
+    "switchToChat": "Zum Chat wechseln",
+    "character": "Figur auswählen",
+    "newConversation": "Neues Gespräch",
+    "characterError": "Mit dieser Figur konnte kein Gespräch gestartet werden.",
+    "title": "Sprachchat",
+    "idle": "Bereit zum Anrufen",
+    "connecting": "Verbindung wird hergestellt…",
+    "connected": "Im Gespräch",
+    "reconnecting": "Verbindung wird wiederhergestellt…",
+    "call": "Anruf starten",
+    "hangup": "Anruf beenden",
+    "mute": "Mikrofon stummschalten",
+    "unmute": "Mikrofon aktivieren",
+    "messages": "Unterhaltung",
+    "message": "Nachricht",
+    "placeholder": "Während des Anrufs schreiben",
+    "send": "Senden",
+    "thinking": "Denkt nach…",
+    "chatPlaceholder": "Nachricht schreiben",
+    "endingCall": "Warte auf das Ende des Anrufs…",
+    "loadingChat": "Unterhaltung wird geladen…",
+    "latest": "Zur neuesten Nachricht",
+    "chatError": "Die Antwort konnte nicht geladen oder fortgesetzt werden.",
+    "chatLowCredits": "Lade Guthaben auf, um fortzufahren.",
+    "refreshChat": "Chat aktualisieren",
+    "notice": "Interner Test · Anrufe bis zu 5 Minuten · Keine Abbuchung von Credits.",
+    "workerMissing": "Der Sprachassistent konnte keine Verbindung herstellen. Versuche es erneut.",
+    "connectError": "Der Anruf konnte nicht gestartet oder fortgesetzt werden. Prüfe deine Netzwerkverbindung und Mikrofonberechtigung und versuche es erneut.",
+    "providerError": "Der Sprachchat ist vorübergehend nicht verfügbar. Beende den Anruf und versuche es erneut.",
+    "deliveryUnconfirmed": "Zustellung nicht bestätigt",
+    "retrySend": "Erneut versuchen",
+    "sendError": "Senden fehlgeschlagen. Deine Nachricht ist noch hier.",
+    "ended": "Der Anruf wurde beendet. Du kannst erneut anrufen."
   },
   "telegramStats": {
     "chartDescription": "Die letzten {days} UTC-Tage ohne interne Nutzer.",
