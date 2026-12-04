@@ -162,7 +162,8 @@ public Inworld character, so free accounts can try chat with their signup
 credits. Custom characters need a paid account. See [deployment order](../../../../docs/devops.md#python-calls-and-nextjs-chat).
 
 A public character's Inworld voice is a public `voices` row whose `name` is
-the provider voice ID, like the public Grok voices. Pointing public characters
+the provider voice ID, like the public Grok voices, so custom characters can
+use it too. Pointing public characters
 at the owner's saved `audio_references` clone lost: the web app and SexyCall
 resolve saved voices only for the caller who owns them, and widening that
 check for public characters would make it harder to keep one account's clone

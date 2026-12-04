@@ -12,7 +12,7 @@ import type { CallLanguage } from '@/data/playground-state';
 import { ConnectionProvider } from '@/hooks/use-connection';
 import { PlaygroundStateProvider } from '@/hooks/use-playground-state';
 import { type CharacterRow, mapCharacterToPreset } from '@/lib/call-presets';
-import { chatCharacterIds } from '@/lib/call-voices';
+import { canChat } from '@/lib/call-voices';
 import { getCallCloneProvider } from '@/lib/clone/call-clone-provider';
 import { createDashboardMetadata } from '@/lib/dashboard-metadata';
 import { getE2ECallUser } from '@/lib/e2e-call-user';
@@ -99,8 +99,6 @@ export default async function Call(props: {
     mapCharacterToPreset(character as CharacterRow),
   );
 
-  const allPresets = [...defaultPresets, ...initialCustomCharacters];
-  const chatIds = chatCharacterIds(allPresets, savedVoices);
   if (conversation !== undefined) {
     const thread = z.uuid().safeParse(conversation);
     if (!thread.success) notFound();
@@ -111,8 +109,10 @@ export default async function Call(props: {
       .eq('user_id', userId)
       .maybeSingle();
     if (error) throw new Error('Could not load conversation');
-    const preset = allPresets.find(({ id }) => id === data?.character_id);
-    if (!(data && preset && chatIds.includes(preset.id))) notFound();
+    const preset = [...defaultPresets, ...initialCustomCharacters].find(
+      ({ id }) => id === data?.character_id,
+    );
+    if (!(data && preset && canChat(preset, savedVoices))) notFound();
     return (
       <LiveKitVoiceChat
         characterName={preset.name}

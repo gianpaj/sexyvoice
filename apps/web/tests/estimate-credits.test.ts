@@ -58,7 +58,7 @@ describe('Estimate Credits API Route', () => {
   });
 
   it('returns 404 when voice is not found', async () => {
-    vi.mocked(queries.getVoiceIdByName).mockResolvedValueOnce(null as any);
+    vi.mocked(queries.getVoiceById).mockResolvedValueOnce(null as any);
 
     const request = new Request('http://localhost/api/estimate-credits', {
       body: JSON.stringify({ text: 'Hello world', voiceId: 'unknown' }),

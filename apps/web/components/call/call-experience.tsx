@@ -30,7 +30,7 @@ import {
 import type { MicrophoneError } from '@/lib/call-microphone';
 import {
   callReadiness,
-  chatCharacterIds,
+  canChat,
   type SavedCallVoice,
   withCallVoice,
 } from '@/lib/call-voices';
@@ -155,11 +155,12 @@ function CallExperienceScreens({
     savedVoices.find(({ id }) => id === voiceToDeleteId) ?? null;
 
   const allPresets = helpers.getAllPresets(pgState);
-  const chatIds = openConversation
-    ? chatCharacterIds(allPresets, savedVoices)
-    : [];
   const findPreset = (id: string | null) =>
     allPresets.find((preset) => preset.id === id);
+  const chats = (id: string) => {
+    const preset = findPreset(id);
+    return Boolean(openConversation && preset && canChat(preset, savedVoices));
+  };
   const canCreate =
     isPaidUser && pgState.customCharacters.length < MAX_CUSTOM_CHARACTERS;
 
@@ -262,7 +263,7 @@ function CallExperienceScreens({
   const startCall = async () => {
     if (connecting || shouldConnect) return;
     const presetId = pgState.selectedPresetId;
-    if (presetId && chatIds.includes(presetId)) {
+    if (presetId && chats(presetId)) {
       await dialLinkedConversation(presetId);
       return;
     }
@@ -293,7 +294,7 @@ function CallExperienceScreens({
   const callCharacter = (presetId: string) => {
     if (connecting || pendingCallId) return;
     selectPreset(presetId);
-    if (chatIds.includes(presetId)) {
+    if (chats(presetId)) {
       dialLinkedConversation(presetId).catch(() => undefined);
       return;
     }
