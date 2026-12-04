@@ -2,27 +2,29 @@ import { describe, expect, it } from 'vitest';
 
 import { formatCallsSection } from '@/app/api/daily-stats/calls';
 import { formatMinutes, formatTrend } from '@/app/api/daily-stats/utils';
-import { ModelId } from '@/data/models';
+import { CLONED_VOICE_ID } from '@/lib/call-voices';
 
 const TODAY = new Date('2026-09-12T00:00:00Z');
-const GROK = ModelId.GROK_VOICE_THINK_FAST_2_0;
-
 function call(
   startedAt: string,
   duration_seconds: number,
   {
     character_id = 'public-1',
     free_call = true,
-    model = GROK,
-  }: { character_id?: string | null; free_call?: boolean; model?: string } = {},
+    voice_id = 'voice-ara-id',
+  }: {
+    character_id?: string | null;
+    free_call?: boolean;
+    voice_id?: string;
+  } = {},
 ) {
   return {
     character_id,
     duration_seconds,
     free_call,
-    model,
     started_at: startedAt,
     status: 'completed',
+    voice_id,
   };
 }
 
@@ -76,7 +78,7 @@ describe('formatCallsSection', () => {
       call('2026-09-11T23:59:59.999Z', 60, {
         character_id: null,
         free_call: false,
-        model: ModelId.INWORLD_TTS,
+        voice_id: CLONED_VOICE_ID,
       }),
     ];
 
@@ -99,12 +101,36 @@ describe('formatCallsSection', () => {
       '  - Free users: 2 · 5m ↑150% · avg 2m 30s ↑25%',
       '  - Paying users: 2 · 6m new · avg 3m 0s new',
       '  - Predefined characters: 2 · 5m ↑150% · avg 2m 30s',
-      '  - Custom, Grok voice: 1 · 5m new · avg 5m 0s',
+      '  - Custom, built-in voice: 1 · 5m new · avg 5m 0s',
       '  - Custom, cloned voice: 1 · 1m new · avg 1m 0s',
       '  - New custom characters: 2',
       '  - AI usage (est.): $0.66 · $0.060/min · 14d avg $0.12/day',
       '  - All-time: 6,957 calls (avg 2m 39s) · Inworld voices: 25 / 3,000',
     ]);
+  });
+
+  it('counts a custom character by its voice, not its model', () => {
+    const lines = formatCallsSection({
+      aiCost: { baseline: 0, yesterday: 0 },
+      baselineDays: 14,
+      allTime: { avgSeconds: 0, count: 0 },
+      // An Inworld call on a built-in voice, with no saved clone.
+      calls: [
+        call('2026-09-11T12:00:00Z', 60, {
+          character_id: 'mine',
+          voice_id: 'voice-inworld-id',
+        }),
+      ],
+      inworldVoices: 'unavailable',
+      newCharactersYesterday: 0,
+      publicCharacterIds: new Set(['public-1']),
+      today: TODAY,
+    });
+
+    expect(lines).toContain(
+      '  - Custom, built-in voice: 1 · 1m new · avg 1m 0s',
+    );
+    expect(lines).toContain('  - Custom, cloned voice: 0 · 0m');
   });
 
   it('marks a flat average call length on the user lines only', () => {
