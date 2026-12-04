@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CallExperience } from '@/components/call/call-experience';
@@ -18,12 +18,9 @@ import messages from '@/messages/en.json';
 const connection = vi.hoisted(() => ({
   connect: vi.fn(),
   disconnect: vi.fn(),
+  microphoneStatus: 'unknown',
   shouldConnect: false,
   state: 'disconnected',
-}));
-const microphone = vi.hoisted(() => ({
-  request: vi.fn(),
-  status: 'unknown',
 }));
 const toastMock = vi.hoisted(() =>
   Object.assign(vi.fn(), {
@@ -33,6 +30,11 @@ const toastMock = vi.hoisted(() =>
   }),
 );
 const routerPush = vi.hoisted(() => vi.fn());
+const handOff = vi.hoisted(() => vi.fn());
+const prepareCall = vi.hoisted(() => vi.fn());
+vi.mock('@/components/call/voice-chat-room', () => ({
+  prepareCallFromCard: prepareCall,
+}));
 const convertAudio = vi.hoisted(() => vi.fn());
 
 vi.mock('@livekit/components-react', () => ({
@@ -49,6 +51,7 @@ vi.mock('@/hooks/use-connection', () => ({
   useConnection: () => ({
     connect: connection.connect,
     disconnect: connection.disconnect,
+    microphoneStatus: connection.microphoneStatus,
     shouldConnect: connection.shouldConnect,
   }),
 }));
@@ -62,9 +65,6 @@ vi.mock('@/hooks/use-call-recording', () => ({
 }));
 vi.mock('@/hooks/use-call-timer', () => ({
   useCallTimer: () => ({ formattedTime: '01:42' }),
-}));
-vi.mock('@/hooks/use-microphone-permission', () => ({
-  useMicrophonePermission: () => microphone,
 }));
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => false }));
 vi.mock('next/dynamic', () => ({
@@ -149,10 +149,14 @@ let fetchMock: ReturnType<typeof vi.fn>;
 function renderExperience({
   customCharacters = [own],
   isPaidUser = true,
+  openConversation,
   returnFromClone = null,
+  savedVoices = [savedVoice],
 }: {
   customCharacters?: Preset[];
   isPaidUser?: boolean;
+  openConversation?: ComponentProps<typeof CallExperience>['openConversation'];
+  savedVoices?: SavedCallVoice[];
   returnFromClone?: { voiceId: string | null } | null;
 } = {}) {
   return render(
@@ -165,8 +169,9 @@ function renderExperience({
         <CallExperience
           callVoices={callVoices}
           isPaidUser={isPaidUser}
+          openConversation={openConversation}
           returnFromClone={returnFromClone}
-          savedVoices={[savedVoice]}
+          savedVoices={savedVoices}
         >
           <p>Footer</p>
         </CallExperience>
@@ -191,13 +196,13 @@ beforeEach(() => {
   connection.disconnect.mockReset().mockResolvedValue(undefined);
   connection.shouldConnect = false;
   connection.state = 'disconnected';
-  microphone.request.mockReset().mockResolvedValue(true);
-  microphone.status = 'unknown';
   toastMock.mockClear().mockReturnValue('toast-id');
   toastMock.dismiss.mockClear();
   toastMock.success.mockClear();
   toastMock.error.mockClear();
   routerPush.mockClear();
+  handOff.mockClear();
+  prepareCall.mockReset();
   window.scrollTo = vi.fn();
   fetchMock = vi.fn(async (url: string, init: RequestInit) => {
     if (url === '/api/clone-voice') {
@@ -246,6 +251,69 @@ describe('CallExperience picker', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Footer')).toBeInTheDocument();
   });
+
+  it.each(['card', 'panel'])(
+    'starts a conversation call from an eligible Inworld %s',
+    async (entry) => {
+      const openConversation = vi.fn().mockResolvedValue('linked-thread');
+      const permission = Promise.withResolvers<object>();
+      prepareCall.mockReturnValue({
+        discard: vi.fn(),
+        handOff,
+        microphoneReady: permission.promise,
+      });
+      const clonedCharacter = {
+        ...own,
+        name: 'Inworld companion',
+        sessionConfig: {
+          ...own.sessionConfig,
+          model: ModelId.INWORLD_TTS,
+          audioReferenceId: savedVoice.id,
+        },
+      };
+      renderExperience({
+        customCharacters: [clonedCharacter],
+        openConversation,
+        savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+      });
+      const featuredCall = screen.getByRole('button', { name: 'Call Lily' });
+      const listen = screen.getByRole('button', { name: 'Listen to Lily' });
+      expect(featuredCall.closest('article')).toBe(listen.closest('article'));
+      expect(featuredCall.compareDocumentPosition(listen)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      const user = userEvent.setup();
+      if (entry === 'panel') {
+        await user.click(
+          screen.getByRole('button', { name: 'Open Inworld companion' }),
+        );
+        const panel = await screen.findByTestId('call-panel');
+        const call = within(panel).getByRole('button', {
+          name: /^Call$/,
+        });
+        expect(call.querySelector('svg.lucide-phone-call')).toBeInTheDocument();
+        await user.click(call);
+      } else {
+        await user.click(
+          screen.getByRole('button', { name: 'Call Inworld companion' }),
+        );
+      }
+      expect(prepareCall).toHaveBeenCalledOnce();
+      expect(openConversation).not.toHaveBeenCalled();
+      expect(routerPush).not.toHaveBeenCalled();
+      permission.resolve({});
+      await waitFor(() =>
+        expect(routerPush).toHaveBeenCalledWith(
+          '/dashboard/call?conversation=linked-thread',
+        ),
+      );
+      expect(openConversation).toHaveBeenCalledWith(
+        expect.objectContaining({ characterId: clonedCharacter.id }),
+      );
+      expect(handOff).toHaveBeenCalledExactlyOnceWith('linked-thread');
+      expect(connection.connect).not.toHaveBeenCalled();
+    },
+  );
 
   it('offers an upgrade instead of the creator to free users', () => {
     renderExperience({ customCharacters: [], isPaidUser: false });
@@ -305,7 +373,7 @@ describe('CallExperience panel', () => {
     expect(within(panel).getByText('No voice')).toBeInTheDocument();
     expect(within(panel).queryByText('Deleted voice')).not.toBeInTheDocument();
     expect(
-      within(panel).queryByRole('button', { name: 'Start call' }),
+      within(panel).queryByRole('button', { name: /^Call$/ }),
     ).not.toBeInTheDocument();
     await user.click(
       within(panel).getByRole('button', { name: 'Choose a voice' }),
@@ -316,7 +384,8 @@ describe('CallExperience panel', () => {
 
   it('opens the panel from a card and starts the call', async () => {
     const user = userEvent.setup();
-    const { rerender } = renderExperience();
+    const { rerender, unmount } = renderExperience();
+    expect(document.body).not.toHaveAttribute('data-active-call');
 
     await user.click(screen.getByRole('button', { name: 'Open Lily' }));
     const panel = await screen.findByTestId('call-panel');
@@ -328,7 +397,6 @@ describe('CallExperience panel', () => {
     });
     await user.click(within(panel).getByRole('button', { name: 'Start call' }));
 
-    expect(microphone.request).toHaveBeenCalledOnce();
     expect(connection.connect).toHaveBeenCalledOnce();
     const tree = () => (
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -346,7 +414,11 @@ describe('CallExperience panel', () => {
       </NextIntlClientProvider>
     );
     rerender(tree());
-    expect(await screen.findByTestId('in-call-view')).toHaveTextContent('Lily');
+    const activeCall = await screen.findByTestId('in-call-view');
+    expect(activeCall).toHaveTextContent('Lily');
+    expect(document.body).toHaveAttribute('data-active-call');
+    unmount();
+    expect(document.body).not.toHaveAttribute('data-active-call');
   });
 
   it("starts a call from a card's Call without opening the panel", async () => {
@@ -359,7 +431,6 @@ describe('CallExperience panel', () => {
     await user.click(screen.getByRole('button', { name: 'Call Lily' }));
 
     await waitFor(() => expect(connection.connect).toHaveBeenCalledOnce());
-    expect(microphone.request).toHaveBeenCalledOnce();
     expect(screen.queryByTestId('call-panel')).not.toBeInTheDocument();
   });
 
@@ -390,26 +461,41 @@ describe('CallExperience panel', () => {
 
   it('opens the panel when a Call finds the microphone blocked', async () => {
     const user = userEvent.setup();
-    microphone.request.mockResolvedValue(false);
+    connection.connect.mockResolvedValueOnce('denied');
     renderExperience();
 
     await user.click(screen.getByRole('button', { name: 'Call Lily' }));
 
     expect(await screen.findByTestId('call-panel')).toBeInTheDocument();
-    expect(connection.connect).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      messages.call.microphone.denied,
+    );
   });
 
-  it('keeps the panel open without connecting when the microphone is blocked', async () => {
+  it('explains a capture failure and retries from the call panel', async () => {
     const user = userEvent.setup();
-    microphone.request.mockResolvedValue(false);
+    const capture = Promise.withResolvers<string>();
+    connection.connect.mockReturnValueOnce(capture.promise);
     renderExperience();
 
     await user.click(screen.getByRole('button', { name: 'Open Lily' }));
     const panel = await screen.findByTestId('call-panel');
     await user.click(within(panel).getByRole('button', { name: 'Start call' }));
 
-    expect(connection.connect).not.toHaveBeenCalled();
-    expect(screen.getByTestId('call-panel')).toBeInTheDocument();
+    const language = within(panel).getByRole('combobox', { name: 'Language' });
+    const scene = within(panel).getByRole('combobox', { name: 'Scene' });
+    expect(language).toBeDisabled();
+    expect(scene).toBeDisabled();
+
+    capture.resolve('missing');
+    expect(await within(panel).findByRole('alert')).toHaveTextContent(
+      messages.call.microphone.missing,
+    );
+    expect(language).toBeEnabled();
+    expect(scene).toBeEnabled();
+    await user.click(within(panel).getByRole('button', { name: 'Try again' }));
+    expect(connection.connect).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('call-panel')).not.toBeInTheDocument();
   });
 
   it('starts a remix of a featured character without its prompt', async () => {
@@ -697,6 +783,21 @@ describe('CallExperience creator', () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole('checkbox'));
+    if (extension === 'm4a') {
+      convertAudio.mockRejectedValueOnce(
+        new Error('FFmpeg exited with code 1'),
+      );
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Create voice' }),
+      );
+      expect(
+        await within(dialog).findByText(
+          messages.clone.errors.audioConversionFailed,
+        ),
+      ).toBeVisible();
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+
     await user.click(
       within(dialog).getByRole('button', { name: 'Create voice' }),
     );

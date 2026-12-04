@@ -54,15 +54,27 @@ cannot block the report. `sendTelegramMessage` throws when Telegram rejects
 either message, so the cron check-in reports the failure.
 
 The page shows revenue, calls, call minutes, audio files and new profiles over
-the last 30 complete UTC days, excluding internal users. The Calls and Call
-minutes charts stack free and paying users in each day's bar, using the same
-split as the report. Audio files stack TTS and cloned voice. Each chart highlights
-yesterday and draws a dashed line at the report's 14-day average. Calls and
-call minutes average the 14 days before yesterday. Revenue, audio files and
-new profiles include yesterday in their 14-day averages. Revenue sums
-`metadata.dollarAmount` over purchases, top-ups and refunds, like the report's
-`💰 Revenue` line.
-`charts.ts` builds the per-day rows.
+the last 30 complete UTC days, excluding internal users. Each bar chart
+highlights yesterday. Dashed lines average the plotted day and the preceding
+days in the window, starting with the first full window.
+
+The Calls and Call minutes charts stack free and paying users in each day's
+bar, using the same split as the report. They show seven-day moving averages
+for free users, paying users and the total. The legend shows the latest
+average for each group.
+
+Revenue shows a 14-day moving average. It sums `metadata.dollarAmount` over
+purchases, top-ups and refunds, like the report's `💰 Revenue` line. New
+profiles and Audio files show seven-day moving averages of their daily totals.
+Audio files stack TTS and cloned voice. `charts.ts` builds the per-day rows.
+
+The signup conversion chart groups users by UTC signup day. Each user counts
+once if their first recorded subscription payment or one-time purchase falls
+within seven days of signup. The window uses the credit transaction's creation
+time. Later refunds or chargebacks leave the conversion counted. Profiles and
+payments come from the same 30-day chart range. The chart omits the newest
+seven signup days until their windows close. The moving average divides total
+conversions by total signups across seven complete signup days.
 
 Telegram passes signed init data in the page's URL fragment. The page sends it
 to `charts/route.ts` as `Authorization: tma <init data>`.

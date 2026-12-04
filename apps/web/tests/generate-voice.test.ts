@@ -423,35 +423,43 @@ describe('Generate Voice API Route', () => {
       );
     });
 
-    it('should return cached result for Gemini voice without consuming credits', async () => {
+    it('returns the owned ID for cached Gemini audio', async () => {
       const queries = await import('@/lib/supabase/queries');
-      const cachedUrl = 'https://example.com/cached-gpro-audio.wav';
-
-      // Mock Redis.get to return cached URL for this test
+      const cachedUrl = 'https://example.com/cached-gemini-audio.wav';
       mockRedisGet.mockResolvedValueOnce(cachedUrl);
+      vi.mocked(queries.getActiveOwnedAudioFileId).mockResolvedValueOnce(
+        'cached-audio-file-id',
+      );
 
-      const request = new Request('http://localhost/api/generate-voice', {
-        body: JSON.stringify({ text: 'Hello world', voiceId: 'voice-kore-id' }),
-        headers: {
-          'content-type': 'application/json',
-        },
-        method: 'POST',
-      });
-
-      const response = await POST(request);
-      const json = await response.json();
+      const response = await POST(
+        new Request('http://localhost/api/generate-voice', {
+          body: JSON.stringify({
+            text: 'Hello world',
+            voiceId: 'voice-achernar-38-id',
+          }),
+          headers: { 'content-type': 'application/json' },
+          method: 'POST',
+        }),
+      );
 
       expect(response.status).toBe(200);
-      expect(json).toEqual({ cached: true, creditsUsed: 0, url: cachedUrl });
-
-      // Verify no credits were consumed on cache hit
+      expect(await response.json()).toEqual({
+        audioFileId: 'cached-audio-file-id',
+        cached: true,
+        creditsUsed: 0,
+        url: cachedUrl,
+      });
+      const filename = expect.stringContaining(
+        'generated-audio-free/achernar-',
+      );
+      expect(queries.getActiveOwnedAudioFileId).toHaveBeenCalledWith({
+        filename,
+        url: cachedUrl,
+        userId: 'test-user-id',
+      });
       expect(queries.reduceCredits).not.toHaveBeenCalled();
       expect(queries.saveAudioFile).not.toHaveBeenCalled();
-
-      // Verify Redis.get was called with correct filename
-      expect(mockRedisGet).toHaveBeenCalledWith(
-        expect.stringContaining('generated-audio-free/kore-'),
-      );
+      expect(mockRedisGet).toHaveBeenCalledWith(filename);
     });
 
     it('should generate new audio when cache miss occurs', async () => {
@@ -478,6 +486,7 @@ describe('Generate Voice API Route', () => {
       const json = await response.json();
 
       expect(response.status).toBe(200);
+      expect(json.audioFileId).toBe('test-audio-file-id');
       expect(json.url).toContain('files.sexyvoice.ai');
 
       // Verify audio was generated and saved
@@ -492,6 +501,28 @@ describe('Generate Voice API Route', () => {
         expect.stringContaining('generated-audio-free/tara-'),
         expect.stringContaining('files.sexyvoice.ai'),
       );
+    });
+
+    it('returns playable audio when its history row could not be saved', async () => {
+      const { saveAudioFile } = await import('@/lib/supabase/queries');
+      vi.mocked(saveAudioFile).mockResolvedValueOnce(undefined);
+
+      const response = await POST(
+        new Request('http://localhost/api/generate-voice', {
+          body: JSON.stringify({
+            text: 'Hello world',
+            voiceId: 'voice-tara-id',
+          }),
+          headers: { 'content-type': 'application/json' },
+          method: 'POST',
+        }),
+      );
+      const json = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(json.url).toContain('files.sexyvoice.ai');
+      expect(json.creditsUsed).toBeGreaterThan(0);
+      expect(json).not.toHaveProperty('audioFileId');
     });
 
     it('should return cached result for Grok voice without consuming credits', async () => {
@@ -578,8 +609,6 @@ describe('Generate Voice API Route', () => {
       expect(json.creditsUsed).toBeGreaterThan(0);
       expect(json).not.toHaveProperty('creditsRemaining');
 
-      // Duration parsing adds an extra async hop before persistence; wait for
-      // the after() callback to finish before asserting its side effects.
       await vi.waitFor(() => expect(insertUsageEvent).toHaveBeenCalled());
       expect(saveAudioFile).toHaveBeenCalledWith({
         credits_used: 48,
@@ -766,8 +795,6 @@ describe('Generate Voice API Route', () => {
       expect(json.url).toContain('files.sexyvoice.ai');
       expect(json.url).toContain('.mp3');
 
-      // Duration parsing adds an extra async hop before persistence; wait for
-      // the after() callback to finish before asserting its side effects.
       await vi.waitFor(() => expect(insertUsageEvent).toHaveBeenCalled());
       expect(saveAudioFile).toHaveBeenCalledWith({
         credits_used: 100,

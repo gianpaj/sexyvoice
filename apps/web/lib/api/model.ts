@@ -1,40 +1,23 @@
 import {
-  DB_MODEL_TO_EXTERNAL_ID,
-  EXTERNAL_API_MODELS,
-  type ExternalApiModelId,
-} from '@/lib/api/constants';
+  TTS_MODEL_CATALOG,
+  type TtsCatalogModel,
+} from '@/lib/tts/model-catalog';
 
-export function resolveExternalModelId(
-  model: string,
-): ExternalApiModelId | undefined {
-  const mapped = DB_MODEL_TO_EXTERNAL_ID[model];
-  if (mapped && Object.hasOwn(EXTERNAL_API_MODELS, mapped)) {
-    return mapped as ExternalApiModelId;
-  }
-}
-
-/** Database `voices.model` values that an external model id covers. */
-export function resolveDbModelIds(externalModel: ExternalApiModelId): string[] {
-  return Object.keys(DB_MODEL_TO_EXTERNAL_ID).filter(
-    (dbModel) => DB_MODEL_TO_EXTERNAL_ID[dbModel] === externalModel,
-  );
-}
-
-export function getDefaultFormat(model: ExternalApiModelId): 'wav' | 'mp3' {
-  return model === 'gpro38' ? 'wav' : 'mp3';
+export function getDefaultFormat(model: TtsCatalogModel): 'wav' | 'mp3' {
+  return TTS_MODEL_CATALOG[model].supportedFormats[0];
 }
 
 export function isFormatSupported(
-  model: ExternalApiModelId,
+  model: TtsCatalogModel,
   format: string,
 ): boolean {
   return (
-    EXTERNAL_API_MODELS[model].supportedFormats as readonly string[]
+    TTS_MODEL_CATALOG[model].supportedFormats as readonly string[]
   ).includes(format);
 }
 
 export function getModelCatalogResponse() {
-  return Object.values(EXTERNAL_API_MODELS).map((model) => ({
+  return Object.values(TTS_MODEL_CATALOG).map((model) => ({
     id: model.id,
     max_input_length: model.maxInputLength,
     name: model.name,

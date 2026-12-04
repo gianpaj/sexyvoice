@@ -12,6 +12,7 @@ import { z } from 'zod';
 // the batch drain job and the scripts so every path agrees on what counts as
 // analysable.
 export const MIN_ANALYSIS_CALL_DURATION_SECONDS = 120;
+export const NO_TRANSCRIPT_MESSAGES = 'No messages in transcript';
 
 // xAI flagship; supports structured outputs (generateObject). Override via env.
 const DEFAULT_MODEL = 'grok-4.3';
@@ -127,11 +128,17 @@ function pickTimestamp(turn: TranscriptTurn): string | null {
   return typeof ts === 'string' ? ts : null;
 }
 
+const transcriptTimestamp = z.iso.datetime({ offset: true });
+
+function userTurnKey({ content, role, timestamp }: ConversationMessage) {
+  return role === 'user' && transcriptTimestamp.safeParse(timestamp).success
+    ? JSON.stringify([timestamp, content])
+    : null;
+}
+
 /**
- * The transcript JSON is written by the external LiveKit agent and is not a
- * guaranteed shape. Handle a bare array, `{ messages }` (assistant turns) and
- * `{ user_transcriptions }` (user turns), normalising to role/content/timestamp
- * and sorting chronologically.
+ * Normalize and sort one call's transcript. Accept a bare array or an object
+ * with `messages`, `user_transcriptions`, or both.
  */
 export function extractMessages(
   transcript: Json | null,
@@ -145,18 +152,18 @@ export function extractMessages(
     user_transcriptions?: unknown;
   };
 
-  let assistantTurns: TranscriptTurn[] = [];
+  let messageTurns: TranscriptTurn[] = [];
   if (Array.isArray(transcript)) {
-    assistantTurns = transcript as TranscriptTurn[];
+    messageTurns = transcript as TranscriptTurn[];
   } else if (Array.isArray(root.messages)) {
-    assistantTurns = root.messages as TranscriptTurn[];
+    messageTurns = root.messages as TranscriptTurn[];
   }
 
   const userTurns: TranscriptTurn[] = Array.isArray(root.user_transcriptions)
     ? (root.user_transcriptions as TranscriptTurn[])
     : [];
 
-  const normalizedAssistant = assistantTurns
+  const messages = messageTurns
     .filter(
       (turn): turn is TranscriptTurn => !!turn && typeof turn === 'object',
     )
@@ -182,9 +189,27 @@ export function extractMessages(
     }))
     .filter((msg) => msg.content);
 
-  return [...normalizedAssistant, ...normalizedUser].sort(
-    (a, b) => toEpoch(a.timestamp) - toEpoch(b.timestamp),
-  );
+  // The worker writes the same text and full timestamp to both arrays.
+  // https://github.com/gianpaj/sexycall/blob/5fc2a1ee3dc740c1668dee57c0dfd0b8cd389abd/src/transcript_collector.py#L103-L129
+  const userMessageCounts = new Map<string, number>();
+  for (const message of messages) {
+    const key = userTurnKey(message);
+    if (key !== null) {
+      userMessageCounts.set(key, (userMessageCounts.get(key) ?? 0) + 1);
+    }
+  }
+
+  for (const message of normalizedUser) {
+    const key = userTurnKey(message);
+    const count = key === null ? 0 : (userMessageCounts.get(key) ?? 0);
+    if (key !== null && count > 0) {
+      userMessageCounts.set(key, count - 1);
+    } else {
+      messages.push(message);
+    }
+  }
+
+  return messages.sort((a, b) => toEpoch(a.timestamp) - toEpoch(b.timestamp));
 }
 
 /** Parse a timestamp to epoch ms; missing/invalid values sort first (0). */
@@ -315,7 +340,7 @@ export async function analyzeTranscript(
 ): Promise<CallAnalysis> {
   const input = buildCallAnalysisPrompt(session);
   if (!input) {
-    throw new Error('No messages in transcript');
+    throw new Error(NO_TRANSCRIPT_MESSAGES);
   }
 
   const { object } = await generateObject({

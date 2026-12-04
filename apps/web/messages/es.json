@@ -651,10 +651,19 @@
     "connecting": "Conectando",
     "connectionFailed": "No se pudo conectar a la llamada. Inténtalo de nuevo.",
     "agentUnavailable": "Agente no disponible",
-    "activeCallError": "Ya tienes una llamada activa en curso",
+    "activeCallError": "Ya hay una llamada o una respuesta en curso",
     "instructionsRejected": "Esta llamada no pudo iniciarse porque el personaje o la escena no superaron las comprobaciones de seguridad del proveedor de IA. Edita el personaje o la escena e inténtalo de nuevo.",
     "microphonePermissionDenied": "Acceso al micrófono denegado. Por favor, permite el acceso al micrófono e inténtalo de nuevo.",
     "microphoneUnavailable": "No se pudo acceder al micrófono. Comprueba que esté conectado, cierra otras aplicaciones que lo estén usando e inténtalo de nuevo.",
+    "microphone": {
+      "checkFailed": "Error de comprobación",
+      "denied": "Se ha denegado el acceso al micrófono o se ha cerrado el aviso. Permite el acceso en la configuración del sitio junto a la barra de direcciones e inténtalo de nuevo.",
+      "dismissed": "Permite el acceso al micrófono cuando te lo pida el navegador e inténtalo de nuevo.",
+      "missing": "No se encontró ningún micrófono. Conecta uno o actívalo en los ajustes de sonido de tu dispositivo.",
+      "busy": "No se pudo abrir el micrófono. Cierra las demás aplicaciones que lo usan y revisa los ajustes de sonido.",
+      "unsupported": "Abre este sitio por HTTPS en un navegador que permita acceder al micrófono.",
+      "unavailable": "El micrófono no envía audio. Actívalo o vuelve a conectarlo e inténtalo de nuevo."
+    },
     "disconnected": "Desconectado",
     "availableInputs": "Entradas disponibles",
     "audioSettings": "Configuración de audio",
@@ -692,7 +701,7 @@
       "voice": "Voz",
       "clonedVoice": "Tu voz clonada",
       "microphone": "Micrófono",
-      "micReady": "Listo",
+      "micReady": "Acceso permitido",
       "micUnknown": "Tu navegador te lo pedirá",
       "micBlocked": "Bloqueado por tu navegador",
       "micBlockedHelp": "{name} todavía no puede oírte. Haz clic en el candado junto a la dirección web, permite el micrófono y vuelve a intentarlo.",
@@ -803,6 +812,7 @@
       "thinking": "Pensando…",
       "speaking": "Hablando",
       "muted": "Tu micrófono está silenciado",
+      "microphoneInterrupted": "Se ha interrumpido el micrófono. Revísalo o elige otra entrada.",
       "mute": "Silenciar",
       "unmute": "Activar micrófono",
       "end": "Colgar",
@@ -959,7 +969,6 @@
     "audioDurationInvalidVoxtral": "El audio de referencia debe durar al menos __MIN__ segundos para clonar la voz.",
     "audioDurationInvalidFallback": "El audio debe durar al menos __MIN__ segundos.",
     "audioConversionFailed": "La conversión de audio falló. Intenta grabar de nuevo.",
-    "audioConversionFailedWithMessage": "La conversión de audio falló: __ERROR__",
     "unexpectedError": "Ocurrió un error inesperado",
     "loadingAudioProcessor": "Cargando procesador de audio...",
     "audioProcessorError": "Error del procesador de audio",
@@ -1033,7 +1042,8 @@
           "subscriptionExists": "Tu cuenta todavía tiene una suscripción de Stripe. Cancélala en el portal de facturación y espera a que termine antes de eliminar tu contenido.",
           "subscriptionCheckFailed": "No hemos podido comprobar el estado de tu suscripción. Tu contenido no se ha eliminado. Inténtalo de nuevo.",
           "accountBillingBlocked": "Una solicitud de eliminación anterior está bloqueando la eliminación de tu contenido. Contacta con soporte a través del chat del panel o info@sexyvoice.ai.",
-          "accountBillingBusy": "Hay otra solicitud de facturación o eliminación en curso. Inténtalo de nuevo más tarde."
+          "accountBillingBusy": "Hay otra solicitud de facturación o eliminación en curso. Inténtalo de nuevo más tarde.",
+          "chatSettlementPending": "Espera a que termine la respuesta del chat y vuelve a intentarlo."
         }
       }
     },
@@ -1195,6 +1205,7 @@
         "tts": "Generación de voz",
         "voice_cloning": "Clonación",
         "live_call": "Llama",
+        "text_chat": "Chat de texto",
         "audio_processing": "Limpieza de audio",
         "api_tts": "Generación de voz API",
         "api_voice_cloning": "Clonación de voz API"
@@ -1220,6 +1231,7 @@
     "units": {
       "chars": "caracteres",
       "mins": "minutos",
+      "tokens": "tokens",
       "secs": "segundos",
       "operation": "operación"
     }
@@ -1319,7 +1331,7 @@
     },
     "errors": {
       "loadingFailed": "Error al cargar FFmpeg. Por favor recarga la página.",
-      "conversionFailed": "La conversión falló. Por favor intenta de nuevo.",
+      "conversionFailed": "No se pudo convertir este archivo. Comprueba que sea un archivo de audio válido.",
       "unsupportedFormat": "Formato de archivo no soportado",
       "converterFailedToLoad": "El conversor de audio no se pudo cargar. Por favor recarga la página.",
       "converterLoadFailed": "Error al cargar el conversor de audio. Por favor recarga la página o intenta con un navegador diferente."
@@ -1420,6 +1432,7 @@
     "dropZone": {
       "title": "Añadir archivos de audio",
       "subtitle": "Sube uno o más archivos para empezar a editar",
+      "subtitleMore": "Añade más archivos al final de la lista",
       "addFiles": "Añadir archivos"
     },
     "controls": {
@@ -1473,5 +1486,85 @@
     "emotions": "Emociones",
     "pace": "Ritmo",
     "vocalSounds": "Sonidos vocales"
+  },
+  "feedback": {
+    "goodAudio": "Buen audio",
+    "badAudio": "Mal audio",
+    "rateCall": "Valorar llamada",
+    "goodCall": "Buena llamada",
+    "leaveFeedback": "Dejar comentarios",
+    "whatWentWrong": "¿Qué ha fallado?",
+    "reasons": {
+      "misheard": "No me entendió bien",
+      "interrupted": "Me interrumpió",
+      "audio": "El audio sonaba mal",
+      "awkward": "La conversación fue incómoda",
+      "dropped": "Se cortó la llamada",
+      "other": "Otro motivo"
+    },
+    "optionalNote": "Añade una nota (opcional)",
+    "sendFeedback": "Enviar comentarios",
+    "thanks": "Gracias por tus comentarios",
+    "failed": "No se pudieron guardar los comentarios. Inténtalo de nuevo.",
+    "ending": "La llamada aún está terminando. Inténtalo de nuevo en un momento.",
+    "close": "Cerrar"
+  },
+  "voiceChat": {
+    "openChat": "Chatear",
+    "chatName": "Chatear con {name}",
+    "backToCharacters": "Volver a personajes",
+    "typeInstead": "Escribir en vez de hablar",
+    "micOffWhileTyping": "Micrófono apagado mientras escribes",
+    "micOn": "Micrófono encendido",
+    "muteToType": "Silencia el micrófono para enviar un mensaje",
+    "closeChat": "Cerrar chat",
+    "switchToChat": "Cambiar al chat",
+    "character": "Elegir personaje",
+    "newConversation": "Nueva conversación",
+    "characterError": "No se pudo iniciar una conversación con este personaje.",
+    "title": "Chat de voz",
+    "idle": "Listo para llamar",
+    "connecting": "Conectando…",
+    "connected": "En llamada",
+    "reconnecting": "Reconectando…",
+    "call": "Iniciar llamada",
+    "hangup": "Finalizar llamada",
+    "mute": "Silenciar micrófono",
+    "unmute": "Activar micrófono",
+    "messages": "Conversación",
+    "message": "Mensaje",
+    "placeholder": "Escribe durante la llamada",
+    "send": "Enviar",
+    "thinking": "Pensando…",
+    "chatPlaceholder": "Escribe un mensaje",
+    "endingCall": "Esperando a que termine la llamada…",
+    "loadingChat": "Cargando conversación…",
+    "latest": "Ir al último mensaje",
+    "chatError": "No se pudo cargar o continuar la respuesta.",
+    "chatLowCredits": "Añade créditos para continuar.",
+    "refreshChat": "Actualizar chat",
+    "notice": "Prueba interna · Llamadas de hasta 5 minutos · Sin cargos en créditos.",
+    "workerMissing": "El asistente de voz no pudo conectarse. Inténtalo de nuevo.",
+    "connectError": "No se pudo iniciar o continuar la llamada. Comprueba tu conexión de red y el permiso del micrófono, e inténtalo de nuevo.",
+    "providerError": "El chat de voz no está disponible temporalmente. Finaliza la llamada e inténtalo de nuevo.",
+    "deliveryUnconfirmed": "Entrega sin confirmar",
+    "retrySend": "Reintentar",
+    "sendError": "No se pudo enviar. Tu mensaje sigue aquí.",
+    "ended": "La llamada terminó. Puedes iniciar otra."
+  },
+  "telegramStats": {
+    "chartDescription": "Últimos {days} días en UTC, sin usuarios internos.",
+    "freeUsers": "Usuarios gratuitos",
+    "latestMovingAverage": "Media móvil de {days} días {average}",
+    "payingUsers": "Usuarios de pago",
+    "seriesAverage": "{label} · media {average}",
+    "yesterdayValue": "Ayer {value}",
+    "signupConversion": {
+      "title": "Conversión de registros a {days} días",
+      "description": "Porcentaje de registros que realizan su primer pago en {days} días. Solo se muestran días con el plazo completo.",
+      "dailyRate": "Tasa diaria",
+      "movingAverage": "Media móvil de {days} días",
+      "latestAverage": "Última media {rate}"
+    }
   }
 }

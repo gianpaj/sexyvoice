@@ -654,14 +654,11 @@ write identical rows.
 The live path (not a script) is asynchronous: the `POST /api/call-sessions/analyze`
 webhook fired when a call completes only enqueues the session, and the
 `call-analysis-batch` Vercel schedule drains the queue through the xAI
-Batch API. Run `backfill-call-analysis --retry-failed` to catch up sessions the
-queue parked as `failed`. See the [deployment guide](../docs/devops.md#call-transcript-analysis).
+Batch API. See the [deployment guide](../docs/devops.md#call-transcript-analysis).
 
-Only successful analyses are persisted. Each failure increments the session's
-`call_analysis_queue.attempts` (shared with the scheduled drain); after 3 failed
-attempts the session is parked and both scripts skip it unless
-`--retry-failed` is passed. Calls shorter than 120s and sessions that already have an analysis row
-are skipped.
+The scripts save successful analyses and count failures in
+`call_analysis_queue.attempts`. Both skip sessions with an analysis row and
+default to calls of at least 120 seconds.
 
 ### Quick Start
 
@@ -682,6 +679,29 @@ pnpm backfill-call-analysis --limit=2 --debug
 # Backfill everything (all completed, unanalyzed calls)
 pnpm backfill-call-analysis
 ```
+
+### Investigate failed analyses
+
+Check queue counts and ages without writing to the database.
+
+```sql
+select status, count(*), min(queued_at), max(submitted_at)
+from public.call_analysis_queue
+group by status;
+```
+
+Find sessions whose batch requests xAI declined.
+
+```sql
+select session_id
+from public.call_analysis_queue
+where status = 'failed'
+  and last_error = 'Provider declined transcript analysis';
+```
+
+After fixing the cause, run `pnpm backfill-call-analysis --retry-failed` to
+include recognized batch refusals and sessions that failed three attempts.
+Pass `--debug-session=UUID` to analyze one session.
 
 ### Engine: xAI Batch API
 
@@ -1409,6 +1429,9 @@ pnpm check-disposable-emails -- --days 14 --reset-credits --yes
 - `--days <n>` - Only consider profiles created in the last `<n>` days
 - `--out <dir>` - Output directory for the summary / CSV (default: cwd)
 - `--no-clone` - Skip cloning/updating the amieiro repo (use cached copy)
+- `--deny-list <file>` - Check against a JSON array of domains, such as the
+  committed `apps/web/lib/disposable-email/deny-domains.json`, instead of the
+  amieiro clone
 - `--reset-credits` - Reset flagged users' credits to 0
 - `--dry-run` - With `--reset-credits`, only report what would change
 - `--yes` - Skip the interactive confirmation for a live reset
@@ -1443,7 +1466,22 @@ For each user that is reset, the script:
      `previous_amount`, and a `timestamp`
 
 > ⚠️ Detection is **domain-based** and the amieiro list is broad. Spot-check the
-> generated CSV before a live reset to make sure no legitimate users are caught.
+> generated CSV before a manual live reset to make sure no legitimate users are
+> caught.
+
+The script exits 1 when any reset fails, so a failed reset fails its CI run.
+
+### CI runs
+
+- **Weekly preview.** `.github/workflows/disposable-emails-sync.yml` runs a dry run
+  against the fresh amieiro list and puts the output in the deny-list PR body.
+  That PR, and so the preview, exists only in weeks the list changes. Otherwise
+  the output is only in the Actions log.
+- **Live reset on merge.** `.github/workflows/disposable-emails-reset.yml`
+  runs when a change to `deny-domains.json` lands on `main`. It checks the
+  committed list against signups since the previous list change, plus a day.
+  It posts its output as a comment on the merged PR, because run logs expire
+  after 90 days. If it fails, GitHub emails the person who merged.
 
 ### Requirements
 

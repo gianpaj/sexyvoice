@@ -112,7 +112,10 @@ export function useFFmpeg(options?: UseFFmpegOptions) {
     if (onProgress) ffmpeg.on('progress', reportProgress);
     try {
       await ffmpeg.writeFile(inputName, await fetchFile(file));
-      await ffmpeg.exec(formatArgs[outputFormat]);
+      const exitCode = await ffmpeg.exec(formatArgs[outputFormat]);
+      if (exitCode !== 0) {
+        throw new Error(`FFmpeg exited with code ${exitCode}`);
+      }
       const data = await ffmpeg.readFile(outputName);
       const arrayBuffer =
         typeof data === 'string'

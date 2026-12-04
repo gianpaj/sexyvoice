@@ -19,7 +19,11 @@
         "contentlayer.config.ts",
         // Playwright `setup` project (regex testMatch) and the Checkly browser check
         "e2e/**/*.setup.ts",
-        "e2e/checkly.only.ts"
+        "e2e/checkly.only.ts",
+        // Loaded by the separate live-call runner and Playwright config
+        "e2e/live-call/playwright.config.ts",
+        "e2e/live-call/call.smoke.ts",
+        "e2e/live-call/seed.mjs"
       ],
       "ignore": ["supabase/functions/**"],
       // shadcn/ui files stay close to upstream, including unused exports

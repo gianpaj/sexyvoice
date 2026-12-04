@@ -651,10 +651,19 @@
     "connecting": "Forbinder",
     "connectionFailed": "Kunne ikke oprette forbindelse til opkaldet. Prøv igen.",
     "agentUnavailable": "Agenten er ikke tilgængelig",
-    "activeCallError": "Du har allerede et aktivt opkald i gang",
+    "activeCallError": "Der er allerede et opkald eller et svar i gang",
     "instructionsRejected": "Opkaldet kunne ikke starte, fordi karakteren eller scenen ikke bestod AI-udbyderens sikkerhedstjek. Rediger karakteren eller scenen, og prøv igen.",
     "microphonePermissionDenied": "Mikrofonadgang nægtet. Tillad venligst mikrofonadgang og prøv igen.",
     "microphoneUnavailable": "Kunne ikke få adgang til din mikrofon. Kontrollér, at den er tilsluttet, luk andre apps, der bruger den, og prøv igen.",
+    "microphone": {
+      "checkFailed": "Tjek mislykkedes",
+      "denied": "Mikrofonadgangen blev afvist, eller dialogen blev lukket. Tillad adgang i webstedets indstillinger ved adresselinjen, og prøv igen.",
+      "dismissed": "Tillad mikrofonadgang, når browseren spørger, og prøv igen.",
+      "missing": "Der blev ikke fundet en mikrofon. Tilslut en mikrofon, eller slå den til i enhedens lydindstillinger.",
+      "busy": "Mikrofonen kunne ikke åbnes. Luk andre apps, der bruger den, og tjek lydindstillingerne.",
+      "unsupported": "Åbn webstedet via HTTPS i en browser, der understøtter mikrofonadgang.",
+      "unavailable": "Mikrofonen sender ingen lyd. Slå den til, eller tilslut den igen, og prøv igen."
+    },
     "disconnected": "Afbrudt",
     "availableInputs": "Tilgængelige input",
     "audioSettings": "Lydindstillinger",
@@ -692,7 +701,7 @@
       "voice": "Stemme",
       "clonedVoice": "Din klonede stemme",
       "microphone": "Mikrofon",
-      "micReady": "Klar",
+      "micReady": "Adgang tilladt",
       "micUnknown": "Din browser spørger dig",
       "micBlocked": "Blokeret af din browser",
       "micBlockedHelp": "{name} kan ikke høre dig endnu. Klik på låsen ved siden af webadressen, tillad mikrofonen, og prøv igen.",
@@ -803,6 +812,7 @@
       "thinking": "Tænker…",
       "speaking": "Taler",
       "muted": "Din mikrofon er slået fra",
+      "microphoneInterrupted": "Mikrofonen blev afbrudt. Tjek den, eller vælg en anden lydindgang.",
       "mute": "Slå mikrofon fra",
       "unmute": "Slå mikrofon til",
       "end": "Afslut opkald",
@@ -959,7 +969,6 @@
     "audioDurationInvalidVoxtral": "Referenceaudio skal være mindst __MIN__ sekunder til stemmekloning.",
     "audioDurationInvalidFallback": "Audio skal være mindst __MIN__ sekunder.",
     "audioConversionFailed": "Lydkonvertering mislykkedes. Prøv at optage igen.",
-    "audioConversionFailedWithMessage": "Lydkonvertering mislykkedes: __ERROR__",
     "unexpectedError": "Der opstod en uventet fejl",
     "loadingAudioProcessor": "Indlæser lydprocessor...",
     "audioProcessorError": "Lydprocessorfejl",
@@ -1033,7 +1042,8 @@
           "subscriptionExists": "Din konto har stadig et Stripe-abonnement. Opsig det i faktureringsportalen, og vent, til det udløber, før du sletter dit indhold.",
           "subscriptionCheckFailed": "Vi kunne ikke kontrollere status for dit abonnement. Dit indhold er ikke blevet slettet. Prøv igen.",
           "accountBillingBlocked": "Sletning af indhold er blokeret af en tidligere sletteanmodning. Kontakt support via chatten i dashboardet eller info@sexyvoice.ai.",
-          "accountBillingBusy": "En anden fakturerings- eller sletteanmodning er i gang. Prøv igen senere."
+          "accountBillingBusy": "En anden fakturerings- eller sletteanmodning er i gang. Prøv igen senere.",
+          "chatSettlementPending": "Vent på, at chatsvaret er færdigt, og prøv igen."
         }
       }
     },
@@ -1195,6 +1205,7 @@
         "tts": "Stemmegenerering",
         "voice_cloning": "Stemmekloning",
         "live_call": "Live-opkald",
+        "text_chat": "Tekstchat",
         "audio_processing": "Lydrensning",
         "api_tts": "Stemmegenerering via API",
         "api_voice_cloning": "Stemmekloning via API"
@@ -1220,6 +1231,7 @@
     "units": {
       "chars": "tegn",
       "mins": "minutter",
+      "tokens": "tokens",
       "secs": "sekunder",
       "operation": "operation"
     }
@@ -1319,7 +1331,7 @@
     },
     "errors": {
       "loadingFailed": "Kunne ikke indlæse FFmpeg. Opdater venligst siden.",
-      "conversionFailed": "Konvertering mislykkedes. Prøv igen.",
+      "conversionFailed": "Filen kunne ikke konverteres. Tjek, at det er en gyldig lydfil.",
       "unsupportedFormat": "Ikke-understøttet filformat",
       "converterFailedToLoad": "Lydkonverteren kunne ikke indlæses. Opdater venligst siden.",
       "converterLoadFailed": "Kunne ikke indlæse lydkonverteren. Opdater venligst siden eller prøv en anden browser."
@@ -1420,6 +1432,7 @@
     "dropZone": {
       "title": "Tilføj lydfiler",
       "subtitle": "Upload en eller flere filer for at begynde redigering",
+      "subtitleMore": "Tilføj flere filer sidst på listen",
       "addFiles": "Tilføj filer"
     },
     "controls": {
@@ -1473,5 +1486,85 @@
     "emotions": "Følelser",
     "pace": "Tempo",
     "vocalSounds": "Stemmelyde"
+  },
+  "feedback": {
+    "goodAudio": "God lyd",
+    "badAudio": "Dårlig lyd",
+    "rateCall": "Bedøm opkald",
+    "goodCall": "Godt opkald",
+    "leaveFeedback": "Giv feedback",
+    "whatWentWrong": "Hvad gik galt?",
+    "reasons": {
+      "misheard": "Hørte mig forkert",
+      "interrupted": "Afbrød mig",
+      "audio": "Lyden lød forkert",
+      "awkward": "Samtalen føltes akavet",
+      "dropped": "Opkaldet blev afbrudt",
+      "other": "Noget andet"
+    },
+    "optionalNote": "Tilføj en note (valgfrit)",
+    "sendFeedback": "Send feedback",
+    "thanks": "Tak for din feedback",
+    "failed": "Feedbacken kunne ikke gemmes. Prøv igen.",
+    "ending": "Opkaldet er ved at blive afsluttet. Prøv igen om et øjeblik.",
+    "close": "Luk"
+  },
+  "voiceChat": {
+    "openChat": "Chat",
+    "chatName": "Chat med {name}",
+    "backToCharacters": "Tilbage til karakterer",
+    "typeInstead": "Skriv i stedet for at tale",
+    "micOffWhileTyping": "Mikrofonen er slået fra, mens du skriver",
+    "micOn": "Mikrofonen er tændt",
+    "muteToType": "Slå mikrofonen fra for at sende en besked",
+    "closeChat": "Luk chat",
+    "switchToChat": "Skift til chat",
+    "character": "Vælg karakter",
+    "newConversation": "Ny samtale",
+    "characterError": "Samtalen med denne karakter kunne ikke startes.",
+    "title": "Stemmechat",
+    "idle": "Klar til at ringe",
+    "connecting": "Forbinder…",
+    "connected": "I opkald",
+    "reconnecting": "Genopretter forbindelse…",
+    "call": "Start opkald",
+    "hangup": "Afslut opkald",
+    "mute": "Slå mikrofon fra",
+    "unmute": "Slå mikrofon til",
+    "messages": "Samtale",
+    "message": "Besked",
+    "placeholder": "Skriv under opkaldet",
+    "send": "Send",
+    "thinking": "Tænker…",
+    "chatPlaceholder": "Skriv en besked",
+    "endingCall": "Venter på, at opkaldet afsluttes…",
+    "loadingChat": "Indlæser samtalen…",
+    "latest": "Gå til nyeste besked",
+    "chatError": "Svaret kunne ikke indlæses eller fortsættes.",
+    "chatLowCredits": "Tilføj kreditter for at fortsætte.",
+    "refreshChat": "Opdater chat",
+    "notice": "Intern test · Opkald på op til 5 minutter · Ingen brug af credits.",
+    "workerMissing": "Stemmeassistenten kunne ikke oprette forbindelse. Prøv igen.",
+    "connectError": "Opkaldet kunne ikke startes eller fortsættes. Kontrollér din netværksforbindelse og mikrofontilladelse, og prøv igen.",
+    "providerError": "Stemmechat er midlertidigt utilgængelig. Afslut opkaldet, og prøv igen.",
+    "deliveryUnconfirmed": "Levering ikke bekræftet",
+    "retrySend": "Prøv igen",
+    "sendError": "Kunne ikke sende. Din besked er stadig her.",
+    "ended": "Opkaldet er afsluttet. Du kan starte et nyt."
+  },
+  "telegramStats": {
+    "chartDescription": "De seneste {days} UTC-dage uden interne brugere.",
+    "freeUsers": "Gratisbrugere",
+    "latestMovingAverage": "Glidende {days}-dages gns. {average}",
+    "payingUsers": "Betalende brugere",
+    "seriesAverage": "{label} · gns. {average}",
+    "yesterdayValue": "I går {value}",
+    "signupConversion": {
+      "title": "Konvertering inden for {days} dage efter tilmelding",
+      "description": "Andel af tilmeldinger med en første betaling inden for {days} dage. Kun dage med en fuld periode vises.",
+      "dailyRate": "Daglig andel",
+      "movingAverage": "Glidende gennemsnit over {days} dage",
+      "latestAverage": "Seneste gennemsnit {rate}"
+    }
   }
 }

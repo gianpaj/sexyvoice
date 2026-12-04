@@ -7,6 +7,10 @@ import { twMerge } from 'tailwind-merge';
 
 import type { CloneProvider } from '@/lib/clone/constants';
 import { getVoxtralDollarCost, type VoxtralModel } from '@/lib/clone/voxtral';
+import {
+  resolveTtsCatalogModel,
+  TTS_MODEL_CATALOG,
+} from '@/lib/tts/model-catalog';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -42,15 +46,8 @@ const GROK_CREDITS_PER_BUCKET = 100;
 const GROK_TTS_DOLLARS_PER_MILLION_CHARS = 4.2;
 
 export function getTtsProvider(model?: string): TtsProvider {
-  if (model === 'gpro38') {
-    return 'gemini';
-  }
-
-  if (model === 'xai') {
-    return 'grok';
-  }
-
-  return 'replicate';
+  const catalogModel = model && resolveTtsCatalogModel(model);
+  return catalogModel ? TTS_MODEL_CATALOG[catalogModel].provider : 'replicate';
 }
 
 export function countWords(text: string): number {

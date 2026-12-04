@@ -147,25 +147,21 @@ Omit `countdown` copy when the registry entry has no countdown.
 
 ## Rendering and priority
 
-`apps/web/lib/banners/resolve-banner.ts` selects one active banner for each
-placement. Promo banners use priority `100`, ahead of ordinary announcements.
-Pages pass the resolved value to `apps/web/components/banner.tsx`, so adding a
-registry entry does not require another banner component.
+`apps/web/lib/banners/resolve-banner.ts` returns every eligible banner for a
+placement, highest priority first. Promo banners use priority `100`, ahead of
+ordinary announcements. Pages pass the list to `apps/web/components/banner.tsx`,
+so adding a registry entry does not require another banner component.
 
-Add page wiring only when introducing a new placement. Resolve the banner on
+Add page wiring only when introducing a new placement. Resolve the banners on
 the server and render the shared `Banner` component.
 
-The landing, voice-cloning, and voice-call pages omit request cookies to keep
-their static caching. On those pages, the client can hide a dismissed banner,
-but it cannot replace it with the next eligible banner because the server sent
-only the highest-priority banner. If a promo and announcement are active
-together, dismissing the promo leaves the banner slot empty on those pages.
-Expiry has the same limitation: the client hides a promo that expires after the
-static page is built, but an announcement cannot replace it until the page is
-regenerated, such as by a new deployment.
-Blog and dashboard pages pass dismissal cookies to the resolver, so a subsequent
-server render can select the next eligible announcement. Client-side dismissal
-alone hides the current banner; it does not immediately resolve a replacement.
+The landing, voice-cloning, voice-call, and blog pages omit request cookies to
+keep their static caching. The dashboard passes dismissal cookies to the
+resolver. On every page, `Banner` renders the first banner from the server,
+then after hydration shows the first one whose cookie is unset and whose
+countdown has not ended. If a promo and an announcement are active together,
+a visitor who dismissed the promo sees the announcement. A dismissal hides
+every banner for the rest of that page view.
 
 ## Theme colors
 
@@ -221,7 +217,7 @@ On mobile, the dashboard-owned sidebar trigger overlays the visible banner at
 the top-left; dismissal sits at the top-right. The content column uses CSS
 `:has()` with the banner's `data-dashboard-banner` marker to detect actual
 rendering. When the banner is absent, the standalone navigation header remains.
-Do not use the promo flag or `activeBanner` prop alone to position navigation:
+Do not use the promo flag or `activeBanners` prop alone to position navigation:
 a dismissal cookie can hide a configured banner.
 
 The banner and overlaid trigger intentionally scroll away together rather than
@@ -237,8 +233,9 @@ dismissed, disabled, or non-dismissible. Leave exact spacing in the components.
 
 The registry entry owns the dismissal `cookieKey` and retention period in
 `days`. `apps/web/components/banner.tsx` hides the banner immediately and
-writes that cookie through `setCookie` in `apps/web/lib/cookies.ts`. The
-resolver reads the same cookie on later requests.
+writes that cookie through `setCookie` in `apps/web/lib/cookies.ts`. On later
+page views, `Banner` reads the cookie in the browser and the dashboard resolver
+reads it on the server.
 
 Dismissal is entirely client-side. Do not add a Server Action or derive the
 cookie name from `NEXT_PUBLIC_PROMO_ID`.
@@ -270,8 +267,8 @@ Verify the following states before deployment:
   totals, prices, translated bonus labels, and theme colors against the offer.
 - Countdown-supported campaigns: check expiry without assuming bonus credits or
   a Stripe coupon have ended.
-- Overlapping promo and announcement: check immediate dismissal and a subsequent
-  server render on both cacheable and cookie-aware pages.
+- Overlapping promo and announcement: dismiss the promo, then reload a static
+  page (landing or blog) and the dashboard. Both should show the announcement.
 
 Capture screenshots from an authenticated dashboard and public pages at mobile
 and desktop widths. If authentication blocks inspection, report it; do not claim

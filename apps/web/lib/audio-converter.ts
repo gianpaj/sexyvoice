@@ -11,8 +11,10 @@
  */
 
 import { OggVorbisDecoder } from '@wasm-audio-decoders/ogg-vorbis';
-import { MPEGDecoder } from 'mpg123-decoder';
 import { OggOpusDecoder } from 'ogg-opus-decoder';
+
+import { decodeMp3 } from '@/lib/audio/mp3';
+import { findWavChunk, isWav } from '@/lib/audio/wav';
 
 export type SupportedAudioFormat = 'mp3' | 'ogg' | 'opus' | 'vorbis' | 'webm';
 
@@ -122,25 +124,6 @@ export function detectAudioFormat(
   }
 
   return null;
-}
-
-/**
- * Decode MP3 audio to PCM using mpg123-decoder
- */
-async function decodeMp3(audioData: Uint8Array): Promise<DecodedAudio> {
-  const decoder = new MPEGDecoder();
-  await decoder.ready;
-
-  try {
-    const result = decoder.decode(audioData);
-    return {
-      channelData: result.channelData,
-      sampleRate: result.sampleRate,
-      samplesDecoded: result.samplesDecoded,
-    };
-  } finally {
-    decoder.free();
-  }
 }
 
 /**
@@ -264,48 +247,11 @@ function createWavBuffer(
   return buffer;
 }
 
-interface WavChunk {
-  chunkStart: number;
-  dataStart: number;
-  size: number;
-}
-
-function findWavChunk(buffer: Buffer, chunkId: string): WavChunk | null {
-  let offset = 12;
-
-  while (offset + 8 <= buffer.length) {
-    const id = buffer.subarray(offset, offset + 4).toString('ascii');
-    const size = buffer.readUInt32LE(offset + 4);
-    const dataStart = offset + 8;
-    const dataEnd = dataStart + size;
-
-    if (dataEnd > buffer.length) {
-      return null;
-    }
-
-    if (id === chunkId) {
-      return {
-        chunkStart: offset,
-        dataStart,
-        size,
-      };
-    }
-
-    offset = dataEnd + (size % 2);
-  }
-
-  return null;
-}
-
 export function trimWavBuffer(
   wavBuffer: Buffer,
   maxDurationSeconds: number,
 ): Buffer | null {
-  if (
-    wavBuffer.length < 44 ||
-    wavBuffer.subarray(0, 4).toString('ascii') !== 'RIFF' ||
-    wavBuffer.subarray(8, 12).toString('ascii') !== 'WAVE'
-  ) {
+  if (wavBuffer.length < 44 || !isWav(wavBuffer)) {
     return null;
   }
 

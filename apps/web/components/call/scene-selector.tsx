@@ -19,19 +19,23 @@ import { usePlaygroundState } from '@/hooks/use-playground-state';
 const NO_SCENE_VALUE = 'none';
 
 interface SceneSelectorProps {
+  disabled?: boolean;
   isPaidUser?: boolean;
 }
 
-export function SceneSelector({ isPaidUser = false }: SceneSelectorProps) {
+export function SceneSelector({
+  disabled = false,
+  isPaidUser = false,
+}: SceneSelectorProps) {
   const connectionState = useConnectionState();
-  const isConnected = connectionState === ConnectionState.Connected;
+  const locked = disabled || connectionState === ConnectionState.Connected;
   const t = useTranslations('call');
   const { pgState, dispatch } = usePlaygroundState();
   const selectedValue = pgState.selectedSceneId ?? NO_SCENE_VALUE;
   const hasEditableScene = isPaidUser && pgState.selectedSceneId;
 
   const handleSceneChange = (value: string) => {
-    if (!isPaidUser || isConnected) return;
+    if (!isPaidUser || locked) return;
 
     dispatch({
       payload: value === NO_SCENE_VALUE ? null : value,
@@ -47,7 +51,7 @@ export function SceneSelector({ isPaidUser = false }: SceneSelectorProps) {
       </label>
       <div className="flex flex-col gap-1" data-testid="call-scene-selector">
         <Select
-          disabled={isConnected}
+          disabled={locked}
           onValueChange={handleSceneChange}
           value={selectedValue}
         >
@@ -85,7 +89,7 @@ export function SceneSelector({ isPaidUser = false }: SceneSelectorProps) {
           </label>
           <Textarea
             className="min-h-40 border-slate-700/70 bg-slate-950/70 text-sm leading-relaxed"
-            disabled={isConnected}
+            disabled={locked}
             id="call-scene-text"
             onChange={(event) =>
               dispatch({

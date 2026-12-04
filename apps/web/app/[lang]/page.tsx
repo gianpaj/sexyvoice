@@ -34,7 +34,7 @@ import PricingTable from '@/components/pricing-table';
 import { SampleAudioPreviews } from '@/components/sample-audio-previews';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { resolveActiveBanner } from '@/lib/banners/resolve-banner';
+import { resolveActiveBanners } from '@/lib/banners/resolve-banner';
 import { routing } from '@/src/i18n/routing';
 import { getSampleAudiosByLanguage } from '../sample-audio';
 
@@ -74,7 +74,7 @@ export default async function LandingPage(props: {
   // The <Banner> client component already re-reads the dismissal cookies on the
   // client (it renders visible and hides itself after hydration when dismissed
   // or expired), so server-side filtering here is redundant.
-  const activeBanner = resolveActiveBanner({
+  const activeBanners = resolveActiveBanners({
     audience: 'loggedOut',
     lang,
     messages,
@@ -154,7 +154,7 @@ export default async function LandingPage(props: {
     <>
       <JsonLd data={jsonLd} />
 
-      {activeBanner && <Banner banner={activeBanner} />}
+      <Banner banners={activeBanners} />
       <HeaderStatic />
       <main id="main-content">
         <div className="relative isolate min-h-screen overflow-x-clip bg-linear-to-br from-[#090711] to-zinc-800 selection:bg-[#d8b4ff]/30">

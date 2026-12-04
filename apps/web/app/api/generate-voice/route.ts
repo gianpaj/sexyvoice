@@ -3,13 +3,9 @@ import { type GenerateContentResponse, GoogleGenAI } from '@google/genai';
 import * as Sentry from '@sentry/nextjs';
 import { Redis } from '@upstash/redis';
 import { after, NextResponse } from 'next/server';
-import Replicate, { type Prediction } from 'replicate';
+import type { Prediction } from 'replicate';
 
-import {
-  extractInlineAudio,
-  getCharactersLimit,
-  getGeminiStyleCharacterLimit,
-} from '@/lib/ai';
+import { getCharactersLimit, getGeminiStyleCharacterLimit } from '@/lib/ai';
 import { calculateGenerateApiDollarAmount } from '@/lib/api/pricing';
 import { convertToWav, generateHash, resolveDurationString } from '@/lib/audio';
 import { APIErrorResponse } from '@/lib/error-ts';
@@ -27,6 +23,7 @@ import { CANCELLED_CHARGE_FLOW } from '@/lib/sentry/server-filters';
 import { uploadFileToR2 } from '@/lib/storage/upload';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import {
+  getActiveOwnedAudioFileId,
   getCredits,
   getVoiceById,
   hasUserPaid,
@@ -38,15 +35,17 @@ import {
   saveAudioFile,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
   buildGeminiTtsContents,
   resolveGeminiTtsModel,
 } from '@/lib/tts/gemini-prompt';
 import {
-  classifyGeminiTtsResponse,
   geminiOutcomeToErrorCode,
+  readGeminiTtsResponse,
 } from '@/lib/tts/gemini-response';
 import { isActiveTtsModel } from '@/lib/tts/models';
+import { requestReplicateTts } from '@/lib/tts/replicate';
 import {
   generateXaiTts,
   isTransientXaiTtsFailure,
@@ -67,7 +66,6 @@ import {
   isGoogleQuotaError,
   isGoogleTransientProviderError,
 } from '@/utils/google-rpc-status';
-import { buildGeminiTtsConfig } from './gemini-tts';
 
 const { logger, captureException } = Sentry;
 
@@ -485,17 +483,20 @@ export async function POST(request: Request) {
         filename,
         url: result,
       });
-      await sendPosthogEvent({
-        creditUsed: 0,
-        model: effectiveModel,
-        split: isSplit,
-        text,
-        userId: user.id,
-        voiceId: voiceObj.id,
-      });
+      const [audioFileId] = await Promise.all([
+        getActiveOwnedAudioFileId({ filename, url: result, userId: user.id }),
+        sendPosthogEvent({
+          creditUsed: 0,
+          model: effectiveModel,
+          split: isSplit,
+          text,
+          userId: user.id,
+          voiceId: voiceObj.id,
+        }),
+      ]);
 
       return NextResponse.json(
-        { cached: true, creditsUsed: 0, url: result },
+        { audioFileId, cached: true, creditsUsed: 0, url: result },
         { status: 200 },
       );
     }
@@ -533,14 +534,13 @@ export async function POST(request: Request) {
         }),
         model: modelUsed,
       });
-      const { data, mimeType } = extractInlineAudio(genAIResponse);
-      const finishReason = genAIResponse?.candidates?.[0]?.finishReason;
-      const blockReason = genAIResponse?.promptFeedback?.blockReason;
-      const responseOutcome = classifyGeminiTtsResponse({
+      const {
         blockReason,
+        data,
         finishReason,
-        hasAudio: Boolean(data && mimeType),
-      });
+        mimeType,
+        outcome: responseOutcome,
+      } = readGeminiTtsResponse(genAIResponse);
       const isProhibitedContent = responseOutcome === 'content_blocked';
       const isNoAudioData = responseOutcome === 'no_audio';
 
@@ -728,17 +728,18 @@ export async function POST(request: Request) {
     } else {
       // uses REPLICATE_API_TOKEN
       modelUsed = voiceObj.model;
-      const replicate = new Replicate();
       const onProgress = (prediction: Prediction) => {
         replicateResponse = prediction;
       };
       let output: ReadableStream;
       try {
-        output = (await replicate.run(
-          voiceObj.model as `${string}/${string}`,
-          { input: { text, voice: voiceObj.name }, signal: request.signal },
+        output = await requestReplicateTts({
+          model: voiceObj.model,
+          text,
+          voiceName: voiceObj.name,
+          signal: request.signal,
           onProgress,
-        )) as ReadableStream;
+        });
       } catch (error) {
         if (isTransientProviderFailure(error)) {
           logger.warn('Replicate voice generation provider unavailable', {
@@ -812,60 +813,41 @@ export async function POST(request: Request) {
       });
     }
 
+    const userId = user.id;
+    const duration = await resolveDurationString(
+      generatedAudioBuffer,
+      generatedAudioMimeType,
+    );
+    const audioFileId = await saveAudioFile({
+      credits_used: creditsDebited,
+      duration,
+      filename,
+      isPublic: false,
+      model: modelUsed,
+      predictionId: replicateResponse?.id,
+      text,
+      url: uploadUrl,
+      usage: {
+        ...usage,
+        split: isSplit,
+        textImproved,
+        userHasPaid,
+      },
+      userId,
+      voiceId: voiceObj.id,
+    });
+
     after(async () => {
-      if (!user) {
-        captureException(new Error('User not found'));
-        return;
-      }
-
-      const duration = await resolveDurationString(
-        generatedAudioBuffer,
-        generatedAudioMimeType,
-      );
-
-      const audioFileDBResult = await saveAudioFile({
-        credits_used: creditsDebited,
-        duration,
-        filename,
-        isPublic: false,
-        model: modelUsed,
-        predictionId: replicateResponse?.id,
-        text,
-        url: uploadUrl,
-        usage: {
-          ...usage,
-          split: isSplit,
-          textImproved,
-          userHasPaid,
-        },
-        userId: user.id,
-        voiceId: voiceObj.id,
-      });
-
-      if (audioFileDBResult.error) {
-        const errorObj = {
-          errorData: audioFileDBResult.error,
-          model: modelUsed,
-          text,
-          voice: voiceObj.name,
-        };
-        const error = new Error('Failed to insert audio file row');
-        captureException(error, {
-          extra: errorObj,
-        });
-        console.error(errorObj);
-      }
-
       // Insert usage event for tracking (non-blocking)
       await insertUsageEvent({
         creditsUsed: creditsDebited,
         inputChars: text.length,
         model: modelUsed,
         quantity: text.length,
-        sourceId: audioFileDBResult.data?.id,
+        sourceId: audioFileId,
         sourceType: 'tts',
         unit: 'chars',
-        userId: user.id,
+        userId,
         ...(dollarAmount === undefined ? {} : { dollarAmount }),
         metadata: {
           ...usage,
@@ -889,13 +871,14 @@ export async function POST(request: Request) {
         predictionId: replicateResponse?.id,
         split: isSplit,
         text,
-        userId: user.id,
+        userId,
         voiceId: voiceObj.id,
       });
     });
 
     return NextResponse.json(
       {
+        audioFileId,
         creditsUsed: creditsDebited,
         url: uploadUrl,
       },

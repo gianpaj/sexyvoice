@@ -151,6 +151,8 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `R2_ACCESS_KEY_ID`
      - `R2_SECRET_ACCESS_KEY`
      - `R2_BUCKET_NAME`
+     - For the [speech generation preview](./docs/devops.md#speech-generation-preview),
+       set `SPEECH_GENERATION_TEST_USER_IDS` and `R2_SPEECH_GENERATION_BUCKET_NAME`.
      - `R2_SPEECH_API_BUCKET_NAME` - Dedicated bucket for `/api/v1/speech` generated audio
      - `R2_ENDPOINT` - Your Cloudflare R2 endpoint URL (`https://xxx.r2.cloudflarestorage.com`)
    - AI 3rd party services
@@ -160,6 +162,21 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `XAI_API_KEY` - Your xAI API key for Grok speech generation and call transcript analysis
      - `XAI_API_BASE_URL` - Optional xAI REST host override for the Batch API client (default `https://api.x.ai`)
      - `CALL_ANALYSIS_REALTIME` - Optional; set to `true` to analyse call transcripts inline in the webhook instead of via the xAI Batch API queue (emergency bypass)
+   - Internal voice chat
+     - Remote devices need HTTPS and a reachable Supabase API. Set `NEXT_PUBLIC_SITE_URL` to the trusted dev origin and `NEXT_PUBLIC_SUPABASE_URL` to the reachable local API; see [Tailscale setup](apps/voice-agent/README.md#access-from-another-device).
+     - `VOICE_WEBSOCKET_PROBE_ENABLED` - Optional. Set to `true` on a dedicated Preview branch for the unbilled [WebSocket comparison](docs/devops.md#nextjs-websocket-voice-comparison).
+     - `VOICE_CHAT_PREVIEW_USER_IDS` - Comma-separated Supabase user IDs for the WebSocket comparison on that Preview branch.
+     - `VOICE_CHAT_LOCAL_SUPABASE_URL` - Loopback Supabase API for chat persistence when the browser uses a Tailnet proxy. Next.js also needs `XAI_API_KEY` for chat.
+     - `VOICE_CHAT_WORKER_ENABLED` - Worker only; set to `true` in `apps/voice-agent/.env.local` for the internal JS call. The worker also needs the LiveKit, xAI, and Inworld credentials from its `.env.example`; it runs separately from Next.js.
+     - Configure the worker with isolated local Supabase credentials and an optional OpenAI key for [hybrid memory recall](apps/voice-agent/README.md#supabase-memory).
+   - [Voice chat](docs/devops.md#python-calls-and-nextjs-chat)
+     - Paid accounts can use chat at `/dashboard/call` with a custom character
+       that uses a saved Inworld voice.
+       **Call** starts a linked call on the [shared SexyCall Python worker](https://github.com/gianpaj/sexycall#inworld-voices).
+       After hang-up, **Chat** opens the same thread for text replies. For local testing,
+       point Next.js and the worker at the same local Supabase and LiveKit project.
+       `PLAYWRIGHT_LINKED_CALL_CHARACTER_NAME` selects the character for the
+       Python call test in the [live browser matrix](apps/voice-agent/README.md#live-browser-matrix).
    - Real-time Calls (LiveKit)
      - `LIVEKIT_URL`
      - `LIVEKIT_API_KEY`
@@ -193,8 +210,6 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `AXIOM_TOKEN` - Your Axiom API token for structured request logging on `/api/v1/speech`
    - API key security
      - `API_KEY_HMAC_SECRET` - Secret used to HMAC-SHA256 hash API keys before storing them in the database. Generate with `openssl rand -hex 32`. Without this, keys fall back to plain SHA-256 (acceptable in development, **never** in production).
-   - Vercel Edge Config (optional)
-     - `EDGE_CONFIG` - Your Vercel Edge Config connection string (automatically set when you link an Edge Config to your project)
    - Additional optional variables for analytics and monitoring (Crisp, Posthog)
    - E2E builds only
      - `E2E_TEST_MODE` - See the [deployment guide](./docs/devops.md#monitoring-analytics-and-support) for E2E build and server configuration.
@@ -289,6 +304,11 @@ pnpm test:ui
 ```
 
 ### Database Operations
+
+Run `supabase db reset --local` from `apps/web` to rebuild your local database
+with the call catalog and test accounts. The reset replaces existing local data.
+Sign in locally with `gianpa@sexyvoice.test` for paid or
+`gianpa.spain@sexyvoice.test` for freemium. Both use `password`.
 
 Generate TypeScript types from Supabase Cloud Database:
 

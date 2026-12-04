@@ -1,3 +1,4 @@
+import type { RoomConfiguration } from '@livekit/protocol';
 import { captureException, logger } from '@sentry/nextjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +7,7 @@ import { POST as cloneVoice } from '@/app/api/clone-voice/route';
 import { POST as estimateCredits } from '@/app/api/estimate-credits/route';
 import { POST as generateText } from '@/app/api/generate-text/route';
 import { POST as generateVoice } from '@/app/api/generate-voice/route';
+import { getInitialInstruction } from '@/data/playground-state';
 import { CLONED_VOICE_ID } from '@/lib/call-voices';
 // biome-ignore lint/performance/noNamespaceImport: tests assert across query mocks
 import * as queries from '@/lib/supabase/queries';
@@ -25,23 +27,36 @@ const mocks = vi.hoisted(() => ({
   token: vi.fn(),
   reference: vi.fn(),
   referenceEq: vi.fn(),
+  roomConfig: vi.fn<(config: RoomConfiguration | undefined) => void>(),
+  thread: vi.fn(),
 }));
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({
     auth: { getClaims: mocks.getClaims, getUser: mocks.getUser },
-    from: () => ({ select: () => ({ eq: mocks.referenceEq }) }),
+    from: (table: string) => ({
+      select: () => ({
+        eq:
+          table === 'conversations'
+            ? () => ({
+                eq: () => ({ maybeSingle: mocks.thread }),
+              })
+            : mocks.referenceEq,
+      }),
+    }),
   })),
 }));
 
 vi.mock('ai', () => ({ streamText: mocks.streamText }));
 vi.mock('livekit-server-sdk', () => ({
   AccessToken: class {
+    roomConfig?: RoomConfiguration;
     constructor(...args: unknown[]) {
       mocks.token(...args);
     }
     addGrant() {}
     toJwt() {
+      mocks.roomConfig(this.roomConfig);
       return Promise.resolve('call-token');
     }
   },
@@ -520,6 +535,127 @@ describe('Generation route claims authentication', () => {
     },
   );
 
+  it.each([undefined, 'sexycall-local'])(
+    'dispatches regular and linked calls to the same worker (%s)',
+    async (agentName) => {
+      const userId = '48691368-7fb6-4c34-87eb-47a73a0b8bf2';
+      const conversationId = '56d661f9-13e3-45ea-8c88-9d15c82c4622';
+      const audioReferenceId = '63765019-12dc-46b6-85e3-dd8b5238c9a0';
+      vi.stubEnv('LIVEKIT_AGENT_NAME', agentName);
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', undefined);
+      mocks.getClaims.mockResolvedValue({
+        data: { claims: { sub: userId } },
+        error: null,
+      });
+      vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
+      const regular = await callToken(jsonRequest('call-token', callBody));
+      expect(regular.status).toBe(200);
+      expect(mocks.roomConfig.mock.lastCall?.[0]?.agents).toMatchObject([
+        { agentName: agentName ?? 'sexycall', metadata: '' },
+      ]);
+
+      mocks.thread.mockResolvedValue({
+        data: {
+          character_id: presetId,
+          language: 'en',
+          scene_instructions: null,
+        },
+        error: null,
+      });
+      mocks.reference.mockResolvedValue({
+        data: {
+          id: audioReferenceId,
+          name: 'My voice',
+          voice_id: 'provider-voice',
+          provider: 'inworld',
+        },
+        error: null,
+      });
+      vi.mocked(queries.resolveCharacterPrompt).mockResolvedValue({
+        ...character,
+        session_config: { model: 'inworld-tts', audioReferenceId },
+        user_id: userId,
+        voice_id: CLONED_VOICE_ID,
+      });
+      const linkedBody = {
+        ...callBody,
+        conversationId,
+        selectedPresetId: presetId,
+        sessionConfig: {
+          ...callBody.sessionConfig,
+          audioReferenceId: '11111111-1111-4111-8111-111111111111',
+        },
+      };
+      const linked = await callToken(jsonRequest('call-token', linkedBody));
+      expect(linked.status).toBe(200);
+      expect(queries.resolveCharacterPrompt).toHaveBeenCalledExactlyOnceWith(
+        presetId,
+      );
+      expect(mocks.referenceEq.mock.calls).toEqual([
+        ['id', audioReferenceId],
+        ['user_id', userId],
+        ['provider', 'inworld'],
+      ]);
+      expect(JSON.parse(mocks.token.mock.lastCall?.[2].metadata)).toMatchObject(
+        {
+          model: 'inworld-tts',
+          voice: audioReferenceId,
+        },
+      );
+      const config = mocks.roomConfig.mock.lastCall?.[0];
+      expect(config?.agents).toHaveLength(1);
+      const dispatch = config?.agents[0];
+      expect(dispatch?.agentName).toBe(agentName ?? 'sexycall');
+      expect(JSON.parse(dispatch?.metadata ?? '{}')).toMatchObject({
+        version: 1,
+        runtime: 'voice-chat-python',
+        conversationId,
+        userId,
+        audioReferenceId,
+        roomName: config?.name,
+      });
+
+      vi.mocked(queries.hasUserPaid).mockResolvedValue(false);
+      const free = await callToken(jsonRequest('call-token', linkedBody));
+      expect(free.status).toBe(403);
+      expect(mocks.token).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('rejects a linked call if the saved character no longer uses Inworld', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('VERCEL_ENV', 'development');
+    vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
+    vi.mocked(queries.resolveCharacterPrompt).mockResolvedValue(character);
+    mocks.thread.mockResolvedValue({
+      data: {
+        character_id: presetId,
+        language: 'en',
+        scene_instructions: null,
+      },
+      error: null,
+    });
+
+    const response = await callToken(
+      jsonRequest('call-token', {
+        ...callBody,
+        conversationId: '56d661f9-13e3-45ea-8c88-9d15c82c4622',
+        selectedPresetId: presetId,
+        sessionConfig: {
+          ...callBody.sessionConfig,
+          model: 'inworld-tts',
+          audioReferenceId: '63765019-12dc-46b6-85e3-dd8b5238c9a0',
+        },
+      }),
+    );
+
+    expect(response.status).toBe(404);
+    expect(mocks.referenceEq).not.toHaveBeenCalled();
+    expect(mocks.token).not.toHaveBeenCalled();
+  });
+
   it('rejects an empty unsaved personality before issuing a token', async () => {
     vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
     const response = await callToken(
@@ -688,6 +824,48 @@ describe('Generation route claims authentication', () => {
       } else {
         expect(mocks.token).not.toHaveBeenCalled();
       }
+    },
+  );
+
+  it.each([
+    { isPublic: true, language: 'de', expected: 'Deutscher Server-Prompt' },
+    { isPublic: true, language: 'en', expected: 'Server-only prompt' },
+    { isPublic: false, language: 'de', expected: 'Deutscher Server-Prompt' },
+    { isPublic: false, language: 'en', expected: 'Server-only prompt' },
+  ] as const)(
+    'resolves database prompts and openers for public=$isPublic in $language',
+    async ({ isPublic, language, expected }) => {
+      vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+        ...character,
+        is_public: isPublic,
+        prompts: {
+          prompt: 'Server-only prompt',
+          localized_prompts: { de: 'Deutscher Server-Prompt' },
+        },
+      });
+      vi.mocked(queries.hasUserPaid).mockResolvedValue(!isPublic);
+
+      const response = await callToken(
+        jsonRequest('call-token', {
+          ...callBody,
+          instructions: 'Client prompt must be ignored',
+          initialInstruction: 'Client opener must be ignored',
+          language,
+          selectedPresetId: presetId,
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(queries.resolveCharacterPrompt).toHaveBeenCalledWith(presetId);
+      expect(JSON.parse(mocks.token.mock.calls[0][2].metadata)).toMatchObject({
+        character_id: presetId,
+        instructions: expected,
+        language,
+        initial_instruction: getInitialInstruction(
+          language,
+          'grok-voice-think-fast-2.0',
+        ),
+      });
     },
   );
 

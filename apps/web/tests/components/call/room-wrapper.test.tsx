@@ -15,16 +15,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RoomWrapper } from '@/components/call/room-wrapper';
 import { ConnectionProvider, useConnection } from '@/hooks/use-connection';
+import { savePreferredAudioInput } from '@/lib/audio-input-preference';
 import messages from '@/messages/en.json';
 
 const mocks = vi.hoisted(() => ({
   getClaims: vi.fn(),
+  publishTrack: vi.fn(),
   queryClient: { invalidateQueries: vi.fn(() => Promise.resolve()) },
   roomProps: undefined as LiveKitRoomProps | undefined,
+  startAudio: vi.fn(),
   toastError: vi.fn(),
   toastInfo: vi.fn(),
 }));
 
+vi.mock('livekit-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('livekit-client')>()),
+  LocalAudioTrack: class {
+    readonly rawTrack: MediaStreamTrack;
+
+    constructor(rawTrack: MediaStreamTrack) {
+      this.rawTrack = rawTrack;
+    }
+  },
+  Room: class {
+    localParticipant = { publishTrack: mocks.publishTrack };
+    startAudio = mocks.startAudio;
+  },
+}));
 vi.mock('@livekit/components-react', () => ({
   LiveKitRoom: (props: PropsWithChildren<LiveKitRoomProps>) => {
     mocks.roomProps = props;
@@ -64,12 +81,13 @@ function StartCallButton() {
   const { connect, shouldConnect } = useConnection();
   const t = useTranslations('call');
   const [connecting, setConnecting] = useState(false);
+  const [microphoneError, setMicrophoneError] = useState<string>();
   const busy = connecting || shouldConnect;
 
   const startCall = async () => {
     setConnecting(true);
     try {
-      await connect();
+      setMicrophoneError(await connect());
     } catch (error) {
       console.error('Connection failed:', error);
     } finally {
@@ -78,9 +96,12 @@ function StartCallButton() {
   };
 
   return (
-    <button disabled={busy} onClick={startCall} type="button">
-      {busy ? t('connecting') : t('startCall')}
-    </button>
+    <>
+      <button disabled={busy} onClick={startCall} type="button">
+        {busy ? t('connecting') : t('startCall')}
+      </button>
+      {microphoneError && <p role="alert">{microphoneError}</p>}
+    </>
   );
 }
 
@@ -114,9 +135,27 @@ async function startCall() {
   expect(screen.getByRole('button', { name: 'Connecting' })).toBeDisabled();
 }
 
+function mockCapture(overrides: Partial<MediaStreamTrack> = {}) {
+  const track = {
+    enabled: true,
+    getConstraints: () => ({}),
+    muted: false,
+    readyState: 'live',
+    stop: vi.fn(),
+    ...overrides,
+  };
+  const stream = {
+    getAudioTracks: () => [track],
+    getTracks: () => [track],
+  } as unknown as MediaStream;
+  return { stream, track };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.roomProps = undefined;
+  mocks.publishTrack.mockResolvedValue(undefined);
+  mocks.startAudio.mockResolvedValue(undefined);
   mocks.getClaims.mockResolvedValue({
     data: { claims: { sub: 'call-user' } },
     error: null,
@@ -128,14 +167,176 @@ beforeEach(() => {
     }),
   );
   vi.stubGlobal('fetch', fetchToken);
+  vi.stubGlobal('isSecureContext', true);
   vi.stubGlobal('navigator', {
     mediaDevices: {
-      getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [] }),
+      getUserMedia: vi.fn(async () => mockCapture().stream),
     },
   });
 });
 
+describe('microphone pre-check', () => {
+  async function clickStart() {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
+    });
+  }
+
+  it('waits for capture before requesting a token and publishes that same track once', async () => {
+    const { stream, track } = mockCapture();
+    const capture = Promise.withResolvers<MediaStream>();
+    const getUserMedia = vi.mocked(navigator.mediaDevices.getUserMedia);
+    getUserMedia.mockReturnValueOnce(capture.promise);
+    render(<TestCall />);
+
+    await clickStart();
+    expect(getUserMedia).toHaveBeenCalledExactlyOnceWith({ audio: true });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(mocks.roomProps?.connect).toBe(false);
+
+    await act(async () => capture.resolve(stream));
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(mocks.roomProps?.connect).toBe(true);
+    expect(mocks.roomProps?.audio).toBe(false);
+    await act(async () => mocks.roomProps?.onConnected?.());
+    expect(mocks.publishTrack).toHaveBeenCalledExactlyOnceWith(
+      { rawTrack: track },
+      { source: 'microphone' },
+    );
+    expect(mocks.publishTrack.mock.calls[0][0].rawTrack).toBe(track);
+    expect(mocks.startAudio).toHaveBeenCalledOnce();
+    expect(mocks.publishTrack).toHaveBeenCalledBefore(mocks.startAudio);
+    expect(getUserMedia).toHaveBeenCalledOnce();
+    expect(track.stop).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'End call' }));
+    });
+    expect(track.stop).toHaveBeenCalledOnce();
+  });
+
+  it('prefers the saved microphone and publishes the browser-selected track', async () => {
+    savePreferredAudioInput('headset');
+    const { stream, track } = mockCapture();
+    const getUserMedia = vi.mocked(navigator.mediaDevices.getUserMedia);
+    getUserMedia.mockResolvedValueOnce(stream);
+    render(<TestCall />);
+
+    await startCall();
+    expect(getUserMedia).toHaveBeenCalledExactlyOnceWith({
+      audio: { deviceId: { ideal: 'headset' } },
+    });
+    await act(async () => mocks.roomProps?.onConnected?.());
+    expect(mocks.publishTrack.mock.calls[0][0].rawTrack).toBe(track);
+  });
+
+  it.each([
+    ['NotAllowedError', 'denied'],
+    ['PermissionDeniedError', 'denied'],
+    ['NotFoundError', 'missing'],
+    ['NotReadableError', 'busy'],
+    ['AbortError', 'unavailable'],
+    ['SecurityError', 'unsupported'],
+    ['OverconstrainedError', 'unavailable'],
+  ])('does not request a token after %s', async (name, reason) => {
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
+      new DOMException('', name),
+    );
+    render(<TestCall />);
+    await clickStart();
+    expect(screen.getByRole('alert')).toHaveTextContent(reason);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(mocks.roomProps?.connect).toBe(false);
+  });
+
+  it.each(['insecure context', 'unsupported browser'])(
+    'does not request a token in an %s',
+    async (environment) => {
+      if (environment === 'insecure context') {
+        vi.stubGlobal('isSecureContext', false);
+      } else {
+        vi.stubGlobal('navigator', {});
+      }
+      render(<TestCall />);
+      await clickStart();
+      expect(screen.getByRole('alert')).toHaveTextContent('unsupported');
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { enabled: false },
+    { muted: true },
+    { readyState: 'ended' },
+  ] as const)(
+    'rejects and releases a captured track with %j',
+    async (state) => {
+      const { stream, track } = mockCapture(state);
+      vi.mocked(navigator.mediaDevices.getUserMedia).mockResolvedValueOnce(
+        stream,
+      );
+      render(<TestCall />);
+      await clickStart();
+      expect(screen.getByRole('alert')).toHaveTextContent('unavailable');
+      expect(track.stop).toHaveBeenCalledOnce();
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it('allows a retry after an unanswered prompt and stops a late capture', async () => {
+    vi.useFakeTimers();
+    const capture = Promise.withResolvers<MediaStream>();
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValueOnce(
+      capture.promise,
+    );
+    render(<TestCall />);
+    await clickStart();
+    await act(async () => vi.advanceTimersByTime(30_000));
+    expect(screen.getByRole('alert')).toHaveTextContent('dismissed');
+    expect(fetch).not.toHaveBeenCalled();
+    await startCall();
+    const { stream, track } = mockCapture();
+    await act(async () => capture.resolve(stream));
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it('does not join if capture ends while waiting for the token', async () => {
+    const { stream, track } = mockCapture();
+    const response = Promise.withResolvers<Response>();
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockResolvedValueOnce(
+      stream,
+    );
+    vi.mocked(fetch).mockReturnValueOnce(response.promise);
+    render(<TestCall />);
+    await clickStart();
+    track.readyState = 'ended';
+    await act(async () =>
+      response.resolve(
+        Response.json({ accessToken: 'token', url: 'wss://test' }),
+      ),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('unavailable');
+    expect(mocks.roomProps?.connect).toBe(false);
+    expect(track.stop).toHaveBeenCalledOnce();
+  });
+
+  it('releases a microphone granted after leaving the call page', async () => {
+    const capture = Promise.withResolvers<MediaStream>();
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValueOnce(
+      capture.promise,
+    );
+    const { unmount } = render(<TestCall />);
+    await clickStart();
+    unmount();
+    const { stream, track } = mockCapture();
+    await act(async () => capture.resolve(stream));
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
 afterEach(() => {
+  localStorage.clear();
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -191,7 +392,7 @@ describe('call connection deadline', () => {
     render(<TestCall />);
     await startCall();
     const signal = vi.mocked(fetch).mock.calls[0][1]?.signal;
-    act(() => mocks.roomProps?.onConnected?.());
+    await act(async () => mocks.roomProps?.onConnected?.());
 
     await act(async () => vi.advanceTimersByTime(60_000));
 
@@ -223,7 +424,7 @@ describe('call connection deadline', () => {
     render(<TestCall />);
     await startCall();
     act(() => vi.advanceTimersByTime(15_000));
-    act(() => mocks.roomProps?.onConnected?.());
+    await act(async () => mocks.roomProps?.onConnected?.());
 
     await act(async () => vi.advanceTimersByTime(60_000));
 
@@ -276,7 +477,7 @@ describe('call connection recovery', () => {
         vi.useFakeTimers();
         render(<TestCall />);
         await startCall();
-        if (connected) act(() => mocks.roomProps?.onConnected?.());
+        if (connected) await act(async () => mocks.roomProps?.onConnected?.());
 
         await act(async () => {
           mocks.roomProps?.onError?.(new DOMException('', name));
@@ -327,7 +528,8 @@ describe('call connection recovery', () => {
           vi.useFakeTimers();
           render(<TestCall />);
           await startCall();
-          if (connected) act(() => mocks.roomProps?.onConnected?.());
+          if (connected)
+            await act(async () => mocks.roomProps?.onConnected?.());
 
           await act(async () => {
             mocks.roomProps?.onError?.(error);
@@ -379,7 +581,7 @@ describe('call connection recovery', () => {
     await startCall();
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(mocks.roomProps?.token).toBe('token-2');
-    act(() => mocks.roomProps?.onConnected?.());
+    await act(async () => mocks.roomProps?.onConnected?.());
     expect(mocks.roomProps?.connect).toBe(true);
     expect(mocks.toastError).toHaveBeenCalledTimes(1);
   });
@@ -422,7 +624,7 @@ describe('call connection recovery', () => {
   it('allows another call after an established room disconnects', async () => {
     render(<TestCall />);
     await startCall();
-    act(() => mocks.roomProps?.onConnected?.());
+    await act(async () => mocks.roomProps?.onConnected?.());
 
     await act(async () => {
       mocks.roomProps?.onDisconnected?.(DisconnectReason.SERVER_SHUTDOWN);
@@ -443,7 +645,7 @@ describe('call connection recovery', () => {
   it('does not report a failure or refresh credits twice after an intentional hangup', async () => {
     render(<TestCall />);
     await startCall();
-    act(() => mocks.roomProps?.onConnected?.());
+    await act(async () => mocks.roomProps?.onConnected?.());
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'End call' }));
     });

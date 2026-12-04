@@ -59,8 +59,6 @@ The repository has three main workspaces:
   `R2_BUCKET_NAME`; `/api/v1/speech` uses `R2_SPEECH_API_BUCKET_NAME`.
 - **Upstash Redis** caches dashboard TTS and cloned output and rate-limits
   external API keys.
-- **Vercel Edge Config** supplies default call instructions. Character prompts
-  come from PostgreSQL and are resolved again when the server mints a token.
 - **Stripe** manages subscriptions and one-time credit purchases.
 - **Sentry**, **PostHog**, and **Axiom** provide error tracking, product
   analytics, and external API request logs.
@@ -156,6 +154,34 @@ query variants for user-scoped data. Public voice listing uses the regular
 Supabase client and public RLS policy. Never expose `SUPABASE_SECRET_KEY` to a
 browser or use it in a `NEXT_PUBLIC_` variable.
 
+## Speech generation preview
+
+Local development and Vercel Preview support allowlisted test accounts with
+one active job per account. Authenticated
+`POST /api/internal/speech-generation-jobs` takes `id` (a client-generated
+UUID), `script`, `language`, and `voiceId`.
+Select any public TTS voice in the catalog. For Gemini voices, `style` can
+describe the delivery. Grok voices accept delivery tags in the script and
+receive the requested language. For Orpheus, select a voice for the script's
+language. Use the same ID and payload to retry a submission if dispatch times out.
+
+The dashboard, public API, and worker share a model catalog and provider
+request helpers. The endpoint stores an owner-scoped job in Supabase and
+sends its ID to Inngest. The worker generates segments in order as separate durable
+steps and stores 24 kHz mono PCM in private R2. The script limit is 6,000
+characters. Gemini and Grok use up to 16 segments. Grok keeps wrapped
+delivery tags intact within its per-request limit. Orpheus uses up to 32
+shorter segments to leave room for its audio token budget. The worker sets a
+90-second timeout per request and sets the same deadline on Orpheus predictions
+at creation. Synthesis stops if the audio exceeds eight minutes. A separate
+step encodes one MP3.
+
+Preview uses test provider credentials and does not debit customer credits.
+
+Authenticated `GET /api/internal/speech-generation-jobs?id=<id>` returns the
+job status to its owner. After success it also returns the original script and
+a five-minute signed MP3 download. [Preview setup](./docs/devops.md#speech-generation-preview)
+
 ## Dashboard Speech Generation
 
 Endpoint: `POST /api/generate-voice`
@@ -177,8 +203,8 @@ flowchart TD
     K --> L
     L --> M["Cache URL in Redis"]
     M --> N["Reconcile credits from actual usage"]
-    N --> O["Return generated audio"]
-    O --> P["Next.js after(): save metadata, duration, usage, and analytics"]
+    N --> O["Save history and return generated audio"]
+    O --> P["Next.js after(): record usage and analytics"]
     H -->|"Failure"| Q["Refund reserved credits"]
 ```
 
@@ -206,9 +232,13 @@ non-boolean values resolve to `false`. Cache hits reuse the existing audio row
 and its original metadata; the flag does not affect cache keys.
 
 The route reserves credits atomically before generation. On success it
-reconciles the estimate with Gemini's token usage when available; on failure
-it restores the reservation. Database and analytics writes run after the
-response, but billing does not.
+reconciles the estimate with Gemini's token usage when available. On failure it
+restores the reservation.
+
+The route saves audio history before responding so it can return the audio
+file ID for feedback. Cache hits include the ID when the requester owns an
+active history row for that audio. Usage tracking and analytics for fresh
+generations run after the response.
 
 ## Voice Cloning
 
@@ -428,7 +458,8 @@ Endpoint: `POST /api/call-token`
 
 ```mermaid
 flowchart TD
-    A["Choose a character or a custom voice and personality"] --> B["POST /api/call-token"]
+    A["Choose a character or a custom voice and personality"] --> MIC["Capture a live, enabled, unmuted microphone track"]
+    MIC --> B["POST /api/call-token"]
     B --> C["Authenticate Supabase session"]
     C --> D["Check minimum credits and free-user lifetime call limit"]
     D --> E["Validate request configuration"]
@@ -436,10 +467,11 @@ flowchart TD
     F --> G["Normalize the model and resolve the voice ID"]
     G --> H["Check paid access for ad hoc calls, clones, and scenes"]
     H --> I["Mint LiveKit token with server-resolved metadata"]
-    I --> J["Dispatch the sexycall agent"]
-    J --> K["Browser and agent join the WebRTC room"]
-    K --> L["Agent runs Grok realtime or STT + LLM + Inworld/Mistral TTS"]
-    L --> M["Agent meters credits and writes call session, transcript, and usage"]
+    I --> J["Browser joins the WebRTC room"]
+    J --> K["LiveKit dispatches SexyCall"]
+    J --> A1["Browser publishes the captured track"]
+    K --> L["Agent sees the caller, creates a call session, and starts the voice pipeline"]
+    L --> M["Agent meters credits and writes the final session, transcript, and usage"]
     M --> N["Client disconnects and refreshes credit balance"]
     M --> O["Supabase webhook requests analysis for eligible completed calls"]
     O --> P["Store structured Grok analysis"]
@@ -456,27 +488,30 @@ model's provider. An unavailable saved voice returns 404. Language,
 temperature, and maximum output tokens come from the request for all calls.
 Calls without a selected character also use the submitted voice and model.
 
-The call-token request has a 30-second deadline covering the response body;
-expiry aborts the request, shows a localized error, and releases the call button.
-The browser allows another 30 seconds for the initial LiveKit connection, including
-regional retries, after the call token is available. Connecting to the room
-clears the deadline. A deadline expiry or terminal connection error disconnects
-the room, shows a localized message, and resets the call controls so the user can
-try again with a fresh token. An unexpected disconnect after connection also
-resets the controls and refreshes credits; an intentional hangup does not show a
-connection error.
+The browser opens the microphone before requesting a token and prefers the
+saved audio input. Capture failures show localized guidance and a retry in the
+call panel. An unanswered permission request times out after 30 seconds, and a
+late capture is released.
+The call-token request has its own 30-second deadline covering the response
+body. The browser allows another 30 seconds to connect to LiveKit and publish
+the captured track, including regional retries. A deadline expiry or terminal
+connection error disconnects the room, shows a localized message, and resets
+the call controls so the user can try again with a fresh token. An unexpected
+disconnect after connection also resets the controls and refreshes credits.
 
-In this audio-only wrapper, `LiveKitRoom.onError` after connection reports
-microphone acquisition or publishing failures. Every such error shows localized
-microphone guidance and disconnects the room, including publish timeouts,
-negotiation failures, and capture aborts without a recognized device error name.
-Microphone permission, missing-device, busy-device, and constraint errors show
-localized microphone guidance and disconnect the room, including after connection.
+The in-call status reports when the microphone track ends or the device stops
+providing audio, and clears when the device or a replacement track recovers.
+Initial microphone publish failures show localized guidance and disconnect the
+room.
 
 Predefined character prompt text never reaches the browser. The token route loads
 it with an admin query, chooses the requested localized prompt or English
 fallback, and places the result in LiveKit token metadata. Custom characters
 and custom scenes require a paid account.
+
+The token route chooses the call opener with
+`getInitialInstruction(language, model)` from `apps/web/data/playground-state.ts`.
+Openers use the selected language and omit breathy markup for TTS pipeline models.
 
 Every call-token request captures the browser clock as `clientTime`, an ISO
 timestamp, and `timeZone`, an IANA zone such as `Europe/Rome`. The route validates
@@ -607,14 +642,24 @@ Flow:
    dies or fails between the claim and that write, the claim is left alone and
    parked as `failed` after 15 minutes (never resubmitted, since the batch may
    already be billed), with the batch id in the Sentry error when it is known.
-4. Failed requests never persist an analysis row. Retryable failures return to
-   `pending` for up to 3 submissions, then park as `failed` with `last_error`.
-   The analysis scripts count their failures in the same `attempts` column and
-   skip parked sessions; `backfill-call-analysis --retry-failed` reprocesses
-   them. Each in-flight batch is reconciled in isolation
-   (one unreadable batch id is reported to Sentry and skipped, not fatal), and
-   a batch that has not settled after 48 hours is abandoned: its rows return
-   to `pending` under the same attempt limit.
+4. The drain saves analyses only on success. `attempts` counts batches xAI
+   accepted. The drain returns retryable failures to `pending` until the
+   third submission, then marks them `failed` and records
+   the reason in `last_error`. It marks empty transcripts as `failed` before
+   submission and stops retrying as soon as xAI returns a recognized batch
+   refusal. The drain log counts these in `emptyTranscripts` and `refused`.
+   Other failures that stop automatic retries are reported to Sentry as
+   `Call analysis sessions parked as failed`, with session IDs and errors.
+   A batch failure only updates rows still submitted to that batch.
+
+   The [analysis scripts](./scripts/README.md#investigate-failed-analyses)
+   skip recognized refusals and sessions that failed three attempts by
+   default. A successful backfill marks an existing queue row `completed`.
+
+   The drain checks each in-flight batch separately. It reports unreadable
+   batches to Sentry and continues. If a batch is still in flight after
+   48 hours, the drain returns its rows to `pending` if they have attempts
+   left.
 
 Shared code: prompt, schema and row mapping in `apps/web/lib/ai/analyze-call.ts`,
 the Batch API client in `apps/web/lib/ai/xai-batch.ts`, and the call-analysis
@@ -724,8 +769,9 @@ Inactive profiles removed by the retention script are restored on dashboard
 return through `ensureUserApplicationState`. Billing recovery does not restore
 deleted files or characters.
 
-Account deletion clears `call_sessions.transcript` and revokes every owned API
-key through `lib/supabase/api-keys.ts`. Call-session metering fields and immutable
+Account deletion clears `call_sessions.transcript`, erases the user's feedback,
+and revokes every owned API key through `lib/supabase/api-keys.ts`.
+Call-session metering fields and immutable
 `usage_events` remain available for billing and provider-cost reporting through
 `lib/usage-costs.ts`. API-key rows remain as audit references; setting
 `is_active = false` prevents them from authenticating external API requests.
