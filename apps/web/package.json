@@ -58,7 +58,7 @@
     "@livekit/components-react": "2.9.26",
     "@livekit/components-styles": "^1.2.0",
     "@livekit/krisp-noise-filter": "^0.4.5",
-    "@livekit/protocol": "1.53.0",
+    "@livekit/protocol": "1.55.0",
     "@lobehub/streamdown": "1.4.6",
     "@mistralai/mistralai": "^2.1.2",
     "@next/bundle-analyzer": "16.5.0",
