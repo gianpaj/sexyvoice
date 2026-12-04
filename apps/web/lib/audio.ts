@@ -1,6 +1,6 @@
 import { parseBuffer } from 'music-metadata';
 
-import { isWav } from '@/lib/audio/wav';
+import { isWav } from './audio/wav.ts';
 
 interface WavConversionOptions {
   bitsPerSample: number;
