@@ -24,6 +24,8 @@ export async function getCallVoices() {
       'id, name, type, description, sample_url, feature, model, language, sort_order',
     )
     .eq('feature', 'call')
+    // Public Inworld voices belong to public characters, not the picker.
+    .eq('model', 'xai')
     .eq('is_public', true)
     .order('sort_order')
     .order('name');
@@ -109,7 +111,7 @@ export async function resolveCharacterPrompt(characterId: string) {
     .select(
       `
       id, is_public, user_id, voice_id, session_config,
-      voices ( is_public ),
+      voices ( is_public, model ),
       prompts ( prompt, localized_prompts )
     `,
     )

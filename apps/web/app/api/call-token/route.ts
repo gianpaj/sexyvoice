@@ -190,6 +190,7 @@ export async function POST(request: Request) {
     // A selected character supplies the prompt, model, and voice together.
     let resolvedInstructions = clientInstructions;
     let isPaidUser: boolean | undefined;
+    let isPublicCharacter = false;
     let voiceId: string | undefined;
 
     if (selectedPresetId) {
@@ -204,6 +205,7 @@ export async function POST(request: Request) {
           return APIErrorResponse('Character not found', 404);
         }
 
+        isPublicCharacter = character.is_public;
         if (!character.is_public) {
           isPaidUser = await hasUserPaid(user.id);
           if (!isPaidUser) {
@@ -250,8 +252,12 @@ export async function POST(request: Request) {
       model = normalizeModelId(savedConfig.data.model);
       if (linked && model !== ModelId.INWORLD_TTS)
         return APIErrorResponse('Conversation not found', 404);
+      // A public Inworld character names a public voices row of that provider.
+      const provider = callVoiceProvider(model);
       const voice =
-        character.voices?.is_public && character.voice_id !== CLONED_VOICE_ID
+        character.voices?.is_public &&
+        character.voice_id !== CLONED_VOICE_ID &&
+        (!provider || character.voices.model === provider)
           ? { id: character.voice_id }
           : null;
       voiceId = (
@@ -268,7 +274,7 @@ export async function POST(request: Request) {
       return APIErrorResponse('Voice not found', 404);
     }
 
-    if (!selectedPresetId || callVoiceProvider(model)) {
+    if (!selectedPresetId || (callVoiceProvider(model) && !isPublicCharacter)) {
       isPaidUser ??= await hasUserPaid(user.id);
       if (!isPaidUser) {
         return APIErrorResponse(

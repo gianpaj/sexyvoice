@@ -274,12 +274,23 @@ project, and Supabase project. Follow the [migration order](#conversation-and-ac
 Vercel uses `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `XAI_API_KEY`,
 and the existing LiveKit credentials.
 
-Sign in as a paid account and select a custom character with an owned Inworld
-voice. Test typed replies in a call, hangup, and resuming an existing thread.
-Confirm that a Grok Realtime character starts a regular call. Calls and text
-replies use the account's normal credit balance.
+Chat works with characters whose `session_config.model` is `inworld-tts`.
+Every account can use public ones; custom ones need a paid account and a
+saved Inworld voice. Calls and text replies use the account's normal credit
+balance, and free accounts keep their call time limit.
 
-For local testing, use an account with a `purchase` or `topup` credit transaction.
+Test both cases. As a free account with credits, select a public Inworld
+character. As a paid account, select a custom character with an owned Inworld
+voice. Test typed replies in a call, hangup, and resuming an existing thread.
+Confirm that a Grok Realtime character starts a regular call. For local paid
+testing, use an account with a `purchase` or `topup` credit transaction.
+
+A public Inworld character's `voice_id` names a public `voices` row with
+`feature = 'call'` and `model = 'inworld'`, whose `name` is the Inworld voice
+ID. Leave `audioReferenceId` out of its `session_config`. Any caller can
+resolve that row, and the call voice picker lists only `xai` rows. Deploy
+SexyCall before adding one: older workers look up Inworld voices only among
+the caller's saved voices.
 
 ### LiveKit and call analysis
 

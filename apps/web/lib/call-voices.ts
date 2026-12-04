@@ -68,6 +68,29 @@ export function callReadiness(
   };
 }
 
+/**
+ * Characters whose calls share a thread with text chat: public Inworld
+ * characters, and custom ones with a saved Inworld voice and a prompt.
+ * `listVoiceChatCharacters` applies the same rule on the server.
+ */
+export function chatCharacterIds(
+  presets: Pick<Preset, 'id' | 'instructions' | 'isPublic' | 'sessionConfig'>[],
+  savedVoices: Pick<SavedCallVoice, 'id' | 'provider'>[],
+) {
+  return presets.flatMap(({ id, instructions, isPublic, sessionConfig }) =>
+    sessionConfig.model === ModelId.INWORLD_TTS &&
+    (isPublic ||
+      (instructions.trim() &&
+        savedVoices.some(
+          (voice) =>
+            voice.id === sessionConfig.audioReferenceId &&
+            voice.provider === 'inworld',
+        )))
+      ? [id]
+      : [],
+  );
+}
+
 /** Owner-checked proxy for a saved voice's reference audio. */
 export const savedVoiceSampleUrl = (id: string) =>
   `/api/audio-references/${id}/sample`;
