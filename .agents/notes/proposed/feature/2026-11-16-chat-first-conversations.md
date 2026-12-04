@@ -155,14 +155,10 @@ deployment verification. Memory extraction/check calls and embeddings add
 cost beyond the metered chat-token estimate. New threads retain enabled
 long-term memory; forgetting remains a separate user action.
 
-### Hosted preview
+### Hosted deployment
 
-The branch-scoped `VOICE_CHAT_PREVIEW_USER_IDS` allowlist enables the Python
-Inworld call and Next.js text chat for paid test accounts. Preview uses the
-shared Supabase project and the deployed SexyCall worker. Local access uses
-Supabase sign-in and the existing character eligibility checks. The unbilled
-WebSocket comparison requires a separate enable switch on Preview so the
-chat allowlist alone leaves it closed. See [deployment order](../../../../docs/devops.md#python-calls-and-nextjs-chat-on-vercel-preview).
+Paid accounts can use the Python Inworld call and Next.js text chat with an
+eligible custom character. See [deployment order](../../../../docs/devops.md#python-calls-and-nextjs-chat).
 
 Chat status treats a Python call as stale when its metering timestamp is
 over five minutes old or the call started over six hours ago, matching the

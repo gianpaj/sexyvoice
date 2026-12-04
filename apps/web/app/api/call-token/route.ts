@@ -33,7 +33,6 @@ import {
   resolveCharacterPrompt,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import { canUseCallChat } from '@/lib/voice-chat/access';
 
 const savedVoiceConfigSchema = z.object({
   audioReferenceId: z.uuid().nullish(),
@@ -161,7 +160,7 @@ export async function POST(request: Request) {
 
     let sceneInstructions = clientSceneInstructions;
     if (linked) {
-      if (!(canUseCallChat(user.id) && selectedPresetId))
+      if (!selectedPresetId)
         return APIErrorResponse('Conversation not found', 404);
       const { data: thread, error } = await supabase
         .from('conversations')

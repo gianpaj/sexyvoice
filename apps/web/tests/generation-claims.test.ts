@@ -543,8 +543,9 @@ describe('Generation route claims authentication', () => {
       const conversationId = '56d661f9-13e3-45ea-8c88-9d15c82c4622';
       const audioReferenceId = '63765019-12dc-46b6-85e3-dd8b5238c9a0';
       vi.stubEnv('LIVEKIT_AGENT_NAME', agentName);
-      vi.stubEnv('NODE_ENV', 'development');
-      vi.stubEnv('VERCEL_ENV', 'development');
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('VERCEL_ENV', 'production');
+      vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', undefined);
       mocks.getClaims.mockResolvedValue({
         data: { claims: { sub: userId } },
         error: null,
@@ -579,17 +580,16 @@ describe('Generation route claims authentication', () => {
         user_id: userId,
         voice_id: CLONED_VOICE_ID,
       });
-      const linked = await callToken(
-        jsonRequest('call-token', {
-          ...callBody,
-          conversationId,
-          selectedPresetId: presetId,
-          sessionConfig: {
-            ...callBody.sessionConfig,
-            audioReferenceId: '11111111-1111-4111-8111-111111111111',
-          },
-        }),
-      );
+      const linkedBody = {
+        ...callBody,
+        conversationId,
+        selectedPresetId: presetId,
+        sessionConfig: {
+          ...callBody.sessionConfig,
+          audioReferenceId: '11111111-1111-4111-8111-111111111111',
+        },
+      };
+      const linked = await callToken(jsonRequest('call-token', linkedBody));
       expect(linked.status).toBe(200);
       expect(queries.resolveCharacterPrompt).toHaveBeenCalledExactlyOnceWith(
         presetId,
@@ -617,6 +617,11 @@ describe('Generation route claims authentication', () => {
         audioReferenceId,
         roomName: config?.name,
       });
+
+      vi.mocked(queries.hasUserPaid).mockResolvedValue(false);
+      const free = await callToken(jsonRequest('call-token', linkedBody));
+      expect(free.status).toBe(403);
+      expect(mocks.token).toHaveBeenCalledTimes(2);
     },
   );
 

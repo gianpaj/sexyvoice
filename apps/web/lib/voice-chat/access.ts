@@ -5,26 +5,6 @@ export function isLocalVoiceChatEnvironment() {
   );
 }
 
-function previewAllowlist() {
-  if (process.env.VERCEL_ENV === 'preview')
-    return process.env.VOICE_CHAT_PREVIEW_USER_IDS?.trim();
-}
-
-export function isCallChatEnabled() {
-  return isLocalVoiceChatEnvironment() || Boolean(previewAllowlist());
-}
-
-export function canUseCallChat(userId: string) {
-  return (
-    isLocalVoiceChatEnvironment() ||
-    Boolean(
-      previewAllowlist()
-        ?.split(',')
-        .some((id) => id.trim() === userId),
-    )
-  );
-}
-
 export function isVoiceChatRequestOrigin(request: Request) {
   const origin = request.headers.get('origin');
   if (!origin) return false;

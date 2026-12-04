@@ -6,7 +6,7 @@ import type { RawData } from 'ws';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { createClient } from '@/lib/supabase/server';
-import { canUseCallChat, isCallChatEnabled } from '@/lib/voice-chat/access';
+import { isLocalVoiceChatEnvironment } from '@/lib/voice-chat/access';
 import { createVoiceProbe } from '@/lib/voice-websocket/probe';
 import {
   MAX_BUFFERED_BYTES,
@@ -21,12 +21,13 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 export async function GET(request: Request) {
-  if (
-    !isCallChatEnabled() ||
-    (process.env.VERCEL_ENV === 'preview' &&
-      process.env.VOICE_WEBSOCKET_PROBE_ENABLED !== 'true')
-  )
-    return APIErrorResponse('Not found', 404);
+  const local = isLocalVoiceChatEnvironment();
+  const previewAllowlist =
+    process.env.VERCEL_ENV === 'preview' &&
+    process.env.VOICE_WEBSOCKET_PROBE_ENABLED === 'true'
+      ? process.env.VOICE_CHAT_PREVIEW_USER_IDS?.trim()
+      : undefined;
+  if (!(local || previewAllowlist)) return APIErrorResponse('Not found', 404);
   const url = new URL(request.url);
   if (request.headers.get('origin') !== url.origin)
     return APIErrorResponse('Invalid origin', 403);
@@ -35,7 +36,13 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   const claims = await getVerifiedClaims(supabase);
   if (!claims?.sub) return APIErrorResponse('Unauthorized', 401);
-  if (!canUseCallChat(claims.sub)) return APIErrorResponse('Not found', 404);
+  if (
+    !(
+      local ||
+      previewAllowlist?.split(',').some((id) => id.trim() === claims.sub)
+    )
+  )
+    return APIErrorResponse('Not found', 404);
   const requestedSeconds = Number(url.searchParams.get('leaseSeconds') ?? 60);
   if (
     !Number.isInteger(requestedSeconds) ||

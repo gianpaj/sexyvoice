@@ -69,7 +69,6 @@ const requestVoice = (id: string) =>
 describe('Voice chat call dispatch', () => {
   it('accepts a bodyless POST in local development without an allowlist', async () => {
     enable();
-    vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', undefined);
     const emptyRequest = request(undefined, '');
     expect(emptyRequest.body).not.toBeNull();
     expect((await POST(emptyRequest)).status).toBe(200);

@@ -39,16 +39,15 @@ export function chatRunId(id: string) {
 }
 
 export function createChatDb() {
-  const isPreview = process.env.VERCEL_ENV === 'preview';
-  const localUrl = isLocalVoiceChatEnvironment()
+  const local = isLocalVoiceChatEnvironment();
+  const localUrl = local
     ? process.env.VOICE_CHAT_LOCAL_SUPABASE_URL?.trim()
     : undefined;
   const url = new URL(localUrl || process.env.NEXT_PUBLIC_SUPABASE_URL || '');
   const key = process.env.SUPABASE_SECRET_KEY;
-  const permittedUrl = isPreview
-    ? url.protocol === 'https:'
-    : isLocalVoiceChatEnvironment() &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  const permittedUrl = local
+    ? ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    : url.protocol === 'https:';
   if (!(key && permittedUrl))
     throw new Error('Invalid Supabase configuration for voice chat');
   return createClient<Database>(url.href, key, {

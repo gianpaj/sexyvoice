@@ -289,7 +289,10 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   through Node type stripping. Use relative imports with `.ts` extensions in
   those modules.
 
-### Internal voice chat
+### Voice chat
+
+Paid accounts can use linked Inworld calls and standalone text chat. See the
+[deployment guide](docs/devops.md#python-calls-and-nextjs-chat).
 
 `NEXT_PUBLIC_SITE_URL` supplies an additional dev hostname and the exact
 allowed origin for the internal call-token route behind an HTTPS proxy.
@@ -301,10 +304,8 @@ The internal `/dashboard/voice-spike` chat uses `XAI_API_KEY` in Next.js
 and requires a loopback Supabase API. Set `VOICE_CHAT_LOCAL_SUPABASE_URL`
 to that API when the browser uses a Tailnet proxy.
 
-Local voice chat and the WebSocket comparison require a Supabase sign-in.
-Vercel Preview uses `VOICE_CHAT_PREVIEW_USER_IDS`. The WebSocket comparison
-also needs `VOICE_WEBSOCKET_PROBE_ENABLED=true` on Preview because it uses
-provider resources without charging credits. Both hosted paths reject production.
+The unbilled WebSocket comparison requires a Supabase sign-in. Preview tests
+also need `VOICE_WEBSOCKET_PROBE_ENABLED=true` and `VOICE_CHAT_PREVIEW_USER_IDS`.
 The JS browser demo at `/{lang}/dashboard/voice-spike` is local only and uses
 the `sexyvoice-voice-chat` worker. Enable that worker with
 `VOICE_CHAT_WORKER_ENABLED=true` and configure the test LiveKit project, xAI,
