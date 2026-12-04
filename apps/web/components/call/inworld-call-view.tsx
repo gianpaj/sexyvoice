@@ -136,7 +136,7 @@ export function InworldCallView({
         )}
         <Button
           aria-label={t(typing ? 'closeChat' : 'switchToChat')}
-          className="size-11 shrink-0 text-[#c3b6ff] hover:bg-[#221e52] hover:text-[#c3b6ff]"
+          className="size-11 shrink-0 rounded-full border border-[#c3b6ff]/30 bg-[#c3b6ff]/10 text-[#c3b6ff] hover:bg-[#c3b6ff]/20 hover:text-[#c3b6ff] [&_svg]:size-5"
           disabled={disabled}
           onClick={typing ? onReturnToVoice : onType}
           size="icon"
