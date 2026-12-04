@@ -1,9 +1,9 @@
 import type { GenerateContentResponse } from '@google/genai';
-import { type ClassValue, clsx } from 'clsx';
 import { customAlphabet } from 'nanoid';
 import { redirect } from 'next/navigation';
 import type { Prediction } from 'replicate';
-import { twMerge } from 'tailwind-merge';
+
+export { cn } from 'cn';
 
 import type { CloneProvider } from '@/lib/clone/constants';
 import { getVoxtralDollarCost, type VoxtralModel } from '@/lib/clone/voxtral';
@@ -12,10 +12,6 @@ import {
   resolveTtsCatalogModel,
   TTS_MODEL_CATALOG,
 } from '@/lib/tts/model-catalog';
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
 
 export const nanoid = customAlphabet(
   '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',

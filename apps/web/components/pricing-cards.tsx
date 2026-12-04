@@ -1,6 +1,5 @@
 'use client';
 
-import clsx from 'clsx';
 import { Check, Gift, Loader2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
@@ -138,7 +137,7 @@ export function PricingCards({
       </p>
 
       <div
-        className={clsx('grid gap-6', {
+        className={cn('grid gap-6', {
           'md:grid-cols-1 lg:grid-cols-3': plans.length === 3,
           'md:grid-cols-2 lg:grid-cols-4': plans.length === 4,
         })}
