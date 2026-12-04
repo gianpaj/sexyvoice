@@ -699,6 +699,48 @@ declare type Database = {
         };
         Relationships: [];
       };
+      speech_generation_jobs: {
+        Row: {
+          created_at: string;
+          id: string;
+          language: string;
+          model: string;
+          run_id: string | null;
+          script: string;
+          status: string;
+          style: string | null;
+          user_id: string;
+          voice_id: string;
+          voice_name: string;
+        };
+        Insert: {
+          created_at?: string;
+          id: string;
+          language: string;
+          model: string;
+          run_id?: string | null;
+          script: string;
+          status?: string;
+          style?: string | null;
+          user_id: string;
+          voice_id: string;
+          voice_name: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          language?: string;
+          model?: string;
+          run_id?: string | null;
+          script?: string;
+          status?: string;
+          style?: string | null;
+          user_id?: string;
+          voice_id?: string;
+          voice_name?: string;
+        };
+        Relationships: [];
+      };
       usage_events: {
         Row: {
           api_key_id: string | null;
@@ -886,6 +928,18 @@ declare type Database = {
           source_type: Database['public']['Enums']['usage_source_type'];
           total_credits: number;
         }[];
+      };
+      grant_purchased_credits: {
+        Args: {
+          p_amount: number;
+          p_description: string;
+          p_metadata: Json;
+          p_reference_id: string;
+          p_subscription_id?: string;
+          p_type: Database['public']['Enums']['credit_transaction_type'];
+          p_user_id: string;
+        };
+        Returns: boolean;
       };
       increment_user_credits: {
         Args: { credit_amount_var: number; user_id_var: string };

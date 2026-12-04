@@ -37,11 +37,20 @@ const banner = {
   theme: 'blue',
 } satisfies ResolvedBanner;
 
-function clearDismissCookie() {
-  return setCookie(DISMISS_COOKIE, '', {
-    expires: new Date(0),
-    path: '/',
-  });
+const OTHER_DISMISS_COOKIE = 'banner-black-friday-dismissed';
+const otherBanner = {
+  ...banner,
+  ariaLabelDismiss: 'Dismiss Black Friday promo',
+  dismiss: { cookieKey: OTHER_DISMISS_COOKIE, days: 7 },
+  id: 'blackFridayBanner',
+  kind: 'promo',
+  text: 'Black Friday: double credits.',
+} satisfies ResolvedBanner;
+
+async function clearDismissCookie() {
+  for (const cookieKey of [DISMISS_COOKIE, OTHER_DISMISS_COOKIE]) {
+    await setCookie(cookieKey, '', { expires: new Date(0), path: '/' });
+  }
 }
 
 describe('Banner', () => {
@@ -54,7 +63,7 @@ describe('Banner', () => {
   });
 
   it('includes the server-resolved dashboard banner in the initial markup', () => {
-    const html = renderToString(<Banner banner={banner} inDashboard />);
+    const html = renderToString(<Banner banners={[banner]} inDashboard />);
 
     expect(html).toContain('data-dashboard-banner');
     expect(html).toContain(banner.text);
@@ -62,7 +71,7 @@ describe('Banner', () => {
 
   it('hides a cached dashboard banner when its dismissal cookie is already set', async () => {
     await setCookie(DISMISS_COOKIE, 'true', { path: '/' });
-    const { container } = render(<Banner banner={banner} inDashboard />);
+    const { container } = render(<Banner banners={[banner]} inDashboard />);
 
     await waitFor(() => {
       expect(container.querySelector('[data-dashboard-banner]')).toBeNull();
@@ -85,7 +94,7 @@ describe('Banner', () => {
     try {
       container.innerHTML = renderToString(
         <div>
-          <Banner banner={timedBanner} inDashboard />
+          <Banner banners={[timedBanner]} inDashboard />
           <main />
         </div>,
       );
@@ -96,7 +105,7 @@ describe('Banner', () => {
         root = hydrateRoot(
           container,
           <div>
-            <Banner banner={timedBanner} inDashboard />
+            <Banner banners={[timedBanner]} inDashboard />
             <main />
           </div>,
           { onRecoverableError },
@@ -119,7 +128,7 @@ describe('Banner', () => {
       await act(async () => {
         container = render(
           <Banner
-            banner={{ ...banner, countdown: expiredCountdown }}
+            banners={[{ ...banner, countdown: expiredCountdown }]}
             inDashboard={inDashboard}
           />,
         ).container;
@@ -129,12 +138,79 @@ describe('Banner', () => {
     },
   );
 
-  it('keeps public banners hidden until the client checks dismissal cookies', () => {
-    expect(renderToString(<Banner banner={banner} />)).toBe('');
+  it('includes public banners in the initial markup to avoid layout shift', () => {
+    expect(renderToString(<Banner banners={[banner]} />)).toContain(
+      banner.text,
+    );
+  });
+
+  it('reserves the countdown row in the initial markup', () => {
+    const html = renderToString(
+      <Banner
+        banners={[
+          {
+            ...banner,
+            countdown: { ...expiredCountdown, endDate: '2999-01-01T00:00:00Z' },
+          },
+        ]}
+      />,
+    );
+
+    expect(html).toContain(expiredCountdown.labels.prefix);
+    expect(html).toContain('--');
+  });
+
+  it('hides a public banner when its dismissal cookie is already set', async () => {
+    await setCookie(DISMISS_COOKIE, 'true', { path: '/' });
+    const { container } = render(<Banner banners={[banner]} />);
+
+    await waitFor(() => {
+      expect(container.querySelector('[data-promo-theme]')).toBeNull();
+    });
+  });
+
+  it('shows the next banner when a higher-priority one was dismissed', async () => {
+    await setCookie(DISMISS_COOKIE, 'true', { path: '/' });
+    render(<Banner banners={[banner, otherBanner]} />);
+
+    expect(await screen.findByText(otherBanner.text)).toBeInTheDocument();
+    expect(screen.queryByText(banner.text)).toBeNull();
+  });
+
+  it('hides every banner for the page view after a dismissal', async () => {
+    const user = userEvent.setup();
+    render(<Banner banners={[banner, otherBanner]} />);
+
+    await user.click(
+      await screen.findByRole('button', { name: banner.ariaLabelDismiss }),
+    );
+
+    expect(screen.queryByText(banner.text)).toBeNull();
+    expect(screen.queryByText(otherBanner.text)).toBeNull();
+  });
+
+  it('keeps a banner dismissed while the cookie check is still pending', async () => {
+    let resolveCookie: (value: null) => void = () => undefined;
+    vi.stubGlobal('cookieStore', {
+      get: () =>
+        new Promise<null>((resolve) => {
+          resolveCookie = resolve;
+        }),
+      set: vi.fn().mockResolvedValue(undefined),
+    });
+    const user = userEvent.setup();
+    render(<Banner banners={[banner]} />);
+
+    await user.click(
+      screen.getByRole('button', { name: banner.ariaLabelDismiss }),
+    );
+    await act(async () => resolveCookie(null));
+
+    expect(screen.queryByText(banner.text)).toBeNull();
   });
 
   it('centers the dashboard message and CTA without a fixed overlay', async () => {
-    const { container } = render(<Banner banner={banner} inDashboard />);
+    const { container } = render(<Banner banners={[banner]} inDashboard />);
     const cta = await screen.findByRole('link', { name: banner.ctaText });
     const surface = container.querySelector('[data-promo-theme]');
     const layout = surface?.firstElementChild;
@@ -180,7 +256,7 @@ describe('Banner', () => {
   });
 
   it('centers public desktop copy between balanced side columns and keeps mobile layout unchanged', async () => {
-    const { container } = render(<Banner banner={banner} />);
+    const { container } = render(<Banner banners={[banner]} />);
     const dismiss = await screen.findByRole('button', {
       name: banner.ariaLabelDismiss,
     });
@@ -206,7 +282,7 @@ describe('Banner', () => {
   it.each([true, false])(
     'uses themed dismiss interactions (dashboard: %s)',
     async (inDashboard) => {
-      render(<Banner banner={banner} inDashboard={inDashboard} />);
+      render(<Banner banners={[banner]} inDashboard={inDashboard} />);
       const dismiss = await screen.findByRole('button', {
         name: banner.ariaLabelDismiss,
       });
@@ -223,7 +299,9 @@ describe('Banner', () => {
   );
 
   it('renders a non-dismissible dashboard banner without a close button', async () => {
-    render(<Banner banner={{ ...banner, dismissible: false }} inDashboard />);
+    render(
+      <Banner banners={[{ ...banner, dismissible: false }]} inDashboard />,
+    );
 
     expect(
       await screen.findByRole('link', { name: banner.ctaText }),
@@ -238,7 +316,7 @@ describe('Banner', () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
 
-    render(<Banner banner={banner} inDashboard />);
+    render(<Banner banners={[banner]} inDashboard />);
 
     const dismissButton = await screen.findByRole('button', {
       name: banner.ariaLabelDismiss,

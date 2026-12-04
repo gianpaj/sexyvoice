@@ -154,9 +154,9 @@
     },
     "cta": {
       "freeCredits": "Start med 10.000 gratis kreditter",
-      "title": "Klar til at finde din stemme?",
-      "subtitle": "Slut dig til tusindvis af skabere, der stoler på vores platform til at skabe realistisk følelsesrig tale.",
-      "action": "Opret din første stemme"
+      "title": "Dine ord, med følelse",
+      "subtitle": "Skriv en sætning, og hør den grine, sukke eller hviske. Eller ring til en karakter, og tal med den.",
+      "action": "Prøv det gratis"
     },
     "voiceCall": {
       "hero": {
@@ -182,7 +182,7 @@
       "customCharacter": {
         "title": "Ring til en karakter med din egen stemme",
         "subtitle": "Giv den en personlighed, og vælg en af vores stemmer, eller klon en ud fra 10 sekunders lyd: din egen eller en, du har rettighederne til. Ring til den, når du vil – den er i rollen hver eneste gang.",
-        "note": "Lås op for egne karakterer med et kreditkøb eller abonnement.",
+        "note": "Lås op for egne karakterer med et engangskøb eller abonnement.",
         "action": "Skab din karakter",
         "cloningLink": "Se, hvordan stemmekloning virker"
       },
@@ -201,7 +201,7 @@
       "callSection": {
         "title": "Ring så til den",
         "subtitle": "Giv din klonede stemme til en karakter, og tal med den live i realtid.",
-        "note": "Lås op for opkald med klonede stemmer med et kreditkøb eller abonnement.",
+        "note": "Lås op for opkald med klonede stemmer med et engangskøb eller abonnement.",
         "action": "Prøv et stemmeopkald"
       },
       "cta": {
@@ -284,8 +284,8 @@
               "answer": "Tryk på opkaldsknappen, og du bliver straks forbundet til et privat AI-stemmeopkald. Du kan tale naturligt, afbryde, skifte emne eller bare lytte – dit opkald flyder som en rigtig samtale."
             },
             {
-              "question": "Kan jeg ringe til en karakter med min egen stemme?",
-              "answer": "Ja. Et engangskøb af kreditter eller en abonnementsbetaling låser op for gemte stemmer. Opret en karakter og vælg \"Klon en stemme\", eller brug \"Gem en stemme til opkald\" på Klon-siden. Optag eller upload mindst 10 sekunder af din stemme, og vælg den som karakterens stemme."
+              "question": "Hvordan starter jeg et stemmeopkald med en klonet stemme?",
+              "answer": "Gå til opkaldssiden, opret en karakter, og vælg din gemte klonede stemme. Gem karakteren, og start opkaldet. Hvis du ikke har gemt en stemme endnu, så vælg \"Klon en stemme\", når du opretter karakteren, eller \"Gem en stemme til opkald\" på Klon-siden. Optag eller upload mindst 10 sekunder af din stemme. Et engangskøb af kreditter eller en abonnementsbetaling låser op for egne karakterer og gemte stemmer."
             },
             {
               "question": "Hvor meget koster det?",
@@ -316,6 +316,18 @@
             {
               "question": "Hvad kan jeg bruge stemmegenerering til?",
               "answer": "Lav lyd til videoer, podcasts, lydbøger, spil, kurser og opslag på sociale medier. Brug kun stemmer og indhold, du har rettighederne til."
+            },
+            {
+              "question": "Kan jeg prøve det, før jeg betaler?",
+              "answer": "Nye konti får 10.000 gratis kreditter. Intet kreditkort påkrævet."
+            },
+            {
+              "question": "Må jeg bruge lyden kommercielt?",
+              "answer": "Ja. Du ejer den lyd, du genererer, og må bruge den kommercielt, hvis du har rettighederne til de stemmer og det indhold, du bruger."
+            },
+            {
+              "question": "Hvor længe gemmes genererede lydfiler?",
+              "answer": "Genereret lyd gemmes i 30 dage på gratis konti og 90 dage på betalte konti. Download de filer, du vil beholde."
             }
           ]
         },
@@ -324,12 +336,28 @@
           "category": "Priser & adgang",
           "questions": [
             {
-              "question": "Hvor mange kreditter har jeg brug for?",
-              "answer": "Nye brugere får 10.000 gratis kreditter. Hvor meget tale du kan generere, afhænger af stemmen, modellen og teksten. Køb kreditter én gang, eller få månedlige kreditter med et abonnement. Stemmegenerering og opkald bruger samme saldo."
+              "question": "Skal jeg købe kreditter én gang eller abonnere?",
+              "answer": "Et engangskøb tilføjer kreditter uden abonnement. Abonnér for at modtage kreditter hver måned med en abonnementsbonus på 15%."
             },
             {
-              "question": "Hvorfor vælge SexyVoice.ai?",
-              "answer": "Vi kombinerer premium stemmekvalitet med enkle værktøjer og fair priser. Uanset om du er skaber eller virksomhed, får du professionelle resultater uden kontrakter eller komplicerede opsætninger. De gratis kreditter gør det nemt at prøve alt."
+              "question": "Hvor meget kan jeg bruge mine kreditter til?",
+              "answer": "Liveopkald koster {count} kreditter pr. minut. Prisen for talegenerering afhænger af stemme, model og længde. Tale med en klonet stemme bruger flere kreditter end standardstemmer."
+            },
+            {
+              "question": "Udløber kreditter, eller overføres de?",
+              "answer": "Købte kreditter udløber ikke. Ubrugte købte kreditter overføres, også efter du har opsagt dit abonnement."
+            },
+            {
+              "question": "Hvornår fornyes mit abonnement?",
+              "answer": "Dit abonnement fornyes automatisk hver måned, indtil du opsiger det. En eventuel rabat for den første måned gælder kun den første betaling. Derefter gælder den normale månedspris, som vises ved betaling."
+            },
+            {
+              "question": "Kan jeg opsige og beholde mine kreditter?",
+              "answer": "Opsig via Stripes kundeportal på kreditter-siden. Dit abonnement er aktivt indtil slutningen af den betalte periode. Derefter stopper de månedlige fornyelser. Du kan fortsat bruge de kreditter, du har på din konto."
+            },
+            {
+              "question": "Kan jeg købe flere kreditter før næste fornyelse?",
+              "answer": "Ja. Du kan foretage et engangskøb af kreditter, mens du abonnerer, uden at vente på næste månedlige betaling."
             }
           ]
         },
@@ -358,9 +386,14 @@
     "billing": {
       "forever": "(for evigt)",
       "monthly": "/måned",
-      "oneTime": "Engangskøb"
+      "oneTime": "Engangskøb",
+      "oneTimeNote": "Én betaling. Intet abonnement.",
+      "monthlyNote": "Fornyes månedligt. Opsig når som helst.",
+      "introductoryPrice": "{firstPrice} den første måned, derefter {renewalPrice}/måned."
     },
     "plans": {
+      "pricePer1kCredits": "{price} pr. 1.000 kreditter",
+      "savePer1kCredits": "(spar {amount}/1.000)",
       "popular": "Mest populære",
       "startFree": "Start gratis",
       "buyCredits": "Køb kreditter",
@@ -379,31 +412,24 @@
           "Klon din stemme med kun 10 sekunders lyd"
         ]
       },
+      "paidFeatures": {
+        "title": "Inkluderet i alle betalte pakker",
+        "customCharacters": "Tilpassede figurer til stemmeopkald",
+        "longerText": "Op til dobbelt så meget tekst pr. talegenerering",
+        "apiAccess": "Adgang til API'et"
+      },
       "starter": {
-        "name": "Starter",
-        "description": "For afslappede brugere, der udforsker AI-lyd.",
-        "features": ["Alt i Gratis", "2× længere tekstgenerering", "API-adgang"]
+        "name": "Starter"
       },
       "standard": {
         "name": "Standard",
-        "description": "For hobbyfolk, der skaber projekter med AI-lyd og tilpassede stemmer.",
         "creditsWithAudio": "{numCredits} kreditter (~11 min lyd)",
-        "creditsWithPromo": "{numCredits} kreditter",
-        "features": [
-          "Alt i Gratis",
-          "2× længere tekstgenerering",
-          "Stemmeopkald: Brugerdefinerede karakterer"
-        ]
+        "creditsWithPromo": "{numCredits} kreditter"
       },
       "pro": {
         "name": "Pro",
-        "description": "For større kreative behov og dristigere indhold.",
         "creditsWithAudio": "{numCredits} kreditter (~125 minutters lyd)",
-        "creditsWithPromo": "{numCredits} kreditter",
-        "features": [
-          "Alt i Gratis",
-          "Stemmeopkald: Brugerdefinerede karakterer"
-        ]
+        "creditsWithPromo": "{numCredits} kreditter"
       }
     },
     "subscriptionScheduledToCancel": {
@@ -413,7 +439,7 @@
     },
     "topup": {
       "title": "Køb kreditter",
-      "description": "Fyld op på dine kreditter med det samme, eller abonner og få flere kreditter",
+      "description": "Tilføj kreditter med det samme, eller abonner og få flere kreditter",
       "buyCredits": "Køb kreditter",
       "onetimePurchase": "Engangskøb",
       "processing": "Behandler...",
@@ -465,7 +491,7 @@
     "balanceError": "Vi kunne ikke indlæse din kreditsaldo. Prøv igen.",
     "retryBalance": "Prøv igen",
     "title": "Kreditter",
-    "topupButton": "Fyld op",
+    "topupButton": "Tilføj kreditter",
     "totalCredits": "Total",
     "remainingCredits": "Resterende",
     "remainingTime": "Resterende tid"
@@ -637,6 +663,15 @@
     "instructionsRejected": "Opkaldet kunne ikke starte, fordi karakteren eller scenen ikke bestod AI-udbyderens sikkerhedstjek. Rediger karakteren eller scenen, og prøv igen.",
     "microphonePermissionDenied": "Mikrofonadgang nægtet. Tillad venligst mikrofonadgang og prøv igen.",
     "microphoneUnavailable": "Kunne ikke få adgang til din mikrofon. Kontrollér, at den er tilsluttet, luk andre apps, der bruger den, og prøv igen.",
+    "microphone": {
+      "checkFailed": "Tjek mislykkedes",
+      "denied": "Mikrofonadgangen blev afvist, eller dialogen blev lukket. Tillad adgang i webstedets indstillinger ved adresselinjen, og prøv igen.",
+      "dismissed": "Tillad mikrofonadgang, når browseren spørger, og prøv igen.",
+      "missing": "Der blev ikke fundet en mikrofon. Tilslut en mikrofon, eller slå den til i enhedens lydindstillinger.",
+      "busy": "Mikrofonen kunne ikke åbnes. Luk andre apps, der bruger den, og tjek lydindstillingerne.",
+      "unsupported": "Åbn webstedet via HTTPS i en browser, der understøtter mikrofonadgang.",
+      "unavailable": "Mikrofonen sender ingen lyd. Slå den til, eller tilslut den igen, og prøv igen."
+    },
     "disconnected": "Afbrudt",
     "availableInputs": "Tilgængelige input",
     "audioSettings": "Lydindstillinger",
@@ -674,7 +709,7 @@
       "voice": "Stemme",
       "clonedVoice": "Din klonede stemme",
       "microphone": "Mikrofon",
-      "micReady": "Klar",
+      "micReady": "Adgang tilladt",
       "micUnknown": "Din browser spørger dig",
       "micBlocked": "Blokeret af din browser",
       "micBlockedHelp": "{name} kan ikke høre dig endnu. Klik på låsen ved siden af webadressen, tillad mikrofonen, og prøv igen.",
@@ -777,7 +812,7 @@
       "stop": "Stop stemmeprøve af {name}",
       "showAll": "Vis alle ({count})",
       "showFewer": "Vis færre",
-      "cloneLimit": "Du har {max} stemmer. Slet en på Klon-siden for at gemme en ny."
+      "cloneLimit": "Du har {max} stemmer. Slet en for at gemme en ny."
     },
     "inCall": {
       "connecting": "Forbinder…",
@@ -785,10 +820,15 @@
       "thinking": "Tænker…",
       "speaking": "Taler",
       "muted": "Din mikrofon er slået fra",
+      "microphoneInterrupted": "Mikrofonen blev afbrudt. Tjek den, eller vælg en anden lydindgang.",
       "mute": "Slå mikrofon fra",
       "unmute": "Slå mikrofon til",
       "end": "Afslut opkald",
-      "audioSettings": "Lydindstillinger"
+      "audioSettings": "Lydindstillinger",
+      "record": "Optag",
+      "stopRecording": "Stop optagelse",
+      "recordVoice": "Kun stemme",
+      "recordVideo": "Stemme og video"
     },
     "ended": {
       "title": "Opkald med {name} afsluttet · {duration}",
@@ -796,7 +836,12 @@
       "callAgain": "Ring igen",
       "edit": "Rediger {name}",
       "makeYourOwn": "Lav din egen version",
-      "back": "Tilbage til karaktererne"
+      "back": "Tilbage til karaktererne",
+      "downloadAudio": "Download lyd",
+      "downloadVideo": "Download video",
+      "preparingVideo": "Klargør MP4…{progress, plural, =0 {} other { {progress, number, percent}}}",
+      "videoExportFailed": "MP4-filen kunne ikke klargøres.",
+      "downloadOriginalVideo": "Download originalen"
     },
     "clone": {
       "title": "Klon en stemme",
@@ -932,7 +977,6 @@
     "audioDurationInvalidVoxtral": "Referenceaudio skal være mindst __MIN__ sekunder til stemmekloning.",
     "audioDurationInvalidFallback": "Audio skal være mindst __MIN__ sekunder.",
     "audioConversionFailed": "Lydkonvertering mislykkedes. Prøv at optage igen.",
-    "audioConversionFailedWithMessage": "Lydkonvertering mislykkedes: __ERROR__",
     "unexpectedError": "Der opstod en uventet fejl",
     "loadingAudioProcessor": "Indlæser lydprocessor...",
     "audioProcessorError": "Lydprocessorfejl",
@@ -995,12 +1039,12 @@
     "dangerZone": {
       "title": "Farezone",
       "deleteAccount": {
-        "button": "Slet indhold",
-        "confirmTitle": "Vil du slette indhold fra din konto?",
-        "confirmDescription": "Dette sletter:\n• Genererede lydfiler fra lageret og din historik\n• Brugerdefinerede karakterer og deres prompts\n• Gemte minder fra opkald\n• Klonede stemmer\n\nDu bliver logget ud. Vi beholder dit login, din profil og dine resterende credits. Forbrugsoplysninger gemmes til fakturering og intern omkostningsopfølgning. Dine API-nøgler holder op med at virke. Hvis du logger ind igen med den samme e-mailadresse, får du adgang til den samme konto og de samme credits. Slettet indhold kan ikke gendannes.",
+        "button": "Slet konto eller indhold",
+        "confirmTitle": "Slet indhold",
+        "confirmDescription": "Din konto forbliver aktiv. Dette sletter:\n• Genererede lydfiler fra lageret og din historik\n• Brugerdefinerede karakterer og deres prompts\n• Gemte minder fra opkald\n• Klonede stemmer\n\nDu bliver logget ud. Du kan logge ind igen med samme e-mailadresse og beholde din profil og dine resterende credits. Dine API-nøgler holder op med at virke. Vi gemmer forbrugsoplysninger til fakturering og intern omkostningsopfølgning. Slettet indhold kan ikke gendannes.\n\nHvis du vil have hele din konto slettet, kan du skrive til info@sexyvoice.ai eller bruge den indbyggede chat.",
         "alertTitle": "Slet indhold fra din konto",
         "cancel": "Annuller",
-        "continue": "Fortsæt",
+        "continue": "Slet indhold",
         "errors": {
           "manageBilling": "Administrer fakturering",
           "subscriptionExists": "Din konto har stadig et Stripe-abonnement. Opsig det i faktureringsportalen, og vent, til det udløber, før du sletter dit indhold.",
@@ -1030,7 +1074,7 @@
         "action": "Handling"
       },
       "empty": "Ingen API-nøgler oprettet endnu.",
-      "unpaidEmpty": "Abonner eller fyld saldo på din konto for at oprette API-nøgler.",
+      "unpaidEmpty": "Abonner eller tilføj kreditter for at oprette API-nøgler.",
       "never": "Aldrig",
       "statusActive": "Aktiv",
       "statusRevoked": "Tilbagekaldt",
@@ -1100,11 +1144,11 @@
     "/tools/audio-converter": "Lydkonverter",
     "/tools/transcribe": "Lydtransskription",
     "titleAudioConverter": "Gratis Online Lydkonverter – MP3, WAV, FLAC & Mere",
-    "titleTranscribe": "Gratis Online Lydtransskription – Tale til Tekst på 99+ Sprog",
+    "titleTranscribe": "Gratis Online Lydtransskription – Tale til Tekst på 30+ Sprog",
     "descriptionAudioConverter": "Gratis online lydkonverter – Konverter MP3, WAV, FLAC, OGG, AAC, MP4 og flere formater direkte i din browser. Ingen upload påkrævet, 100% privat og offline. Drevet af FFmpeg.",
-    "descriptionTranscribe": "Gratis online lydtransskription – Transskriber lyd- og videofiler til tekst på 99+ sprog med OpenAI Whisper. 100% privat, kører direkte i din browser. Ingen upload påkrævet.",
+    "descriptionTranscribe": "Gratis online lydtransskription – Transskriber lyd- og videofiler til tekst på 30+ sprog med OpenAI Whisper. 100% privat, kører direkte i din browser. Ingen upload påkrævet.",
     "keywordsAudioConverter": "gratis lydkonverter, konverter mp3, konverter wav, konverter flac, konverter ogg, konverter aac, online lydkonverter, browser lydkonverter, offline lydkonverter, mp3 til wav, wav til mp3, lydformat konverter, ffmpeg online, privat lydkonverter",
-    "keywordsTranscribe": "gratis lydtransskription, transskriber lyd, tale til tekst, lyd til tekst, whisper transskription, openai whisper, offline transskription, browser transskription, stemme til tekst, gratis talegenkendelse, lydtransskription online, transskriber video, 99 sprog transskription, privat transskription",
+    "keywordsTranscribe": "gratis lydtransskription, transskriber lyd, tale til tekst, lyd til tekst, whisper transskription, openai whisper, offline transskription, browser transskription, stemme til tekst, gratis talegenkendelse, lydtransskription online, transskriber video, flersproget transskription, privat transskription",
     "keywordsLanding": "tekst til tale, AI stemmegenerator, stemmekloning, AI talesyntese, stemmegenerering, gratis TTS, udtryksfulde AI-stemmer, AI stemmeklon, talesyntese",
     "titleAudioJoiner": "Gratis Lyd Samler – Flet og Trim Lydfiler",
     "descriptionAudioJoiner": "Flet flere lydfiler og trim hvert segment direkte i din browser. Privat, gratis og uden upload.",
@@ -1198,12 +1242,13 @@
     }
   },
   "footer": {
-    "tagline": "AI-drevet stemmegenerering. Skab naturlig, udtryksfuld lyd på sekunder.",
+    "tagline": "Udtryksfulde AI-stemmer, du kan generere, klone og ringe til.",
     "featuresHeading": "Funktioner",
     "toolsHeading": "Værktøjer",
     "companyHeading": "Virksomhed",
     "legalHeading": "Juridisk",
     "statusPage": "Statusside",
+    "docs": "Dokumentation",
     "privacyPolicy": "Privatlivspolitik",
     "termsAndConditions": "Vilkår og betingelser",
     "copyright": "SexyVoice.ai. Alle rettigheder forbeholdes.",
@@ -1291,7 +1336,7 @@
     },
     "errors": {
       "loadingFailed": "Kunne ikke indlæse FFmpeg. Opdater venligst siden.",
-      "conversionFailed": "Konvertering mislykkedes. Prøv igen.",
+      "conversionFailed": "Filen kunne ikke konverteres. Tjek, at det er en gyldig lydfil.",
       "unsupportedFormat": "Ikke-understøttet filformat",
       "converterFailedToLoad": "Lydkonverteren kunne ikke indlæses. Opdater venligst siden.",
       "converterLoadFailed": "Kunne ikke indlæse lydkonverteren. Opdater venligst siden eller prøv en anden browser."
@@ -1392,6 +1437,7 @@
     "dropZone": {
       "title": "Tilføj lydfiler",
       "subtitle": "Upload en eller flere filer for at begynde redigering",
+      "subtitleMore": "Tilføj flere filer sidst på listen",
       "addFiles": "Tilføj filer"
     },
     "controls": {
@@ -1401,6 +1447,16 @@
       "join": "Flet",
       "joining": "Fletter...",
       "cancel": "Annuller"
+    },
+    "track": {
+      "trimStart": "Start på beskæring",
+      "trimEnd": "Slut på beskæring",
+      "moveUp": "Flyt segment op",
+      "moveDown": "Flyt segment ned",
+      "delete": "Slet segment",
+      "start": "Start: {time}",
+      "end": "Slut: {time}",
+      "duration": "Varighed: {time}"
     },
     "progress": {
       "processing": "Behandler"
@@ -1435,5 +1491,14 @@
     "emotions": "Følelser",
     "pace": "Tempo",
     "vocalSounds": "Stemmelyde"
+  },
+  "telegramStats": {
+    "signupConversion": {
+      "title": "Konvertering inden for {days} dage efter tilmelding",
+      "description": "Andel af tilmeldinger med en første betaling inden for {days} dage. Kun dage med en fuld periode vises.",
+      "dailyRate": "Daglig andel",
+      "movingAverage": "Glidende gennemsnit over {days} dage",
+      "latestAverage": "Seneste gennemsnit {rate}"
+    }
   }
 }

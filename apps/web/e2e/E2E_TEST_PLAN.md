@@ -36,7 +36,7 @@ The current suite covers the main dashboard surfaces with a mix of:
 | Area     | Route                    | Spec                         | POM                      | Mocking                                              |            Tests |
 | -------- | ------------------------ | ---------------------------- | ------------------------ | ---------------------------------------------------- | ---------------: |
 | Generate | `/en/dashboard/generate` | `generate-dashboard.spec.ts` | `pages/generate.page.ts` | `mocks/google-ai.mock.ts`                            | 14 _(1 skipped)_ |
-| Call     | `/en/dashboard/call`     | `call-dashboard.spec.ts`     | `pages/call.page.ts`     | server fixtures and inline `page.route()` mocks      |               13 |
+| Call     | `/en/dashboard/call`     | `call-dashboard.spec.ts`     | `pages/call.page.ts`     | server fixtures and inline `page.route()` mocks      |               14 |
 | Clone    | `/en/dashboard/clone`    | `clone-dashboard.spec.ts`    | `pages/clone.page.ts`    | none currently required                              |               15 |
 | Credits  | `/en/dashboard/credits`  | `credits-dashboard.spec.ts`  | `pages/credits.page.ts`  | no route mock; safe env-driven checkout failure path |               16 |
 | History  | `/en/dashboard/history`  | `history-dashboard.spec.ts`  | `pages/history.page.ts`  | none currently required                              |               12 |
@@ -160,6 +160,8 @@ Reason:
   Make your own version disabled next to an upgrade crown
 - the call panel opens from a card, with an enabled Start call, language
   options and scene options gated by plan
+- free and paid users see microphone permission guidance and a retry button
+  when capture is denied, with no request for a call token
 - notice text and FAQ are visible
 - paid users see the Create card; the creator reports missing fields, fills
   an example personality and selects a saved voice
@@ -181,7 +183,8 @@ Reason:
 
 The call page and layout use server-side fixtures from `lib/e2e-mocks.ts`
 when `isE2E()` is true. These fix public character order and descriptions,
-call voices, saved Mistral profiles for paid users, and credit transactions.
+call voices, saved Mistral and Inworld voices for paid users, and credit
+transactions.
 Custom characters start empty. Authentication still runs.
 
 The character scenarios intercept `/api/characters` with a per-test in-memory
@@ -204,6 +207,8 @@ the scene selector and check that all non-default scene options are disabled
 for free users and enabled for paid users. "No scene" stays enabled for both.
 Capture precedes interaction so hover and keyboard-focus styles do not alter
 the at-rest screenshots.
+
+Microphone denial screenshots use `call-microphone-denied-{user}-{project}`.
 
 Character and voice fixtures are a one-time snapshot of the linked database's
 public query results, including localized descriptions and voice assignments.
@@ -235,6 +240,29 @@ The call spec also uses inline route handlers to mock:
 - tests validate UI structure and interaction affordances only
 - live database contracts and custom-character editing are outside this screenshot
   suite; see the [coverage decision](../../../.agents/notes/implemented/operations/2026-09-18-call-screenshot-fixtures.md#coverage-limits)
+
+### Live call smoke test
+
+Run on Linux with Docker, Chrome, the Supabase CLI, and an xAI key.
+Install the locked dependencies in a [SexyCall checkout](https://github.com/gianpaj/sexycall)
+with `uv sync --locked --no-dev --python 3.13`. Export `XAI_API_KEY` in your shell,
+then run from this repository:
+
+```bash
+pnpm --filter @sexyvoice/web test:e2e:call /absolute/path/to/sexycall
+```
+
+The command starts Next.js, a disposable Supabase stack, a local LiveKit server,
+and the real SexyCall worker. Chromium plays `live-call/pineapple.wav` through
+its microphone. The spec checks audio in both directions, the transcript for
+that room, and the ended screen. It uses ports 3166 and 7880–7882 and the
+Supabase API and database ports 58321–58322. Run one instance per machine.
+Stop any other `next dev` for this checkout first. The smoke test uses the
+same `apps/web/.next/dev` directory and Next.js locks it to one server.
+
+The test uses a real Grok call with a synthetic account and prompt. The browser
+bypasses CSP for the local LiveKit server. Verify the hosted CSP and Krisp on a
+deployed preview. See [CI configuration](../../../docs/devops.md#live-call-smoke-test-in-ci).
 
 ---
 
@@ -268,6 +296,28 @@ The call spec also uses inline route handlers to mock:
 
 This spec is intentionally UI-focused.
 It currently does **not** submit a real clone request and does **not** exercise the preview success state.
+
+In E2E mode the page reads entitlement from the `e2e-call-user` cookie, like
+the call page. Saved call voices come from `E2E_SAVED_CALL_VOICES` for paid
+users and are empty for free users; custom characters are empty. The spec sets
+the paid cookie, so its screenshot shows the fixture saved voices.
+
+### Audio file pickers
+
+`e2e/audio-file-picker.spec.ts` covers the Call and Clone dashboards and the
+Audio Converter, Audio Joiner, and Transcription tools. The tests require
+explicit audio extensions in the rendered file filter, open each chooser from
+the page, and confirm the app accepts an MP3 fixture.
+
+CI runs this spec in Chromium, Firefox, and WebKit with an iPhone profile.
+E2E mode omits CSP's HTTPS upgrade directive so WebKit can load the local
+HTTP test server.
+Playwright supplies the file directly. Verify whether an MP3 can be tapped
+in the native Files picker separately on iPhone Safari.
+
+Run just these cases with `pnpm --filter @sexyvoice/web test:e2e audio-file-picker`.
+Let Playwright start Next.js, or set `E2E_TEST_MODE=true` before starting the
+server yourself.
 
 ---
 
@@ -484,7 +534,8 @@ apps/web/e2e/
 Examples:
 
 - credits checkout verifies redirect-or-error outcome instead of assuming a specific server-action network path
-- call tests validate UI and mocked token responses without making a real LiveKit connection
+- the call dashboard spec validates UI and mocked token responses. The live call
+  smoke test exercises the real connection separately.
 - history tests tolerate either real rows or an empty-state row
 
 ### Keep destructive or billable actions safe

@@ -33,6 +33,7 @@ import type { MicrophoneStatus } from '@/hooks/use-microphone-permission';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePlaygroundState } from '@/hooks/use-playground-state';
 import { useSamplePlayer } from '@/hooks/use-sample-player';
+import type { MicrophoneError } from '@/lib/call-microphone';
 import { callReadiness, type SavedCallVoice } from '@/lib/call-voices';
 import {
   getPresetDescription,
@@ -51,28 +52,33 @@ interface CallPanelProps {
   connecting: boolean;
   isPaidUser: boolean;
   microphone: MicrophoneStatus;
+  microphoneError: MicrophoneError | null;
   onDelete: () => void;
   onEdit: () => void;
   onOpenChange: (open: boolean) => void;
   onRemix: () => void;
-  onRetryMicrophone: () => void;
   onStartCall: () => void;
   open: boolean;
   savedVoices: SavedCallVoice[];
 }
 
 const LANGUAGE_CODES = callLanguages.map(({ value }) => value);
+const MICROPHONE_LABEL = {
+  blocked: 'micBlocked',
+  ready: 'micReady',
+  unknown: 'micUnknown',
+} as const;
 
 export function CallPanel({
   callVoices,
   connecting,
   isPaidUser,
   microphone,
+  microphoneError,
   onDelete,
   onEdit,
   onOpenChange,
   onRemix,
-  onRetryMicrophone,
   onStartCall,
   open,
   savedVoices,
@@ -105,6 +111,11 @@ export function CallPanel({
   const playing = player.playingKey === listenKey;
   const canRemix =
     isPaidUser && pgState.customCharacters.length < MAX_CUSTOM_CHARACTERS;
+  let microphoneHelp: string | null = null;
+  if (microphoneError) microphoneHelp = tCall(`microphone.${microphoneError}`);
+  else if (microphone === 'blocked')
+    microphoneHelp = t('micBlockedHelp', { name });
+  const startLabel = microphoneError ? t('tryAgain') : tCall('startCall');
 
   const rowLabel = 'text-slate-300 text-sm';
   const primaryButton =
@@ -190,6 +201,7 @@ export function CallPanel({
               {tCall('languageLabel')}
             </label>
             <Select
+              disabled={connecting}
               onValueChange={(value) =>
                 dispatch({
                   payload: value as CallLanguage,
@@ -215,7 +227,7 @@ export function CallPanel({
               </SelectContent>
             </Select>
 
-            <SceneSelector isPaidUser={isPaidUser} />
+            <SceneSelector disabled={connecting} isPaidUser={isPaidUser} />
 
             <span className={rowLabel}>{t('microphone')}</span>
             <div
@@ -226,24 +238,22 @@ export function CallPanel({
                 aria-hidden="true"
                 className={cn(
                   'size-2 shrink-0 rounded-full',
-                  microphone === 'ready' && 'bg-emerald-400',
-                  microphone === 'blocked' && 'bg-red-400',
-                  microphone === 'unknown' && 'bg-slate-500',
+                  microphoneHelp && 'bg-red-400',
+                  !microphoneHelp && microphone === 'ready' && 'bg-emerald-400',
+                  !microphoneHelp && microphone === 'unknown' && 'bg-slate-500',
                 )}
               />
               <span
-                className={
-                  microphone === 'blocked' ? 'text-red-300' : 'text-slate-200'
-                }
+                className={microphoneHelp ? 'text-red-300' : 'text-slate-200'}
               >
-                {microphone === 'ready' && t('micReady')}
-                {microphone === 'blocked' && t('micBlocked')}
-                {microphone === 'unknown' && t('micUnknown')}
+                {microphoneError
+                  ? tCall('microphone.checkFailed')
+                  : t(MICROPHONE_LABEL[microphone])}
               </span>
             </div>
           </div>
 
-          {microphone === 'blocked' && (
+          {microphoneHelp && (
             <div
               className="flex gap-3 rounded-xl border border-red-900/80 bg-red-950/50 px-4 py-3.5"
               role="alert"
@@ -252,18 +262,9 @@ export function CallPanel({
                 aria-hidden="true"
                 className="size-5 shrink-0 text-red-300"
               />
-              <div className="flex flex-col items-start gap-2.5">
-                <p className="text-red-100 text-sm leading-normal">
-                  {t('micBlockedHelp', { name })}
-                </p>
-                <button
-                  className="h-9 rounded-lg border border-red-800 px-3.5 font-semibold text-red-50 text-sm hover:bg-red-900/40"
-                  onClick={onRetryMicrophone}
-                  type="button"
-                >
-                  {t('tryAgain')}
-                </button>
-              </div>
+              <p className="text-red-100 text-sm leading-normal">
+                {microphoneHelp}
+              </p>
             </div>
           )}
 
@@ -298,7 +299,7 @@ export function CallPanel({
               ) : (
                 <PhoneCall aria-hidden="true" className="size-[18px]" />
               )}
-              {connecting ? tCall('connecting') : tCall('startCall')}
+              {connecting ? tCall('connecting') : startLabel}
             </button>
           )}
 

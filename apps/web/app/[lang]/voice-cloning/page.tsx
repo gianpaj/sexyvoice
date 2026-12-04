@@ -16,7 +16,7 @@ import { HeaderStatic } from '@/components/header-static';
 import HeroWaveform from '@/components/hero-waveform';
 import { JsonLd } from '@/components/json-ld';
 import { Button } from '@/components/ui/button';
-import { resolveActiveBanner } from '@/lib/banners/resolve-banner';
+import { resolveActiveBanners } from '@/lib/banners/resolve-banner';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { Link } from '@/lib/i18n/navigation';
 import { routing } from '@/src/i18n/routing';
@@ -85,9 +85,9 @@ export default async function VoiceCloningPage(props: Props) {
   // dynamic rendering (`cache-control: private, no-store`), which both prevents
   // CDN caching and disqualifies the page from the back/forward cache (bfcache).
   // The <Banner> client component already re-reads the dismissal cookies on the
-  // client (it starts hidden and only reveals itself when no dismiss cookie is
-  // set), so server-side filtering here is redundant.
-  const activeBanner = resolveActiveBanner({
+  // client (it renders visible and hides itself after hydration when dismissed
+  // or expired), so server-side filtering here is redundant.
+  const activeBanners = resolveActiveBanners({
     audience: 'loggedOut',
     lang,
     messages,
@@ -153,7 +153,7 @@ export default async function VoiceCloningPage(props: Props) {
     <>
       <JsonLd data={jsonLd} />
 
-      {activeBanner && <Banner banner={activeBanner} />}
+      <Banner banners={activeBanners} />
       <HeaderStatic />
       <main id="main-content">
         <div className="min-h-screen bg-linear-to-br from-background to-zinc-800">
@@ -240,7 +240,7 @@ export default async function VoiceCloningPage(props: Props) {
                 effect="ringHover"
                 size="lg"
               >
-                <Link href="/signup">
+                <Link href="/signup" prefetch={false}>
                   {dictLanding.voiceCloning.cta.action}
                 </Link>
               </Button>

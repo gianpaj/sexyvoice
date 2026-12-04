@@ -44,7 +44,7 @@ import type { ResolvedBanner } from '@/lib/banners/types';
 import type { Locale } from '@/lib/i18n/i18n-config';
 
 interface DashboardUIProps {
-  activeBanner: ResolvedBanner | null;
+  activeBanners: ResolvedBanner[];
   children: React.ReactNode;
   creditTransactions: Pick<Tables<'credit_transactions'>, 'amount'>[];
   isPaidUser: boolean;
@@ -53,7 +53,7 @@ interface DashboardUIProps {
 }
 
 export default function DashboardUI({
-  activeBanner,
+  activeBanners,
   children,
   creditTransactions,
   isPaidUser,
@@ -165,13 +165,14 @@ export default function DashboardUI({
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  aria-label="SexyVoice.ai"
                   className="items-end data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[state=expanded]:gap-0"
                   data-visual-test="transparent"
                   size="lg"
                 >
                   <div className="aspect-square group-data-[collapsible=icon]:size-9">
                     <Image
-                      alt="Logo"
+                      alt=""
                       height={292 / 8}
                       src={logoSmall}
                       width={221 / 8}
@@ -240,7 +241,7 @@ export default function DashboardUI({
             <SidebarTrigger className="size-11 lg:hidden" />
           </div>
 
-          {activeBanner && <Banner banner={activeBanner} inDashboard />}
+          <Banner banners={activeBanners} inDashboard />
 
           <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8" id="main-content">
             {children}

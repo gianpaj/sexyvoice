@@ -29,7 +29,23 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal('isSecureContext', true);
+  vi.stubGlobal('navigator', {
+    mediaDevices: {
+      getUserMedia: vi.fn(async () => {
+        const track = {
+          enabled: true,
+          muted: false,
+          readyState: 'live',
+          stop: vi.fn(),
+        };
+        return { getAudioTracks: () => [track], getTracks: () => [track] };
+      }),
+    },
+  });
+});
 
 describe('connection disconnect claims', () => {
   it('refreshes only the verified subject credit cache without getUser', async () => {
@@ -88,6 +104,7 @@ it('refreshes credits when a call is rejected for insufficient balance', async (
   });
   expect(mocks.refetchQueries).not.toHaveBeenCalled();
   expect(result.current.shouldConnect).toBe(false);
+  expect(result.current.microphoneStatus).toBe('ready');
 });
 
 it('sends a fresh browser timestamp and time zone on every connection', async () => {
@@ -107,6 +124,7 @@ it('sends a fresh browser timestamp and time zone on every connection', async ()
   expect(Date.parse(first.clientTime)).toBeGreaterThanOrEqual(before);
   expect(Date.parse(first.clientTime)).toBeLessThanOrEqual(Date.now());
   const later = new Date(Date.now() + 60_000);
+  await act(() => result.current.disconnect());
   vi.useFakeTimers();
   vi.setSystemTime(later);
   try {

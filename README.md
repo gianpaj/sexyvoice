@@ -45,7 +45,7 @@ dashboard. See [GLOSSARY.md](./GLOSSARY.md) for domain names and definitions.
 - **Live AI Voice Calls**: Talk to AI characters in real time; paid users can create characters and choose a cloned voice
 - **Voice Selection System**: Choose from 57 public speech voices: Gemini voices such as `achernar`, `kore`, `puck`, and `zephyr` on Gemini 2.5, 3.1, and 3.8, Spanish role voices for Spain and Mexico, and Grok voices such as `ara`, `carina`, `eve`, `leo`, `rex`, `sal`, and `zagan`
 - **Multi-language Support**: Generate speech in 24+ supported languages and locales, with broad multilingual coverage for generation, cloning, and real-time voice experiences
-- **Audio Transcription**: Transcribe audio files to text offline in 99+ languages with optional translation to English using Whisper AI
+- **Audio Transcription**: Transcribe audio files to text offline in 30+ languages with optional translation to English using Whisper AI
 
 <!-- - **Public Voice Library**: Browse and discover popular voices ranked by community usage and votes -->
 
@@ -151,6 +151,8 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `R2_ACCESS_KEY_ID`
      - `R2_SECRET_ACCESS_KEY`
      - `R2_BUCKET_NAME`
+     - For the [speech generation preview](./docs/devops.md#speech-generation-preview),
+       set `SPEECH_GENERATION_TEST_USER_IDS` and `R2_SPEECH_GENERATION_BUCKET_NAME`.
      - `R2_SPEECH_API_BUCKET_NAME` - Dedicated bucket for `/api/v1/speech` generated audio
      - `R2_ENDPOINT` - Your Cloudflare R2 endpoint URL (`https://xxx.r2.cloudflarestorage.com`)
    - AI 3rd party services
@@ -186,16 +188,16 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `NEXT_PUBLIC_PROMO_BONUS_STARTER`
      - `NEXT_PUBLIC_PROMO_BONUS_STANDARD`
      - `NEXT_PUBLIC_PROMO_BONUS_PRO`
-   - Telegram cronjob
+   - Vercel Schedules
      - `TELEGRAM_WEBHOOK_URL` - for daily stats notifications
-     - `CRON_SECRET` - For securing the cron API routes (`/api/daily-stats`, `/api/call-sessions/analyze/batch`) - See [Managing Cron Jobs](https://vercel.com/docs/cron-jobs/manage-cron-jobs#securing-cron-jobs)
+     - `CRON_SECRET` - authenticates scheduled requests. See the [deployment guide](docs/devops.md#notifications-and-background-jobs).
    - Axiom logging (optional)
      - `AXIOM_TOKEN` - Your Axiom API token for structured request logging on `/api/v1/speech`
    - API key security
      - `API_KEY_HMAC_SECRET` - Secret used to HMAC-SHA256 hash API keys before storing them in the database. Generate with `openssl rand -hex 32`. Without this, keys fall back to plain SHA-256 (acceptable in development, **never** in production).
    - Additional optional variables for analytics and monitoring (Crisp, Posthog)
    - E2E builds only
-     - `NEXT_PUBLIC_E2E_TEST_MODE` - Build-time; set to `true` to disable the browser Sentry client so CI runs don't report into production Sentry
+     - `E2E_TEST_MODE` - See the [deployment guide](./docs/devops.md#monitoring-analytics-and-support) for E2E build and server configuration.
 
    For environment variables, infrastructure configuration, and release verification, see [Deployment and release checks](./docs/devops.md).
 
@@ -253,7 +255,8 @@ Only one banner is shown at a time, and each banner has its own dismiss cookie.
 | `pnpm dev`                         | Start all workspace dev tasks                |
 | `pnpm --filter @sexyvoice/web dev` | Start only the web app dev server            |
 | `pnpm build`                       | Build workspace apps with Turbo              |
-| `pnpm test`                        | Run test suites                              |
+| `pnpm test`                        | Run test suites once (non-watch)             |
+| `pnpm test:watch`                  | Run web Vitest tests in watch mode           |
 | `pnpm test:db`                     | Run Supabase pgTAP tests locally             |
 | `pnpm test:ui`                     | Run Vitest UI for the web app                |
 | `pnpm lint`                        | Lint web and docs code with Biome            |
@@ -286,6 +289,11 @@ pnpm test:ui
 ```
 
 ### Database Operations
+
+Run `supabase db reset --local` from `apps/web` to rebuild your local database
+with the call catalog and test accounts. The reset replaces existing local data.
+Sign in locally with `gianpa@sexyvoice.test` for paid or
+`gianpa.spain@sexyvoice.test` for freemium. Both use `password`.
 
 Generate TypeScript types from Supabase Cloud Database:
 
@@ -322,9 +330,9 @@ The docs site at `docs.sexyvoice.ai` is a Fumadocs (Next.js) app in
 `apps/docs`. Content lives in `apps/docs/content/`.
 
 - Run it locally with `pnpm --filter @sexyvoice/docs dev`.
-- Regenerate the external API reference with
-  `pnpm --filter @sexyvoice/docs generate-openapi-docs` after changing the
-  `/api/v1/*` request/response schemas.
+- The external API reference reads the committed spec in
+  `apps/docs/content/docs/api-reference/openapi.json`. See
+  [External API v1](./AGENTS.md#external-api-v1) for how to refresh it.
 
 ### Video Generation
 

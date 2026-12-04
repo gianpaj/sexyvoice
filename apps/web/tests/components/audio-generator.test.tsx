@@ -1368,6 +1368,85 @@ describe('AudioGenerator', () => {
     });
   });
 
+  it.each(['generation', 'retry'])(
+    'ignores an in-flight split %s after the style changes',
+    async (operation) => {
+      const user = userEvent.setup();
+      const selectedVoice = createVoice({ model: 'gpro', name: 'achernar' });
+      const pendingResponse = Promise.withResolvers<Response>();
+      const currentUrl = 'https://example.com/current-style.wav';
+      const fetchMock = vi
+        .fn()
+        .mockImplementation(async () => Response.json({ url: currentUrl }));
+      if (operation === 'retry') {
+        fetchMock.mockResolvedValueOnce(
+          Response.json({ error: 'Server error' }, { status: 500 }),
+        );
+      }
+      fetchMock.mockReturnValueOnce(pendingResponse.promise);
+      vi.stubGlobal('fetch', fetchMock);
+
+      const withStyle = (selectedStyle: string) => (
+        <NextIntlClientProvider locale="en" messages={{ generate: baseDict }}>
+          <AudioGenerator
+            hasEnoughCredits
+            isPaidUser
+            selectedStyle={selectedStyle}
+            selectedVoice={selectedVoice}
+          />
+        </NextIntlClientProvider>
+      );
+      const view = render(withStyle('dramatic'));
+      fireEvent.change(
+        await screen.findByPlaceholderText(baseDict.textAreaPlaceholder),
+        { target: { value: `${'A'.repeat(300)}. ${'B'.repeat(300)}.` } },
+      );
+      await user.click(
+        screen.getByRole('checkbox', { name: baseDict.split.splitToggleLabel }),
+      );
+      await screen.findByText(baseDict.split.segmentPreviews);
+      await user.click(screen.getByTestId('generate-button'));
+      if (operation === 'retry') {
+        await user.click(
+          await screen.findByRole('button', { name: baseDict.split.retry }),
+        );
+      }
+      const oldRequestCount = operation === 'retry' ? 2 : 1;
+      expect(fetchMock).toHaveBeenCalledTimes(oldRequestCount);
+
+      view.rerender(withStyle('calm'));
+      await waitFor(() => {
+        expect(screen.getAllByText(baseDict.split.statusPending)).toHaveLength(
+          2,
+        );
+      });
+      await act(async () => {
+        pendingResponse.resolve(
+          Response.json({ url: 'https://example.com/old-style.wav' }),
+        );
+      });
+
+      expect(screen.queryAllByTestId('audio-player')).toHaveLength(0);
+      expect(screen.getAllByText(baseDict.split.statusPending)).toHaveLength(2);
+      expect(fetchMock).toHaveBeenCalledTimes(oldRequestCount);
+      expect(mockToastFn.success).not.toHaveBeenCalled();
+
+      await user.click(screen.getByTestId('generate-button'));
+      await waitFor(() => {
+        expect(
+          screen.getAllByText(baseDict.split.statusGenerated),
+        ).toHaveLength(2);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(oldRequestCount + 2);
+      expect(getFetchRequestBody(fetchMock, oldRequestCount).styleVariant).toBe(
+        'calm',
+      );
+      expect(
+        getFetchRequestBody(fetchMock, oldRequestCount + 1).styleVariant,
+      ).toBe('calm');
+    },
+  );
+
   it('generates Grok split segments with a specific language for all segments', async () => {
     const user = userEvent.setup();
     const firstSegment = `${'A'.repeat(300)}.`;

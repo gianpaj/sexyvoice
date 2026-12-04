@@ -8,11 +8,10 @@ import {
 import * as Sentry from '@sentry/nextjs';
 import { Redis } from '@upstash/redis';
 import { after, NextResponse } from 'next/server';
-import Replicate, { type Prediction } from 'replicate';
+import type { Prediction } from 'replicate';
 
 import {
   estimateTokenCount,
-  extractInlineAudio,
   GEMINI_STREAMING_ENABLED,
   getCharactersLimit,
   getGeminiCombinedTokenLimit,
@@ -47,6 +46,7 @@ import {
   saveAudioFile,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
   buildGeminiTtsContents,
   buildGeminiTtsPrompt,
@@ -55,7 +55,9 @@ import {
 import {
   classifyGeminiTtsResponse,
   geminiOutcomeToErrorCode,
+  readGeminiTtsResponse,
 } from '@/lib/tts/gemini-response';
+import { requestReplicateTts } from '@/lib/tts/replicate';
 import {
   generateXaiTts,
   isTransientXaiTtsFailure,
@@ -77,7 +79,6 @@ import {
   isGoogleTransientProviderError,
 } from '@/utils/google-rpc-status';
 import {
-  buildGeminiTtsConfig,
   convertAudioChunksToWav,
   createSseEvent,
   extractGeminiStreamAudioChunk,
@@ -787,14 +788,13 @@ export async function POST(request: Request) {
           model: modelUsed,
         });
       }
-      const { data, mimeType } = extractInlineAudio(genAIResponse);
-      const finishReason = genAIResponse?.candidates?.[0]?.finishReason;
-      const blockReason = genAIResponse?.promptFeedback?.blockReason;
-      const responseOutcome = classifyGeminiTtsResponse({
+      const {
         blockReason,
+        data,
         finishReason,
-        hasAudio: Boolean(data && mimeType),
-      });
+        mimeType,
+        outcome: responseOutcome,
+      } = readGeminiTtsResponse(genAIResponse);
       const isProhibitedContent = responseOutcome === 'content_blocked';
       const isNoAudioData = responseOutcome === 'no_audio';
 
@@ -982,17 +982,18 @@ export async function POST(request: Request) {
     } else {
       // uses REPLICATE_API_TOKEN
       modelUsed = voiceObj.model;
-      const replicate = new Replicate();
       const onProgress = (prediction: Prediction) => {
         replicateResponse = prediction;
       };
       let output: ReadableStream;
       try {
-        output = (await replicate.run(
-          voiceObj.model as `${string}/${string}`,
-          { input: { text, voice: voiceObj.name }, signal: request.signal },
+        output = await requestReplicateTts({
+          model: voiceObj.model,
+          text,
+          voiceName: voiceObj.name,
+          signal: request.signal,
           onProgress,
-        )) as ReadableStream;
+        });
       } catch (error) {
         if (isTransientProviderFailure(error)) {
           logger.warn('Replicate voice generation provider unavailable', {

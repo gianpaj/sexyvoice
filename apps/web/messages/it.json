@@ -154,9 +154,9 @@
     },
     "cta": {
       "freeCredits": "Inizia con 10.000 crediti gratuiti",
-      "title": "Pronto a trovare la tua voce?",
-      "subtitle": "Unisciti a migliaia di creatori che si affidano alla nostra piattaforma per creare voci realistiche ricche di emozioni.",
-      "action": "Crea la tua prima voce"
+      "title": "Le tue parole, con emozione",
+      "subtitle": "Scrivi una frase e ascoltala ridere, sospirare o sussurrare. Oppure chiama un personaggio e parlaci.",
+      "action": "Provalo gratis"
     },
     "voiceCall": {
       "hero": {
@@ -182,7 +182,7 @@
       "customCharacter": {
         "title": "Chiama un personaggio con la tua voce",
         "subtitle": "Dagli una personalità, poi scegli una delle nostre voci o clonane una da 10 secondi di audio: la tua o una di cui hai i diritti. Chiamalo quando vuoi: risponde sempre restando nel personaggio.",
-        "note": "Sblocca i personaggi personalizzati con una ricarica o un abbonamento.",
+        "note": "Sblocca i personaggi personalizzati con un acquisto singolo o un abbonamento.",
         "action": "Crea il tuo personaggio",
         "cloningLink": "Scopri come funziona la clonazione vocale"
       },
@@ -201,7 +201,7 @@
       "callSection": {
         "title": "Poi chiamala",
         "subtitle": "Dai la tua voce clonata a un personaggio e parlaci dal vivo, in tempo reale.",
-        "note": "Sblocca le chiamate con una voce clonata con una ricarica o un abbonamento.",
+        "note": "Sblocca le chiamate con una voce clonata con un acquisto singolo o un abbonamento.",
         "action": "Prova una chiamata vocale"
       },
       "cta": {
@@ -263,7 +263,7 @@
             },
             {
               "question": "Come viene calcolato il prezzo della clonazione vocale?",
-              "answer": "Salvare una voce è gratis dopo una ricarica o un pagamento di abbonamento. Generare il parlato con una voce clonata consuma più crediti rispetto alle nostre voci standard, e i testi più lunghi ne consumano di più. Le chiamate live usano la tariffa delle chiamate. Dashboard e API condividono lo stesso saldo."
+              "answer": "Salvare una voce è gratis dopo un acquisto singolo o un pagamento di abbonamento. Generare il parlato con una voce clonata consuma più crediti rispetto alle nostre voci standard, e i testi più lunghi ne consumano di più. Le chiamate live usano la tariffa delle chiamate. Dashboard e API condividono lo stesso saldo."
             },
             {
               "question": "Quali lingue supporta la clonazione vocale?",
@@ -284,8 +284,8 @@
               "answer": "Tocca il pulsante di chiamata e sarai connesso istantaneamente a una chiamata vocale AI privata. Puoi parlare naturalmente, interrompere, cambiare argomento o semplicemente ascoltare — la tua chiamata scorre come una vera conversazione."
             },
             {
-              "question": "Posso chiamare un personaggio con la mia voce?",
-              "answer": "Sì. Una ricarica o un pagamento di abbonamento sblocca le voci salvate. Crea un personaggio e scegli \"Clona una voce\", oppure usa \"Salva una voce per le chiamate\" nella pagina Clona. Registra o carica almeno 10 secondi della tua voce e sceglila come voce del personaggio."
+              "question": "Come faccio una chiamata vocale con una voce clonata?",
+              "answer": "Vai alla pagina delle chiamate, crea un personaggio e seleziona la tua voce clonata salvata. Salva il personaggio e avvia la chiamata. Se non hai ancora salvato una voce, scegli \"Clona una voce\" mentre crei il personaggio, oppure \"Salva una voce per le chiamate\" nella pagina Clona. Registra o carica almeno 10 secondi della tua voce. Un acquisto singolo o un pagamento di abbonamento sblocca i personaggi personalizzati e le voci salvate."
             },
             {
               "question": "Quanto costa?",
@@ -316,6 +316,18 @@
             {
               "question": "Per cosa posso usare la generazione vocale?",
               "answer": "Crea audio per video, podcast, audiolibri, giochi, corsi e social. Usa solo voci e contenuti per cui hai i diritti."
+            },
+            {
+              "question": "Posso provarlo prima di pagare?",
+              "answer": "I nuovi account ricevono 10.000 crediti gratuiti. Non serve una carta di credito."
+            },
+            {
+              "question": "Posso usare l'audio a fini commerciali?",
+              "answer": "Sì. Sei proprietario dell'audio che generi e puoi usarlo a fini commerciali, purché tu abbia i diritti sulle voci e sui contenuti che utilizzi."
+            },
+            {
+              "question": "Per quanto tempo vengono conservati i file audio generati?",
+              "answer": "L'audio generato viene conservato per 30 giorni sugli account gratuiti e 90 giorni sugli account a pagamento. Scarica i file che vuoi conservare."
             }
           ]
         },
@@ -324,12 +336,28 @@
           "category": "Prezzi e accesso",
           "questions": [
             {
-              "question": "Di quanti crediti ho bisogno?",
-              "answer": "I nuovi utenti ricevono 10.000 crediti gratis. La quantità di parlato dipende dalla voce, dal modello e dal testo. Acquista crediti con una ricarica o ricevili ogni mese con un abbonamento. Generazione vocale e chiamate usano lo stesso saldo."
+              "question": "Meglio acquistare crediti una volta o abbonarsi?",
+              "answer": "Un acquisto singolo aggiunge crediti senza abbonamento. Abbonati per ricevere crediti ogni mese, con un bonus del 15%."
             },
             {
-              "question": "Perché scegliere SexyVoice.ai?",
-              "answer": "Combiniamo qualità vocale premium con strumenti semplici e prezzi equi. Che tu sia un creatore o un'azienda, ottieni risultati professionali senza contratti o configurazioni complicate. I crediti gratuiti rendono facile provare tutto."
+              "question": "Quanto posso fare con i miei crediti?",
+              "answer": "Le chiamate dal vivo costano {count} crediti al minuto. Il costo della generazione vocale dipende dalla voce, dal modello e dalla durata. Generare audio con una voce clonata consuma più crediti rispetto alle voci standard."
+            },
+            {
+              "question": "I crediti scadono o si accumulano?",
+              "answer": "I crediti acquistati non scadono. I crediti acquistati e non utilizzati si accumulano, anche dopo la disdetta dell'abbonamento."
+            },
+            {
+              "question": "Quando si rinnova il mio abbonamento?",
+              "answer": "Il tuo abbonamento si rinnova automaticamente ogni mese finché non lo disdici. Un eventuale sconto per il primo mese si applica solo al primo pagamento. I pagamenti successivi usano il prezzo mensile normale indicato al momento dell'acquisto."
+            },
+            {
+              "question": "Posso disdire e mantenere i miei crediti?",
+              "answer": "Disdici dal portale clienti Stripe sulla pagina dei crediti. Il piano resta attivo fino alla fine del periodo pagato, poi i rinnovi mensili si interrompono. Puoi continuare a usare i crediti già presenti nel tuo account."
+            },
+            {
+              "question": "Posso acquistare altri crediti prima del prossimo rinnovo?",
+              "answer": "Sì. Puoi fare un acquisto singolo di crediti mentre sei abbonato, senza aspettare il prossimo pagamento mensile."
             }
           ]
         },
@@ -358,9 +386,14 @@
     "billing": {
       "forever": "(per sempre)",
       "monthly": "/mese",
-      "oneTime": "Acquisto singolo"
+      "oneTime": "Acquisto singolo",
+      "oneTimeNote": "Un solo pagamento. Nessun abbonamento.",
+      "monthlyNote": "Si rinnova ogni mese. Disdici quando vuoi.",
+      "introductoryPrice": "{firstPrice} per il primo mese, poi {renewalPrice}/mese."
     },
     "plans": {
+      "pricePer1kCredits": "{price} per 1.000 crediti",
+      "savePer1kCredits": "(risparmia {amount}/1.000)",
       "popular": "Più popolare",
       "startFree": "Inizia gratis",
       "buyCredits": "Acquista crediti",
@@ -379,35 +412,24 @@
           "Clona la tua voce con soli 10 secondi di audio"
         ]
       },
+      "paidFeatures": {
+        "title": "Incluso in tutti i piani a pagamento",
+        "customCharacters": "Personaggi personalizzati per le chiamate vocali",
+        "longerText": "Fino al doppio del testo per ogni generazione vocale",
+        "apiAccess": "Accesso alle API"
+      },
       "starter": {
-        "name": "Starter",
-        "description": "Per utenti occasionali che esplorano l'audio IA.",
-        "features": [
-          "Tutto in Gratuito",
-          "Generazione di testo 2× più lungo",
-          "Accesso API"
-        ]
+        "name": "Starter"
       },
       "standard": {
         "name": "Standard",
-        "description": "Per hobbisti che creano progetti con audio AI e voci personalizzate.",
         "creditsWithAudio": "{numCredits} crediti (~11 min di audio)",
-        "creditsWithPromo": "{numCredits} crediti",
-        "features": [
-          "Tutto in Gratuito",
-          "Generazione di testo 2× più lungo",
-          "Chiamata vocale: Personaggi personalizzati"
-        ]
+        "creditsWithPromo": "{numCredits} crediti"
       },
       "pro": {
         "name": "Pro",
-        "description": "Per esigenze creative più grandi e contenuti più audaci.",
         "creditsWithAudio": "{numCredits} crediti (~125 minuti di audio)",
-        "creditsWithPromo": "{numCredits} crediti",
-        "features": [
-          "Tutto in Gratuito",
-          "Chiamata vocale: Personaggi personalizzati"
-        ]
+        "creditsWithPromo": "{numCredits} crediti"
       }
     },
     "subscriptionScheduledToCancel": {
@@ -417,9 +439,9 @@
     },
     "topup": {
       "title": "Acquista crediti",
-      "description": "Ricarica i tuoi crediti istantaneamente o abbonati e ottieni più crediti",
+      "description": "Aggiungi crediti istantaneamente o abbonati e ottieni più crediti",
       "buyCredits": "Acquista crediti",
-      "onetimePurchase": "Acquisto una tantum",
+      "onetimePurchase": "Acquisto singolo",
       "processing": "Elaborazione...",
       "packages": {
         "starter": {
@@ -469,7 +491,7 @@
     "balanceError": "Non è stato possibile caricare il saldo dei crediti. Riprova.",
     "retryBalance": "Riprova",
     "title": "Crediti",
-    "topupButton": "Ricarica",
+    "topupButton": "Aggiungi crediti",
     "totalCredits": "Totale",
     "remainingCredits": "Rimanenti",
     "remainingTime": "Tempo rimanente"
@@ -641,6 +663,15 @@
     "instructionsRejected": "Impossibile avviare la chiamata perché il personaggio o la scena non hanno superato i controlli di sicurezza del provider di IA. Modifica il personaggio o la scena e riprova.",
     "microphonePermissionDenied": "Accesso al microfono negato. Consenti l'accesso al microfono e riprova.",
     "microphoneUnavailable": "Impossibile accedere al microfono. Verifica che sia collegato, chiudi le altre app che lo usano e riprova.",
+    "microphone": {
+      "checkFailed": "Verifica non riuscita",
+      "denied": "L’accesso al microfono è stato negato o la richiesta è stata chiusa. Consenti l’accesso nelle impostazioni del sito accanto alla barra degli indirizzi e riprova.",
+      "dismissed": "Consenti l’accesso al microfono quando il browser lo chiede, poi riprova.",
+      "missing": "Nessun microfono trovato. Collegane uno o attivalo nelle impostazioni audio del dispositivo.",
+      "busy": "Impossibile accedere al microfono. Chiudi le altre app che lo usano e controlla le impostazioni audio.",
+      "unsupported": "Apri il sito tramite HTTPS in un browser che supporta l’accesso al microfono.",
+      "unavailable": "Il microfono non invia audio. Attivalo o ricollegalo, poi riprova."
+    },
     "disconnected": "Disconnesso",
     "availableInputs": "Ingressi disponibili",
     "audioSettings": "Impostazioni audio",
@@ -678,7 +709,7 @@
       "voice": "Voce",
       "clonedVoice": "La tua voce clonata",
       "microphone": "Microfono",
-      "micReady": "Pronto",
+      "micReady": "Accesso consentito",
       "micUnknown": "Il browser te lo chiederà",
       "micBlocked": "Bloccato dal browser",
       "micBlockedHelp": "{name} non riesce ancora a sentirti. Fai clic sul lucchetto accanto all'indirizzo web, consenti il microfono e riprova.",
@@ -781,7 +812,7 @@
       "stop": "Ferma l'anteprima di {name}",
       "showAll": "Mostra tutte ({count})",
       "showFewer": "Mostra meno",
-      "cloneLimit": "Hai {max} voci. Eliminane una nella pagina Clona per salvarne un'altra."
+      "cloneLimit": "Hai {max} voci. Eliminane una per salvarne un'altra."
     },
     "inCall": {
       "connecting": "Connessione…",
@@ -789,10 +820,15 @@
       "thinking": "Sta pensando…",
       "speaking": "Sta parlando",
       "muted": "Il tuo microfono è disattivato",
+      "microphoneInterrupted": "Microfono interrotto. Controlla il microfono o scegli un altro ingresso.",
       "mute": "Disattiva microfono",
       "unmute": "Attiva microfono",
       "end": "Termina chiamata",
-      "audioSettings": "Impostazioni audio"
+      "audioSettings": "Impostazioni audio",
+      "record": "Registra",
+      "stopRecording": "Interrompi registrazione",
+      "recordVoice": "Solo voce",
+      "recordVideo": "Voce e video"
     },
     "ended": {
       "title": "Chiamata con {name} terminata · {duration}",
@@ -800,7 +836,12 @@
       "callAgain": "Richiama",
       "edit": "Modifica {name}",
       "makeYourOwn": "Crea la tua versione",
-      "back": "Torna ai personaggi"
+      "back": "Torna ai personaggi",
+      "downloadAudio": "Scarica audio",
+      "downloadVideo": "Scarica video",
+      "preparingVideo": "Preparazione dell’MP4…{progress, plural, =0 {} other { {progress, number, percent}}}",
+      "videoExportFailed": "Impossibile preparare l’MP4.",
+      "downloadOriginalVideo": "Scarica l’originale"
     },
     "clone": {
       "title": "Clona una voce",
@@ -936,7 +977,6 @@
     "audioDurationInvalidVoxtral": "L'audio di riferimento deve durare almeno __MIN__ secondi per la clonazione vocale.",
     "audioDurationInvalidFallback": "L'audio deve durare almeno __MIN__ secondi.",
     "audioConversionFailed": "Conversione audio non riuscita. Prova a registrare di nuovo.",
-    "audioConversionFailedWithMessage": "Conversione audio non riuscita: __ERROR__",
     "unexpectedError": "Si è verificato un errore imprevisto",
     "loadingAudioProcessor": "Caricamento processore audio...",
     "audioProcessorError": "Errore del processore audio",
@@ -999,12 +1039,12 @@
     "dangerZone": {
       "title": "Zona pericolosa",
       "deleteAccount": {
-        "button": "Elimina contenuti",
-        "confirmTitle": "Eliminare i contenuti del tuo account?",
-        "confirmDescription": "Questa azione elimina:\n• I file audio generati dallo spazio di archiviazione e dalla tua cronologia\n• I personaggi personalizzati e i relativi prompt\n• I ricordi delle chiamate\n• Le voci clonate\n\nVerrai disconnesso. Conserviamo le tue credenziali di accesso, il tuo profilo e i tuoi crediti rimanenti. Conserviamo i dati di utilizzo per la fatturazione e il monitoraggio dei costi interni. Le tue chiavi API smetteranno di funzionare. Accedendo di nuovo con la stessa email, ritroverai lo stesso account con gli stessi crediti. I contenuti eliminati non possono essere recuperati.",
+        "button": "Elimina account o contenuti",
+        "confirmTitle": "Elimina contenuti",
+        "confirmDescription": "Il tuo account resta attivo. Questa azione elimina:\n• I file audio generati dallo spazio di archiviazione e dalla tua cronologia\n• I personaggi personalizzati e i relativi prompt\n• I ricordi delle chiamate\n• Le voci clonate\n\nVerrai disconnesso. Potrai accedere di nuovo con la stessa email e mantenere il tuo profilo e i crediti rimanenti. Le tue chiavi API smetteranno di funzionare. Conserviamo i dati di utilizzo per la fatturazione e il monitoraggio dei costi interni. I contenuti eliminati non possono essere recuperati.\n\nPer richiedere l'eliminazione completa del tuo account, scrivi a info@sexyvoice.ai o usa la chat integrata.",
         "alertTitle": "Elimina i contenuti del tuo account",
         "cancel": "Annulla",
-        "continue": "Continua",
+        "continue": "Elimina contenuti",
         "errors": {
           "manageBilling": "Gestisci fatturazione",
           "subscriptionExists": "Il tuo account ha ancora un abbonamento Stripe. Annullalo nel portale di fatturazione e attendi che termini prima di eliminare i tuoi contenuti.",
@@ -1034,7 +1074,7 @@
         "action": "Azione"
       },
       "empty": "Nessuna chiave API creata.",
-      "unpaidEmpty": "Abbonati o ricarica il tuo account per creare chiavi API.",
+      "unpaidEmpty": "Abbonati o aggiungi crediti per creare chiavi API.",
       "never": "Mai",
       "statusActive": "Attiva",
       "statusRevoked": "Revocata",
@@ -1089,11 +1129,11 @@
     "titleVoiceCloning": "Clonazione vocale con IA",
     "descriptionVoiceCloning": "Clona una voce da 10 secondi di audio e ascoltala parlare in modo naturale in 28 lingue.",
     "titleAudioConverter": "Convertitore Audio Online Gratuito – Converti MP3, WAV, FLAC e Altri Formati",
-    "titleTranscribe": "Trascrizione Audio Online Gratuita – Da Voce a Testo in 99+ Lingue",
+    "titleTranscribe": "Trascrizione Audio Online Gratuita – Da Voce a Testo in 30+ Lingue",
     "descriptionAudioConverter": "Convertitore audio online gratuito – Converti MP3, WAV, FLAC, OGG, AAC, M4A e altri formati direttamente nel tuo browser. Nessun upload richiesto, 100% privato e offline. Basato su FFmpeg.",
-    "descriptionTranscribe": "Trascrizione audio online gratuita – Trascrivi file audio e video in testo in oltre 99 lingue con OpenAI Whisper. 100% privato, funziona interamente nel tuo browser. Nessun upload richiesto.",
+    "descriptionTranscribe": "Trascrizione audio online gratuita – Trascrivi file audio e video in testo in oltre 30 lingue con OpenAI Whisper. 100% privato, funziona interamente nel tuo browser. Nessun upload richiesto.",
     "keywordsAudioConverter": "convertitore audio gratuito, convertire mp3, convertire wav, convertire flac, convertire ogg, convertire aac, convertitore audio online, convertitore audio browser, convertitore audio offline, mp3 in wav, wav in mp3, convertitore formato audio, ffmpeg online, convertitore audio senza upload, convertitore audio privato",
-    "keywordsTranscribe": "trascrizione audio gratuita, trascrivere audio, riconoscimento vocale, audio in testo, trascrizione whisper, openai whisper, trascrizione offline, trascrizione nel browser, voce in testo, riconoscimento vocale gratuito, trascrizione audio online, trascrivere video, trascrizione 99 lingue, trascrizione privata",
+    "keywordsTranscribe": "trascrizione audio gratuita, trascrivere audio, riconoscimento vocale, audio in testo, trascrizione whisper, openai whisper, trascrizione offline, trascrizione nel browser, voce in testo, riconoscimento vocale gratuito, trascrizione audio online, trascrivere video, trascrizione multilingue, trascrizione privata",
     "keywordsLanding": "sintesi vocale, generatore di voci IA, clonazione vocale, sintesi vocale IA, generazione vocale, TTS gratuito, voci IA espressive, clone vocale IA, sintesi del parlato",
     "/": "",
     "/voice-call": "Chiamata Vocale",
@@ -1202,12 +1242,13 @@
     }
   },
   "footer": {
-    "tagline": "Generazione vocale con IA. Crea audio naturale ed espressivo in pochi secondi.",
+    "tagline": "Voci IA espressive che puoi generare, clonare e chiamare.",
     "featuresHeading": "Funzionalità",
     "toolsHeading": "Strumenti",
     "companyHeading": "Azienda",
     "legalHeading": "Legale",
     "statusPage": "Pagina di stato",
+    "docs": "Documentazione",
     "privacyPolicy": "Informativa sulla privacy",
     "termsAndConditions": "Termini e condizioni",
     "copyright": "SexyVoice.ai. Tutti i diritti riservati.",
@@ -1270,7 +1311,7 @@
   "audioConverter": {
     "title": "Convertitore audio gratuito",
     "subtitle": "Converti file audio in MP3, WAV, MP4 e altri formati offline nel tuo browser",
-    "tagline": "– gratis e facile",
+    "tagline": " – gratis e facile",
     "dropZone": {
       "title": "Trascina qui il tuo file audio",
       "description": "o clicca per sfogliare"
@@ -1295,7 +1336,7 @@
     },
     "errors": {
       "loadingFailed": "Impossibile caricare FFmpeg. Aggiorna la pagina.",
-      "conversionFailed": "Conversione fallita. Riprova.",
+      "conversionFailed": "Impossibile convertire questo file. Controlla che sia un file audio valido.",
       "unsupportedFormat": "Formato file non supportato",
       "converterFailedToLoad": "Il convertitore audio non è riuscito a caricarsi. Aggiorna la pagina.",
       "converterLoadFailed": "Impossibile caricare il convertitore audio. Aggiorna la pagina o prova un browser diverso."
@@ -1396,6 +1437,7 @@
     "dropZone": {
       "title": "Aggiungi file audio",
       "subtitle": "Carica uno o più file per iniziare a modificare",
+      "subtitleMore": "Aggiungi altri file in fondo all'elenco",
       "addFiles": "Aggiungi file"
     },
     "controls": {
@@ -1405,6 +1447,16 @@
       "join": "Unisci",
       "joining": "Unione in corso...",
       "cancel": "Annulla"
+    },
+    "track": {
+      "trimStart": "Inizio taglio",
+      "trimEnd": "Fine taglio",
+      "moveUp": "Sposta segmento su",
+      "moveDown": "Sposta segmento giù",
+      "delete": "Elimina segmento",
+      "start": "Inizio: {time}",
+      "end": "Fine: {time}",
+      "duration": "Durata: {time}"
     },
     "progress": {
       "processing": "Elaborazione"
@@ -1439,5 +1491,14 @@
     "emotions": "Emozioni",
     "pace": "Ritmo",
     "vocalSounds": "Suoni vocali"
+  },
+  "telegramStats": {
+    "signupConversion": {
+      "title": "Conversione delle registrazioni a {days} giorni",
+      "description": "Percentuale di registrazioni con un primo pagamento entro {days} giorni. Sono mostrati solo i giorni con una finestra completa.",
+      "dailyRate": "Tasso giornaliero",
+      "movingAverage": "Media mobile a {days} giorni",
+      "latestAverage": "Ultima media {rate}"
+    }
   }
 }

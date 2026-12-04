@@ -19,17 +19,13 @@ export async function Header({ lang: _lang }: { lang: Locale }) {
     <header className="border-gray-700 border-b bg-gray-900">
       <nav className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link
+          aria-label="SexyVoice.ai"
           className="z-10 flex items-end gap-0"
           data-visual-test="transparent"
           href="/"
         >
           <div className="aspect-square">
-            <Image
-              alt="Logo"
-              height={292 / 8}
-              src={logoSmall}
-              width={221 / 8}
-            />
+            <Image alt="" height={292 / 8} src={logoSmall} width={221 / 8} />
           </div>
           {/* <div className="flex h-16 items-center px-6"> */}
           <span className="font-semibold text-white text-xl">exyVoice.ai</span>
@@ -48,12 +44,12 @@ export async function Header({ lang: _lang }: { lang: Locale }) {
           ) : (
             <div className="space-x-4">
               <Button asChild variant="secondary">
-                <Link href="/login" prefetch>
+                <Link href="/login" prefetch={false}>
                   {dict.header.login}
                 </Link>
               </Button>
               <Button asChild effect="ringHover" variant="default">
-                <Link href="/signup" prefetch>
+                <Link href="/signup" prefetch={false}>
                   {dict.header.signup}
                 </Link>
               </Button>
@@ -73,12 +69,12 @@ export async function Header({ lang: _lang }: { lang: Locale }) {
           ) : (
             <>
               <Button asChild size="sm" variant="secondary">
-                <Link className="w-full" href="/login" prefetch>
+                <Link className="w-full" href="/login" prefetch={false}>
                   {dict.header.login}
                 </Link>
               </Button>
               <Button asChild size="sm">
-                <Link className="w-full" href="/signup" prefetch>
+                <Link className="w-full" href="/signup" prefetch={false}>
                   {dict.header.signup}
                 </Link>
               </Button>
