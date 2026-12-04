@@ -217,6 +217,10 @@ describe('buildSignupConversionRows', () => {
 });
 
 describe('movingAverages', () => {
+  it('returns null for every day when there is no full window', () => {
+    expect(movingAverages([7, 0, 14], 7)).toEqual([null, null, null]);
+  });
+
   it('includes the plotted day and zero-activity days in each full window', () => {
     expect(movingAverages([7, 0, 0, 0, 0, 0, 14, 21], 7)).toEqual([
       null,
