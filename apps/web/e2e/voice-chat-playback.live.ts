@@ -161,6 +161,18 @@ test('keeps the same spoken reply playing when switching between chat and voice'
           await expect(
             page.getByText('Listening', { exact: true }),
           ).toBeVisible();
+          await switchToChat.click();
+          const finalCaption = page
+            .getByRole('log')
+            .locator('[data-slot="voice-chat-bubble"]')
+            .filter({
+              hasText: new RegExp(scenario.finalWords, 'i'),
+              hasNotText: prompt,
+            });
+          await expect(finalCaption).toHaveCount(1);
+          await expect(finalCaption).toBeVisible();
+          await switchToVoice.click();
+          await expect(scenario.manuallyMuted ? unmute : mute).toBeEnabled();
         },
       );
     }

@@ -64,6 +64,7 @@ const InworldCallView = dynamic(
 );
 
 interface LiveMessage extends VoiceChatMessage {
+  final?: boolean;
   timestamp: number;
 }
 type State = 'idle' | 'connecting' | 'connected' | 'reconnecting';
@@ -155,10 +156,16 @@ export function LiveKitVoiceChat({
   const appendMessage = (message: LiveMessage) =>
     setMessages((previous) => {
       const found = previous.find((item) => item.id === message.id);
-      if (found?.text === message.text) return previous;
+      if (
+        found?.final ||
+        (found?.text === message.text && found?.final === message.final)
+      )
+        return previous;
       const next = found
         ? previous.map((item) =>
-            item.id === message.id ? { ...item, text: message.text } : item,
+            item.id === message.id
+              ? { ...item, text: message.text, final: message.final }
+              : item,
           )
         : [...previous, message];
       return next
@@ -227,17 +234,27 @@ export function LiveKitVoiceChat({
       'lk.transcription',
       async (reader, participant) => {
         const { id, timestamp, attributes } = reader.info;
+        const caption = {
+          id: `${participant.identity}:${attributes?.['lk.segment_id'] ?? id}`,
+          timestamp,
+          user: participant.identity === current.localParticipant.identity,
+        };
+        const finalSnapshot = attributes?.['lk.transcription_final'] === 'true';
         let text = '';
         try {
           for await (const chunk of reader) {
             if (active.current !== current) return;
             text += chunk;
-            appendMessage({
-              id: `${participant.identity}:${attributes?.['lk.segment_id'] ?? id}`,
-              text,
-              timestamp,
-              user: participant.identity === current.localParticipant.identity,
-            });
+            if (!finalSnapshot) appendMessage({ ...caption, text });
+          }
+          // The SDK merges trailer attributes into reader.info at EOF.
+          if (
+            text &&
+            active.current === current &&
+            (finalSnapshot ||
+              reader.info.attributes?.['lk.transcription_final'] === 'true')
+          ) {
+            appendMessage({ ...caption, text, final: true });
           }
         } catch {
           // A stream can end mid-reply on hangup or connection loss.

@@ -406,6 +406,57 @@ describe('JS browser call', () => {
     await screen.findByText('A blue bicycle.');
     expect(screen.queryByText('Thinking…')).not.toBeInTheDocument();
   });
+  it.each(['header', 'trailer'])(
+    'keeps the final caption when a late interim arrives (%s)',
+    async (finalAt) => {
+      view();
+      const room = await connect();
+      const [, onTranscript] = room.registerTextStreamHandler.mock.calls[0];
+      const deliver = (
+        id: string,
+        identity: string,
+        chunks: string[],
+        finalized: boolean,
+      ) => {
+        const info = {
+          id,
+          timestamp: 2,
+          attributes: {
+            'lk.segment_id': 'segment',
+            'lk.transcription_final': String(finalized && finalAt === 'header'),
+          },
+        };
+        return onTranscript(
+          {
+            info,
+            async *[Symbol.asyncIterator]() {
+              yield* chunks;
+              if (finalized && finalAt === 'trailer') {
+                info.attributes = {
+                  ...info.attributes,
+                  'lk.transcription_final': 'true',
+                };
+              }
+            },
+          },
+          { identity },
+        );
+      };
+
+      await act(async () => {
+        await deliver('final', jsAgent.identity, ['A blue ', 'bicycle.'], true);
+        await deliver('late', jsAgent.identity, ['A blue'], false);
+        await deliver('user', room.localParticipant.identity, ['Yes.'], true);
+      });
+
+      expect(screen.getAllByText('A blue bicycle.')).toHaveLength(1);
+      expect(
+        screen.queryByText('A blue', { exact: true }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText('Yes.')).toBeInTheDocument();
+    },
+  );
+
   it('mutes the microphone and agent input, preserves mute on reconnect, and closes on mute failure', async () => {
     view();
     const room = await connect();
