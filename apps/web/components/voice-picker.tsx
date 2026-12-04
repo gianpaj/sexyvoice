@@ -111,6 +111,7 @@ export function VoicePicker({
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const openedWithTouch = useRef(false);
   const previewProgress = useMotionValue(0);
   // A round cap on a zero-length stroke still paints a dot.
   const previewLinecap = useTransform(previewProgress, (progress) =>
@@ -280,6 +281,13 @@ export function VoicePicker({
             'h-auto min-h-12 w-full justify-between whitespace-normal px-3 py-2 text-left',
             className,
           )}
+          onClick={(event) => {
+            // Keyboard activation dispatches a click with detail zero.
+            if (event.detail === 0) openedWithTouch.current = false;
+          }}
+          onPointerDown={(event) => {
+            openedWithTouch.current = event.pointerType === 'touch';
+          }}
           role="combobox"
           variant="outline"
         >
@@ -313,7 +321,7 @@ export function VoicePicker({
         className="flex max-h-(--radix-popover-content-available-height) w-[max(20rem,var(--radix-popover-trigger-width))] max-w-(--radix-popover-content-available-width) flex-col overflow-y-auto p-0"
         collisionPadding={8}
         onOpenAutoFocus={(event) => {
-          if (!window.matchMedia('(pointer: coarse)').matches) return;
+          if (!openedWithTouch.current) return;
           event.preventDefault();
           if (event.currentTarget instanceof HTMLElement) {
             event.currentTarget.focus({ preventScroll: true });
