@@ -40,7 +40,10 @@ export function runAudioTool(
   return { stderr: result.stderr.toString(), stdout: result.stdout };
 }
 
-export function probeDurationSeconds(path: string): number {
+export function probeDurationSeconds(
+  path: string,
+  maxSeconds?: number,
+): number {
   const { stdout } = runAudioTool(
     'ffprobe',
     [
@@ -54,9 +57,42 @@ export function probeDurationSeconds(path: string): number {
     ],
     { task: `for ${JSON.stringify(path)}`, timeoutMs: 10_000 },
   );
-  const seconds = Number(stdout.toString().trim());
+  const duration = stdout.toString().trim();
+  if (maxSeconds !== undefined && (duration === 'N/A' || duration === '')) {
+    return decodeDurationSeconds(path, maxSeconds);
+  }
+  const seconds = Number(duration);
   if (!(Number.isFinite(seconds) && seconds > 0)) {
     throw new Error(`Invalid audio duration: ${path}`);
   }
-  return seconds;
+  return maxSeconds === undefined ? seconds : Math.min(seconds, maxSeconds);
+}
+
+function decodeDurationSeconds(path: string, maxSeconds: number): number {
+  const { stdout } = runAudioTool(
+    'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-nostats',
+      '-progress',
+      'pipe:1',
+      '-i',
+      path,
+      '-map',
+      '0:a:0',
+      '-t',
+      String(maxSeconds),
+      '-f',
+      'null',
+      '-',
+    ],
+    { task: `to measure the duration of ${JSON.stringify(path)}` },
+  );
+  const timestamps = [...stdout.toString().matchAll(/^out_time_us=(\d+)$/gm)];
+  const seconds = Number(timestamps.at(-1)?.[1]) / 1_000_000;
+  if (!(Number.isFinite(seconds) && seconds > 0)) {
+    throw new Error(`Invalid audio duration: ${path}`);
+  }
+  return Math.min(seconds, maxSeconds);
 }

@@ -234,12 +234,14 @@ Requires FAL_KEY, ffmpeg, and ffprobe.`);
   }
 
   const maxSeconds = Number(values['max-seconds']);
-  if (!(maxSeconds > 0)) throw new Error('--max-seconds must be positive');
+  if (!(Number.isFinite(maxSeconds) && maxSeconds > 0)) {
+    throw new Error('--max-seconds must be finite and positive');
+  }
   const files = await collectAudioFiles(positionals.map(inputPath));
   if (files.length === 0) throw new Error('No audio files found');
 
   const estimates = files.map((file) => ({
-    durationSeconds: Math.min(probeDurationSeconds(file), maxSeconds),
+    durationSeconds: probeDurationSeconds(file, maxSeconds),
     file,
   }));
   for (const { durationSeconds, file } of estimates)
