@@ -177,8 +177,9 @@ describe('voice chat admission', () => {
   });
 
   it('fails closed when the paid status lookup fails', async () => {
-    vi.mocked(hasUserPaid).mockRejectedValueOnce(new Error('Unavailable'));
+    vi.mocked(hasUserPaid).mockRejectedValue(new Error('Unavailable'));
     expect((await send()).status).toBe(503);
+    expect((await read()).status).toBe(503);
   });
 
   it('rejects cross-origin sends', async () => {
