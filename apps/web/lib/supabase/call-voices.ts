@@ -59,7 +59,10 @@ export async function resolveCallVoice(
 ) {
   const provider = callVoiceProvider(config.model);
   if (provider) {
-    if (!config.audioReferenceId) return null;
+    if (!config.audioReferenceId)
+      return config.voice && typeof config.voice !== 'string'
+        ? config.voice
+        : null;
     const reference = await getOwnedCallVoice(
       config.audioReferenceId,
       userId,

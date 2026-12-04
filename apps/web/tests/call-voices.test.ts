@@ -14,8 +14,10 @@ vi.mock('@/lib/supabase/server', () => ({
 vi.mock('@/lib/supabase/queries', () => ({ getVoiceIdByName }));
 
 import { defaultSessionConfig } from '@/data/default-config';
+import { ModelId } from '@/data/models';
 import {
   callReadiness,
+  chatCharacterIds,
   savedVoiceUsers,
   withCallVoice,
 } from '@/lib/call-voices';
@@ -126,6 +128,14 @@ describe('call voice resolution', () => {
     ).toBeNull();
   });
 
+  it('accepts a verified public voice for a provider model without a reference', async () => {
+    const voice = { id: 'public-inworld-voice' };
+    expect(
+      await resolveCallVoice({ model: 'inworld-tts', voice }, 'caller'),
+    ).toBe(voice);
+    expect(select).not.toHaveBeenCalled();
+  });
+
   it('preserves built-in voice resolution', async () => {
     getVoiceIdByName.mockResolvedValue({ id: 'builtin', name: 'Ara' });
     expect(
@@ -179,5 +189,59 @@ describe('callReadiness', () => {
     expect(
       callReadiness({ ...own(), isPublic: true }, '', [voice]).canCall,
     ).toBe(true);
+  });
+});
+
+describe('chatCharacterIds', () => {
+  const inworld = (audioReferenceId?: string) => ({
+    ...defaultSessionConfig,
+    model: ModelId.INWORLD_TTS,
+    audioReferenceId,
+  });
+  const voices = [
+    { id: 'inworld-voice', provider: 'inworld' },
+    { id: 'mistral-voice', provider: 'mistral' },
+  ];
+
+  it('includes public Inworld characters and eligible custom ones', () => {
+    expect(
+      chatCharacterIds(
+        [
+          {
+            id: 'public',
+            instructions: '',
+            isPublic: true,
+            sessionConfig: inworld(),
+          },
+          {
+            id: 'public-grok',
+            instructions: '',
+            isPublic: true,
+            sessionConfig: defaultSessionConfig,
+          },
+          {
+            id: 'custom',
+            instructions: 'You are Mira.',
+            sessionConfig: inworld('inworld-voice'),
+          },
+          {
+            id: 'no-prompt',
+            instructions: ' ',
+            sessionConfig: inworld('inworld-voice'),
+          },
+          {
+            id: 'mistral',
+            instructions: 'You are Mira.',
+            sessionConfig: inworld('mistral-voice'),
+          },
+          {
+            id: 'deleted-voice',
+            instructions: 'You are Mira.',
+            sessionConfig: inworld('deleted'),
+          },
+        ],
+        voices,
+      ),
+    ).toEqual(['public', 'custom']);
   });
 });

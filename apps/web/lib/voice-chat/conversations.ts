@@ -1,6 +1,5 @@
 import { captureException } from '@sentry/nextjs';
 
-import { hasUserPaid } from '@/lib/supabase/queries';
 import { listVoiceChatCharacters } from '@/lib/voice-chat/characters';
 import { createChatDb } from '@/lib/voice-chat/chat';
 
@@ -17,7 +16,6 @@ export async function createCharacterConversation(
   },
 ) {
   try {
-    if (!(await hasUserPaid(userId))) return null;
     const character = (await listVoiceChatCharacters(userId)).find(
       ({ id }) => id === characterId,
     );

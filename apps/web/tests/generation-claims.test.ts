@@ -71,7 +71,7 @@ const character = {
   session_config: { model: 'grok-voice-think-fast-1.0' },
   user_id: subject,
   voice_id: 'voice-eve-id',
-  voices: { is_public: true },
+  voices: { is_public: true, model: 'xai' },
 };
 const callBody = {
   instructions: 'Test instructions',
@@ -748,6 +748,88 @@ describe('Generation route claims authentication', () => {
   );
 
   it.each([
+    { voiceModel: 'inworld', status: 200 },
+    { voiceModel: 'xai', status: 404 },
+  ])(
+    'lets a free account call a public Inworld character with a $voiceModel voice: $status',
+    async ({ voiceModel, status }) => {
+      vi.mocked(queries.hasUserPaid).mockResolvedValue(false);
+      vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+        ...character,
+        is_public: true,
+        session_config: { model: 'inworld-tts' },
+        user_id: 'preset-owner',
+        voice_id: 'voice-inworld-id',
+        voices: { is_public: true, model: voiceModel },
+      });
+
+      const response = await callToken(
+        jsonRequest('call-token', { ...callBody, selectedPresetId: presetId }),
+      );
+
+      expect(response.status).toBe(status);
+      expect(mocks.referenceEq).not.toHaveBeenCalled();
+      if (status === 200) {
+        expect(JSON.parse(mocks.token.mock.calls[0][2].metadata)).toMatchObject(
+          {
+            character_id: presetId,
+            instructions: 'Server-only prompt',
+            model: 'inworld-tts',
+            user_id: subject,
+            voice: 'voice-inworld-id',
+          },
+        );
+      } else {
+        expect(mocks.token).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it('lets a free account link a call to a public Inworld character', async () => {
+    const conversationId = '56d661f9-13e3-45ea-8c88-9d15c82c4622';
+    const voiceId = '7b0f3c1e-5a2d-4c8b-9e6f-1d2c3b4a5f60';
+    // Dispatch metadata requires a UUID caller.
+    const userId = '48691368-7fb6-4c34-87eb-47a73a0b8bf2';
+    mocks.getClaims.mockResolvedValue({
+      data: { claims: { sub: userId } },
+      error: null,
+    });
+    vi.mocked(queries.hasUserPaid).mockResolvedValue(false);
+    mocks.thread.mockResolvedValue({
+      data: {
+        character_id: presetId,
+        language: 'en',
+        scene_instructions: null,
+      },
+      error: null,
+    });
+    vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+      ...character,
+      is_public: true,
+      session_config: { model: 'inworld-tts' },
+      user_id: 'preset-owner',
+      voice_id: voiceId,
+      voices: { is_public: true, model: 'inworld' },
+    });
+
+    const response = await callToken(
+      jsonRequest('call-token', {
+        ...callBody,
+        conversationId,
+        selectedPresetId: presetId,
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    const dispatch = mocks.roomConfig.mock.lastCall?.[0]?.agents[0];
+    expect(JSON.parse(dispatch?.metadata ?? '{}')).toMatchObject({
+      conversationId,
+      userId,
+      audioReferenceId: voiceId,
+    });
+  });
+
+  it.each([
     {
       label: 'a clone model without a reference',
       savedVoice: {
@@ -761,7 +843,7 @@ describe('Generation route claims authentication', () => {
     },
     {
       label: 'a nonpublic built-in voice',
-      savedVoice: { voices: { is_public: false } },
+      savedVoice: { voices: { is_public: false, model: 'xai' } },
     },
   ])('rejects a character saved with $label', async ({ savedVoice }) => {
     vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
@@ -793,7 +875,7 @@ describe('Generation route claims authentication', () => {
         ...character,
         session_config: { audioReferenceId: id, model },
         voice_id: CLONED_VOICE_ID,
-        voices: { is_public: false },
+        voices: { is_public: false, model: 'xai' },
       });
       if (available) {
         mocks.reference.mockResolvedValue({
