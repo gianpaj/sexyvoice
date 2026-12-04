@@ -89,7 +89,8 @@ jobs:
             printf '%s\n' '```' \
               '' \
               'Merging this PR runs the live reset (`disposable-emails-reset.yml`)' \
-              'against the merged list, for signups since the previous list change.'
+              'against the merged list, for signups since the previous list change,' \
+              'and posts its output as a comment here.'
           } > /tmp/pr-body.md
 
       - name: Create Pull Request
