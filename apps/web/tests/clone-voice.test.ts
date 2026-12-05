@@ -1528,6 +1528,44 @@ describe('Clone Voice API Route', () => {
       );
     });
 
+    it('returns a typed 503 and refunds credits when Mistral times out', async () => {
+      const { captureException } = await import('@sentry/nextjs');
+      mockMistralSpeechComplete.mockRejectedValueOnce(
+        Object.assign(
+          new Error('Unable to make request: TypeError: fetch failed', {
+            cause: new TypeError('fetch failed', {
+              cause: Object.assign(new Error('Headers Timeout Error'), {
+                code: 'UND_ERR_HEADERS_TIMEOUT',
+              }),
+            }),
+          }),
+          { name: 'ConnectionError' },
+        ),
+      );
+
+      const formData = createFormDataWithAudio(
+        'Hello world',
+        createMockAudioFile('audio1'),
+        'en',
+      );
+      const request = new Request('http://localhost/api/clone-voice', {
+        body: formData,
+        method: 'POST',
+      });
+
+      const response = await POST(request);
+      const json = await response.json();
+
+      expect(response.status).toBe(503);
+      expect(json.code).toBe('PROVIDER_UNAVAILABLE');
+      expect(json.details).toEqual({ provider: 'Mistral' });
+      expect(queries.restoreCredits).toHaveBeenCalledWith({
+        amount: 132,
+        userId: 'test-user-id',
+      });
+      expect(captureException).not.toHaveBeenCalled();
+    });
+
     it('should optionally enhance reference audio before cloning with Mistral', async () => {
       const formData = createFormDataWithAudio(
         'Hello world',

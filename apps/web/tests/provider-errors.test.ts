@@ -10,6 +10,7 @@ import {
   getProviderUnavailableDetails,
   isProviderDisplayName,
   isProviderId,
+  isTransientProviderFailure,
 } from '@/lib/provider-errors';
 import messages from '@/messages/en.json';
 
@@ -48,6 +49,79 @@ describe('provider metadata', () => {
       expect(isProviderDisplayName(provider)).toBe(false);
     },
   );
+});
+
+function namedError(name: string, message: string, cause?: unknown) {
+  return Object.assign(new Error(message, { cause }), { name });
+}
+
+function codedError(code: string) {
+  return Object.assign(new Error(code), { code });
+}
+
+describe('isTransientProviderFailure', () => {
+  it.each([
+    [
+      'a Mistral headers timeout',
+      namedError(
+        'ConnectionError',
+        'Unable to make request: TypeError: fetch failed',
+        new TypeError('fetch failed', {
+          cause: Object.assign(new Error('Headers Timeout Error'), {
+            code: 'UND_ERR_HEADERS_TIMEOUT',
+            name: 'HeadersTimeoutError',
+          }),
+        }),
+      ),
+    ],
+    [
+      'a Mistral request timeout',
+      namedError('RequestTimeoutError', 'Request timed out'),
+    ],
+    [
+      'an AbortSignal timeout',
+      new DOMException(
+        'The operation was aborted due to timeout',
+        'TimeoutError',
+      ),
+    ],
+    [
+      'a connection reset',
+      new TypeError('fetch failed', { cause: codedError('ECONNRESET') }),
+    ],
+    [
+      'a temporary DNS failure',
+      new TypeError('fetch failed', { cause: codedError('EAI_AGAIN') }),
+    ],
+    [
+      'a 5xx status',
+      Object.assign(new Error('Service unavailable'), { statusCode: 500 }),
+    ],
+  ])('treats %s as transient', (_label, error) => {
+    expect(isTransientProviderFailure(error)).toBe(true);
+  });
+
+  it.each([
+    [
+      'a client abort',
+      new DOMException('This operation was aborted', 'AbortError'),
+    ],
+    [
+      'a Mistral client abort',
+      namedError('RequestAbortedError', 'Request aborted'),
+    ],
+    [
+      'a 4xx status',
+      Object.assign(new Error('Bad request'), { statusCode: 400 }),
+    ],
+    [
+      'an unrelated fetch failure',
+      new TypeError('fetch failed', { cause: codedError('ENOTFOUND') }),
+    ],
+    ['a plain error', new Error('Mistral response did not include audio data')],
+  ])('does not treat %s as transient', (_label, error) => {
+    expect(isTransientProviderFailure(error)).toBe(false);
+  });
 });
 
 describe('getProviderUnavailableMessage', () => {

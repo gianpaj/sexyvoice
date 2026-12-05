@@ -54,11 +54,7 @@ import {
   resolveTtsCatalogModel,
 } from '@/lib/tts/model-catalog';
 import { requestReplicateTts } from '@/lib/tts/replicate';
-import {
-  generateXaiTts,
-  isTransientXaiTtsFailure,
-  normalizeXaiTtsCodec,
-} from '@/lib/tts/xai';
+import { generateXaiTts, normalizeXaiTtsCodec } from '@/lib/tts/xai';
 import {
   calculateCreditsFromTokens,
   ERROR_CODES,
@@ -680,7 +676,7 @@ export async function POST(request: Request) {
           voiceId: voice,
         });
       } catch (error) {
-        if (isTransientXaiTtsFailure(error)) {
+        if (isTransientProviderFailure(error)) {
           return respondWithProviderUnavailable(
             'xai_provider_unavailable',
             error,

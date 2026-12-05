@@ -921,7 +921,6 @@ function isExpectedReferenceAudioEnhancementFailure(error: unknown): boolean {
   const errorMessage = getProviderErrorMessage(error).toLowerCase();
 
   return (
-    errorName === 'TimeoutError' ||
     isTransientProviderFailure(error) ||
     (errorName === 'ValidationError' &&
       errorMessage.includes('unprocessable entity')) ||
