@@ -24,6 +24,8 @@ const sdk = vi.hoisted(() => ({
   createLocalAudioTrack: vi.fn(),
   getUserMedia: vi.fn(),
 }));
+const reportAgentUnavailable = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/call-agent-unavailable', () => ({ reportAgentUnavailable }));
 vi.mock('@/lib/i18n/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/i18n/navigation')>()),
   useRouter: () => ({ push: sdk.push }),
@@ -531,6 +533,7 @@ describe('JS browser call', () => {
     await screen.findByText('In call');
   });
   it('reports a connection failure when WebRTC has not connected by the startup deadline', async () => {
+    reportAgentUnavailable.mockClear();
     view();
     const first = await start();
     fireEvent.click(screen.getByRole('button', { name: 'End call' }));
@@ -550,6 +553,7 @@ describe('JS browser call', () => {
     expect(screen.getByRole('alert')).not.toHaveTextContent(
       messages.voiceChat.workerMissing,
     );
+    expect(reportAgentUnavailable).not.toHaveBeenCalled();
     expect(pending.disconnect).toHaveBeenCalled();
     expect(
       pending.localParticipant.setMicrophoneEnabled,
@@ -557,6 +561,7 @@ describe('JS browser call', () => {
     expect(first.disconnect).toHaveBeenCalled();
   });
   it('times out a missing JS worker without enabling the microphone', async () => {
+    reportAgentUnavailable.mockClear();
     view();
     const room = await start();
     vi.useFakeTimers();
@@ -568,6 +573,10 @@ describe('JS browser call', () => {
     await act(async () => vi.advanceTimersByTimeAsync(60_000));
     expect(screen.getByRole('alert')).toHaveTextContent(
       messages.voiceChat.workerMissing,
+    );
+    expect(reportAgentUnavailable).toHaveBeenCalledOnce();
+    expect(reportAgentUnavailable).toHaveBeenCalledWith(
+      expect.objectContaining({ view: 'chat', waitedMs: 60_000 }),
     );
     expect(sdk.rooms[1].disconnect).toHaveBeenCalled();
     expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();

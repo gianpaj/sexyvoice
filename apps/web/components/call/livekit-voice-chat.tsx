@@ -36,6 +36,7 @@ import type { Preset } from '@/data/presets';
 import { useActiveCall } from '@/hooks/use-active-call';
 import type { CallRecordingFiles } from '@/hooks/use-call-recording';
 import { formatTime } from '@/hooks/use-call-timer';
+import { reportAgentUnavailable } from '@/lib/call-agent-unavailable';
 import { getCallerTime } from '@/lib/caller-time';
 import { useRouter } from '@/lib/i18n/navigation';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
@@ -70,6 +71,8 @@ interface LiveMessage extends VoiceChatMessage {
 type State = 'idle' | 'connecting' | 'connected' | 'reconnecting';
 const TYPING_MIC_PAUSE_MS = 2000;
 const LIVE_MESSAGE_LIMIT = 100;
+// From the call gesture: covers the token request, connecting, and the agent joining.
+const CALL_START_DEADLINE_MS = 60_000;
 
 export function LiveKitVoiceChat({
   audioReferenceId,
@@ -267,12 +270,20 @@ export function LiveKitVoiceChat({
       setError(message);
       stop().catch(() => undefined);
     };
-    const fail = (key: 'connectError' | 'providerError' | 'workerMissing') =>
+    const fail = (key: 'connectError' | 'providerError' | 'workerMissing') => {
+      if (key === 'workerMissing' && active.current === current) {
+        reportAgentUnavailable({
+          roomName: current.name,
+          view: 'chat',
+          waitedMs: CALL_START_DEADLINE_MS,
+        });
+      }
       failWithMessage(
         pythonCall && key === 'workerMissing'
           ? tCall('agentUnavailable')
           : t(key),
       );
+    };
     if (pythonCall) {
       current.localParticipant.registerRpcMethod('pg.error', ({ payload }) => {
         const { error } = JSON.parse(payload);
@@ -429,7 +440,7 @@ export function LiveKitVoiceChat({
     deadline.current = setTimeout(
       () =>
         fail(mediaConnected && !accepting ? 'workerMissing' : 'connectError'),
-      60_000,
+      CALL_START_DEADLINE_MS,
     );
     try {
       // Unlock audio synchronously from the user's call gesture, before any fetch.
