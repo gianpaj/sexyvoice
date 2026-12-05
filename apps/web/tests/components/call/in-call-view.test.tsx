@@ -247,6 +247,20 @@ describe('InCallView agent watchdog', () => {
     });
   });
 
+  it('reports a lost agent once, as a disconnect', () => {
+    vi.useFakeTimers();
+    const { refresh } = renderView(null);
+    mocks.agent = undefined;
+    refresh();
+
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(mocks.disconnect).toHaveBeenCalledOnce();
+    // The room can stay connected while disconnect() is pending.
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(mocks.disconnect).toHaveBeenCalledOnce();
+    expect(reportAgentUnavailable).not.toHaveBeenCalled();
+  });
+
   it('does not report when the agent joins', () => {
     vi.useFakeTimers();
     renderView(null);

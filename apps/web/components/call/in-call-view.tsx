@@ -67,8 +67,9 @@ function useAgentWatchdog() {
     }
     if (connectionState !== ConnectionState.Connected) return;
     const timer = setTimeout(() => {
+      // Keep hasSeenAgent set: clearing it would re-arm this watchdog while
+      // disconnect() is pending and report a lost agent as one that never joined.
       disconnect();
-      setHasSeenAgent(false);
       if (hasSeenAgent) {
         toast.info(t('disconnected'));
       } else {
