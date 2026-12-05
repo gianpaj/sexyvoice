@@ -90,6 +90,10 @@ describe('isTransientProviderFailure', () => {
       new TypeError('fetch failed', { cause: codedError('ECONNRESET') }),
     ],
     [
+      'a temporary DNS failure',
+      new TypeError('fetch failed', { cause: codedError('EAI_AGAIN') }),
+    ],
+    [
       'a 5xx status',
       Object.assign(new Error('Service unavailable'), { statusCode: 500 }),
     ],

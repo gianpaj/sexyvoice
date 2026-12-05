@@ -105,6 +105,7 @@ const TRANSIENT_ERROR_NAMES = new Set([
 
 // Node fetch (undici) and socket codes for a provider that did not answer.
 const TRANSIENT_ERROR_CODES = new Set([
+  'EAI_AGAIN',
   'ECONNREFUSED',
   'ECONNRESET',
   'ETIMEDOUT',
