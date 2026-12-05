@@ -12,13 +12,13 @@ export function reportAgentUnavailable({
   roomName,
   view,
 }: {
-  roomName: string | undefined;
+  roomName: string;
   view: 'call' | 'chat' | 'voice-spike';
 }) {
   // Sentry's Dedupe integration drops an event whose message matches the
   // previous one, so the room keeps a caller's retries apart. The fingerprint
   // still groups every room into one issue.
-  captureMessage(`Call agent did not join: ${roomName ?? 'unknown room'}`, {
+  captureMessage(`Call agent did not join: ${roomName || 'unknown room'}`, {
     fingerprint: CALL_AGENT_UNAVAILABLE_FINGERPRINT,
     level: 'warning',
     tags: { area: 'call', call_view: view, room: roomName },

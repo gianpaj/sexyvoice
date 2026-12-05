@@ -575,9 +575,10 @@ describe('JS browser call', () => {
       messages.voiceChat.workerMissing,
     );
     expect(reportAgentUnavailable).toHaveBeenCalledOnce();
-    expect(reportAgentUnavailable).toHaveBeenCalledWith(
-      expect.objectContaining({ view: 'voice-spike' }),
-    );
+    expect(reportAgentUnavailable).toHaveBeenCalledWith({
+      roomName: sdk.rooms[1].name,
+      view: 'voice-spike',
+    });
     expect(sdk.rooms[1].disconnect).toHaveBeenCalled();
     expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
   });
