@@ -1544,7 +1544,7 @@ stays cheap to type-check.
 
 ## Credit Transactions (Supabase)
 
-### 1. Download Only Paid Transactions
+### 1. Export Transactions
 
 - Display 500 rows
 - Export as SQL
@@ -1559,27 +1559,12 @@ export SUPABASE_DB_URL=postgresql://postgres:xxx@db.yyyy.supabase.co:5432/postgr
 psql $SUPABASE_DB_URL -c "COPY (select * from public.credit_transactions order by credit_transactions.id asc nulls last) TO STDOUT WITH CSV HEADER DELIMITER ',';" > credit_transactions_rows.csv
 ```
 
-### 2. Clean
+### 2. Prepare the CSV
 
-```bash
-python scripts/clean-transactions.py backups/credit_transactions_rows_2025-10-25T15-38.csv
-Loading CSV file: backups/credit_transactions_rows_2025-10-25T15-38.csv
-Successfully loaded 154 rows
-
-First few rows:
-                                     id  ...                                    metadata
-0  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...                                         NaN
-1  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "standard", "dollarAmount": 5}
-2  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...                         {"dollarAmount": 5}
-3  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "starter", "dollarAmount": 10}
-4  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "starter", "dollarAmount": 10}
-
-[5 rows x 10 columns]
-
-Filtered from y to x transactions (only 'purchase' and 'topup' types)
-
-Cleaned data saved to: backups/credit_transactions_rows_2025-10-25T15-38_cleaned.csv
-```
+Keep only rows whose `type` is `purchase` or `topup`. For Stripe
+comparison, extract `metadata.dollarAmount` into a numeric `dollarAmount`
+column, leaving it blank when absent. Keep `reference_id` so payments can
+be matched. Save the prepared CSV separately from the raw export.
 
 ### 3. Visualize
 
@@ -1630,10 +1615,16 @@ python scripts/generate_waveform_video.py song.mp3 preview.mp4 --style minimal -
 
 ## Stripe Payments Comparison and Analysis Scripts
 
-Export Stripe payment intents with `get-and-clean-stripe-payments.sh` and
-Supabase transactions with `get-and-clean-transactions.sh`, then compare the
-exports with `compare-payments.py`. Run `setup-analysis-environment.sh` to
-install the Python requirements in a virtual environment.
+Run `setup-analysis-environment.sh` to install the Python requirements in a
+virtual environment. Export Stripe payment intents with
+`get-and-clean-stripe-payments.sh` and raw Supabase transactions with
+`get-and-clean-transactions.sh`. The Supabase script only exports data. Follow
+[Prepare the CSV](#2-prepare-the-csv) to keep only `purchase` and `topup` rows
+and extract `dollarAmount` from `metadata` before comparing the exports:
+
+```bash
+python compare-payments.py path/to/stripe_cleaned.csv path/to/transactions_prepared.csv
+```
 
 ## Credit Transaction Analysis Scripts
 
@@ -1649,11 +1640,4 @@ python analyze-credit-transactions.py path/to/credit_transactions.csv
 
 ```bash
 python visualize-transactions.py path/to/credit_transactions.csv
-```
-
-### Clean Data First (Optional)
-
-```bash
-python clean-transactions.py path/to/raw_transactions.csv
-python analyze-credit-transactions.py path/to/raw_transactions_cleaned.csv
 ```
