@@ -183,7 +183,7 @@ it:
 
 ```bash
 pnpm --filter @sexyvoice/scripts run restore-account-billing -- \
-  --env-file ../apps/web/.env.local \
+  --env-file apps/web/.env.local \
   --user-id 'verified-auth-user-uuid' \
   --cleanup-stopped
 ```
@@ -444,7 +444,7 @@ are trimmed to 60 seconds to match the clone route. Existing outputs are reused.
 pnpm compare-audio-cleanup --dry-run ~/samples/cloning
 
 # Clean every file and open generated-speech/audio-cleanup/listen.html
-pnpm run compare-audio-cleanup -- --env-file ../apps/web/.env.local ~/samples/cloning
+pnpm run compare-audio-cleanup -- --env-file apps/web/.env.local ~/samples/cloning
 ```
 
 Requires `FAL_KEY`, `ffmpeg`, and `ffprobe`.
@@ -606,8 +606,8 @@ fungible, so the audit cannot identify which specific credits a user consumed.
 The script enforces read-only access by rejecting every HTTP method except `GET`
 and `HEAD` before it reaches Supabase. It requires
 `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Environment files are
-loaded in this order: `scripts/.env.local`, `apps/web/.env.local`,
-`scripts/.env`, then `apps/web/.env`.
+loaded in this order: `scripts/.env.local`, `apps/web/.env.local`, the root
+`.env.local`, `scripts/.env`, `apps/web/.env`, then the root `.env`.
 
 The report is an accounting anomaly report, **not proof of abuse and not safe to
 use for automatic enforcement**. Historical under-debits and missing opening
