@@ -98,7 +98,9 @@ export function getProviderStatusCode(error: unknown): number | null {
 }
 
 const TRANSIENT_ERROR_NAMES = new Set([
-  'ConnectionError', // Mistral SDK: the request never got a response
+  // Mistral SDK: wraps every fetch failure, DNS and TLS included, so a broken
+  // base URL or proxy also shows up as provider-unavailable warnings.
+  'ConnectionError',
   'RequestTimeoutError', // Mistral SDK: `timeoutMs` elapsed
   'TimeoutError', // AbortSignal.timeout()
 ]);
