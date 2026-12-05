@@ -24,12 +24,10 @@ describe('reportAgentUnavailable', () => {
     reportAgentUnavailable({
       roomName: 'ro-1',
       view: 'call',
-      waitedMs: 10_000,
     });
     reportAgentUnavailable({
       roomName: 'ro-2',
       view: 'call',
-      waitedMs: 10_000,
     });
 
     const [first, second] = reportedEvents();

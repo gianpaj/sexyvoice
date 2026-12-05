@@ -71,8 +71,6 @@ interface LiveMessage extends VoiceChatMessage {
 type State = 'idle' | 'connecting' | 'connected' | 'reconnecting';
 const TYPING_MIC_PAUSE_MS = 2000;
 const LIVE_MESSAGE_LIMIT = 100;
-// From the call gesture: covers the token request, connecting, and the agent joining.
-const CALL_START_DEADLINE_MS = 60_000;
 
 export function LiveKitVoiceChat({
   audioReferenceId,
@@ -275,7 +273,6 @@ export function LiveKitVoiceChat({
         reportAgentUnavailable({
           roomName: current.name,
           view: pythonCall ? 'chat' : 'voice-spike',
-          waitedMs: CALL_START_DEADLINE_MS,
         });
       }
       failWithMessage(
@@ -440,7 +437,7 @@ export function LiveKitVoiceChat({
     deadline.current = setTimeout(
       () =>
         fail(mediaConnected && !accepting ? 'workerMissing' : 'connectError'),
-      CALL_START_DEADLINE_MS,
+      60_000,
     );
     try {
       // Unlock audio synchronously from the user's call gesture, before any fetch.

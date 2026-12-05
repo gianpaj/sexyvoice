@@ -243,7 +243,6 @@ describe('InCallView agent watchdog', () => {
     expect(reportAgentUnavailable).toHaveBeenCalledExactlyOnceWith({
       roomName: 'ro-test-room',
       view: 'call',
-      waitedMs: 10_000,
     });
   });
 

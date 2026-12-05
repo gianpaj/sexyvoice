@@ -76,7 +76,6 @@ function useAgentWatchdog() {
         reportAgentUnavailable({
           roomName: room.name,
           view: 'call',
-          waitedMs: AGENT_TIMEOUT_MS,
         });
         toast.error(t('agentUnavailable'));
       }
