@@ -1,4 +1,4 @@
-import { callVoiceProvider } from '@/lib/call-voices';
+import { CLONED_VOICE_ID } from '@/lib/call-voices';
 import type { DailyStatsCallSession } from './queries';
 import {
   filterByDateRange,
@@ -17,9 +17,9 @@ type Call = Pick<
   | 'character_id'
   | 'duration_seconds'
   | 'free_call'
-  | 'model'
   | 'started_at'
   | 'status'
+  | 'voice_id'
 >;
 
 interface CallTotals {
@@ -130,7 +130,8 @@ export function formatCallsSection({
 
   const isPublic = (call: Call) =>
     call.character_id !== null && publicCharacterIds.has(call.character_id);
-  const isCloned = (call: Call) => callVoiceProvider(call.model) !== null;
+  // SexyCall records a saved voice as the shared cloned-voice row.
+  const isCloned = (call: Call) => call.voice_id === CLONED_VOICE_ID;
   // Two independent splits: who called, and what they called. The user split
   // also compares average call length.
   const segments: [
@@ -142,7 +143,7 @@ export function formatCallsSection({
     ['Paying users', (call) => !isFreeUserCall(call), true],
     ['Predefined characters', isPublic, false],
     [
-      'Custom, Grok voice',
+      'Custom, built-in voice',
       (call) => !(isPublic(call) || isCloned(call)),
       false,
     ],
