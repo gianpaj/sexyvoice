@@ -576,7 +576,7 @@ describe('JS browser call', () => {
     );
     expect(reportAgentUnavailable).toHaveBeenCalledOnce();
     expect(reportAgentUnavailable).toHaveBeenCalledWith(
-      expect.objectContaining({ view: 'chat', waitedMs: 60_000 }),
+      expect.objectContaining({ view: 'voice-spike', waitedMs: 60_000 }),
     );
     expect(sdk.rooms[1].disconnect).toHaveBeenCalled();
     expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();

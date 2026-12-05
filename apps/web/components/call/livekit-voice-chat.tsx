@@ -274,7 +274,7 @@ export function LiveKitVoiceChat({
       if (key === 'workerMissing' && active.current === current) {
         reportAgentUnavailable({
           roomName: current.name,
-          view: 'chat',
+          view: pythonCall ? 'chat' : 'voice-spike',
           waitedMs: CALL_START_DEADLINE_MS,
         });
       }

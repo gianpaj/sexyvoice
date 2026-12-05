@@ -14,7 +14,7 @@ export function reportAgentUnavailable({
   waitedMs,
 }: {
   roomName: string | undefined;
-  view: 'call' | 'chat';
+  view: 'call' | 'chat' | 'voice-spike';
   waitedMs: number;
 }) {
   // Sentry's Dedupe integration drops an event whose message matches the
