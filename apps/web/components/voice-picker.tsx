@@ -98,6 +98,7 @@ export function VoicePicker({
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const openedWithTouch = useRef(false);
   const previewProgress = useMotionValue(0);
 
   const selectedId = value ?? internalValue;
@@ -255,6 +256,13 @@ export function VoicePicker({
             'h-auto min-h-12 w-full justify-between whitespace-normal px-3 py-2 text-left',
             className,
           )}
+          onClick={(event) => {
+            // Keyboard activation dispatches a click with detail zero.
+            if (event.detail === 0) openedWithTouch.current = false;
+          }}
+          onPointerDown={(event) => {
+            openedWithTouch.current = event.pointerType === 'touch';
+          }}
           role="combobox"
           variant="outline"
         >
@@ -285,10 +293,18 @@ export function VoicePicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-(--radix-popover-trigger-width) min-w-80 p-0"
+        className="flex max-h-(--radix-popover-content-available-height) w-[max(20rem,var(--radix-popover-trigger-width))] max-w-(--radix-popover-content-available-width) flex-col overflow-y-auto p-0"
+        collisionPadding={8}
+        onOpenAutoFocus={(event) => {
+          if (!openedWithTouch.current) return;
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus({ preventScroll: true });
+          }
+        }}
       >
         {/* Search */}
-        <div className="border-b p-2">
+        <div className="shrink-0 border-b p-2">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -299,8 +315,7 @@ export function VoicePicker({
               }
               aria-autocomplete="list"
               aria-controls="voice-picker-listbox"
-              autoFocus
-              className="h-9 pl-8 text-sm"
+              className="pl-8"
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={t('searchPlaceholder')}
@@ -312,7 +327,7 @@ export function VoicePicker({
 
         {/* Filters */}
         {(presentModels.length > 0 || presentGenders.length > 0) && (
-          <div className="space-y-2 border-b p-2">
+          <div className="min-h-0 space-y-2 overflow-y-auto border-b p-2">
             {presentModels.length > 0 && (
               <>
                 <div className="flex items-center justify-between">
@@ -374,7 +389,7 @@ export function VoicePicker({
         )}
 
         {/* Results */}
-        <ScrollArea className="h-64 sm:h-72">
+        <ScrollArea className="h-64 min-h-16 sm:h-72">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-1 px-4 py-10 text-center">
               <Search className="size-5 text-muted-foreground" />

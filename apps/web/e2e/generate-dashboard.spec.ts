@@ -57,6 +57,52 @@ test.describe('Generate Dashboard - Authenticated User', () => {
     await argosScreenshot(page, `generate-dashboard-${testInfo.project.name}`);
   });
 
+  test.describe('mobile voice selection', () => {
+    test.use({
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 360, height: 800 },
+    });
+
+    test('keeps voice search visible without auto-focusing it', async ({
+      page,
+    }) => {
+      await generatePage.voiceSelector.tap();
+
+      const picker = page.getByRole('dialog');
+      const search = picker.getByRole('combobox');
+      const firstVoice = picker.getByRole('option').first();
+      await expect(picker).toBeFocused();
+      await expect(picker).toBeInViewport({ ratio: 0.99 });
+      await expect(search).toBeInViewport({ ratio: 1 });
+      await expect(firstVoice).toBeInViewport({ ratio: 1 });
+      await argosScreenshot(page, 'generate-dashboard-mobile-voice-picker', {
+        fullPage: false,
+      });
+
+      await page.keyboard.press('Escape');
+      await expect(picker).toBeHidden();
+      await page.setViewportSize({ width: 360, height: 420 });
+      await generatePage.voiceSelector.tap();
+      await expect(picker).toBeFocused();
+      await expect(picker).toBeInViewport({ ratio: 0.99 });
+      await expect(search).toBeInViewport({ ratio: 1 });
+      await expect(firstVoice).toBeInViewport({ ratio: 1 });
+
+      await search.tap();
+      await expect(search).toBeFocused();
+      await search.fill('Grok');
+      await picker
+        .getByRole('button', { name: /^(Eve|Rex|Sal)\b/i })
+        .first()
+        .tap();
+
+      await expect(picker).toBeHidden();
+      await expect(generatePage.voiceSelector).toContainText('Grok');
+      await generatePage.enterText('Hello from mobile.');
+    });
+  });
+
   test('should successfully generate audio with mocked API', async ({
     page,
   }, testInfo) => {

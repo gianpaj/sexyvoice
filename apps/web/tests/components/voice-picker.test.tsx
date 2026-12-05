@@ -44,7 +44,7 @@ class PreviewAudio extends EventTarget {
   }
 }
 
-async function openVoicePicker() {
+async function openVoicePicker(pointer: 'mouse' | 'touch' = 'mouse') {
   const user = userEvent.setup();
   const onValueChange = vi.fn();
   const result = render(
@@ -52,8 +52,13 @@ async function openVoicePicker() {
       <VoicePicker onValueChange={onValueChange} voices={voices} />
     </NextIntlClientProvider>,
   );
-  await user.click(screen.getByRole('combobox'));
-  return { ...result, onValueChange, user };
+  const trigger = screen.getByRole('combobox');
+  if (pointer === 'touch') {
+    await user.pointer({ keys: '[TouchA]', target: trigger });
+  } else {
+    await user.click(trigger);
+  }
+  return { ...result, onValueChange, trigger, user };
 }
 
 beforeEach(() => {
@@ -65,6 +70,24 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it('focuses the picker on touch and the search input on keyboard open', async () => {
+  const originalMatchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+    ...originalMatchMedia(query),
+    matches: query === '(any-pointer: coarse)' || query === '(pointer: fine)',
+  }));
+
+  const { trigger, user } = await openVoicePicker('touch');
+
+  expect(screen.getByRole('dialog')).toHaveFocus();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(trigger).toHaveFocus());
+
+  await user.keyboard('{Enter}');
+
+  expect(screen.getByPlaceholderText(/search name/i)).toHaveFocus();
 });
 
 describe('VoicePicker order', () => {
