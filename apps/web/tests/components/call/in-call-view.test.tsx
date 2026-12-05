@@ -261,9 +261,14 @@ describe('InCallView agent watchdog', () => {
     expect(reportAgentUnavailable).not.toHaveBeenCalled();
   });
 
-  it('does not report when the agent joins', () => {
+  it('does not report when the agent joins before the timeout', () => {
     vi.useFakeTimers();
-    renderView(null);
+    mocks.agent = undefined;
+    const { refresh } = renderView(null);
+
+    act(() => vi.advanceTimersByTime(5000));
+    mocks.agent = {};
+    refresh();
 
     act(() => vi.advanceTimersByTime(10_000));
     expect(mocks.disconnect).not.toHaveBeenCalled();
