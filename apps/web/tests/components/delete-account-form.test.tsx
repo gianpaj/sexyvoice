@@ -38,6 +38,7 @@ describe('DeleteAccountForm', () => {
     'subscriptionCheckFailed',
     'accountBillingBlocked',
     'accountBillingBusy',
+    'chatSettlementPending',
   ] as const)(
     'displays the %s error returned by the server action',
     async (error) => {

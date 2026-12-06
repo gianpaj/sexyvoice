@@ -112,6 +112,21 @@ describe('estimateCredits', () => {
     const free = estimateCredits(text, 'kore', 'gpro', false);
     expect(free).toBe(paid);
   });
+
+  test('should price Gemini estimates in billed tokens', () => {
+    // 18 characters: 5 input tokens plus 15 audio tokens (30 chars/sec at
+    // 25 tokens/sec), billed at 1.1 credits per token.
+    expect(estimateCredits('Vamos paso a paso.', 'kore', 'gpro')).toBe(
+      calculateCreditsFromTokens(20),
+    );
+  });
+
+  test('should reserve more for Gemini 3.8 voices, which speak slower', () => {
+    // 18 characters: 23 tokens per request plus 2.5 per character.
+    expect(estimateCredits('Vamos paso a paso.', 'kore', 'gpro38')).toBe(
+      calculateCreditsFromTokens(68),
+    );
+  });
 });
 
 describe('calculateCreditsFromTokens', () => {

@@ -111,46 +111,54 @@ function BannerArtworkLayer({ artwork }: { artwork: BannerArtwork }) {
   );
 }
 
+function getCountdownEndDate(banner: ResolvedBanner) {
+  return banner.countdown?.enabled ? banner.countdown.endDate : undefined;
+}
+
+async function isBannerEligible(banner: ResolvedBanner) {
+  if (isBannerCountdownExpired(getCountdownEndDate(banner))) {
+    return false;
+  }
+
+  return !(banner.dismissible && (await getCookie(banner.dismiss.cookieKey)));
+}
+
+/**
+ * Shows the first of `banners` (highest priority first) that the visitor has
+ * not dismissed and whose countdown has not ended.
+ */
 export function Banner({
-  banner,
+  banners,
   inDashboard,
 }: {
-  banner: ResolvedBanner;
+  banners: ResolvedBanner[];
   inDashboard?: boolean;
 }) {
-  const countdownEndDate = banner.countdown?.enabled
-    ? banner.countdown.endDate
-    : undefined;
-  // Render visible so first-time visitors on static pages get no layout shift.
-  // Static pages cannot read cookies on the server, and cached dashboard
-  // navigation can restore stale props, so the effect below hides dismissed or
-  // expired banners after hydration.
-  const [isVisible, setIsVisible] = useState(true);
-  const [timeRemaining, setTimeRemaining] = useState<TimeRemaining | null>(
-    null,
+  // Render the server's first choice so first-time visitors on static pages
+  // get no layout shift. Static pages cannot read cookies on the server, and
+  // cached dashboard navigation can restore stale props, so the effect below
+  // switches to the first eligible banner after hydration.
+  const [selected, setSelected] = useState<ResolvedBanner | null>(
+    banners[0] ?? null,
   );
+  const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
     let isCancelled = false;
 
-    setIsVisible(!isBannerCountdownExpired(countdownEndDate));
-
-    const resolveVisibility = async () => {
-      if (!banner.dismissible) {
-        return true;
+    const selectBanner = async () => {
+      for (const banner of banners) {
+        if (await isBannerEligible(banner)) {
+          return banner;
+        }
       }
-
-      const cookieValue = await getCookie(banner.dismiss.cookieKey);
-      return !cookieValue;
+      return null;
     };
 
-    resolveVisibility()
-      .then((visible) => {
-        const shouldShow =
-          visible && !isBannerCountdownExpired(countdownEndDate);
-        // Only hide: a late result must not undo a dismissal made meanwhile.
-        if (!(isCancelled || shouldShow)) {
-          setIsVisible(false);
+    selectBanner()
+      .then((banner) => {
+        if (!isCancelled) {
+          setSelected(banner);
         }
       })
       .catch(() => undefined);
@@ -158,7 +166,38 @@ export function Banner({
     return () => {
       isCancelled = true;
     };
-  }, [banner.dismiss.cookieKey, banner.dismissible, countdownEndDate]);
+  }, [banners]);
+
+  // A dismissal hides every banner for this page view, so a late selection
+  // result cannot bring one back.
+  if (!selected || isDismissed) {
+    return null;
+  }
+
+  return (
+    <BannerContent
+      banner={selected}
+      inDashboard={inDashboard}
+      key={selected.id}
+      onDismiss={() => setIsDismissed(true)}
+    />
+  );
+}
+
+function BannerContent({
+  banner,
+  inDashboard,
+  onDismiss,
+}: {
+  banner: ResolvedBanner;
+  inDashboard?: boolean;
+  onDismiss: () => void;
+}) {
+  // Starts visible to match the server HTML; the countdown effect hides it.
+  const [isVisible, setIsVisible] = useState(true);
+  const [timeRemaining, setTimeRemaining] = useState<TimeRemaining | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!(banner.countdown?.enabled && banner.countdown.endDate)) {
@@ -204,7 +243,7 @@ export function Banner({
       expiryDate.getTime() + banner.dismiss.days * 24 * 60 * 60 * 1000,
     );
 
-    setIsVisible(false);
+    onDismiss();
     await setCookie(banner.dismiss.cookieKey, 'true', {
       expires: expiryDate,
       path: '/',

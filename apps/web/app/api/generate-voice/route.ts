@@ -8,11 +8,9 @@ import {
 import * as Sentry from '@sentry/nextjs';
 import { Redis } from '@upstash/redis';
 import { after, NextResponse } from 'next/server';
-import Replicate, { type Prediction } from 'replicate';
+import type { Prediction } from 'replicate';
 
 import {
-  estimateTokenCount,
-  extractInlineAudio,
   GEMINI_STREAMING_ENABLED,
   getCharactersLimit,
   getGeminiCombinedTokenLimit,
@@ -31,10 +29,12 @@ import {
   isTransientProviderFailure,
   type ProviderId,
 } from '@/lib/provider-errors';
+import { settleReservedCredits } from '@/lib/reserved-credits';
 import { CANCELLED_CHARGE_FLOW } from '@/lib/sentry/server-filters';
 import { uploadFileToR2 } from '@/lib/storage/upload';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import {
+  getActiveOwnedAudioFileId,
   getCredits,
   getVoiceById,
   hasUserPaid,
@@ -47,6 +47,8 @@ import {
   saveAudioFile,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+import { estimateTokenCount } from '@/lib/token-count';
+import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
   buildGeminiTtsContents,
   buildGeminiTtsPrompt,
@@ -55,12 +57,10 @@ import {
 import {
   classifyGeminiTtsResponse,
   geminiOutcomeToErrorCode,
+  readGeminiTtsResponse,
 } from '@/lib/tts/gemini-response';
-import {
-  generateXaiTts,
-  isTransientXaiTtsFailure,
-  normalizeXaiTtsSpeed,
-} from '@/lib/tts/xai';
+import { requestReplicateTts } from '@/lib/tts/replicate';
+import { generateXaiTts, normalizeXaiTtsSpeed } from '@/lib/tts/xai';
 import {
   calculateCreditsFromTokens,
   ERROR_CODES,
@@ -77,7 +77,6 @@ import {
   isGoogleTransientProviderError,
 } from '@/utils/google-rpc-status';
 import {
-  buildGeminiTtsConfig,
   convertAudioChunksToWav,
   createSseEvent,
   extractGeminiStreamAudioChunk,
@@ -188,86 +187,87 @@ async function refundReservedCredits({
 async function reconcileReservedCredits({
   actualCredits,
   context,
+  model,
   reservedCredits,
   userId,
 }: {
   actualCredits: number;
   context: string;
+  model: string;
   reservedCredits: number;
   userId: string;
 }): Promise<number> {
-  if (actualCredits === reservedCredits) {
-    return reservedCredits;
-  }
+  const { creditsDebited, failure, uncollectedCredits } =
+    await settleReservedCredits({
+      actualCredits,
+      debitUpTo: (amount) => reduceCreditsUpTo({ amount, userId }),
+      refund: (amount) => restoreCredits({ amount, userId }),
+      reservedCredits,
+    });
 
-  if (actualCredits < reservedCredits) {
-    const refundAmount = reservedCredits - actualCredits;
-    try {
-      await restoreCredits({ amount: refundAmount, userId });
-      return actualCredits;
-    } catch (refundError) {
+  if (failure) {
+    const errorMessage =
+      failure.error instanceof Error
+        ? failure.error.message
+        : String(failure.error);
+    if (failure.operation === 'refund') {
       logger.error('Failed to refund unused reserved credits', {
         extra: {
           actualCredits,
           context,
-          errorMessage:
-            refundError instanceof Error
-              ? refundError.message
-              : String(refundError),
-          refundAmount,
+          errorMessage,
+          refundAmount: failure.amount,
           reservedCredits,
         },
         user: { id: userId },
       });
-      captureException(refundError, {
-        extra: { actualCredits, context, refundAmount, reservedCredits },
-        user: { id: userId },
-      });
-      return reservedCredits;
-    }
-  }
-
-  const additionalCredits = actualCredits - reservedCredits;
-  try {
-    const additionalCreditsDebited = await reduceCreditsUpTo({
-      amount: additionalCredits,
-      userId,
-    });
-    const totalCreditsDebited = reservedCredits + additionalCreditsDebited;
-
-    if (additionalCreditsDebited < additionalCredits) {
-      logger.warn('Partially debited additional reserved credits', {
+      captureException(failure.error, {
         extra: {
           actualCredits,
-          additionalCredits,
-          additionalCreditsDebited,
+          context,
+          refundAmount: failure.amount,
+          reservedCredits,
+        },
+        user: { id: userId },
+      });
+    } else {
+      logger.error('Failed to debit additional reserved credits', {
+        extra: {
+          actualCredits,
+          additionalCredits: failure.amount,
+          context,
+          errorMessage,
+          reservedCredits,
+        },
+        user: { id: userId },
+      });
+      captureException(failure.error, {
+        extra: {
+          actualCredits,
+          additionalCredits: failure.amount,
           context,
           reservedCredits,
-          totalCreditsDebited,
         },
         user: { id: userId },
       });
     }
-
-    return totalCreditsDebited;
-  } catch (debitError) {
-    logger.error('Failed to debit additional reserved credits', {
+  } else if (uncollectedCredits > 0) {
+    // Expected when a user's last credits run out mid-generation; the
+    // reservation already matches typical cost, so this is not an alert.
+    logger.info('Partially debited additional reserved credits', {
       extra: {
         actualCredits,
-        additionalCredits,
         context,
-        errorMessage:
-          debitError instanceof Error ? debitError.message : String(debitError),
+        model,
         reservedCredits,
+        totalCreditsDebited: creditsDebited,
+        uncollectedCredits,
       },
       user: { id: userId },
     });
-    captureException(debitError, {
-      extra: { actualCredits, additionalCredits, context, reservedCredits },
-      user: { id: userId },
-    });
-    return reservedCredits;
   }
+
+  return creditsDebited;
 }
 
 function reportCancelledCharge({
@@ -596,28 +596,30 @@ export async function POST(request: Request) {
         stream: shouldStream,
         url: result,
       });
-      await sendPosthogEvent({
-        creditUsed: 0,
-        model: effectiveModel,
-        split: isSplit,
-        text,
-        userId: user.id,
-        voiceId: voiceObj.id,
-      });
+      const [audioFileId] = await Promise.all([
+        getActiveOwnedAudioFileId({ filename, url: result, userId: user.id }),
+        sendPosthogEvent({
+          creditUsed: 0,
+          model: effectiveModel,
+          split: isSplit,
+          text,
+          userId: user.id,
+          voiceId: voiceObj.id,
+        }),
+      ]);
 
+      const payload = {
+        audioFileId,
+        cached: true,
+        creditsUsed: 0,
+        url: result,
+      };
       if (shouldStream) {
-        const body = createSseEvent('done', {
-          cached: true,
-          creditsUsed: 0,
-          url: result,
-        });
+        const body = createSseEvent('done', payload);
         return new Response(body, { headers: SSE_HEADERS });
       }
 
-      return NextResponse.json(
-        { cached: true, creditsUsed: 0, url: result },
-        { status: 200 },
-      );
+      return NextResponse.json(payload, { status: 200 });
     }
 
     let replicateResponse: Prediction | undefined;
@@ -787,14 +789,13 @@ export async function POST(request: Request) {
           model: modelUsed,
         });
       }
-      const { data, mimeType } = extractInlineAudio(genAIResponse);
-      const finishReason = genAIResponse?.candidates?.[0]?.finishReason;
-      const blockReason = genAIResponse?.promptFeedback?.blockReason;
-      const responseOutcome = classifyGeminiTtsResponse({
+      const {
         blockReason,
+        data,
         finishReason,
-        hasAudio: Boolean(data && mimeType),
-      });
+        mimeType,
+        outcome: responseOutcome,
+      } = readGeminiTtsResponse(genAIResponse);
       const isProhibitedContent = responseOutcome === 'content_blocked';
       const isNoAudioData = responseOutcome === 'no_audio';
 
@@ -926,7 +927,7 @@ export async function POST(request: Request) {
           voiceId: voiceObj.name,
         });
       } catch (error) {
-        if (isTransientXaiTtsFailure(error)) {
+        if (isTransientProviderFailure(error)) {
           logger.warn('Grok TTS provider unavailable', {
             extra: {
               codec: outputCodec,
@@ -982,17 +983,18 @@ export async function POST(request: Request) {
     } else {
       // uses REPLICATE_API_TOKEN
       modelUsed = voiceObj.model;
-      const replicate = new Replicate();
       const onProgress = (prediction: Prediction) => {
         replicateResponse = prediction;
       };
       let output: ReadableStream;
       try {
-        output = (await replicate.run(
-          voiceObj.model as `${string}/${string}`,
-          { input: { text, voice: voiceObj.name }, signal: request.signal },
+        output = await requestReplicateTts({
+          model: voiceObj.model,
+          text,
+          voiceName: voiceObj.name,
+          signal: request.signal,
           onProgress,
-        )) as ReadableStream;
+        });
       } catch (error) {
         if (isTransientProviderFailure(error)) {
           logger.warn('Replicate voice generation provider unavailable', {
@@ -1046,6 +1048,7 @@ export async function POST(request: Request) {
     creditsDebited = await reconcileReservedCredits({
       actualCredits: creditsUsed,
       context: 'generate_voice_success',
+      model: modelUsed,
       reservedCredits,
       userId: user.id,
     });
@@ -1070,60 +1073,41 @@ export async function POST(request: Request) {
       });
     }
 
+    const userId = user.id;
+    const duration = await resolveDurationString(
+      generatedAudioBuffer,
+      generatedAudioMimeType,
+    );
+    const audioFileId = await saveAudioFile({
+      credits_used: creditsDebited,
+      duration,
+      filename,
+      isPublic: false,
+      model: modelUsed,
+      predictionId: replicateResponse?.id,
+      text,
+      url: uploadUrl,
+      usage: {
+        ...usage,
+        split: isSplit,
+        textImproved,
+        userHasPaid,
+      },
+      userId,
+      voiceId: voiceObj.id,
+    });
+
     after(async () => {
-      if (!user) {
-        captureException(new Error('User not found'));
-        return;
-      }
-
-      const duration = await resolveDurationString(
-        generatedAudioBuffer,
-        generatedAudioMimeType,
-      );
-
-      const audioFileDBResult = await saveAudioFile({
-        credits_used: creditsDebited,
-        duration,
-        filename,
-        isPublic: false,
-        model: modelUsed,
-        predictionId: replicateResponse?.id,
-        text,
-        url: uploadUrl,
-        usage: {
-          ...usage,
-          split: isSplit,
-          textImproved,
-          userHasPaid,
-        },
-        userId: user.id,
-        voiceId: voiceObj.id,
-      });
-
-      if (audioFileDBResult.error) {
-        const errorObj = {
-          errorData: audioFileDBResult.error,
-          model: modelUsed,
-          text,
-          voice: voiceObj.name,
-        };
-        const error = new Error('Failed to insert audio file row');
-        captureException(error, {
-          extra: errorObj,
-        });
-        console.error(errorObj);
-      }
-
       // Insert usage event for tracking (non-blocking)
       await insertUsageEvent({
         creditsUsed: creditsDebited,
         inputChars: text.length,
         model: modelUsed,
         quantity: text.length,
-        sourceId: audioFileDBResult.data?.id,
+        sourceId: audioFileId,
         sourceType: 'tts',
         unit: 'chars',
-        userId: user.id,
+        userId,
         ...(dollarAmount === undefined ? {} : { dollarAmount }),
         metadata: {
           ...usage,
@@ -1147,13 +1131,14 @@ export async function POST(request: Request) {
         predictionId: replicateResponse?.id,
         split: isSplit,
         text,
-        userId: user.id,
+        userId,
         voiceId: voiceObj.id,
       });
     });
 
     return NextResponse.json(
       {
+        audioFileId,
         creditsUsed: creditsDebited,
         url: uploadUrl,
       },
@@ -1580,6 +1565,7 @@ function streamGeminiTtsResponse({
       creditsDebited = await reconcileReservedCredits({
         actualCredits: creditsUsed,
         context: 'generate_voice_stream_success',
+        model: modelUsed,
         reservedCredits,
         userId: user.id,
       });
@@ -1605,7 +1591,7 @@ function streamGeminiTtsResponse({
             }
           : { stream: true, userHasPaid };
 
-      const audioFileDBResult = await saveAudioFile({
+      const audioFileId = await saveAudioFile({
         credits_used: creditsDebited,
         duration,
         filename,
@@ -1618,15 +1604,6 @@ function streamGeminiTtsResponse({
         userId: user.id,
         voiceId: voiceObj.id,
       });
-
-      if (audioFileDBResult.error) {
-        captureException(
-          new Error('Failed to insert audio file row (stream)'),
-          {
-            extra: { error: audioFileDBResult.error, model: modelUsed },
-          },
-        );
-      }
 
       await insertUsageEvent({
         creditsUsed: creditsDebited,
@@ -1643,7 +1620,7 @@ function streamGeminiTtsResponse({
           voiceName: voiceObj.name,
         },
         quantity: text.length,
-        sourceId: audioFileDBResult.data?.id,
+        sourceId: audioFileId,
         sourceType: 'tts',
         unit: 'chars',
         userId: user.id,
@@ -1664,6 +1641,7 @@ function streamGeminiTtsResponse({
 
       completed = true;
       await enqueue('done', {
+        audioFileId,
         creditsUsed: creditsDebited,
         url: uploadUrl,
       });

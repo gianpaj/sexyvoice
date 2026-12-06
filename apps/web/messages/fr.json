@@ -182,7 +182,7 @@
       "customCharacter": {
         "title": "Appelez un personnage avec votre propre voix",
         "subtitle": "Donnez-lui une personnalité, puis choisissez l'une de nos voix ou clonez-en une à partir de 10 secondes d'audio : la vôtre, ou une dont vous avez les droits. Appelez-le quand vous voulez : il reste dans son rôle à chaque fois.",
-        "note": "Débloquez vos propres personnages avec une recharge ou un abonnement.",
+        "note": "Débloquez vos propres personnages avec un achat unique ou un abonnement.",
         "action": "Créer votre personnage",
         "cloningLink": "Découvrir le clonage vocal"
       },
@@ -201,7 +201,7 @@
       "callSection": {
         "title": "Puis appelez-la",
         "subtitle": "Donnez votre voix clonée à un personnage et parlez-lui en direct, en temps réel.",
-        "note": "Débloquez les appels avec une voix clonée avec une recharge ou un abonnement.",
+        "note": "Débloquez les appels avec une voix clonée avec un achat unique ou un abonnement.",
         "action": "Essayer un appel vocal"
       },
       "cta": {
@@ -263,7 +263,7 @@
             },
             {
               "question": "Comment est tarifé le clonage vocal ?",
-              "answer": "Enregistrer une voix est gratuit après une recharge ou un paiement d'abonnement. Générer de la parole avec une voix clonée utilise plus de crédits que nos voix standard, et les textes longs en consomment plus. Les appels en direct sont facturés au tarif des appels. Le tableau de bord et l'API partagent le même solde."
+              "answer": "Enregistrer une voix est gratuit après un achat unique ou un paiement d'abonnement. Générer de la parole avec une voix clonée utilise plus de crédits que nos voix standard, et les textes longs en consomment plus. Les appels en direct sont facturés au tarif des appels. Le tableau de bord et l'API partagent le même solde."
             },
             {
               "question": "Quelles langues sont supportées pour le clonage vocal ?",
@@ -285,7 +285,7 @@
             },
             {
               "question": "Comment passer un appel vocal avec une voix clonée ?",
-              "answer": "Allez sur la page des appels, créez un personnage et sélectionnez votre voix clonée enregistrée. Enregistrez le personnage, puis lancez l'appel. Si vous n'avez pas encore enregistré de voix, choisissez « Cloner une voix » lors de la création du personnage, ou « Enregistrer une voix pour les appels » sur la page Cloner. Enregistrez ou importez au moins 10 secondes de votre voix. Une recharge ou un paiement d'abonnement débloque les personnages personnalisés et les voix enregistrées."
+              "answer": "Allez sur la page des appels, créez un personnage et sélectionnez votre voix clonée enregistrée. Enregistrez le personnage, puis lancez l'appel. Si vous n'avez pas encore enregistré de voix, choisissez « Cloner une voix » lors de la création du personnage, ou « Enregistrer une voix pour les appels » sur la page Cloner. Enregistrez ou importez au moins 10 secondes de votre voix. Un achat unique ou un paiement d'abonnement débloque les personnages personnalisés et les voix enregistrées."
             },
             {
               "question": "Combien ça coûte ?",
@@ -412,35 +412,24 @@
           "Clonez votre voix avec seulement 10 secondes d'audio"
         ]
       },
+      "paidFeatures": {
+        "title": "Inclus dans toutes les offres payantes",
+        "customCharacters": "Personnages personnalisés pour les appels vocaux",
+        "longerText": "Jusqu’à deux fois plus de texte par génération vocale",
+        "apiAccess": "Accès à l’API"
+      },
       "starter": {
-        "name": "Starter",
-        "description": "Pour les utilisateurs occasionnels explorant l'audio IA.",
-        "features": [
-          "Tout dans Gratuit",
-          "Génération de texte 2× plus long",
-          "Accès API"
-        ]
+        "name": "Starter"
       },
       "standard": {
         "name": "Standard",
-        "description": "Pour les amateurs créant des projets avec audio IA et voix personnalisées.",
         "creditsWithAudio": "{numCredits} crédits (~11 min d'audio)",
-        "creditsWithPromo": "{numCredits} crédits",
-        "features": [
-          "Tout dans Gratuit",
-          "Génération de texte 2× plus long",
-          "Appel vocal : Personnages personnalisés"
-        ]
+        "creditsWithPromo": "{numCredits} crédits"
       },
       "pro": {
         "name": "Pro",
-        "description": "Pour des besoins créatifs plus importants et du contenu plus audacieux.",
         "creditsWithAudio": "{numCredits} crédits (~125 minutes d'audio)",
-        "creditsWithPromo": "{numCredits} crédits",
-        "features": [
-          "Tout dans Gratuit",
-          "Appel vocal : Personnages personnalisés"
-        ]
+        "creditsWithPromo": "{numCredits} crédits"
       }
     },
     "subscriptionScheduledToCancel": {
@@ -450,7 +439,7 @@
     },
     "topup": {
       "title": "Acheter des crédits",
-      "description": "Rechargez vos crédits instantanément ou abonnez-vous et obtenez plus de crédits",
+      "description": "Ajoutez des crédits instantanément ou abonnez-vous et obtenez plus de crédits",
       "buyCredits": "Acheter des crédits",
       "onetimePurchase": "Achat unique",
       "processing": "Traitement...",
@@ -502,7 +491,7 @@
     "balanceError": "Impossible de charger votre solde de crédits. Veuillez réessayer.",
     "retryBalance": "Réessayer",
     "title": "Crédits",
-    "topupButton": "Recharger",
+    "topupButton": "Ajouter des crédits",
     "totalCredits": "Total",
     "remainingCredits": "Restants",
     "remainingTime": "Temps restant"
@@ -670,10 +659,19 @@
     "connecting": "Connexion en cours",
     "connectionFailed": "Impossible de se connecter à l'appel. Veuillez réessayer.",
     "agentUnavailable": "Agent indisponible",
-    "activeCallError": "Vous avez déjà un appel actif en cours",
+    "activeCallError": "Un appel ou une réponse est déjà en cours",
     "instructionsRejected": "Cet appel n’a pas pu démarrer, car le personnage ou la scène n’ont pas passé les contrôles de sécurité du fournisseur d’IA. Modifiez le personnage ou la scène, puis réessayez.",
     "microphonePermissionDenied": "Accès au microphone refusé. Veuillez autoriser l'accès au microphone et réessayer.",
     "microphoneUnavailable": "Impossible d’accéder à votre microphone. Vérifiez qu’il est connecté, fermez les autres applications qui l’utilisent et réessayez.",
+    "microphone": {
+      "checkFailed": "Échec de la vérification",
+      "denied": "L’accès au micro a été refusé ou la demande a été fermée. Autorisez l’accès dans les paramètres du site, près de la barre d’adresse, puis réessayez.",
+      "dismissed": "Autorisez l’accès au micro quand le navigateur le demande, puis réessayez.",
+      "missing": "Aucun micro détecté. Branchez un micro ou activez-le dans les paramètres de son de votre appareil.",
+      "busy": "Impossible d’accéder au micro. Fermez les autres applications qui l’utilisent et vérifiez les paramètres de son.",
+      "unsupported": "Ouvrez ce site en HTTPS dans un navigateur qui prend en charge l’accès au micro.",
+      "unavailable": "Le micro ne transmet aucun son. Activez-le ou rebranchez-le, puis réessayez."
+    },
     "disconnected": "Déconnecté",
     "availableInputs": "Entrées disponibles",
     "audioSettings": "Paramètres audio",
@@ -711,7 +709,7 @@
       "voice": "Voix",
       "clonedVoice": "Votre voix clonée",
       "microphone": "Microphone",
-      "micReady": "Prêt",
+      "micReady": "Accès autorisé",
       "micUnknown": "Votre navigateur vous le demandera",
       "micBlocked": "Bloqué par votre navigateur",
       "micBlockedHelp": "{name} ne vous entend pas encore. Cliquez sur le cadenas à côté de l'adresse web, autorisez le microphone, puis réessayez.",
@@ -822,6 +820,7 @@
       "thinking": "Réfléchit…",
       "speaking": "Parle",
       "muted": "Votre micro est coupé",
+      "microphoneInterrupted": "Micro interrompu. Vérifiez le micro ou choisissez une autre entrée.",
       "mute": "Couper le micro",
       "unmute": "Réactiver le micro",
       "end": "Raccrocher",
@@ -839,7 +838,10 @@
       "makeYourOwn": "Créer votre propre version",
       "back": "Retour aux personnages",
       "downloadAudio": "Télécharger l'audio",
-      "downloadVideo": "Télécharger la vidéo"
+      "downloadVideo": "Télécharger la vidéo",
+      "preparingVideo": "Préparation du MP4…{progress, plural, =0 {} other { {progress, number, percent}}}",
+      "videoExportFailed": "Impossible de préparer le MP4.",
+      "downloadOriginalVideo": "Télécharger l’original"
     },
     "clone": {
       "title": "Cloner une voix",
@@ -975,7 +977,6 @@
     "audioDurationInvalidVoxtral": "L'audio de référence doit durer au moins __MIN__ secondes pour le clonage vocal.",
     "audioDurationInvalidFallback": "L'audio doit durer au moins __MIN__ secondes.",
     "audioConversionFailed": "La conversion audio a échoué. Veuillez réessayer l'enregistrement.",
-    "audioConversionFailedWithMessage": "La conversion audio a échoué : __ERROR__",
     "unexpectedError": "Une erreur inattendue s'est produite",
     "loadingAudioProcessor": "Chargement du processeur audio...",
     "audioProcessorError": "Erreur du processeur audio",
@@ -1049,7 +1050,8 @@
           "subscriptionExists": "Votre compte a encore un abonnement Stripe. Résiliez-le dans le portail de facturation et attendez sa fin avant de supprimer votre contenu.",
           "subscriptionCheckFailed": "Nous n'avons pas pu vérifier le statut de votre abonnement. Votre contenu n'a pas été supprimé. Veuillez réessayer.",
           "accountBillingBlocked": "Une demande de suppression antérieure bloque la suppression de votre contenu. Contactez l'assistance via le chat du tableau de bord ou info@sexyvoice.ai.",
-          "accountBillingBusy": "Une autre demande de facturation ou de suppression est en cours. Veuillez réessayer plus tard."
+          "accountBillingBusy": "Une autre demande de facturation ou de suppression est en cours. Veuillez réessayer plus tard.",
+          "chatSettlementPending": "Attendez la fin de la réponse du chat, puis réessayez."
         }
       }
     },
@@ -1073,7 +1075,7 @@
         "action": "Action"
       },
       "empty": "Aucune clé API créée pour l'instant.",
-      "unpaidEmpty": "Abonnez-vous ou rechargez votre compte pour créer des clés API.",
+      "unpaidEmpty": "Abonnez-vous ou ajoutez des crédits pour créer des clés API.",
       "never": "Jamais",
       "statusActive": "Active",
       "statusRevoked": "Révoquée",
@@ -1217,6 +1219,7 @@
         "tts": "Génération vocale",
         "voice_cloning": "Clonage vocal",
         "live_call": "Appel en direct",
+        "text_chat": "Chat écrit",
         "audio_processing": "Nettoyage audio",
         "api_tts": "Génération vocale API",
         "api_voice_cloning": "Clonage vocal API"
@@ -1242,6 +1245,7 @@
     "units": {
       "chars": "caractères",
       "mins": "minutes",
+      "tokens": "jetons",
       "secs": "secondes",
       "operation": "opération"
     }
@@ -1316,7 +1320,7 @@
   "audioConverter": {
     "title": "Convertisseur audio gratuit",
     "subtitle": "Convertissez des fichiers audio en MP3, WAV, MP4 et autres formats hors ligne dans votre navigateur",
-    "tagline": "– gratuit et facile",
+    "tagline": " – gratuit et facile",
     "dropZone": {
       "title": "Déposez votre fichier audio ici",
       "description": "ou cliquez pour parcourir"
@@ -1341,7 +1345,7 @@
     },
     "errors": {
       "loadingFailed": "Échec du chargement de FFmpeg. Veuillez rafraîchir la page.",
-      "conversionFailed": "Échec de la conversion. Veuillez réessayer.",
+      "conversionFailed": "Impossible de convertir ce fichier. Vérifiez qu'il s'agit d'un fichier audio valide.",
       "unsupportedFormat": "Format de fichier non supporté",
       "converterFailedToLoad": "Le convertisseur audio n'a pas pu se charger. Veuillez rafraîchir la page.",
       "converterLoadFailed": "Échec du chargement du convertisseur audio. Veuillez rafraîchir la page ou essayer un autre navigateur."
@@ -1442,6 +1446,7 @@
     "dropZone": {
       "title": "Ajouter des fichiers audio",
       "subtitle": "Téléversez un ou plusieurs fichiers pour commencer l'édition",
+      "subtitleMore": "Ajoutez d'autres fichiers à la fin de la liste",
       "addFiles": "Ajouter des fichiers"
     },
     "controls": {
@@ -1495,5 +1500,85 @@
     "emotions": "Émotions",
     "pace": "Rythme",
     "vocalSounds": "Sons vocaux"
+  },
+  "feedback": {
+    "goodAudio": "Bon audio",
+    "badAudio": "Mauvais audio",
+    "rateCall": "Évaluer l’appel",
+    "goodCall": "Bon appel",
+    "leaveFeedback": "Donner mon avis",
+    "whatWentWrong": "Qu’est-ce qui n’a pas marché ?",
+    "reasons": {
+      "misheard": "M’a mal compris",
+      "interrupted": "M’a interrompu",
+      "audio": "Le son était mauvais",
+      "awkward": "La conversation était gênante",
+      "dropped": "L’appel a été coupé",
+      "other": "Autre chose"
+    },
+    "optionalNote": "Ajouter une note (facultatif)",
+    "sendFeedback": "Envoyer mon avis",
+    "thanks": "Merci pour votre avis",
+    "failed": "Impossible d’enregistrer votre avis. Réessayez.",
+    "ending": "L’appel est en cours de clôture. Réessayez dans un instant.",
+    "close": "Fermer"
+  },
+  "voiceChat": {
+    "openChat": "Discuter",
+    "chatName": "Discuter avec {name}",
+    "backToCharacters": "Retour aux personnages",
+    "typeInstead": "Écrire au lieu de parler",
+    "micOffWhileTyping": "Micro coupé pendant la saisie",
+    "micOn": "Micro activé",
+    "muteToType": "Coupe ton micro pour envoyer un message",
+    "closeChat": "Fermer le chat",
+    "switchToChat": "Passer au chat",
+    "character": "Choisir un personnage",
+    "newConversation": "Nouvelle conversation",
+    "characterError": "Impossible de démarrer une conversation avec ce personnage.",
+    "title": "Chat vocal",
+    "idle": "Prêt à appeler",
+    "connecting": "Connexion…",
+    "connected": "En appel",
+    "reconnecting": "Reconnexion…",
+    "call": "Démarrer l’appel",
+    "hangup": "Terminer l’appel",
+    "mute": "Couper le microphone",
+    "unmute": "Activer le microphone",
+    "messages": "Conversation",
+    "message": "Message",
+    "placeholder": "Écrivez pendant l’appel",
+    "send": "Envoyer",
+    "thinking": "Réflexion…",
+    "chatPlaceholder": "Écrivez un message",
+    "endingCall": "En attente de la fin de l’appel…",
+    "loadingChat": "Chargement de la conversation…",
+    "latest": "Aller au dernier message",
+    "chatError": "Impossible de charger ou de poursuivre la réponse.",
+    "chatLowCredits": "Ajoutez des crédits pour continuer.",
+    "refreshChat": "Actualiser le chat",
+    "notice": "Test interne · Appels de 5 minutes maximum · Aucun crédit débité.",
+    "workerMissing": "L’assistant vocal n’a pas pu se connecter. Réessayez.",
+    "connectError": "Impossible de démarrer ou de poursuivre l’appel. Vérifiez votre connexion réseau et l’autorisation du microphone, puis réessayez.",
+    "providerError": "Le chat vocal est temporairement indisponible. Terminez l’appel et réessayez.",
+    "deliveryUnconfirmed": "Envoi non confirmé",
+    "retrySend": "Réessayer",
+    "sendError": "Échec de l’envoi. Votre message est toujours ici.",
+    "ended": "L’appel est terminé. Vous pouvez en démarrer un autre."
+  },
+  "telegramStats": {
+    "chartDescription": "Les {days} derniers jours en UTC, hors utilisateurs internes.",
+    "freeUsers": "Utilisateurs gratuits",
+    "latestMovingAverage": "Moy. mobile sur {days} jours {average}",
+    "payingUsers": "Utilisateurs payants",
+    "seriesAverage": "{label} · moy. {average}",
+    "yesterdayValue": "Hier {value}",
+    "signupConversion": {
+      "title": "Conversion des inscriptions à {days} jours",
+      "description": "Part des inscriptions suivies d’un premier paiement sous {days} jours. Seuls les jours dont la période est complète sont affichés.",
+      "dailyRate": "Taux quotidien",
+      "movingAverage": "Moyenne mobile sur {days} jours",
+      "latestAverage": "Dernière moyenne {rate}"
+    }
   }
 }

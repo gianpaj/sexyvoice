@@ -106,6 +106,36 @@ describe('resolveCallAnalysisBatchOutcome()', () => {
     );
   });
 
+  it.each([
+    "I'm sorry, I can't help with that request.",
+    "I can't help with that request.",
+    "  i can't help with that request.\n",
+    'I’m sorry, I can’t help with that request.',
+  ])('recognizes the batch refusal %j', (errorMessage) => {
+    expect(
+      resolveCallAnalysisBatchOutcome(context, {
+        content: null,
+        customId: 's1',
+        errorMessage,
+      }),
+    ).toEqual({
+      error: 'Provider declined transcript analysis',
+      sessionId: 's1',
+    });
+  });
+
+  it('keeps other errors that quote the refusal retryable', () => {
+    const errorMessage =
+      "Rate limited after receiving: I can't help with that request.";
+    expect(
+      resolveCallAnalysisBatchOutcome(context, {
+        content: null,
+        customId: 's1',
+        errorMessage,
+      }),
+    ).toEqual({ error: errorMessage, sessionId: 's1' });
+  });
+
   it('turns missing, errored and off-schema outcomes into retryable errors', () => {
     expect(resolveCallAnalysisBatchOutcome(context, undefined)).toEqual({
       error: 'No batch result returned',

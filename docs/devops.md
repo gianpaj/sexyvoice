@@ -16,7 +16,9 @@ before merging to `main` and after deploying.
 - Check CI for the current PR head, not an earlier commit. The unit-test workflow
   in `.github/workflows/tests.yml` runs `pnpm test:affected` for changed packages
   and their dependents. Inspect its selection with
-  `pnpm test:affected --dry=json` when needed.
+  `pnpm test:affected --dry=json` when needed. Its `test-db` job runs the
+  pgTAP suite against a fresh database built from all migrations, only when
+  `apps/web/supabase/` or the workflow changed.
 - The Playwright workflow in `.github/workflows/e2e-tests.yml` skips E2E unless
   the web app or a build input in its `changes` filter changed, so a docs-only
   PR shows `e2e` as skipped. A PR compares with `main`; a push to `main`
@@ -27,9 +29,8 @@ before merging to `main` and after deploying.
   storage when the change touches those integrations. For call dashboard
   screenshots, follow the [fixture and local-server requirements](../apps/web/e2e/E2E_TEST_PLAN.md#current-mocking-behavior-1).
 - Review pending migrations, generated database types, environment changes, and
-  secret-rotation dependencies. Migrations require a human operator; agents must
-  not apply them. Run `pnpm test:db` against a local database with pending
-  migrations already applied when migrations or pgTAP tests change.
+  secret-rotation dependencies. Apply and test pending migrations locally. A
+  human operator applies production migrations.
 - Confirm feature gates and commit-message deployment skips are intentional.
 
 Claude reviews run automatically when a non-draft PR opens or is marked ready
@@ -44,6 +45,23 @@ Claude GitHub App authentication requires the workflow content to match the
 default branch. A PR that edits `.github/workflows/claude.yml` skips Claude
 execution; test review changes after they reach the default branch.
 
+### Conversation and account-deletion migration order
+
+1. Deploy [SexyCall's admission conflict handler](../packages/voice-chat/contracts/README.md#thread-history-and-admission)
+   before applying the shared admission trigger. The trigger applies to regular calls too.
+2. From the repository root, review pending migrations with
+   `supabase --workdir apps/web db push --dry-run`, then run the push without
+   `--dry-run`. Add `--include-all` to both commands if the linked database
+   already has migrations newer than the pending files. Supabase applies
+   pending migrations in timestamp order.
+3. Apply the schema before deploying the web app. Account deletion needs the
+   erasure RPC and feedback table. Apply the
+   [turn-order migration](../apps/web/supabase/migrations/20261204131758_preserve_voice_turn_order.sql)
+   before deploying a SexyCall worker that calls `insert_voice_call_message_before`.
+
+The `expire-voice-chat-runs` cron job releases credit reservations for expired
+replies every minute.
+
 ## Deployment targets
 
 | Service       | Deployment configuration                                                        |
@@ -53,13 +71,16 @@ execution; test review changes after they reach the default branch.
 | LiveKit agent | External Python service on Fly.io, Paris CDG                                    |
 
 Use Node.js `24.x` and the pnpm version pinned in `package.json`. Root build
-commands use Turborepo. The docs app's build regenerates its OpenAPI reference;
-keep its custom domain and Vercel GitHub App connected to the deployment branch.
+commands use Turborepo. The docs app's build regenerates its OpenAPI reference
+from the committed spec; keep its custom domain and Vercel GitHub App connected to the deployment branch.
 
 The `ignoreCommand` in each app's `vercel.json` controls deployment skips:
 
 - Web: `skip deploy` or `skip ci` in the latest commit message.
-- Docs: `skip deploy`, `skip ci`, or `skip docs`.
+- Docs: `skip deploy`, `skip ci`, or `skip docs`. Otherwise `turbo-ignore`
+  skips the build when nothing in `apps/docs` or its dependencies changed
+  since the last successful deployment. Spec changes reach the docs through
+  the committed `openapi.json`, so they trigger a build.
 
 The [documentation commit rule](../AGENTS.md#documentation-rules) defines when to
 use `[skip deploy]`.
@@ -186,13 +207,75 @@ without the column, the call page fails to load.
 - `XAI_API_BASE_URL`: optional xAI Batch API REST host override; default
   `https://api.x.ai`.
 
+### Next.js WebSocket voice comparison
+
+The probe reuses `XAI_API_KEY` and `INWORLD_API_KEY` and charges no customer
+credits. Local access requires Supabase sign-in. For a dedicated Preview test,
+set `VOICE_WEBSOCKET_PROBE_ENABLED=true` on that branch and add test users to
+`VOICE_CHAT_PREVIEW_USER_IDS`. Production is blocked.
+
+Local WebSocket tests require Vercel CLI 54.14.2+ and
+`vercel dev`; `next dev` cannot run the upgrade helper. The probe uses a
+300-second function limit and 10–240 second leases. It does not resume after a
+lease expires. See [the runbook](../apps/web/lib/voice-websocket/README.md) and
+[the long-call experiments](../plans/2026-11-16-nextjs-voice-websocket.md).
+
+### LiveKit voice chat
+
+The internal `/dashboard/voice-spike` chat uses `XAI_API_KEY` in Next.js
+and requires a loopback Supabase API. Set `VOICE_CHAT_LOCAL_SUPABASE_URL`
+to that API when the browser uses a Tailnet proxy.
+
+For a browser on another device, bind Next.js to `0.0.0.0` and use a private
+HTTPS proxy. Set `NEXT_PUBLIC_SITE_URL` to its web origin and
+`NEXT_PUBLIC_SUPABASE_URL` to a reachable HTTPS proxy for the local API;
+keep the isolated project's keys. Next.js permits the configured hostname for
+dev assets. The JS token handler accepts the exact configured origin only in
+development, alongside the direct request origin, so a TLS-terminating proxy
+can pass the origin check without trusting arbitrary forwarded headers. See
+[remote access](../apps/voice-agent/README.md#access-from-another-device).
+
+`/{lang}/dashboard/voice-spike` requires sign-in in local Next.js development.
+Set
+`VOICE_CHAT_WORKER_ENABLED=true` only on that worker. Both services need matching
+`LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`; the worker also needs
+`XAI_API_KEY` and `INWORLD_API_KEY`. The token route dispatches
+`sexyvoice-voice-chat` independently of `LIVEKIT_AGENT_NAME`. Run Next.js and
+the worker locally with the same isolated Supabase project.
+The worker uses `NEXT_PUBLIC_SUPABASE_URL` with the local loopback API origin
+and the same local project's `SUPABASE_SECRET_KEY` for thread persistence.
+Optional `OPENAI_API_KEY` on the voice worker enables embeddings for hybrid
+memory recall. Without it, the worker uses full-text recall.
+
+The browser uses LiveKit media directly, so the agent requires persistent Node
+hosting. Local calls have a five-minute cap and use Ashley or an owned Inworld
+voice. Chat and call turns share a saved thread and opted-in memory recall.
+Chat records token usage and calls log projected credits. A hosted pilot
+requires a dedicated worker deployment, a server-side allowlist, and a decision
+on credit settlement and spend limits. If pilot accounts can also use the
+Python call path, enforce one active interaction across both runtimes. See the
+[runbook](../apps/voice-agent/README.md).
+
+### Python calls and Next.js chat
+
+The `/dashboard/call` flow uses the existing SexyCall worker, LiveKit Cloud
+project, and Supabase project. Follow the [migration order](#conversation-and-account-deletion-migration-order).
+Vercel uses `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `XAI_API_KEY`,
+and the existing LiveKit credentials.
+
+Sign in as a paid account and select a custom character with an owned Inworld
+voice. Test typed replies in a call, hangup, and resuming an existing thread.
+Confirm that a Grok Realtime character starts a regular call. Calls and text
+replies use the account's normal credit balance.
+
+For local testing, use an account with a `purchase` or `topup` credit transaction.
+
 ### LiveKit and call analysis
 
 - `LIVEKIT_URL`: server URL returned by `/api/call-token`.
 - `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`: server-only token-signing credentials.
-- `LIVEKIT_AGENT_NAME`: agent dispatch name, default `sexycall`. Match the
-  name registered by the deployed SexyCall worker; a different name leaves
-  calls waiting for an agent.
+- `LIVEKIT_AGENT_NAME`: dispatch name for regular and linked Python calls.
+  Defaults to `sexycall`. Match the name registered by the SexyCall worker.
 - `CALL_SUMMARY_SECRET`: authenticates the call-analysis webhook. Store the same
   value in Supabase Vault as `call_summary_secret`, alongside `app_base_url`, so
   the `pg_net` trigger can call `/api/call-sessions/analyze`.
@@ -224,12 +307,6 @@ redirect URLs for each deployment environment.
 - `STRIPE_SUBSCRIPTION_FIRST_MONTH_DISCOUNT_PERCENT`: displayed first-month
   discount when the coupon is configured.
 
-### Edge Config
-
-Set `EDGE_CONFIG` when using dynamic call instructions. The `call-instructions`
-payload contains `defaultInstructions`, `initialInstruction`, and
-`presetInstructions`. Keep private prompt contents server-side.
-
 ### Monitoring, analytics, and support
 
 - `SENTRY_AUTH_TOKEN`
@@ -249,13 +326,49 @@ payload contains `defaultInstructions`, `initialInstruction`, and
 ### Notifications and background jobs
 
 - `TELEGRAM_WEBHOOK_URL`
-- `CRON_SECRET`: authenticates the daily-stats and call-analysis batch crons.
+- `CRON_SECRET`: authenticates both Vercel schedule endpoints.
+  In production both return 500 until it is set.
 - `INNGEST_EVENT_KEY`
 - `INNGEST_SIGNING_KEY`
 - `INNGEST_BASE_URL`
 
-`apps/web/vercel.json` schedules `/api/daily-stats` at `0 7 * * *` and
-`/api/call-sessions/analyze/batch` every 15 minutes.
+[`apps/web/vercel.json`](../apps/web/vercel.json) defines two Vercel Schedules
+that send `GET` requests with `Authorization: Bearer <CRON_SECRET>`.
+See [Vercel's path target documentation](https://vercel.com/docs/schedules/handle-runs#path-targets).
+
+| Schedule              | Endpoint                           | UTC cadence      |
+| --------------------- | ---------------------------------- | ---------------- |
+| `daily-stats`         | `/api/daily-stats`                 | Daily at 07:00   |
+| `call-analysis-batch` | `/api/call-sessions/analyze/batch` | Every 15 minutes |
+
+After production deployment, open **Schedules** in the `sexyvoice` project.
+Confirm both schedules are active, the legacy Cron Jobs list is empty, and
+the next scheduled runs succeed in the execution history. Vercel starts each
+run within its [jitter window](https://vercel.com/docs/schedules/concepts#jitter).
+
+### Speech generation preview
+
+Use an isolated Supabase project with the speech generation migrations applied
+and public catalog voices available to the test accounts. The endpoint is
+disabled in production. Sync the Vercel Preview deployment to an Inngest branch
+environment with its event and signing keys. If Deployment Protection is
+enabled, configure Inngest's
+[Vercel automation bypass](https://www.inngest.com/docs/durable-execution/deploying-functions/platforms/vercel#bypassing-deployment-protection).
+
+- `SPEECH_GENERATION_TEST_USER_IDS` is a comma-separated list of test account UUIDs.
+  Set it in Preview or local development.
+- `R2_SPEECH_GENERATION_BUCKET_NAME` names a private test bucket. Grant the app's
+  R2 credentials read and write access. Keep public access disabled and set a
+  short lifecycle on the bucket for test artifacts, including segments and MP3s.
+- Use test credentials for the providers you want to exercise.
+  Set `GOOGLE_GENERATIVE_AI_API_KEY` for Gemini, `XAI_API_KEY` for Grok,
+  and `REPLICATE_API_TOKEN` for Orpheus.
+
+Submit a four-minute script for each provider through the
+[internal endpoint](../ARCHITECTURE.md#speech-generation-preview). Check the HTTP
+response before the job completes, close the client, and use the job ID
+to trace the Inngest run. Inspect its segment steps and final MP3 duration,
+listen to the joins and ending, and record elapsed time and assembly memory.
 
 ### Promotions and banners
 
@@ -282,6 +395,21 @@ Verify migration compatibility and generated types before deploying code that
 uses a changed schema. Keep privileged keys server-only and preserve RLS.
 Application auth, retry, and cookie behavior is documented under
 [Supabase access boundaries](../ARCHITECTURE.md#supabase-access-boundaries).
+
+#### Profile privacy migration
+
+Deploy the service-role Stripe customer lookup and ID writer before an operator applies
+`20261118160059_restrict_profile_access.sql`. It removes public profile reads
+and replaces blanket profile grants with owner read and avatar-only update access plus
+privileged server access. Profile creation and email/Stripe identity updates
+are not granted to clients. It applies to existing databases and fresh installs;
+no email data is rewritten. Other tables' legacy bootstrap defaults are unchanged.
+
+After applying locally with `supabase migration up --local --workdir apps/web`,
+run `pnpm test:db`. Verify signed-out profile requests are denied, signed-in
+users see only their own profile, and signed Stripe webhooks still resolve the
+customer's profile without a user session. Production migration application
+remains a human-operated step.
 
 #### Local Supabase versions and data
 
@@ -357,6 +485,23 @@ For crashes and per-event browser/device details, use
 Gemini failures, use the [application-log investigation](../scripts/README.md#2-correlate-sentry-application-logs).
 Neither requires muting or resolving issues as a deployment check.
 
+## Live call smoke test in CI
+
+The [Live call smoke test](../.github/workflows/live-call-smoke.yml) runs on
+demand in GitHub Actions. It starts the app, Supabase, and LiveKit on the runner,
+then dispatches the pinned SexyCall worker. Grok realtime is the only hosted
+service the test requires. See [local run instructions](../apps/web/e2e/E2E_TEST_PLAN.md#live-call-smoke-test).
+
+Create the `Live Call Smoke` GitHub environment and add these Actions secrets:
+
+- `SEXYCALL_READ_TOKEN` is a GitHub token with contents read access to the
+  private `gianpaj/sexycall` repository.
+- `XAI_API_KEY` is a dedicated key that can make Grok realtime calls.
+
+Once the workflow is on the default branch, select **Live call smoke test**
+under Actions and choose **Run workflow**. If the run fails, download the
+`live-call-smoke` artifact for Playwright output and the redacted worker log.
+
 ## Deployment verification
 
 Verify the deployed commit and target environment before testing. Use test
@@ -402,27 +547,12 @@ for queue ownership, retries, and failure handling.
 
 Release checks:
 
-- The drain response and a `Call analysis batch drain:` log line summarise
-  reconciled batches and the new submission (the lifecycle is
-  `pending -> submitted -> completed | failed`, with `pending` again on a
-  retryable failure, visible in `call_analysis_queue.status` and its
-  timestamps; `attempts` counts batches xAI accepted, so an upload outage
-  never spends a session's retry budget).
+- Check the drain response and `Call analysis batch drain:` log for
+  reconciled batches and new submissions.
 - A batch still unsettled 24 hours after submission is reported to Sentry as
   `Call analysis batch appears stuck`; inspect it in the xAI console.
-- Sessions that reach the terminal `failed` state (attempts exhausted,
-  unusable transcript, session gone) are reported to Sentry as
-  `Call analysis sessions parked as failed` with their ids and errors. A
-  redelivered webhook does not revive them; run `pnpm backfill-call-analysis`
-  to reprocess.
-- Read-only check for stuck or failed work:
-
-  ```sql
-  select status, count(*), min(queued_at), max(submitted_at)
-  from public.call_analysis_queue
-  group by status;
-  ```
-
+- See [investigate failed analyses](../scripts/README.md#investigate-failed-analyses)
+  for queue queries and backfill recovery.
 - Emergency bypass: set `CALL_ANALYSIS_REALTIME=true` to analyse inline in the
   webhook (synchronous Grok call, realtime pricing) while the batch path is
   investigated. Local debugging can use the scripts' `--realtime` flag.

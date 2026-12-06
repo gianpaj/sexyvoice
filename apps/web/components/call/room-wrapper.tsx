@@ -5,18 +5,34 @@ import {
   RoomAudioRenderer,
   StartAudio,
 } from '@livekit/components-react';
-import { MediaDeviceFailure } from 'livekit-client';
+import {
+  LocalAudioTrack,
+  MediaDeviceFailure,
+  Room,
+  Track,
+} from 'livekit-client';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useCallback, useEffect, useRef } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { toast } from 'sonner';
 
 import { AgentProvider } from '@/hooks/use-agent';
 import { useConnection } from '@/hooks/use-connection';
+import { isUsableMicrophone } from '@/lib/call-microphone';
 
 const CONNECTION_TIMEOUT_MS = 30_000;
 
 export function RoomWrapper({ children }: { children: ReactNode }) {
-  const { disconnect, shouldConnect, wsUrl, token } = useConnection();
+  const { disconnect, microphoneTrack, shouldConnect, wsUrl, token } =
+    useConnection();
+  const [room] = useState(
+    () => new Room({ publishDefaults: { stopMicTrackOnMute: true } }),
+  );
   const t = useTranslations('call');
   const hasConnected = useRef(false);
   const connectionTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -72,22 +88,45 @@ export function RoomWrapper({ children }: { children: ReactNode }) {
     }
   };
 
+  const handleConnected = async () => {
+    const timeout = connectionTimeout.current;
+    hasConnected.current = true;
+    if (!(microphoneTrack && isUsableMicrophone(microphoneTrack))) {
+      handleError(new Error('Microphone capture ended before publishing'));
+      return;
+    }
+
+    try {
+      // Let LiveKit manage device switches and stop/restart capture on mute.
+      const track = new LocalAudioTrack(
+        microphoneTrack,
+        microphoneTrack.getConstraints(),
+        false,
+      );
+      await room.localParticipant.publishTrack(track, {
+        source: Track.Source.Microphone,
+      });
+      clearTimeout(timeout);
+      if (hasConnected.current && connectionTimeout.current === timeout) {
+        // Manual publication skips LiveKit's automatic audio playback setup.
+        room.startAudio().catch(() => undefined);
+      }
+    } catch (error) {
+      if (hasConnected.current && connectionTimeout.current === timeout) {
+        handleError(error instanceof Error ? error : undefined);
+      }
+    }
+  };
+
   return (
     <LiveKitRoom
-      audio={true}
+      audio={false}
       className="flex h-screen w-full"
       connect={shouldConnect}
-      onConnected={() => {
-        clearTimeout(connectionTimeout.current);
-        hasConnected.current = true;
-      }}
+      onConnected={handleConnected}
       onDisconnected={handleDisconnected}
       onError={handleError}
-      options={{
-        publishDefaults: {
-          stopMicTrackOnMute: true,
-        },
-      }}
+      room={room}
       serverUrl={wsUrl}
       token={token}
     >

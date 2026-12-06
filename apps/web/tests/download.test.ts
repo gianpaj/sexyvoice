@@ -33,6 +33,21 @@ describe('downloadUrl', () => {
     expect(anchor.download).toBe('audio.mp3');
   });
 
+  it('uses the explicit filename for a blob URL', async () => {
+    const anchor = document.createElement('a');
+    const click = vi.spyOn(anchor, 'click').mockImplementation(() => undefined);
+
+    await downloadUrl(
+      'blob:https://example.com/recording-id',
+      anchor,
+      'Lily - SexyVoice.mp4',
+    );
+
+    expect(anchor.href).toBe('blob:https://example.com/recording-id');
+    expect(anchor.download).toBe('Lily - SexyVoice.mp4');
+    expect(click).toHaveBeenCalledOnce();
+  });
+
   it('rejects an empty URL', async () => {
     await expect(downloadUrl('', document.createElement('a'))).rejects.toThrow(
       'URL is required',

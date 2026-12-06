@@ -1,17 +1,18 @@
 import type { GenerateContentResponse } from '@google/genai';
-import { type ClassValue, clsx } from 'clsx';
 import { customAlphabet } from 'nanoid';
 import { redirect } from 'next/navigation';
 import type { Prediction } from 'replicate';
-import { twMerge } from 'tailwind-merge';
+
+export { cn } from 'cn';
 
 import type { CloneProvider } from '@/lib/clone/constants';
 import { getVoxtralDollarCost, type VoxtralModel } from '@/lib/clone/voxtral';
-import { GEMINI_TTS_31 } from '@/lib/tts/gemini-prompt';
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+import { estimateTokenCount } from '@/lib/token-count';
+import { GEMINI_TTS_31, GEMINI_TTS_38 } from '@/lib/tts/gemini-prompt';
+import {
+  resolveTtsCatalogModel,
+  TTS_MODEL_CATALOG,
+} from '@/lib/tts/model-catalog';
 
 export const nanoid = customAlphabet(
   '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
@@ -37,7 +38,6 @@ export function formatDate(
 export type TtsProvider = 'gemini' | 'grok' | 'replicate';
 
 const DEFAULT_CREDIT_MULTIPLIER = 4;
-const GEMINI_CREDIT_MULTIPLIER = 1.1;
 const GROK_CHAR_BUCKET = 100;
 const GROK_CREDITS_PER_BUCKET = 100;
 const GROK_TTS_DOLLARS_PER_MILLION_CHARS = 4.2;
@@ -69,15 +69,8 @@ function getGemini31FreeMultiplier(
 }
 
 export function getTtsProvider(model?: string): TtsProvider {
-  if (model === 'gpro' || model === 'gpro31' || model === 'gpro38') {
-    return 'gemini';
-  }
-
-  if (model === 'xai') {
-    return 'grok';
-  }
-
-  return 'replicate';
+  const catalogModel = model && resolveTtsCatalogModel(model);
+  return catalogModel ? TTS_MODEL_CATALOG[catalogModel].provider : 'replicate';
 }
 
 export function countWords(text: string): number {
@@ -105,12 +98,7 @@ export function calculateReadingTime(
   return Math.ceil(wordCount / wordsPerMinute);
 }
 
-function getCreditMultiplier(
-  voice: string,
-  model?: string,
-  userHasPaid?: boolean,
-): number {
-  let multiplier: number;
+function getCreditMultiplier(voice: string): number {
   switch (voice) {
     case 'pietro':
     case 'giulia':
@@ -118,29 +106,15 @@ function getCreditMultiplier(
     case 'javi':
     case 'sergio':
     case 'maria':
-      multiplier = 8;
-      break;
+      return 8;
     case 'clone':
-      multiplier = 11;
-      break;
+      return 11;
     default:
-      multiplier = DEFAULT_CREDIT_MULTIPLIER;
-      break;
+      return DEFAULT_CREDIT_MULTIPLIER;
   }
-
-  if (model === 'gpro' || model === 'gpro31' || model === 'gpro38') {
-    multiplier = GEMINI_CREDIT_MULTIPLIER;
-  }
-
-  return multiplier * getGemini31FreeMultiplier(model, userHasPaid);
 }
 
-function calculateCredits(
-  words: number,
-  voice: string,
-  model?: string,
-  userHasPaid?: boolean,
-): number {
+function calculateCredits(words: number, voice: string): number {
   if (!voice) {
     throw new Error('Voice is required');
   }
@@ -151,7 +125,7 @@ function calculateCredits(
 
   // Using average speaking rate of 100 words per minute (middle of 120-150 range)
   const wordsPerSecond = 100 / 60; // 2.25 words per second
-  const multiplier = getCreditMultiplier(voice, model, userHasPaid);
+  const multiplier = getCreditMultiplier(voice);
 
   return Math.ceil((words / wordsPerSecond) * 10 * multiplier);
 }
@@ -225,11 +199,53 @@ export function estimateCredits(
     return 0;
   }
 
-  if (getTtsProvider(model) === 'grok') {
+  const provider = getTtsProvider(model);
+
+  if (provider === 'grok') {
     return estimateGrokCredits(text);
   }
 
-  return calculateCredits(words, voice, model, userHasPaid);
+  if (provider === 'gemini') {
+    return calculateCreditsFromTokens(estimateGeminiTtsTokens(text, model), {
+      model,
+      userHasPaid,
+    });
+  }
+
+  return calculateCredits(words, voice);
+}
+
+// Every Gemini TTS model returns 25 audio tokens per second of speech. Gemini
+// 2.5 and 3.1 voices speak about 30 prompt characters per second (median of
+// production generations, November 2026).
+const GEMINI_AUDIO_TOKENS_PER_SECOND = 25;
+const GEMINI_CHARS_PER_AUDIO_SECOND = 30;
+// Gemini 3.8 voices perform tags and interjections at length. Their billed
+// tokens fit a fixed overhead per request (pauses and prompt formatting) plus a
+// per-character rate: a line through the decile medians of 8,800 production
+// generations, November 2026 (R² 0.99).
+const GEMINI_38_TOKENS_PER_REQUEST = 23;
+const GEMINI_38_TOKENS_PER_CHAR = 2.5;
+
+/**
+ * Estimate the tokens a Gemini TTS request bills, from the prompt sent to the
+ * model. Pricing it with `calculateCreditsFromTokens` keeps the upfront
+ * reservation and the UI estimate on the same scale as the final charge.
+ */
+function estimateGeminiTtsTokens(prompt: string, model?: string): number {
+  if (model === 'gpro38' || model === GEMINI_TTS_38) {
+    return (
+      GEMINI_38_TOKENS_PER_REQUEST +
+      Math.ceil(prompt.length * GEMINI_38_TOKENS_PER_CHAR)
+    );
+  }
+
+  const audioTokens = Math.ceil(
+    (prompt.length / GEMINI_CHARS_PER_AUDIO_SECOND) *
+      GEMINI_AUDIO_TOKENS_PER_SECOND,
+  );
+
+  return estimateTokenCount(prompt) + audioTokens;
 }
 
 // Credit calculation constants for gpro voices

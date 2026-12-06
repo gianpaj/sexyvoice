@@ -1,4 +1,4 @@
-import type { ErrorEvent } from '@sentry/nextjs';
+import type { ErrorEvent, Log } from '@sentry/nextjs';
 
 export const CANCELLED_CHARGE_FLOW =
   'generation-charge-retained-after-cancellation';
@@ -13,6 +13,16 @@ export const ignoredServerSpans = [
     op: 'http.client',
   },
 ];
+
+// Node prints process warnings with console.error, so consoleLoggingIntegration
+// records them as error logs. Vercel's function runtime triggers this one on
+// every cold start; no code we deploy uses the flag.
+const VERCEL_RUNTIME_VM_WARNING =
+  /^\(node:\d+\) ExperimentalWarning: vm\.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time(?:\n\(Use `node --trace-warnings \.\.\.` to show where the warning was created\))?$/;
+
+export function filterServerLog(log: Log): Log | null {
+  return VERCEL_RUNTIME_VM_WARNING.test(String(log.message)) ? null : log;
+}
 
 export function sanitizeServerEvent(event: ErrorEvent): ErrorEvent {
   if (event.tags?.flow !== CANCELLED_CHARGE_FLOW) return event;

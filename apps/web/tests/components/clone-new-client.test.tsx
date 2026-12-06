@@ -20,6 +20,7 @@ import itMessages from '@/messages/it.json';
 
 const {
   fetchMock,
+  mockConvertAudio,
   mockEnsureLoaded,
   mockFFmpegState,
   mockAddFiles,
@@ -32,6 +33,7 @@ const {
 } = vi.hoisted(() => ({
   fetchMock: vi.fn(),
   mockAddFiles: vi.fn(),
+  mockConvertAudio: vi.fn(),
   mockUpload: { files: [] as { file: File; id: string }[] },
   mockEnsureLoaded: vi.fn().mockResolvedValue(undefined),
   mockFFmpegState: { isLoading: false },
@@ -80,7 +82,7 @@ vi.mock(
 
 vi.mock('@/app/[lang]/tools/audio-converter/hooks/use-ffmpeg', () => ({
   useFFmpeg: () => ({
-    convert: vi.fn(),
+    convert: mockConvertAudio,
     ensureLoaded: mockEnsureLoaded,
     isLoading: mockFFmpegState.isLoading,
   }),
@@ -162,7 +164,6 @@ const errorCodesDict = {
 const dict = {
   savedVoice: enMessages.clone.savedVoice,
   audioConversionFailed: 'Audio conversion failed. Please try recording again.',
-  audioConversionFailedWithMessage: 'Audio conversion failed: __ERROR__',
   audioDurationInvalidFallback: 'Audio must be at least __MIN__ seconds.',
   audioDurationInvalidVoxtral:
     'Reference audio must be at least __MIN__ seconds for voice cloning.',
@@ -836,6 +837,31 @@ describe('NewVoiceClient', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('shows a localized upload error when M4A conversion fails', async () => {
+    const file = new File(['invalid audio'], 'reference.m4a', {
+      type: 'audio/mp4',
+    });
+    mockUpload.files = [{ file, id: 'selected-file' }];
+    mockConvertAudio.mockRejectedValueOnce(
+      new Error('FFmpeg exited with code 1'),
+    );
+    const user = userEvent.setup();
+    renderClone({ cloneMessages: frMessages.clone, lang: 'fr' });
+
+    await user.type(
+      await screen.findByLabelText(frMessages.clone.textToConvertLabel),
+      'Bonjour',
+    );
+    await user.click(screen.getByTestId('clone-legal-consent'));
+    await user.click(screen.getByTestId('clone-generate-button'));
+
+    expect(
+      await screen.findByText(frMessages.clone.errors.audioConversionFailed),
+    ).toBeInTheDocument();
+    expect(mockConvertAudio).toHaveBeenCalledWith(file, 'mp3');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('loads a selected demo reference and tagged sentence without generating', async () => {

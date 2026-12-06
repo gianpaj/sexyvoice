@@ -45,7 +45,7 @@ import type { ResolvedBanner } from '@/lib/banners/types';
 import type { Locale } from '@/lib/i18n/i18n-config';
 
 interface DashboardUIProps {
-  activeBanner: ResolvedBanner | null;
+  activeBanners: ResolvedBanner[];
   children: React.ReactNode;
   creditTransactions: Pick<Tables<'credit_transactions'>, 'amount'>[];
   isPaidUser: boolean;
@@ -54,7 +54,7 @@ interface DashboardUIProps {
 }
 
 export default function DashboardUI({
-  activeBanner,
+  activeBanners,
   children,
   creditTransactions,
   isPaidUser,
@@ -157,7 +157,7 @@ export default function DashboardUI({
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background max-lg:has-data-inworld-call-frame:min-h-dvh max-lg:has-data-inworld-call-frame:bg-inworld-call">
       {/* The changelog sheet lives outside `Sidebar` so the panel stays
           mounted when the mobile sidebar closes after the button click. */}
       <ChangelogSheet>
@@ -169,13 +169,14 @@ export default function DashboardUI({
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
+                    aria-label="SexyVoice.ai"
                     className="items-end data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[state=expanded]:gap-0"
                     data-visual-test="transparent"
                     size="lg"
                   >
                     <div className="aspect-square group-data-[collapsible=icon]:size-9">
                       <Image
-                        alt="Logo"
+                        alt=""
                         height={292 / 8}
                         src={logoSmall}
                         width={221 / 8}
@@ -241,19 +242,22 @@ export default function DashboardUI({
           </Sidebar>
 
           <div className="group/dashboard relative flex min-w-0 flex-1 flex-col">
-            <div className="sticky top-0 z-30 flex h-12 items-center border-b bg-background px-4 shadow-sm group-has-data-dashboard-banner/dashboard:absolute group-has-[[data-dashboard-banner]]/dashboard:left-0 group-has-[[data-dashboard-banner]]/dashboard:size-11 group-has-[[data-dashboard-banner]]/dashboard:border-0 group-has-[[data-dashboard-banner]]/dashboard:bg-transparent group-has-[[data-dashboard-banner]]/dashboard:px-0 group-has-[[data-dashboard-banner]]/dashboard:shadow-none sm:px-6 lg:hidden">
+            <div
+              className="sticky top-0 z-30 flex h-12 items-center border-b bg-background px-4 shadow-sm group-has-data-dashboard-banner/dashboard:absolute group-has-[[data-dashboard-banner]]/dashboard:left-0 group-has-[[data-dashboard-banner]]/dashboard:size-11 group-has-[[data-dashboard-banner]]/dashboard:border-0 group-has-[[data-dashboard-banner]]/dashboard:bg-transparent group-has-[[data-dashboard-banner]]/dashboard:px-0 group-has-[[data-dashboard-banner]]/dashboard:shadow-none max-lg:group-[:has([data-inworld-call-frame]):not(:has([data-dashboard-banner]))]/dashboard:bg-inworld-call sm:px-6 lg:hidden"
+              id="dashboard-mobile-header"
+            >
               <SidebarTrigger className="size-11 lg:hidden" />
             </div>
 
-            {activeBanner && <Banner banner={activeBanner} inDashboard />}
+            <Banner banners={activeBanners} inDashboard />
 
             <main
-              className="flex-1 px-4 py-8 sm:px-6 lg:px-8"
+              className="flex-1 px-4 py-8 max-lg:has-data-inworld-call-frame:p-0 sm:px-6 lg:px-8"
               id="main-content"
             >
               {children}
             </main>
-            <footer className="border-t p-4 text-center">
+            <footer className="border-t p-4 text-center max-lg:group-has-data-inworld-call-frame/dashboard:hidden">
               <p className="text-gray-500 text-xs">
                 <a
                   className="hover:underline"

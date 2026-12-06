@@ -1,33 +1,19 @@
 # TODO
 
-- check usage_logs have the correct dollar cost for Grok TTS generate-voice/route.ts
 - api New Key button: add tooltip and crown showing that's for paid users
+- check usage_logs have the correct dollar cost for Grok TTS generate-voice/route.ts
 - self-host Sentry on Hetzner machine
-- change all `dict...replace()` to use next-intl functions
 - Generate: if a sample contains tags like `<fast>hi</fast>` or `[sigh]`, highlight/style like in the Grok editor itself
 
-- Landing: add character images for each popular voice. Think about a way to generate avatar images
-
-## Maintenance
-
-- upgrade to "stripe": "^23.0.0",
-
 ## Agents
-
-- create CLI for API auth <https://github.com/helius-labs/helius-cli>
-
-## Feedback button
-
-- <https://motion-primitives.com/docs/morphing-popover#morphing-popover-with-textarea>
 
 ## Call
 
 - test and implement text interruptions <https://github.com/livekit/agents-js/pull/998>
-- add duration to generate audios. if there is a high duration and short text, add warning in `usage` JSON col that the audio may be silent for a long time.
-- fix: voice cloning page. audio should stop if sample Marilyn is selected and is hidden / unmounted
-- fix: landing page audios is not stopping if another audio is played
-- Add usage page in Dashboard
-- Update daily-stats API route to include usage and a section for Voice calls. Mins, credits used, Top preset/voice/language and the averages
+
+## Landing
+
+- fix: landing page audios is not stopping if another audio is played - DONE?
 - add audio clones demos on landing page
   - Bruce Lee
   - Sophia Loren
@@ -35,57 +21,28 @@
   - a famous Arab male actor like Ahmed Helmy
   - a famous Indian female actor like Aishwarya Rai
   - a famous Indian male actor like Amitabh Bachchan (<https://www.youtube.com/watch?v=6certbViicw>)
-- share link & page after an audio has been generated
-- analyze and remove unused voices and group by male and female (see < CommandGroup>)
-- Add more GPro female voices: Laomedeia, Leda, Pulcherrima, Vindemiatrix
-- Add presets for GPro voices. Adding a DB table for it.
-- Add a warning that if using `<emotion>` in GPro voices, these will not be generated as expected
-- merge `codex/update-terms-and-conditions-for-retention-policy` branch
-- Get stats of `audio_files`. language, style. If using LLM, use batch mode.
-- Implement `fakefilter` or `mailchecker` npm packages to block disposable or temporary email address registrations <https://github.com/7c/fakefilter> <https://rapidapi.com/Top-Rated/api/e-mail-check-invalid-or-disposable-domain> e.g `fursee.com`
-  - `curl -X GET https://api.usercheck.com/domain/fursee.com`
-- RESEARCH: AudioWaveform React component. can it compute the wave form in the browser in a small package and computing resources?
-- Return error messages with error codes and translate those in the front-end
-- Setup react testing library for the Generate & Clone pages and its components. Including mocking recording a microphone audio input.
-- show a Badge translated status of the voice model when cloning multi-lingual . add nextjs headers
-
-  ```js
-  fetch("https://replicate.com/resemble-ai/chatterbox-multilingual/status");
-  // {"status": "offline"}
-  ```
-
-- add noise filter to mic audio in voice cloning
-
-  ```js
-  import { useKrispNoiseFilter } from "@livekit/components-react/krisp";
-
-  const { isNoiseFilterEnabled, isNoiseFilterPending, setNoiseFilterEnabled } =
-    useKrispNoiseFilter();
-
-  useEffect(() => {
-    setNoiseFilterEnabled(true);
-  }, [setNoiseFilterEnabled]);
-  ```
-
-- daily stats:
-  - add num of deleted profiles
-- Translate pages in Dashboard:
-  - History (table headers)
-  - Credits (table headers)
-    - Create a pricing table in Spanish and German. (each its own STRIPE_PRICING_ID?)
-  - Sidebar
 - Translate website to Arabic
 - Translate website to Indian
-- Add option to clean audio using <https://replicate.com/gianpaj/audio_separator> <https://fal.ai/models/fal-ai/deepfilternet3>
-- Drip marking - i.e. send an email after the first 5000 credits have been used.
+
+## Generate page
+
+- add duration to generate audios. if there is a high duration and short text, add warning in `usage` JSON col that the audio may be silent for a long time. - DONE?
+- share link & page after an audio has been generated
 - Add a Share page for individual generated audio files.
   - Allow user to toggle Sharing profile page in Settings.
   - Allow user to upload profile picture? – after `r2` branch is merged
-- Crisp and Posthug: add `isPaidUser` from `r2` branch
+- Add a warning that if using `<emotion>` in GPro voices, these will not be generated as expected
 
-Ciao, mi chiamo Carlo, <gasp> , e sono un modello di generazione vocale che può sembrare una persona.
+## Cloning
 
-> sigh, laugh, cough, sniffle, groan, yawn, gemito, gasp
+- fix: voice cloning page. audio demo playback should stop if sample Marilyn is playing and then accordion is hidden / unmounted
+
+- Implement `fakefilter` or `mailchecker` npm packages to block disposable or temporary email address registrations <https://github.com/7c/fakefilter> <https://rapidapi.com/Top-Rated/api/e-mail-check-invalid-or-disposable-domain> e.g `fursee.com`
+  - `curl -X GET https://api.usercheck.com/domain/fursee.com`
+
+- daily stats:
+  - add num of deleted profiles
+- Drip marking - i.e. send an email after the first 5000 credits have been used.
 
 ## Payments
 
@@ -93,8 +50,7 @@ Ciao, mi chiamo Carlo, <gasp> , e sono un modello di generazione vocale che può
 
 ## SEO
 
-- show more info on the side of the signup page. see <https://ui.shadcn.com/blocks/authentication>
-- Page to compare with other TTS services
+- Pages to compare with other TTS services
   - Google HD voice: https://cloud.google.com/text-to-speech?hl=en - doesn't support Speech Synthesis Markup Language (SSML) - price: free up to 1 million characters/month , US$30 per 1 million characters (Chirp 3: HD voices)
   - ElevenLabs
 
@@ -109,8 +65,6 @@ Ciao, mi chiamo Carlo, <gasp> , e sono un modello di generazione vocale che può
 
 ## Tests
 
-- Setup Playwright for end-to-end testing.
-
 ## Security
 
 - Implement rate limiting to prevent abuse.
@@ -119,6 +73,7 @@ Ciao, mi chiamo Carlo, <gasp> , e sono un modello di generazione vocale che può
 
 ## Maintenance
 
+- upgrade to "stripe": "^23.0.0",
 - add Global error handling <https://nextjs.org/docs/app/api-reference/file-conventions/error>
 - Sentry monitoring with Posthog error linking <https://posthog.com/docs/libraries/node#sentry-integration>
 - On user deletion (`scripts/inactive-empty-user-profiles-retention.sql`), `credits` row should be automatically must be deleted on foreign key cascade.
