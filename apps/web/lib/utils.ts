@@ -391,7 +391,7 @@ export const getErrorMessage = (
     },
     GEMINI_OUTPUT_LIMIT: {
       default:
-        'The voice reached its audio output limit. Shorten the text and try again.',
+        'The voice reached its audio output limit and was stopped. Credits were refunded. Try again, rephrase, or shorten the text.',
     },
     INTERNAL_SERVER_ERROR: {
       default: 'An internal server error occurred. Please try again later.',
