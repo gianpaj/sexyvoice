@@ -503,6 +503,7 @@ export async function POST(request: Request) {
         model,
         seed,
         temperature,
+        text: finalText,
         voiceName: voice,
       });
 

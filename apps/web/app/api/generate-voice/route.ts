@@ -642,6 +642,7 @@ export async function POST(request: Request) {
         model: voiceObj.model,
         seed,
         temperature,
+        text,
         voiceName: voiceObj.name,
       });
 

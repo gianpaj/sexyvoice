@@ -504,7 +504,7 @@
     "downloadAudio": "Télécharger l'audio",
     "enhanceTextTitle": "Améliorer le texte avec des balises d'émotion IA",
     "error": "Échec de la génération de l'audio",
-    "GEMINI_OUTPUT_LIMIT": "La voix a atteint sa limite de sortie audio. Raccourcissez le texte et réessayez.",
+    "GEMINI_OUTPUT_LIMIT": "La voix a continué trop longtemps et a été interrompue : aucun crédit ne vous a été facturé. Réessayez ou reformulez le texte.",
     "errorEstimating": "Impossible d'estimer les crédits",
     "estimateCreditsButton": "Estimer les crédits",
     "fullscreenTitle": "Plein écran",

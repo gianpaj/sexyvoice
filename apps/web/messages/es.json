@@ -505,7 +505,7 @@
     "enhanceTextTitle": "Mejorar texto con etiquetas de emoción de IA",
     "estimateCreditsButton": "Estimar créditos",
     "error": "Error al generar audio",
-    "GEMINI_OUTPUT_LIMIT": "La voz alcanzó su límite de salida de audio. Acorta el texto e inténtalo de nuevo.",
+    "GEMINI_OUTPUT_LIMIT": "La voz se alargó demasiado y se detuvo, así que no se te ha cobrado. Inténtalo de nuevo o reformula el texto.",
     "errorEstimating": "Error al estimar créditos",
     "fullscreenTitle": "Pantalla completa",
     "generating": "Generando",
