@@ -16,8 +16,8 @@ files and fails if any is missing.
 Migrated Supabase commands print the host, LOCAL or PRODUCTION, and the
 access mode before the first request. Reports and dry runs that query
 Supabase use a client that rejects writes before they leave the process.
-Check the target before confirming a write. The disposable-email checker
-and call-analysis scripts retain the invocation rules documented below.
+Check the target before confirming a write. The call-analysis scripts retain
+the invocation rules documented below.
 
 ## Generate prepared cloning demos
 
@@ -320,6 +320,10 @@ cache entry.
 - Use `createScriptAdminClient()` from `lib/supabase.mts`, setting
   `readOnly: true` for reports and dry runs. Keep command-specific warnings
   and confirmation policy in the command.
+- Use `lib/ledger.mts` for credit reads and adjustments. An adjustment inserts
+  its ledger row before changing the balance. A 4xx rejection or a guarded reset
+  that matches no balance removes that row. If the server returns 5xx or does
+  not respond, the row stays: verify the actual balance before retrying.
 - Use `lib/files.mts` for checksums and JSON output, `lib/csv.mts` for CSV,
   `lib/ffmpeg.mts` for ffmpeg and ffprobe, and `lib/r2-keys.mts` for object
   keys and public URLs.
@@ -490,7 +494,7 @@ id,username,created_at,total_credits_received,total_credits_used,current_credits
 
 ### Features
 
-- **Batch processing**: Fetches credit balances in batches of 10 (10x faster!)
+- Skips users who have ever paid and balances under 50 without writing ledger rows.
 - **CLI options**: `--dryrun`, `--limit`, `--help` flags
 - Dry-run mode for safe testing
 - UUID validation
@@ -1150,7 +1154,7 @@ Interactive Node.js/TypeScript script to process credit refunds for users.
 - Optional Stripe charge ID tracking
 - Interactive prompts with confirmation
 - Smart dollar amount suggestions (uses exact transaction amount when refunding full transaction)
-- Validates credit balance integrity before processing
+- Shows the ledger reconciliation before processing
 - Automatically updates the `credits` table to reflect the refunded amount
 
 ### Usage
@@ -1170,8 +1174,8 @@ pnpm refund-credits
 3. Calculates total credits used (from `usage_events.credits_used`)
 4. Calculates total credits already refunded (from `refund` transactions)
 5. Fetches user's credit balance from `credits` table
-6. **Validates that calculated credits match actual balance** (throws error if mismatch)
-7. Determines maximum refundable credits (purchased - used - refunded)
+6. Compares the ledger-derived balance to the actual balance
+7. Caps cash refunds at the current balance and purchased credits not already removed by negative adjustments
 8. Calculates USD refund amount based on credit rate
 9. Prompts for credit amount to refund and which transaction to refund against
 10. **Suggests dollar amount**: If refunding full transaction, suggests exact transaction amount; otherwise uses credit rate calculation
@@ -1237,20 +1241,11 @@ This ensures:
 
 ### Data Integrity Check
 
-Before processing any refund, the script validates that the calculated available credits matches the actual balance in the `credits` table.
-
-The calculated available credits = (purchase + topup + freemium credits) - (credits used from `usage_events`) - (previously refunded credits)
-
-If there's a mismatch, the script will throw an error:
-
-```
-Credit mismatch detected!
-  Calculated from usage_events: 3800
-  Actual balance in credits table: 3750
-  Please investigate data integrity before processing refund.
-```
-
-This prevents refunds when there are data inconsistencies that need to be resolved first.
+The expected balance is the net sum of ledger amounts (including signed
+adjustments) minus recorded usage. Investigate any mismatch before refunding.
+In-progress `voice_chat_runs` deduct reserved credits before writing a
+`usage_events` row at settlement, so "still owed" can be overstated while a
+run is in progress. Wait for it to settle and rerun before acting on the estimate.
 
 ### Smart Dollar Amount Suggestions
 
@@ -1329,7 +1324,7 @@ ORDER BY event_count DESC, last_event_at DESC;
 
 1. Parses the CSV (handles quoted fields)
 2. Shows total rows and total credits to restore, then asks for confirmation
-3. For each row, inserts a `refund` credit transaction (positive amount, credits added back) and calls `increment_user_credits`
+3. Skips calls that already have a matching refund row, including rows from before this change; otherwise inserts a positive `refund` row and calls `increment_user_credits`
 4. Continues on per-row errors — failed rows are listed in the summary
 5. Exits with code 1 if any rows failed
 
@@ -1422,15 +1417,14 @@ Two independent sources are cross-checked:
 
 1. The `disposable-email-domains-js` npm package (the same one used by the web
    app's signup route, `apps/web/app/auth/signup/route.ts`).
-2. The `denyDomains.txt` list from
-   [amieiro/disposable-email-domains](https://github.com/amieiro/disposable-email-domains),
-   which is shallow-cloned into `scripts/.cache` on first run and `git pull`ed
-   on subsequent runs.
+2. The committed `apps/web/lib/disposable-email/deny-domains.json` list from
+   [amieiro/disposable-email-domains](https://github.com/amieiro/disposable-email-domains).
+   Run `pnpm sync-deny-domains` first if you need to refresh it.
 
 ### Quick Start
 
 ```bash
-# Check the last 1000 profiles (default) and write a summary + CSV
+# Check the last 10000 profiles (default) and write a summary + CSV
 pnpm check-disposable-emails
 
 # Check the last 3000 profiles (paginates past Supabase's 1000-row cap)
@@ -1451,13 +1445,11 @@ pnpm check-disposable-emails -- --days 14 --reset-credits --yes
 
 ### CLI Options
 
-- `--limit <n>` - Number of most-recent profiles to fetch (default: 1000)
+- `--limit <n>` - Number of most-recent profiles to fetch (default: 10000).
+  A full limit inside a `--days` window aborts before any reset.
 - `--days <n>` - Only consider profiles created in the last `<n>` days
 - `--out <dir>` - Output directory for the summary / CSV (default: cwd)
-- `--no-clone` - Skip cloning/updating the amieiro repo (use cached copy)
-- `--deny-list <file>` - Check against a JSON array of domains, such as the
-  committed `apps/web/lib/disposable-email/deny-domains.json`, instead of the
-  amieiro clone
+- `--deny-list <file>` - Check against a different JSON array of domains
 - `--reset-credits` - Reset flagged users' credits to 0
 - `--dry-run` - With `--reset-credits`, only report what would change
 - `--yes` - Skip the interactive confirmation for a live reset
@@ -1474,22 +1466,22 @@ pnpm check-disposable-emails -- --days 14 --reset-credits --yes
 When `--reset-credits` is passed, for each flagged user with a **positive**
 balance the script resets their credits. Users are **skipped** when they:
 
-- have ever paid — any `purchase` or `topup` `credit_transactions` row, or
-- already have a balance of ≤0.
+- have ever paid — any `purchase` or `topup` `credit_transactions` row;
+- have no credits row or a balance of ≤0; or
+- have a balance that moved since it was read.
 
 For each user that is reset, the script:
 
-1. Sets `credits.amount` to 0
-2. Inserts an audit `credit_transactions` row with:
+1. Inserts an audit `credit_transactions` row with:
    - `type: 'refund'` — the `credit_transaction_type` enum has no `penalty` /
      `ban` value, so this reuses `'refund'` (as
      `reset-freeloader-credits.mts` does) and records the real reason in the
-     description / metadata. To change it later, edit the `RESET_TX_TYPE`
-     constant (and add the enum value via a migration first).
+     description / metadata.
    - `amount: -<previous balance>`
    - `description: "Credits reset to 0 — disposable email signup (<domain>)"`
    - `metadata.reason: "disposable_email"` plus `domain`, `detected_by`,
      `previous_amount`, and a `timestamp`
+2. Sets `credits.amount` to 0 only if it still matches the previous amount.
 
 > ⚠️ Detection is **domain-based** and the amieiro list is broad. Spot-check the
 > generated CSV before a manual live reset to make sure no legitimate users are
@@ -1511,9 +1503,8 @@ The script exits 1 when any reset fails, so a failed reset fails its CI run.
 
 ### Requirements
 
-- `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` — read
-  automatically from `apps/web/.env.local` (then `scripts/.env`)
-- `git` (for cloning the amieiro list on first run)
+- `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` — loaded in the standard
+  [operator command order](#running-operator-commands)
 
 ---
 

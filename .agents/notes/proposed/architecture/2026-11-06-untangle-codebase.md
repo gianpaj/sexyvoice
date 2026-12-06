@@ -83,7 +83,8 @@ structural fix removed are listed in each commit body and in the PR.
   migrated reports and dry runs with a read-only client, and consolidates
   file, CSV, ffmpeg and R2 key helpers. The disposable-email checker and
   call-analysis commands remain unchanged.
-- S2 will consolidate credit writes in `scripts/lib/ledger.mts`; S3 will
+- S2 consolidates credit reads and writes in `scripts/lib/ledger.mts`, with
+  rollback on 4xx and duplicate call-refund detection. S3 will
   move provider IDs and storage folders to shared web modules.
 - The public site builds metadata, JSON-LD, sitemap entries and agent
   markdown from `lib/page-metadata.ts`, `lib/site.ts`,
