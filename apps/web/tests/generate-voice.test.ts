@@ -1360,6 +1360,19 @@ describe('Generate Voice API Route', () => {
         amount: actualCredits - reservedCredits,
         userId: 'test-user-id',
       });
+      expect(Sentry.logger.info).toHaveBeenCalledWith(
+        'Partially debited additional reserved credits',
+        expect.objectContaining({
+          extra: expect.objectContaining({
+            model: 'gemini-2.5-pro-preview-tts',
+            uncollectedCredits: actualCredits - creditsDebited,
+          }),
+        }),
+      );
+      expect(Sentry.logger.warn).not.toHaveBeenCalledWith(
+        'Partially debited additional reserved credits',
+        expect.anything(),
+      );
 
       await vi.waitFor(() => expect(insertUsageEvent).toHaveBeenCalled());
       expect(saveAudioFile).toHaveBeenCalledWith(
