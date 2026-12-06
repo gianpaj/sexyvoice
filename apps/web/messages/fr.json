@@ -1245,6 +1245,7 @@
     }
   },
   "footer": {
+    "reportAbuse": "Signaler un abus",
     "tagline": "Des voix IA expressives à générer, cloner et appeler.",
     "featuresHeading": "Fonctionnalités",
     "toolsHeading": "Outils",
@@ -1260,6 +1261,33 @@
     "audioJoiner": "Assembleur audio gratuit",
     "voiceCalling": "Appels Vocaux IA",
     "voiceCloning": "Clonage vocal"
+  },
+  "reportAbuse": {
+    "title": "Signaler un usage abusif d'une voix",
+    "description": "Utilisez ce formulaire si vous pensez qu'une voix créée avec SexyVoice.ai sert à usurper l'identité de quelqu'un, a été clonée sans le consentement de la personne concernée ou est utilisée pour tromper ou escroquer. Toute personne peut faire un signalement, même sans compte.",
+    "contact": "Vous pouvez aussi écrire à <email>{address}</email>.",
+    "email": "Votre adresse e-mail",
+    "category": "Quel type d'abus signalez-vous ?",
+    "selectCategory": "Sélectionnez un motif",
+    "categories": {
+      "impersonation": "Usurpation d'identité",
+      "unauthorizedCloning": "Clonage sans consentement",
+      "fraud": "Fraude ou tromperie",
+      "other": "Autre usage abusif"
+    },
+    "evidence": "Voix ou audio (facultatif)",
+    "evidencePlaceholder": "Nom de la voix, identifiant, lien ou lieu d'écoute",
+    "details": "Que s'est-il passé ?",
+    "detailsHelp": "Saisissez au moins {min} caractères. Évitez d'inclure des mots de passe ou des clés API.",
+    "submit": "Envoyer le signalement",
+    "sending": "Envoi en cours…",
+    "success": "Signalement envoyé. Nous vous répondrons à l'adresse e-mail indiquée.",
+    "reference": "Référence du signalement {reference}",
+    "errors": {
+      "invalid": "Vérifiez votre adresse e-mail et les détails du signalement, puis réessayez.",
+      "rateLimited": "Trop de signalements ont été envoyés. Réessayez dans quelques minutes ou écrivez-nous directement.",
+      "unavailable": "Nous n'avons pas pu envoyer votre signalement. Réessayez ou écrivez-nous directement."
+    }
   },
   "promos": {
     "halloweenBanner": {

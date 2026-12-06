@@ -311,6 +311,11 @@ the `sexyvoice-voice-chat` worker. Enable that worker with
 Inworld, and local Supabase credentials.
 See the [JS call runbook](apps/voice-agent/README.md) and [Next.js probe runbook](apps/web/lib/voice-websocket/README.md).
 
+## Voice misuse reports
+
+- Keep `RESEND_API_KEY` and `RESEND_FROM_EMAIL` server-only. See
+  [report email setup](./docs/devops.md#voice-misuse-reports).
+
 ## Banners
 
 - Banner definitions live in `apps/web/lib/banners/registry.ts`.

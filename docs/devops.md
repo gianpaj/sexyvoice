@@ -143,6 +143,17 @@ a secret, identify every producer and consumer that must change together.
 - `SUPABASE_SECRET_KEY`: server-only and bypasses RLS. Never expose it through a
   `NEXT_PUBLIC_` variable.
 
+### Voice misuse reports
+
+The public report form uses the web app's Upstash Redis for rate limiting.
+Configure a Resend sending key as `RESEND_API_KEY` and a sender on a
+[verified domain](https://resend.com/docs/dashboard/domains/introduction) as
+`RESEND_FROM_EMAIL` in the web Vercel project. Reports go to
+`info@sexyvoice.ai` with the reporter's email as Reply-To.
+
+After deployment, submit a test report. Check that the email arrives with the
+same reference shown on the page and that Reply addresses the reporter.
+
 ### Redis and Cloudflare R2
 
 - `KV_REST_API_URL`

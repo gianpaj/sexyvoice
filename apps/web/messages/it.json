@@ -1245,6 +1245,7 @@
     }
   },
   "footer": {
+    "reportAbuse": "Segnala un uso improprio",
     "tagline": "Voci IA espressive che puoi generare, clonare e chiamare.",
     "featuresHeading": "Funzionalità",
     "toolsHeading": "Strumenti",
@@ -1260,6 +1261,33 @@
     "audioJoiner": "Unione audio gratuita",
     "voiceCalling": "Chiamate Vocali IA",
     "voiceCloning": "Clonazione vocale"
+  },
+  "reportAbuse": {
+    "title": "Segnala l'uso improprio di una voce",
+    "description": "Usa questo modulo se ritieni che una voce creata con SexyVoice.ai imiti qualcuno, sia stata clonata senza il consenso della persona interessata o venga usata per ingannare o truffare. Chiunque può fare una segnalazione, anche senza un account.",
+    "contact": "Puoi anche scrivere a <email>{address}</email>.",
+    "email": "Il tuo indirizzo email",
+    "category": "Che tipo di abuso vuoi segnalare?",
+    "selectCategory": "Seleziona un motivo",
+    "categories": {
+      "impersonation": "Furto di identità",
+      "unauthorizedCloning": "Clonazione senza consenso",
+      "fraud": "Frode o inganno",
+      "other": "Altro uso improprio"
+    },
+    "evidence": "Voce o audio (facoltativo)",
+    "evidencePlaceholder": "Nome della voce, ID, link o dove l'hai sentita",
+    "details": "Che cosa è successo?",
+    "detailsHelp": "Scrivi almeno {min} caratteri. Evita di includere password o chiavi API.",
+    "submit": "Invia segnalazione",
+    "sending": "Invio in corso…",
+    "success": "Segnalazione inviata. Ti risponderemo all'indirizzo email che hai fornito.",
+    "reference": "Riferimento della segnalazione {reference}",
+    "errors": {
+      "invalid": "Controlla il tuo indirizzo email e i dettagli della segnalazione, poi riprova.",
+      "rateLimited": "Sono state inviate troppe segnalazioni. Riprova tra qualche minuto o scrivici direttamente.",
+      "unavailable": "Non siamo riusciti a inviare la segnalazione. Riprova o scrivici direttamente."
+    }
   },
   "promos": {
     "halloweenBanner": {
