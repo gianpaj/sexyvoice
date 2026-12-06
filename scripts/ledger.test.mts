@@ -15,6 +15,7 @@ import {
   summarizeLedger,
 } from './lib/ledger.mts';
 import type { ScriptSupabaseClient } from './lib/supabase.mts';
+import { normalizeUuid } from './lib/uuid.mts';
 import { processUser } from './reset-freeloader-credits.mts';
 
 type Row = Record<string, unknown>;
@@ -174,6 +175,14 @@ function transaction(
 }
 
 const USER = '11111111-1111-4111-8111-111111111111';
+
+test('canonicalizes operator UUIDs for lookups in balance maps', () => {
+  assert.equal(
+    normalizeUuid('00000000-0000-4000-A000-000000000001'),
+    '00000000-0000-4000-a000-000000000001',
+  );
+  assert.equal(normalizeUuid('not-a-uuid'), undefined);
+});
 
 test('reads a whole history past the 1000-row response cap', async () => {
   const history = Array.from({ length: 2500 }, (_, index) =>

@@ -20,7 +20,7 @@ import {
   createScriptAdminClient,
   type ScriptSupabaseClient,
 } from './lib/supabase.mts';
-import { UUID_PATTERN } from './lib/uuid.mts';
+import { normalizeUuid } from './lib/uuid.mts';
 
 /** Balances under this are left alone. */
 const MINIMUM_RESET_CREDITS = 50;
@@ -75,20 +75,21 @@ function parseCsvFile(filepath: string): FreeloaderRecord[] {
 
   const records: FreeloaderRecord[] = [];
   for (const row of rows) {
+    const inputId = row.id.trim();
+    const id = normalizeUuid(inputId);
+    if (!id) {
+      console.warn(`Skipping invalid UUID: ${inputId}`);
+      continue;
+    }
     const record: FreeloaderRecord = {
       created_at: row.created_at.trim(),
       current_credits: Number.parseFloat(row.current_credits),
-      id: row.id.trim(),
+      id,
       total_credits_received: Number.parseFloat(row.total_credits_received),
       total_credits_used: Number.parseFloat(row.total_credits_used),
       usage_percentage: Number.parseFloat(row.usage_percentage),
       username: row.username.trim(),
     };
-
-    if (!UUID_PATTERN.test(record.id)) {
-      console.warn(`Skipping invalid UUID: ${record.id}`);
-      continue;
-    }
 
     records.push(record);
   }

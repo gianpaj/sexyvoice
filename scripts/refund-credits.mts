@@ -16,7 +16,7 @@ import {
   summarizeLedger,
 } from './lib/ledger.mts';
 import { createScriptAdminClient } from './lib/supabase.mts';
-import { UUID_PATTERN } from './lib/uuid.mts';
+import { normalizeUuid } from './lib/uuid.mts';
 
 const HELP = `Refund one user's credits interactively: a cash refund against a
 purchase, or a credits-only platform-bug refund. Prompts for every amount and
@@ -125,8 +125,10 @@ async function getUserId(
   rl: ReturnType<typeof createInterface>,
   argument: string | undefined,
 ): Promise<string> {
-  const userId = argument || (await promptUser(rl, 'Enter user ID: '));
-  if (!UUID_PATTERN.test(userId)) {
+  const userId = normalizeUuid(
+    argument || (await promptUser(rl, 'Enter user ID: ')),
+  );
+  if (!userId) {
     throw new Error('Provide the user ID as a UUID');
   }
   return userId;

@@ -17,7 +17,7 @@ import {
   readAllRows,
   type ScriptSupabaseClient,
 } from './lib/supabase.mts';
-import { UUID_PATTERN } from './lib/uuid.mts';
+import { normalizeUuid } from './lib/uuid.mts';
 
 const HELP = `Compile one user's account, payments, usage and ledger reconciliation
 for a Stripe dispute. Reads only. When run with pnpm, writes
@@ -541,10 +541,11 @@ async function getUserId(argument: string | undefined): Promise<string> {
     }
   }
 
-  if (!(userId && UUID_PATTERN.test(userId))) {
+  const normalizedId = normalizeUuid(userId);
+  if (!normalizedId) {
     throw new Error('Provide the user ID as a UUID');
   }
-  return userId;
+  return normalizedId;
 }
 
 // ---------------------------------------------------------------------------
