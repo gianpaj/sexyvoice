@@ -30,6 +30,7 @@ import {
   isTransientProviderFailure,
   type ProviderId,
 } from '@/lib/provider-errors';
+import { settleReservedCredits } from '@/lib/reserved-credits';
 import { CANCELLED_CHARGE_FLOW } from '@/lib/sentry/server-filters';
 import { uploadFileToR2 } from '@/lib/storage/upload';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
@@ -190,86 +191,87 @@ async function refundReservedCredits({
 async function reconcileReservedCredits({
   actualCredits,
   context,
+  model,
   reservedCredits,
   userId,
 }: {
   actualCredits: number;
   context: string;
+  model: string;
   reservedCredits: number;
   userId: string;
 }): Promise<number> {
-  if (actualCredits === reservedCredits) {
-    return reservedCredits;
-  }
+  const { creditsDebited, failure, uncollectedCredits } =
+    await settleReservedCredits({
+      actualCredits,
+      debitUpTo: (amount) => reduceCreditsUpTo({ amount, userId }),
+      refund: (amount) => restoreCredits({ amount, userId }),
+      reservedCredits,
+    });
 
-  if (actualCredits < reservedCredits) {
-    const refundAmount = reservedCredits - actualCredits;
-    try {
-      await restoreCredits({ amount: refundAmount, userId });
-      return actualCredits;
-    } catch (refundError) {
+  if (failure) {
+    const errorMessage =
+      failure.error instanceof Error
+        ? failure.error.message
+        : String(failure.error);
+    if (failure.operation === 'refund') {
       logger.error('Failed to refund unused reserved credits', {
         extra: {
           actualCredits,
           context,
-          errorMessage:
-            refundError instanceof Error
-              ? refundError.message
-              : String(refundError),
-          refundAmount,
+          errorMessage,
+          refundAmount: failure.amount,
           reservedCredits,
         },
         user: { id: userId },
       });
-      captureException(refundError, {
-        extra: { actualCredits, context, refundAmount, reservedCredits },
-        user: { id: userId },
-      });
-      return reservedCredits;
-    }
-  }
-
-  const additionalCredits = actualCredits - reservedCredits;
-  try {
-    const additionalCreditsDebited = await reduceCreditsUpTo({
-      amount: additionalCredits,
-      userId,
-    });
-    const totalCreditsDebited = reservedCredits + additionalCreditsDebited;
-
-    if (additionalCreditsDebited < additionalCredits) {
-      logger.warn('Partially debited additional reserved credits', {
+      captureException(failure.error, {
         extra: {
           actualCredits,
-          additionalCredits,
-          additionalCreditsDebited,
+          context,
+          refundAmount: failure.amount,
+          reservedCredits,
+        },
+        user: { id: userId },
+      });
+    } else {
+      logger.error('Failed to debit additional reserved credits', {
+        extra: {
+          actualCredits,
+          additionalCredits: failure.amount,
+          context,
+          errorMessage,
+          reservedCredits,
+        },
+        user: { id: userId },
+      });
+      captureException(failure.error, {
+        extra: {
+          actualCredits,
+          additionalCredits: failure.amount,
           context,
           reservedCredits,
-          totalCreditsDebited,
         },
         user: { id: userId },
       });
     }
-
-    return totalCreditsDebited;
-  } catch (debitError) {
-    logger.error('Failed to debit additional reserved credits', {
+  } else if (uncollectedCredits > 0) {
+    // Expected when a user's last credits run out mid-generation; the
+    // reservation already matches typical cost, so this is not an alert.
+    logger.info('Partially debited additional reserved credits', {
       extra: {
         actualCredits,
-        additionalCredits,
         context,
-        errorMessage:
-          debitError instanceof Error ? debitError.message : String(debitError),
+        model,
         reservedCredits,
+        totalCreditsDebited: creditsDebited,
+        uncollectedCredits,
       },
       user: { id: userId },
     });
-    captureException(debitError, {
-      extra: { actualCredits, additionalCredits, context, reservedCredits },
-      user: { id: userId },
-    });
-    return reservedCredits;
   }
+
+  return creditsDebited;
 }
 
 function reportCancelledCharge({
@@ -1050,6 +1052,7 @@ export async function POST(request: Request) {
     creditsDebited = await reconcileReservedCredits({
       actualCredits: creditsUsed,
       context: 'generate_voice_success',
+      model: modelUsed,
       reservedCredits,
       userId: user.id,
     });
@@ -1566,6 +1569,7 @@ function streamGeminiTtsResponse({
       creditsDebited = await reconcileReservedCredits({
         actualCredits: creditsUsed,
         context: 'generate_voice_stream_success',
+        model: modelUsed,
         reservedCredits,
         userId: user.id,
       });

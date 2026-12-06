@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/estimate-credits/route';
 // biome-ignore lint/performance/noNamespaceImport: tests mock several query exports as one module
 import * as queries from '@/lib/supabase/queries';
+import { estimateCredits } from '@/lib/utils';
 import {
   mockCountTokens,
   mockSupabaseUnauthenticatedClaimsOnce,
@@ -92,9 +93,8 @@ describe('Estimate Credits API Route', () => {
     );
   });
 
-  it('returns tokens and credits for gpro voices', async () => {
+  it('returns the reservation estimate for gpro voices, including the style', async () => {
     vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
-    mockCountTokens.mockResolvedValueOnce({ totalTokens: 360 });
 
     const request = new Request('http://localhost/api/estimate-credits', {
       body: JSON.stringify({
@@ -112,9 +112,15 @@ describe('Estimate Credits API Route', () => {
     const json = await response.json();
 
     expect(response.status).toBe(200);
-    expect(json.tokens).toBe(384);
-    expect(json.estimatedCredits).toBe(423);
-    expect(mockCountTokens).toHaveBeenCalledOnce();
+    expect(json.estimatedCredits).toBe(
+      estimateCredits(
+        'emotion_intensity high: Hello world',
+        'kore',
+        'gpro',
+        true,
+      ),
+    );
+    expect(mockCountTokens).not.toHaveBeenCalled();
   });
 
   it('returns estimated credits for grok (xai) voices', async () => {

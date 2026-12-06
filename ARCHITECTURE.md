@@ -226,9 +226,13 @@ complete. The route stores the boolean in
 non-boolean values resolve to `false`. Cache hits reuse the existing audio row
 and its original metadata; the flag does not affect cache keys.
 
-The route reserves credits atomically before generation. On success it
-reconciles the estimate with Gemini's token usage when available; on failure
-it restores the reservation. Database and analytics writes run after the
+The route reserves credits atomically before generation. The reservation, the
+dashboard's **Estimate credits** button, and `/api/v1/speech` share
+`estimateCredits()` in `apps/web/lib/utils.ts`. On success the route settles
+the reservation against Gemini's token usage when available, through
+`settleReservedCredits()`. If usage exceeds the reservation, it collects only
+what the balance covers, so the balance never goes negative. On failure it
+restores the reservation. Database and analytics writes run after the
 response, but billing does not.
 
 ## Voice Cloning
