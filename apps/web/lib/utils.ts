@@ -218,7 +218,7 @@ export function estimateCredits(
 // Every Gemini TTS model returns 25 audio tokens per second of speech. Gemini
 // 2.5 and 3.1 voices speak about 30 prompt characters per second (median of
 // production generations, November 2026).
-const GEMINI_AUDIO_TOKENS_PER_SECOND = 25;
+export const GEMINI_AUDIO_TOKENS_PER_SECOND = 25;
 const GEMINI_CHARS_PER_AUDIO_SECOND = 30;
 // Gemini 3.8 voices perform tags and interjections at length. Their billed
 // tokens fit a fixed overhead per request (pauses and prompt formatting) plus a
@@ -232,7 +232,10 @@ const GEMINI_38_TOKENS_PER_CHAR = 2.5;
  * model. Pricing it with `calculateCreditsFromTokens` keeps the upfront
  * reservation and the UI estimate on the same scale as the final charge.
  */
-function estimateGeminiTtsTokens(prompt: string, model?: string): number {
+export function estimateGeminiTtsTokens(
+  prompt: string,
+  model?: string,
+): number {
   if (model === 'gpro38' || model === GEMINI_TTS_38) {
     return (
       GEMINI_38_TOKENS_PER_REQUEST +
@@ -388,7 +391,7 @@ export const getErrorMessage = (
     },
     GEMINI_OUTPUT_LIMIT: {
       default:
-        'The voice reached its audio output limit. Shorten the text and try again.',
+        'The voice reached its audio output limit and was stopped. Credits were refunded. Try again, rephrase, or shorten the text.',
     },
     INTERNAL_SERVER_ERROR: {
       default: 'An internal server error occurred. Please try again later.',

@@ -77,13 +77,19 @@ async function requestGeminiSegment(
   if (!apiKey) throw new NonRetriableError('Gemini speech is not configured');
 
   const ai = new GoogleGenAI({ apiKey });
+  const prompt = buildGeminiTtsPrompt({ model, styleVariant: style, text });
   const response = await ai.models
     .generateContent({
-      config: buildGeminiTtsConfig({ abortSignal: signal, model, voiceName }),
+      config: buildGeminiTtsConfig({
+        abortSignal: signal,
+        model,
+        text: prompt,
+        voiceName,
+      }),
       contents: buildGeminiTtsContents({
         model,
         styleVariant: style,
-        text: buildGeminiTtsPrompt({ model, styleVariant: style, text }),
+        text: prompt,
       }),
       model: resolveGeminiTtsModel({ model, userHasPaid: true }),
     })
