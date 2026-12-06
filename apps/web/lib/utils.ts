@@ -215,13 +215,17 @@ export function estimateCredits(
   return calculateCredits(words, voice);
 }
 
-// Every Gemini TTS model returns 25 audio tokens per second of speech.
+// Every Gemini TTS model returns 25 audio tokens per second of speech. Gemini
+// 2.5 and 3.1 voices speak about 30 prompt characters per second (median of
+// production generations, November 2026).
 const GEMINI_AUDIO_TOKENS_PER_SECOND = 25;
-// Median prompt characters per second of generated audio in production
-// (November 2026). Gemini 3.8 voices perform tags and interjections at length,
-// so they produce about three times more audio per character.
 const GEMINI_CHARS_PER_AUDIO_SECOND = 30;
-const GEMINI_38_CHARS_PER_AUDIO_SECOND = 10.6;
+// Gemini 3.8 voices perform tags and interjections at length. Their billed
+// tokens fit a fixed overhead per request (pauses and prompt formatting) plus a
+// per-character rate: a line through the decile medians of 8,800 production
+// generations, November 2026 (R² 0.99).
+const GEMINI_38_TOKENS_PER_REQUEST = 23;
+const GEMINI_38_TOKENS_PER_CHAR = 2.5;
 
 /**
  * Estimate the tokens a Gemini TTS request bills, from the prompt sent to the
@@ -229,15 +233,19 @@ const GEMINI_38_CHARS_PER_AUDIO_SECOND = 10.6;
  * reservation and the UI estimate on the same scale as the final charge.
  */
 function estimateGeminiTtsTokens(prompt: string, model?: string): number {
-  const charsPerAudioSecond =
-    model === 'gpro38' || model === GEMINI_TTS_38
-      ? GEMINI_38_CHARS_PER_AUDIO_SECOND
-      : GEMINI_CHARS_PER_AUDIO_SECOND;
-  const outputTokens = Math.ceil(
-    (prompt.length / charsPerAudioSecond) * GEMINI_AUDIO_TOKENS_PER_SECOND,
+  if (model === 'gpro38' || model === GEMINI_TTS_38) {
+    return (
+      GEMINI_38_TOKENS_PER_REQUEST +
+      Math.ceil(prompt.length * GEMINI_38_TOKENS_PER_CHAR)
+    );
+  }
+
+  const audioTokens = Math.ceil(
+    (prompt.length / GEMINI_CHARS_PER_AUDIO_SECOND) *
+      GEMINI_AUDIO_TOKENS_PER_SECOND,
   );
 
-  return estimateTokenCount(prompt) + outputTokens;
+  return estimateTokenCount(prompt) + audioTokens;
 }
 
 // Credit calculation constants for gpro voices

@@ -122,9 +122,9 @@ describe('estimateCredits', () => {
   });
 
   test('should reserve more for Gemini 3.8 voices, which speak slower', () => {
-    // 18 characters at 10.6 chars/sec of audio: 5 input + 43 audio tokens.
+    // 18 characters: 23 tokens per request plus 2.5 per character.
     expect(estimateCredits('Vamos paso a paso.', 'kore', 'gpro38')).toBe(
-      calculateCreditsFromTokens(48),
+      calculateCreditsFromTokens(68),
     );
   });
 });

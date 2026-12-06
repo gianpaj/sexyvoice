@@ -136,12 +136,13 @@ JSON, not audio bytes. Download the audio separately from `url`.
 Before generating, the API holds an estimate of the request's cost and
 returns `402 insufficient_credits` if your balance is lower. Gemini estimates
 assume a typical speech rate: about 1.2 credits per character for `gpro` and
-`gpro31`, and about 2.9 for `gpro38`, whose voices speak more slowly. After generation, Gemini voices
-are charged for Gemini's reported token usage, and other models are charged
-the estimate. Any unused part of the hold is returned. If usage exceeds the
-hold, the difference is taken from your remaining balance, which never goes
-below zero. `credits_used` is the amount actually charged, so it can be less
-than the usage when your balance runs out.
+`gpro31`. `gpro38` voices speak more slowly, so they hold about 2.8 credits
+per character plus 25 per request. After generation, Gemini voices are
+charged for Gemini's reported token usage, and other models are charged the
+estimate. Any unused part of the hold is returned. If usage exceeds the hold,
+the difference is taken from your remaining balance, which never goes below
+zero. `credits_used` is the amount actually charged, so it can be less than
+the usage when your balance runs out.
 
 ### Speech Limits
 
