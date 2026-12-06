@@ -116,6 +116,7 @@ describe('filterServerLog', () => {
 
   it('keeps other Node warnings and app logs', () => {
     for (const message of [
+      '(node:16) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time\nVoice generation failed',
       '(node:16) ExperimentalWarning: WASI is an experimental feature and might change at any time',
       '(node:16) [DEP0040] DeprecationWarning: The `punycode` module is deprecated.',
       'Voice generation failed: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER',
