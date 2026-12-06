@@ -15,12 +15,42 @@ import {
 
 type ReportError = 'invalid' | 'rateLimited' | 'unavailable';
 
+const PENDING_REPORT_KEY = 'report-abuse:pending:v1';
+// Resend keeps idempotency keys for 24 hours.
+const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+type ReportAttempt = {
+  fingerprint: string;
+  reference: string;
+  expiresAt: number;
+};
+
+function readPendingReport(): ReportAttempt | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(PENDING_REPORT_KEY) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+function storePendingReport(attempt: ReportAttempt | null) {
+  try {
+    if (attempt) {
+      sessionStorage.setItem(PENDING_REPORT_KEY, JSON.stringify(attempt));
+    } else {
+      sessionStorage.removeItem(PENDING_REPORT_KEY);
+    }
+  } catch {
+    // The form still retries in memory when session storage is disabled.
+  }
+}
+
 export function ReportAbuseForm({ lang }: { lang: Locale }) {
   const t = useTranslations('reportAbuse');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ReportError>();
   const [reference, setReference] = useState<string>();
-  const lastAttempt = useRef<{ details: string; reference: string }>(null);
+  const lastAttempt = useRef<ReportAttempt>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,8 +59,8 @@ export function ReportAbuseForm({ lang }: { lang: Locale }) {
     const report = {
       category: fields.get('category'),
       description: String(fields.get('description')).trim(),
-      email: fields.get('email'),
-      evidence: fields.get('evidence'),
+      email: String(fields.get('email')).trim(),
+      evidence: String(fields.get('evidence')).trim(),
       locale: lang,
     };
     setReference(undefined);
@@ -42,15 +72,31 @@ export function ReportAbuseForm({ lang }: { lang: Locale }) {
 
     setPending(true);
     try {
-      const details = JSON.stringify(report);
-      if (lastAttempt.current?.details !== details) {
-        lastAttempt.current = { details, reference: crypto.randomUUID() };
+      // Store a fingerprint so a reload can recover the reference without storing the report.
+      const hash = await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(JSON.stringify(report)),
+      );
+      const fingerprint = btoa(String.fromCharCode(...new Uint8Array(hash)));
+      let attempt = lastAttempt.current ?? readPendingReport();
+      if (
+        attempt?.fingerprint !== fingerprint ||
+        typeof attempt.reference !== 'string' ||
+        !(attempt.expiresAt > Date.now())
+      ) {
+        attempt = {
+          fingerprint,
+          reference: crypto.randomUUID(),
+          expiresAt: Date.now() + RETRY_WINDOW_MS,
+        };
       }
+      lastAttempt.current = attempt;
+      storePendingReport(attempt);
 
       const response = await fetch('/api/report-abuse', {
         body: JSON.stringify({
           ...report,
-          reference: lastAttempt.current.reference,
+          reference: attempt.reference,
         }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -64,13 +110,14 @@ export function ReportAbuseForm({ lang }: { lang: Locale }) {
       }
 
       const result = await response.json();
-      if (result.reference !== lastAttempt.current.reference) {
+      if (result.reference !== attempt.reference) {
         setError('unavailable');
         return;
       }
 
-      setReference(lastAttempt.current.reference);
+      setReference(attempt.reference);
       lastAttempt.current = null;
+      storePendingReport(null);
       form.reset();
     } catch {
       setError('unavailable');
