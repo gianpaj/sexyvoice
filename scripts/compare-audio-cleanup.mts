@@ -259,9 +259,7 @@ Requires FAL_KEY, ffmpeg, and ffprobe.`);
   if (!process.env.FAL_KEY) throw new Error('Missing FAL_KEY');
   fal.config({ credentials: process.env.FAL_KEY });
 
-  const output = values.out
-    ? inputPath(values.out)
-    : path.resolve('generated-speech/audio-cleanup');
+  const output = inputPath(values.out || 'generated-speech/audio-cleanup');
   await mkdir(output, { recursive: true });
 
   const slugs = new Set<string>();

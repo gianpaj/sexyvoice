@@ -104,7 +104,7 @@ function readOptions() {
     longFactor: Number(values['long-factor']),
     minChars: Number(values['min-chars']),
     normalCps: Number(values['normal-cps']),
-    out: values.out ? inputPath(values.out) : './truncated-gemini31-tts.json',
+    out: inputPath(values.out || 'truncated-gemini31-tts.json'),
     paidOnly: values['paid-only'],
     reason: values.reason,
     since: values.since ?? null,

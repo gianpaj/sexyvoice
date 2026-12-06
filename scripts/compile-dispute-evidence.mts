@@ -2,7 +2,12 @@ import { writeFile } from 'node:fs/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 
-import { loadScriptEnv, parseCliArgs, runScript } from './lib/cli.mts';
+import {
+  inputPath,
+  loadScriptEnv,
+  parseCliArgs,
+  runScript,
+} from './lib/cli.mts';
 import {
   createScriptAdminClient,
   type ScriptSupabaseClient,
@@ -664,9 +669,11 @@ async function main() {
 
   renderConsole(report);
 
-  const fileName = `dispute-${userId}-${report.generatedAt.slice(0, 10)}.md`;
-  await writeFile(fileName, renderMarkdown(report), 'utf8');
-  console.log(`📄 Markdown evidence written to: ${fileName}\n`);
+  const reportPath = inputPath(
+    `dispute-${userId}-${report.generatedAt.slice(0, 10)}.md`,
+  );
+  await writeFile(reportPath, renderMarkdown(report), 'utf8');
+  console.log(`📄 Markdown evidence written to: ${reportPath}\n`);
 }
 
 runScript(import.meta.url, main);

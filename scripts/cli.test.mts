@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { mock, test } from 'node:test';
@@ -114,6 +114,40 @@ test('resolves path arguments from the directory pnpm was run in', () => {
     }
   }
 });
+
+test('writes the default Gemini report in the invocation directory', () =>
+  withTemporaryDirectory(async (directory) => {
+    const mockFetch = path.join(directory, 'mock-fetch.mjs');
+    const packageDirectory = path.join(directory, 'workspace-package');
+    await mkdir(packageDirectory);
+    await writeFile(
+      mockFetch,
+      'globalThis.fetch = async () => Response.json([]);\n',
+    );
+    const reportPath = path.join(directory, 'truncated-gemini31-tts.json');
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--import',
+        mockFetch,
+        path.join(import.meta.dirname, 'find-truncated-gemini31-tts.mjs'),
+      ],
+      {
+        cwd: packageDirectory,
+        encoding: 'utf8',
+        env: {
+          INIT_CWD: directory,
+          NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
+          SUPABASE_SECRET_KEY: 'test-key',
+        },
+        timeout: 5000,
+      },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes(reportPath), result.stdout);
+    const report = JSON.parse(await readFile(reportPath, 'utf8'));
+    assert.deepEqual(report.candidates, []);
+  }));
 
 test('reads local env files before shared ones', () => {
   const relative = DEFAULT_ENV_FILES.map((file) =>
