@@ -80,6 +80,9 @@ function parseCells(text: string): string[][] {
       cell += char;
     }
   }
+  if (quoted) {
+    throw new Error(`CSV record ${rows.length + 1}: unclosed quoted field`);
+  }
   if (cell !== '' || row.length > 0) {
     row.push(cell);
     rows.push(row);

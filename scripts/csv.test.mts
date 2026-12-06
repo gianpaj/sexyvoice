@@ -65,6 +65,18 @@ test('rejects truncated records when complete rows are required', () => {
   );
 });
 
+test('rejects unclosed quoted fields even when the field count is complete', () => {
+  const text = 'id,username,current_credits\na,alice,"5';
+  assert.throws(
+    () => parseCsv(text, { requireCompleteRows: true }),
+    /CSV record 2: unclosed quoted field/,
+  );
+  assert.throws(() => parseCsv(text), /CSV record 2: unclosed quoted field/);
+  assert.deepEqual(parseCsv(`${text}"`).rows, [
+    { current_credits: '5', id: 'a', username: 'alice' },
+  ]);
+});
+
 test('reads back what it writes', () => {
   const text = toCsv(
     ['name', 'value'],
