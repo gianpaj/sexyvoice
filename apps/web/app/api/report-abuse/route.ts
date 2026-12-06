@@ -11,6 +11,8 @@ import { routing } from '@/src/i18n/routing';
 
 const MAX_REPORT_BODY_BYTES = 32 * 1024;
 
+let limiter: Ratelimit | undefined;
+
 const resendErrorCode = z.object({
   name: z.enum([
     'concurrent_idempotent_requests',
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
 
   let dependency = 'Upstash';
   try {
-    const limiter = new Ratelimit({
+    limiter ??= new Ratelimit({
       limiter: Ratelimit.fixedWindow(5, '10 m'),
       prefix: 'report-abuse:ratelimit',
       redis: Redis.fromEnv(),
