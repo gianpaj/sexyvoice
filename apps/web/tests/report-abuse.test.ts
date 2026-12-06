@@ -35,6 +35,7 @@ describe('POST /api/report-abuse', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
@@ -93,12 +94,48 @@ describe('POST /api/report-abuse', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('logs a rate limit timeout without sending email', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockRatelimitLimit.mockResolvedValueOnce({
+      reason: 'timeout',
+      success: true,
+    });
+
+    expect((await POST(request())).status).toBe(503);
+    expect(send).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      'A voice misuse report dependency failed',
+      { dependency: 'Upstash', reason: 'timeout' },
+    );
+  });
+
+  it('logs an email timeout without including provider error text', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    send.mockRejectedValueOnce(new DOMException(report.email, 'TimeoutError'));
+
+    expect((await POST(request())).status).toBe(503);
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      'A voice misuse report dependency failed',
+      { dependency: 'Resend', reason: 'timeout' },
+    );
+  });
+
   it('does not confirm a report rejected by the email provider', async () => {
-    send.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    send.mockResolvedValueOnce(
+      Response.json(
+        { name: 'invalid_idempotent_request', message: report.email },
+        { status: 409 },
+      ),
+    );
 
     const response = await POST(request());
 
     expect(response.status).toBe(502);
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      'Resend rejected a voice misuse report',
+      { code: 'invalid_idempotent_request', status: 409 },
+    );
     await expect(response.json()).resolves.toEqual({ error: 'unavailable' });
   });
 });

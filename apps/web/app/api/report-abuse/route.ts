@@ -11,6 +11,19 @@ import { routing } from '@/src/i18n/routing';
 
 const MAX_REPORT_BODY_BYTES = 32 * 1024;
 
+const resendErrorCode = z.object({
+  name: z.enum([
+    'concurrent_idempotent_requests',
+    'daily_quota_exceeded',
+    'invalid_idempotent_request',
+    'invalid_permission',
+    'monthly_quota_exceeded',
+    'rate_limit_exceeded',
+    'restricted_api_key',
+    'validation_error',
+  ]),
+});
+
 const reportSchema = z.object({
   category: z.enum(ABUSE_REPORT_CATEGORIES),
   description: z
@@ -73,6 +86,7 @@ export async function POST(request: Request) {
     return Response.json({ error: 'unavailable' }, { status: 503 });
   }
 
+  let dependency = 'Upstash';
   try {
     const limiter = new Ratelimit({
       limiter: Ratelimit.fixedWindow(5, '10 m'),
@@ -82,7 +96,7 @@ export async function POST(request: Request) {
     const ip = request.headers.get('x-vercel-forwarded-for') ?? 'unknown';
     const limit = await limiter.limit(ip);
     if (limit.reason === 'timeout') {
-      throw new Error('Report rate limit check timed out');
+      throw new DOMException('Rate limit check timed out', 'TimeoutError');
     }
     if (!limit.success) {
       return Response.json({ error: 'rateLimited' }, { status: 429 });
@@ -93,6 +107,7 @@ export async function POST(request: Request) {
 
     const { category, description, email, evidence, locale, reference } =
       report;
+    dependency = 'Resend';
     const providerResponse = await fetch('https://api.resend.com/emails', {
       body: JSON.stringify({
         from,
@@ -119,15 +134,25 @@ export async function POST(request: Request) {
     });
 
     if (!providerResponse.ok) {
+      const code = resendErrorCode.safeParse(
+        await providerResponse.json().catch(() => null),
+      );
       console.error('Resend rejected a voice misuse report', {
+        code: code.data?.name,
         status: providerResponse.status,
       });
       return Response.json({ error: 'unavailable' }, { status: 502 });
     }
 
     return Response.json({ reference });
-  } catch {
-    console.error('Could not send voice misuse report');
+  } catch (error) {
+    console.error('A voice misuse report dependency failed', {
+      dependency,
+      reason:
+        error instanceof Error && error.name === 'TimeoutError'
+          ? 'timeout'
+          : 'requestFailed',
+    });
     return Response.json({ error: 'unavailable' }, { status: 503 });
   }
 }
