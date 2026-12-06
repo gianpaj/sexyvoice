@@ -92,7 +92,7 @@ export async function renderHead(
     ),
   );
   const head = JSDOM.fragment(markup).querySelectorAll(
-    'title, link[rel="canonical"], link[rel="alternate"][hreflang], meta[property^="og:"], meta[name^="twitter:"]',
+    'title, link[rel="canonical"], link[rel="alternate"][hreflang], meta[name="description"], meta[name="robots"], meta[property^="og:"], meta[name^="twitter:"]',
   );
   return [
     ...Array.from(head, (element) => element.outerHTML),
