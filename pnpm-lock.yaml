@@ -332,8 +332,8 @@ importers:
         specifier: ^0.4.5
         version: 0.4.6(livekit-client@2.24.1(@types/dom-mediacapture-record@1.0.22))
       '@livekit/protocol':
-        specifier: 1.53.0
-        version: 1.53.0
+        specifier: 1.56.0
+        version: 1.56.0
       '@lobehub/streamdown':
         specifier: 1.4.6
         version: 1.4.6(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
@@ -2416,8 +2416,8 @@ packages:
   '@livekit/protocol@1.53.0':
     resolution: {integrity: sha512-dM562Q7sEQbJ9ZghjIpcVuRxRApGNwJW/JfXRub+dJT8J1cC2Tep0SyYkDzOawix7+0x969fnjXt0qEZOxkjbQ==}
 
-  '@livekit/protocol@1.54.0':
-    resolution: {integrity: sha512-981RI+N+cZl52IYIUfW2F2gBLOvPHY2fpROADxJlLLuZ1n/cBZsza142lRpn2U08YLfeI4totefzJuq24+/nIQ==}
+  '@livekit/protocol@1.56.0':
+    resolution: {integrity: sha512-HpC/MAyqfKLXZvQFjrtnQAOl809RUfAARxyThyrgACOvo4hh3oONOidHcwSqCT1MlyHtfWGqK7OnxnFVm93QAg==}
 
   '@livekit/rtc-ffi-bindings-darwin-arm64@0.13.2':
     resolution: {integrity: sha512-XPdp00ZHM5kiCRdKNxGer5eDrlq1KO4ck7CAisX+fWENUxTXzMhOPzbIxfjH28fMVw24Ajs8ViMJwvIUIKuBQA==}
@@ -11944,7 +11944,7 @@ snapshots:
       '@livekit/blingfire': 1.2.0
       '@livekit/local-inference': 0.3.1
       '@livekit/mutex': 1.1.1
-      '@livekit/protocol': 1.54.0
+      '@livekit/protocol': 1.56.0
       '@livekit/rtc-node': 1.2.2
       '@livekit/throws-transformer': 0.1.8(typescript@7.0.2)
       '@livekit/typed-emitter': 3.0.0
@@ -12072,7 +12072,7 @@ snapshots:
   '@livekit/krisp-noise-filter@0.4.6(livekit-client@2.24.1(@types/dom-mediacapture-record@1.0.22))':
     dependencies:
       '@livekit/mutex': 1.1.1
-      '@livekit/protocol': 1.53.0
+      '@livekit/protocol': 1.56.0
       livekit-client: 2.24.1(@types/dom-mediacapture-record@1.0.22)
 
   '@livekit/local-inference-darwin-arm64@0.3.1':
@@ -12110,7 +12110,7 @@ snapshots:
     dependencies:
       '@bufbuild/protobuf': 1.10.1
 
-  '@livekit/protocol@1.54.0':
+  '@livekit/protocol@1.56.0':
     dependencies:
       '@bufbuild/protobuf': 1.10.1
 
