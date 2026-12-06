@@ -68,6 +68,24 @@ describe('POST /api/report-abuse', () => {
     });
   });
 
+  it('rejects a request with the wrong content type before reading it', async () => {
+    const wrongType = request();
+    wrongType.headers.set('Content-Type', 'text/plain');
+
+    expect((await POST(wrongType)).status).toBe(415);
+    expect(wrongType.bodyUsed).toBe(false);
+    expect(mockRatelimitLimit).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('fails closed without email sender configuration', async () => {
+    vi.stubEnv('RESEND_FROM_EMAIL', '');
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    expect((await POST(request())).status).toBe(503);
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('counts invalid reports against the rate limit without sending email', async () => {
     const response = await POST(request({ ...report, description: '   ' }));
 
