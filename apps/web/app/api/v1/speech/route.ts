@@ -26,6 +26,7 @@ import {
   getProviderErrorMessage,
   isTransientProviderFailure,
 } from '@/lib/provider-errors';
+import { settleReservedCredits } from '@/lib/reserved-credits';
 import { uploadFileToR2 } from '@/lib/storage/upload';
 import {
   getCreditsAdmin,
@@ -226,69 +227,21 @@ export async function POST(request: Request) {
     actualCredits: number;
     context: string;
   }): Promise<number> => {
-    if (actualCredits === reservedCredits) {
-      return reservedCredits;
-    }
-
-    if (actualCredits < reservedCredits) {
-      const refundAmount = reservedCredits - actualCredits;
-      try {
-        await restoreCredits({
-          amount: refundAmount,
-          userId: authResult.userId,
-        });
-        return actualCredits;
-      } catch (refundError) {
-        captureException(refundError, {
-          extra: {
-            actualCredits,
-            amount: refundAmount,
-            apiKeyId: authResult.apiKeyId,
-            context,
-            endpoint: ENDPOINT,
-            requestId,
-            reservedCredits,
-            userId: authResult.userId,
-          },
-        });
-        await log({
-          apiKeyId: authResult.apiKeyId,
-          error:
-            refundError instanceof Error
-              ? refundError.message
-              : String(refundError),
-          errorCode: 'credit_refund_failed',
-          status: 500,
-          userId: authResult.userId,
-        });
-        return reservedCredits;
-      }
-    }
-
-    const additionalCredits = actualCredits - reservedCredits;
-    try {
-      const additionalCreditsDebited = await reduceCreditsUpToAdmin({
-        amount: additionalCredits,
-        userId: authResult.userId,
+    const { creditsDebited, failure, uncollectedCredits } =
+      await settleReservedCredits({
+        actualCredits,
+        debitUpTo: (amount) =>
+          reduceCreditsUpToAdmin({ amount, userId: authResult.userId }),
+        refund: (amount) =>
+          restoreCredits({ amount, userId: authResult.userId }),
+        reservedCredits,
       });
-      const totalCreditsDebited = reservedCredits + additionalCreditsDebited;
 
-      if (additionalCreditsDebited < additionalCredits) {
-        await log({
-          apiKeyId: authResult.apiKeyId,
-          creditsUsed: totalCreditsDebited,
-          errorCode: 'credit_partial_debit',
-          status: 200,
-          userId: authResult.userId,
-        });
-      }
-
-      return totalCreditsDebited;
-    } catch (debitError) {
-      captureException(debitError, {
+    if (failure) {
+      captureException(failure.error, {
         extra: {
           actualCredits,
-          amount: additionalCredits,
+          amount: failure.amount,
           apiKeyId: authResult.apiKeyId,
           context,
           endpoint: ENDPOINT,
@@ -300,13 +253,27 @@ export async function POST(request: Request) {
       await log({
         apiKeyId: authResult.apiKeyId,
         error:
-          debitError instanceof Error ? debitError.message : String(debitError),
-        errorCode: 'credit_debit_failed',
+          failure.error instanceof Error
+            ? failure.error.message
+            : String(failure.error),
+        errorCode:
+          failure.operation === 'refund'
+            ? 'credit_refund_failed'
+            : 'credit_debit_failed',
         status: 500,
         userId: authResult.userId,
       });
-      return reservedCredits;
+    } else if (uncollectedCredits > 0) {
+      await log({
+        apiKeyId: authResult.apiKeyId,
+        creditsUsed: creditsDebited,
+        errorCode: 'credit_partial_debit',
+        status: 200,
+        userId: authResult.userId,
+      });
     }
+
+    return creditsDebited;
   };
 
   // Fail fast on misconfiguration before performing any I/O (credit checks,

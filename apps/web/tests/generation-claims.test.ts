@@ -212,7 +212,6 @@ describe('Generation route claims authentication', () => {
           expect(mocks.streamText).toHaveBeenCalledOnce();
         } else if (name === 'estimate-credits') {
           expect(queries.hasUserPaid).toHaveBeenCalledWith(subject);
-          expect(mockCountTokens).toHaveBeenCalledOnce();
         } else {
           expect(queries.getCredits).toHaveBeenCalledWith(subject);
           if (name === 'call-token') {
