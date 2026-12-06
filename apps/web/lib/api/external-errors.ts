@@ -79,7 +79,7 @@ export const EXTERNAL_API_ERROR_DEFINITIONS = {
   output_limit_exceeded: {
     code: 'output_limit_exceeded',
     meaning:
-      'Gemini reached its audio output limit, usually by running on past the input. Credits are refunded. Retry or rephrase the input.',
+      'Gemini reached its audio output limit, usually by running on past the input. Credits are refunded. Retry, rephrase, or shorten the input.',
     message: 'The voice reached its audio output limit.',
     status: 422,
     type: 'invalid_request_error',

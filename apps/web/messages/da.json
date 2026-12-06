@@ -504,7 +504,7 @@
     "downloadAudio": "Download lyd",
     "enhanceTextTitle": "Forbedr tekst med AI-følelsestags",
     "error": "Kunne ikke generere lyd",
-    "GEMINI_OUTPUT_LIMIT": "Stemmen fortsatte for længe og blev stoppet, så du er ikke blevet opkrævet. Prøv igen, eller omformuler teksten.",
+    "GEMINI_OUTPUT_LIMIT": "Stemmen fortsatte for længe og blev stoppet, så du er ikke blevet opkrævet. Prøv igen, omformuler teksten, eller forkort den.",
     "errorEstimating": "Kunne ikke estimere credits",
     "estimateCreditsButton": "Estimér credits",
     "fullscreenTitle": "Fuld skærm",
