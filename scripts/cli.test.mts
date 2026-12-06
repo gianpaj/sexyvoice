@@ -12,6 +12,7 @@ import {
   isLocalUrl,
   loadScriptEnv,
   parseCliArgs,
+  parseOptionalPositiveInteger,
   printDatabaseTarget,
 } from './lib/cli.mts';
 import { createReadOnlyFetch } from './lib/supabase.mts';
@@ -59,6 +60,43 @@ test('rejects unknown options', () => {
     code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION',
   });
 });
+
+test('parses an optional positive integer without accepting partial values', () => {
+  assert.equal(parseOptionalPositiveInteger(undefined, '--limit'), undefined);
+  assert.equal(parseOptionalPositiveInteger('5', '--limit'), 5);
+  for (const value of [
+    'NaN',
+    '0',
+    '-1',
+    '5abc',
+    '',
+    '1.5',
+    '1e3',
+    '9007199254740993',
+  ]) {
+    assert.throws(
+      () => parseOptionalPositiveInteger(value, '--limit'),
+      /--limit must be a positive integer/,
+    );
+  }
+});
+
+for (const script of ['reset-freeloader-credits', 'backfill-free-call']) {
+  test(`${script} rejects an invalid --limit before doing any work`, () => {
+    const result = spawnSync(
+      process.execPath,
+      [
+        path.join(import.meta.dirname, `${script}.mts`),
+        '--limit=5abc',
+        '--help',
+      ],
+      { encoding: 'utf8', timeout: 5000 },
+    );
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /^--limit must be a positive integer\r?\n$/);
+    assert.equal(result.stdout, '');
+  });
+}
 
 test('resolves path arguments from the directory pnpm was run in', () => {
   const previous = process.env.INIT_CWD;

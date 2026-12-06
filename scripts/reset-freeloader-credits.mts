@@ -6,6 +6,7 @@ import {
   inputPath,
   loadScriptEnv,
   parseCliArgs,
+  parseOptionalPositiveInteger,
   runScript,
 } from './lib/cli.mts';
 import { parseCsv } from './lib/csv.mts';
@@ -346,7 +347,7 @@ function readOptions(): CliOptions {
     csvPath: positionals[0],
     dryrun: values.dryrun,
     help: values.help,
-    limit: values.limit ? Number.parseInt(values.limit, 10) : undefined,
+    limit: parseOptionalPositiveInteger(values.limit, '--limit'),
   };
 }
 

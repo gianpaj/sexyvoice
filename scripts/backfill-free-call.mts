@@ -1,7 +1,12 @@
 import { stdin as input, stdout as output } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 
-import { loadScriptEnv, parseCliArgs, runScript } from './lib/cli.mts';
+import {
+  loadScriptEnv,
+  parseCliArgs,
+  parseOptionalPositiveInteger,
+  runScript,
+} from './lib/cli.mts';
 import {
   createScriptAdminClient,
   type ScriptSupabaseClient,
@@ -355,7 +360,7 @@ function readOptions(): CliOptions {
   return {
     dryrun: values.dryrun,
     help: values.help,
-    limit: values.limit ? Number.parseInt(values.limit, 10) : undefined,
+    limit: parseOptionalPositiveInteger(values.limit, '--limit'),
   };
 }
 

@@ -69,6 +69,18 @@ export function parseCliArgs<T extends Omit<ParseArgsConfig, 'args'>>(
   });
 }
 
+export function parseOptionalPositiveInteger(
+  value: string | undefined,
+  option: string,
+): number | undefined {
+  if (value === undefined) return undefined;
+  const number = Number(value);
+  if (!(/^\d+$/.test(value) && Number.isSafeInteger(number)) || number < 1) {
+    throw new Error(`${option} must be a positive integer`);
+  }
+  return number;
+}
+
 export function isLocalUrl(url: string): boolean {
   const { hostname } = new URL(url);
   return (
