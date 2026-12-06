@@ -3,6 +3,7 @@
 import {
   useConnectionState,
   useLocalParticipant,
+  useRoomContext,
   useVoiceAssistant,
 } from '@livekit/components-react';
 import { useKrispNoiseFilter } from '@livekit/components-react/krisp';
@@ -35,6 +36,7 @@ import { useAgent } from '@/hooks/use-agent';
 import { type CallRecording, canRecordCalls } from '@/hooks/use-call-recording';
 import { useConnection } from '@/hooks/use-connection';
 import { usePersistentMediaDevice } from '@/hooks/use-persistent-media-device';
+import { reportAgentUnavailable } from '@/lib/call-agent-unavailable';
 import { CharacterAvatar } from './character-avatar';
 import {
   enableKrispNoiseFilterIfReady,
@@ -54,6 +56,7 @@ function useAgentWatchdog() {
   const connectionState = useConnectionState();
   const { agent } = useAgent();
   const { disconnect } = useConnection();
+  const room = useRoomContext();
   const t = useTranslations('call');
   const [hasSeenAgent, setHasSeenAgent] = useState(false);
 
@@ -64,17 +67,21 @@ function useAgentWatchdog() {
     }
     if (connectionState !== ConnectionState.Connected) return;
     const timer = setTimeout(() => {
+      // Keep hasSeenAgent set: clearing it would re-arm this watchdog while
+      // disconnect() is pending and report a lost agent as one that never joined.
       disconnect();
-      setHasSeenAgent(false);
       if (hasSeenAgent) {
         toast.info(t('disconnected'));
       } else {
-        console.error('Agent Unavailable');
+        reportAgentUnavailable({
+          roomName: room.name,
+          view: 'call',
+        });
         toast.error(t('agentUnavailable'));
       }
     }, AGENT_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [connectionState, agent, disconnect, hasSeenAgent, t]);
+  }, [connectionState, agent, disconnect, hasSeenAgent, room, t]);
 }
 
 export function AudioSettingsMenu({

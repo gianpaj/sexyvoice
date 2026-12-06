@@ -36,6 +36,7 @@ import type { Preset } from '@/data/presets';
 import { useActiveCall } from '@/hooks/use-active-call';
 import type { CallRecordingFiles } from '@/hooks/use-call-recording';
 import { formatTime } from '@/hooks/use-call-timer';
+import { reportAgentUnavailable } from '@/lib/call-agent-unavailable';
 import { getCallerTime } from '@/lib/caller-time';
 import { useRouter } from '@/lib/i18n/navigation';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
@@ -267,12 +268,19 @@ export function LiveKitVoiceChat({
       setError(message);
       stop().catch(() => undefined);
     };
-    const fail = (key: 'connectError' | 'providerError' | 'workerMissing') =>
+    const fail = (key: 'connectError' | 'providerError' | 'workerMissing') => {
+      if (key === 'workerMissing' && active.current === current) {
+        reportAgentUnavailable({
+          roomName: current.name,
+          view: pythonCall ? 'chat' : 'voice-spike',
+        });
+      }
       failWithMessage(
         pythonCall && key === 'workerMissing'
           ? tCall('agentUnavailable')
           : t(key),
       );
+    };
     if (pythonCall) {
       current.localParticipant.registerRpcMethod('pg.error', ({ payload }) => {
         const { error } = JSON.parse(payload);

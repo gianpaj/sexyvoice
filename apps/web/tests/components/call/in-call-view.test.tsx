@@ -15,6 +15,8 @@ import type {
 import messages from '@/messages/en.json';
 
 const mocks = vi.hoisted(() => ({
+  agent: {} as object | undefined,
+  disconnect: vi.fn(),
   microphoneEnabled: true,
   microphoneTrack: undefined as unknown,
   setMicrophoneEnabled: vi.fn(() => Promise.resolve()),
@@ -27,6 +29,7 @@ vi.mock('@livekit/components-react', () => ({
     localParticipant: { setMicrophoneEnabled: mocks.setMicrophoneEnabled },
     microphoneTrack: mocks.microphoneTrack,
   }),
+  useRoomContext: () => ({ name: 'ro-test-room' }),
   useVoiceAssistant: () => ({ state: 'listening' }),
 }));
 vi.mock('@livekit/components-react/krisp', () => ({
@@ -40,10 +43,14 @@ vi.mock('livekit-client', () => ({
   ConnectionState: { Connected: 'connected' },
   TrackEvent: { Restarted: 'restarted' },
 }));
-vi.mock('@/hooks/use-agent', () => ({ useAgent: () => ({ agent: {} }) }));
-vi.mock('@/hooks/use-connection', () => ({
-  useConnection: () => ({ disconnect: vi.fn() }),
+vi.mock('@/hooks/use-agent', () => ({
+  useAgent: () => ({ agent: mocks.agent }),
 }));
+vi.mock('@/hooks/use-connection', () => ({
+  useConnection: () => ({ disconnect: mocks.disconnect }),
+}));
+const reportAgentUnavailable = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/call-agent-unavailable', () => ({ reportAgentUnavailable }));
 vi.mock('@/hooks/use-persistent-media-device', () => ({
   usePersistentMediaDevice: () => ({
     activeDeviceId: '',
@@ -212,5 +219,58 @@ describe('InCallView recording', () => {
     await user.click(screen.getByRole('button', { name: 'Stop recording' }));
 
     expect(recording.stop).toHaveBeenCalled();
+  });
+});
+
+describe('InCallView agent watchdog', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    mocks.agent = {};
+    mocks.disconnect.mockClear();
+    reportAgentUnavailable.mockClear();
+  });
+
+  it('reports a call whose agent never joins', () => {
+    vi.useFakeTimers();
+    mocks.agent = undefined;
+    renderView(null);
+
+    act(() => vi.advanceTimersByTime(9999));
+    expect(reportAgentUnavailable).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(mocks.disconnect).toHaveBeenCalledOnce();
+    expect(reportAgentUnavailable).toHaveBeenCalledExactlyOnceWith({
+      roomName: 'ro-test-room',
+      view: 'call',
+    });
+  });
+
+  it('reports a lost agent once, as a disconnect', () => {
+    vi.useFakeTimers();
+    const { refresh } = renderView(null);
+    mocks.agent = undefined;
+    refresh();
+
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(mocks.disconnect).toHaveBeenCalledOnce();
+    // The room can stay connected while disconnect() is pending.
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(mocks.disconnect).toHaveBeenCalledOnce();
+    expect(reportAgentUnavailable).not.toHaveBeenCalled();
+  });
+
+  it('does not report when the agent joins before the timeout', () => {
+    vi.useFakeTimers();
+    mocks.agent = undefined;
+    const { refresh } = renderView(null);
+
+    act(() => vi.advanceTimersByTime(5000));
+    mocks.agent = {};
+    refresh();
+
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(mocks.disconnect).not.toHaveBeenCalled();
+    expect(reportAgentUnavailable).not.toHaveBeenCalled();
   });
 });
