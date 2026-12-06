@@ -1,5 +1,24 @@
 # Scripts
 
+## Running operator commands
+
+Run `pnpm <command> --help` from the repository root for options and defaults.
+The root aliases delegate to `scripts/package.json`. Explicit path arguments
+resolve from the directory you ran the command in; default report outputs
+remain under `scripts/` when using the aliases.
+
+Migrated commands look for env files in this order: `scripts/.env.local`,
+`apps/web/.env.local`, the root `.env.local`, `scripts/.env`, `apps/web/.env`,
+then the root `.env`. The first value wins, and the shell takes precedence
+over every file. A command that accepts `--env-file` loads only the requested
+files and fails if any is missing.
+
+Migrated Supabase commands print the host, LOCAL or PRODUCTION, and the
+access mode before the first request. Reports and dry runs that query
+Supabase use a client that rejects writes before they leave the process.
+Check the target before confirming a write. The disposable-email checker
+and call-analysis scripts retain the invocation rules documented below.
+
 ## Generate prepared cloning demos
 
 The voices, delivery prompts, and supported voice/take pairs live in
@@ -18,8 +37,7 @@ a draft prompt to an existing recording with different text.
 Generate all supported pairs with:
 
 ```bash
-pnpm --filter @sexyvoice/scripts exec node \
-  --disable-warning=MODULE_TYPELESS_PACKAGE_JSON generate-clone-demos.mts \
+pnpm generate-clone-demos \
   --reference-dir /absolute/path/references \
   --output-dir /absolute/path/new-demo-run
 ```
@@ -165,7 +183,7 @@ it:
 
 ```bash
 pnpm --filter @sexyvoice/scripts run restore-account-billing -- \
-  --env-file ../apps/web/.env.local \
+  --env-file apps/web/.env.local \
   --user-id 'verified-auth-user-uuid' \
   --cleanup-stopped
 ```
@@ -288,17 +306,25 @@ The command requires:
 - `KV_REST_API_TOKEN` (deletion mode)
 
 R2 credentials need list, read, and head access. Deletion mode also needs delete
-access. The destructive loop rechecks and deletes one object at a time to keep
+access and refuses to mix a local Supabase URL with a remote R2 endpoint or vice
+versa. The destructive loop rechecks and deletes one object at a time to keep
 the gap between the final database check and deletion small. After deleting an
 object from the main dashboard bucket, the command evicts the matching Redis URL
 cache entry.
 
-## TypeScript maintenance scripts
+## Writing a maintenance command
 
-New TypeScript maintenance scripts must call `loadScriptEnv()` from
-`lib/env.mts` and create privileged Supabase clients with
-`createScriptAdminClient()` from `lib/supabase.mts`. Keep command-specific
-warnings and confirmation policy in the command.
+- Use `parseCliArgs`, `inputPath`, `loadScriptEnv` and `runScript` from
+  `lib/cli.mts`. The parser strips one leading `--` and rejects unknown
+  options; the entry guard reports thrown errors with exit code 1.
+- Use `createScriptAdminClient()` from `lib/supabase.mts`, setting
+  `readOnly: true` for reports and dry runs. Keep command-specific warnings
+  and confirmation policy in the command.
+- Use `lib/files.mts` for checksums and JSON output, `lib/csv.mts` for CSV,
+  `lib/ffmpeg.mts` for ffmpeg and ffprobe, and `lib/r2-keys.mts` for object
+  keys and public URLs.
+- Register maintained commands in `scripts/package.json` and alias them in
+  the root `package.json` as `pnpm --filter @sexyvoice/scripts <command>`.
 
 ## Gemini 3.8 voice samples
 
@@ -418,7 +444,7 @@ are trimmed to 60 seconds to match the clone route. Existing outputs are reused.
 pnpm compare-audio-cleanup --dry-run ~/samples/cloning
 
 # Clean every file and open generated-speech/audio-cleanup/listen.html
-pnpm run compare-audio-cleanup -- --env-file ../apps/web/.env.local ~/samples/cloning
+pnpm run compare-audio-cleanup -- --env-file apps/web/.env.local ~/samples/cloning
 ```
 
 Requires `FAL_KEY`, `ffmpeg`, and `ffprobe`.
@@ -496,13 +522,13 @@ cannot be explained by recorded credit transactions and usage events.
 
 ```bash
 # Scan users whose balance changed in the last 3 days
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 3
+pnpm audit-unexplained-credits --days 3
 
 # Raise the reporting threshold (default: 50 credits)
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 7 --min-credits 100
+pnpm audit-unexplained-credits --days 7 --min-credits 100
 
 # Limit candidates while testing
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 1 --limit 25
+pnpm audit-unexplained-credits --days 1 --limit 25
 ```
 
 ### CLI Options
@@ -580,8 +606,8 @@ fungible, so the audit cannot identify which specific credits a user consumed.
 The script enforces read-only access by rejecting every HTTP method except `GET`
 and `HEAD` before it reaches Supabase. It requires
 `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Environment files are
-loaded in this order: `scripts/.env.local`, `apps/web/.env.local`,
-`scripts/.env`, then `apps/web/.env`.
+loaded in this order: `scripts/.env.local`, `apps/web/.env.local`, the root
+`.env.local`, `scripts/.env`, `apps/web/.env`, then the root `.env`.
 
 The report is an accounting anomaly report, **not proof of abuse and not safe to
 use for automatic enforcement**. Historical under-debits and missing opening
@@ -1518,7 +1544,7 @@ stays cheap to type-check.
 
 ## Credit Transactions (Supabase)
 
-### 1. Download Only Paid Transactions
+### 1. Export Transactions
 
 - Display 500 rows
 - Export as SQL
@@ -1533,27 +1559,12 @@ export SUPABASE_DB_URL=postgresql://postgres:xxx@db.yyyy.supabase.co:5432/postgr
 psql $SUPABASE_DB_URL -c "COPY (select * from public.credit_transactions order by credit_transactions.id asc nulls last) TO STDOUT WITH CSV HEADER DELIMITER ',';" > credit_transactions_rows.csv
 ```
 
-### 2. Clean
+### 2. Prepare the CSV
 
-```bash
-python scripts/clean-transactions.py backups/credit_transactions_rows_2025-10-25T15-38.csv
-Loading CSV file: backups/credit_transactions_rows_2025-10-25T15-38.csv
-Successfully loaded 154 rows
-
-First few rows:
-                                     id  ...                                    metadata
-0  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...                                         NaN
-1  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "standard", "dollarAmount": 5}
-2  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...                         {"dollarAmount": 5}
-3  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "starter", "dollarAmount": 10}
-4  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "starter", "dollarAmount": 10}
-
-[5 rows x 10 columns]
-
-Filtered from y to x transactions (only 'purchase' and 'topup' types)
-
-Cleaned data saved to: backups/credit_transactions_rows_2025-10-25T15-38_cleaned.csv
-```
+Keep only rows whose `type` is `purchase` or `topup`. For Stripe
+comparison, extract `metadata.dollarAmount` into a numeric `dollarAmount`
+column, leaving it blank when absent. Keep `reference_id` so payments can
+be matched. Save the prepared CSV separately from the raw export.
 
 ### 3. Visualize
 
@@ -1604,21 +1615,16 @@ python scripts/generate_waveform_video.py song.mp3 preview.mp4 --style minimal -
 
 ## Stripe Payments Comparison and Analysis Scripts
 
+Run `setup-analysis-environment.sh` to install the Python requirements in a
+virtual environment. Export Stripe payment intents with
+`get-and-clean-stripe-payments.sh` and raw Supabase transactions with
+`get-and-clean-transactions.sh`. The Supabase script only exports data. Follow
+[Prepare the CSV](#2-prepare-the-csv) to keep only `purchase` and `topup` rows
+and extract `dollarAmount` from `metadata` before comparing the exports:
+
 ```bash
-# Set your database URL
-export SUPABASE_DB_URL="postgresql://postgres:xxx@db.yyyy.supabase.co:5432/postgres"
-
-# Run complete comparison
-./compare-all-payments.sh
+python compare-payments.py path/to/stripe_cleaned.csv path/to/transactions_prepared.csv
 ```
-
-This will:
-
-1. Fetch 500 Stripe payment intents (with pagination)
-2. Export Supabase credit transactions
-3. Clean both datasets
-4. Detect duplicates in both systems
-5. Compare and generate reports including CSV exports
 
 ## Credit Transaction Analysis Scripts
 
@@ -1634,11 +1640,4 @@ python analyze-credit-transactions.py path/to/credit_transactions.csv
 
 ```bash
 python visualize-transactions.py path/to/credit_transactions.csv
-```
-
-### Clean Data First (Optional)
-
-```bash
-python clean-transactions.py path/to/raw_transactions.csv
-python analyze-credit-transactions.py path/to/raw_transactions_cleaned.csv
 ```
