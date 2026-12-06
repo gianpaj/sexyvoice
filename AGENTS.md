@@ -64,7 +64,12 @@ Don't take shortcuts by just adding local logic to solve a problem.
 - Web app package: `apps/web` (`@sexyvoice/web`).
 - Fumadocs docs app: `apps/docs` (`@sexyvoice/docs`) - deployed to
   `docs.sexyvoice.ai`.
-- Operational one-off scripts: `scripts` (`@sexyvoice/scripts`).
+- Operational one-off scripts: `scripts` (`@sexyvoice/scripts`). See
+  `scripts/README.md` for commands and safety rules.
+- Scripts load shared web modules through Node type stripping. Those modules
+  use relative imports with `.ts` extensions and no `@/` aliases. Under
+  `tsx` they load as CommonJS, so the script default-imports the module and
+  destructures it.
 - Workspace config: `pnpm-workspace.yaml` (declares `apps/*`, `packages/*`,
   and `scripts`, plus the shared dependency `catalog:`).
 - Root commands are orchestrated with Turborepo (`turbo.json`).

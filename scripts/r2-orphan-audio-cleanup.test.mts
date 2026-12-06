@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 
-import { runAction } from './cleanup-orphaned-r2-audio.mts';
+import {
+  assertMatchingDeleteTargets,
+  runAction,
+} from './cleanup-orphaned-r2-audio.mts';
 import {
   analyzeInventory,
   buildAllowedLocations,
@@ -40,6 +44,55 @@ const config: CleanupConfig = {
   mainBucket: 'main-audio',
 };
 const now = new Date('2026-08-22T12:00:00.000Z');
+
+it('refuses mixed targets before a download-and-delete action', () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--import',
+      'tsx',
+      path.join(import.meta.dirname, 'cleanup-orphaned-r2-audio.mts'),
+      '--manifest',
+      'unused-manifest.json',
+      '--download',
+      '--download-dir',
+      'unused-backups',
+      '--max-download-size',
+      '1MB',
+      '--delete',
+      '--yes',
+    ],
+    {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
+        R2_ENDPOINT: 'https://r2.example.test',
+      },
+      timeout: 10_000,
+    },
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Refusing to delete: Supabase and R2/);
+});
+
+it('refuses deletion when Supabase and R2 have different targets', () => {
+  const local = 'http://127.0.0.1:54321';
+  const supabase = 'https://example.supabase.co';
+  const r2 = 'https://example.r2.cloudflarestorage.com';
+  assert.throws(
+    () => assertMatchingDeleteTargets(local, r2),
+    /Refusing to delete/,
+  );
+  assert.throws(
+    () => assertMatchingDeleteTargets(supabase, local),
+    /Refusing to delete/,
+  );
+  assert.doesNotThrow(() => assertMatchingDeleteTargets(supabase, r2));
+  assert.doesNotThrow(() =>
+    assertMatchingDeleteTargets(local, 'http://localhost:9000'),
+  );
+});
 
 function actionOptions(
   manifest: string,
