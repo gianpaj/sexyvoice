@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 
+import { applyPlatformBugRefund } from './batch-refund-credits.mts';
 import {
   adjustCredits,
   type CreditTransaction,
@@ -337,6 +338,28 @@ test('finds an earlier refund by its metadata', async () => {
     await findRefund(client, USER, { reason, sourceId: 'call-2' }),
     null,
   );
+});
+
+test('returns the existing refund row without retrying an unconfirmed balance update', async () => {
+  const { client, tables } = fakeSupabase({
+    credit_transactions: [
+      {
+        amount: 25,
+        id: 'pending-refund',
+        metadata: { reason: 'Double billing - voice call', sourceId: 'call-1' },
+        type: 'refund',
+        user_id: USER,
+      },
+    ],
+    credits: [{ amount: 55, id: randomUUID(), user_id: USER }],
+  });
+
+  assert.equal(
+    await applyPlatformBugRefund(client, USER, 25, 'call-1'),
+    'pending-refund',
+  );
+  assert.equal(tables.credits[0].amount, 55);
+  assert.equal(tables.credit_transactions.length, 1);
 });
 
 test('removes the pending ledger row and skips a guarded reset if the balance moved', async () => {

@@ -1324,7 +1324,10 @@ ORDER BY event_count DESC, last_event_at DESC;
 
 1. Parses the CSV (handles quoted fields)
 2. Shows total rows and total credits to restore, then asks for confirmation
-3. Skips calls that already have a matching refund row, including rows from before this change; otherwise inserts a positive `refund` row and calls `increment_user_credits`
+3. Skips calls that already have a matching refund row, reporting its ID. A row
+   is not proof that the balance moved; reconcile it if a prior balance update
+   failed. Otherwise, inserts a positive `refund` row and calls
+   `increment_user_credits`.
 4. Continues on per-row errors — failed rows are listed in the summary
 5. Exits with code 1 if any rows failed
 

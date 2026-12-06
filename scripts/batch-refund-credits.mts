@@ -83,15 +83,19 @@ function readDupes(filePath: string): DupeRow[] {
 
 const REFUND_REASON = 'Double billing - voice call';
 
-async function applyPlatformBugRefund(
+export async function applyPlatformBugRefund(
   supabase: ScriptSupabaseClient,
   userId: string,
   refundCredits: number,
   sourceId: string,
-): Promise<'applied' | 'duplicate'> {
+): Promise<string | null> {
   // Every refund this command has written carries this reason and sourceId.
-  if (await findRefund(supabase, userId, { reason: REFUND_REASON, sourceId })) {
-    return 'duplicate';
+  const existingRefundId = await findRefund(supabase, userId, {
+    reason: REFUND_REASON,
+    sourceId,
+  });
+  if (existingRefundId !== null) {
+    return existingRefundId;
   }
   await adjustCredits(supabase, {
     amount: refundCredits,
@@ -100,7 +104,7 @@ async function applyPlatformBugRefund(
     reason: REFUND_REASON,
     userId,
   });
-  return 'applied';
+  return null;
 }
 
 async function main() {
@@ -179,14 +183,16 @@ async function main() {
     }
 
     try {
-      const status = await applyPlatformBugRefund(
+      const existingRefundId = await applyPlatformBugRefund(
         supabase,
         row.userId,
         row.duplicateCredits,
         row.sourceId,
       );
-      if (status === 'duplicate') {
-        console.log('already refunded');
+      if (existingRefundId !== null) {
+        console.log(
+          `Skipped call ${row.sourceId}: refund ledger row ${existingRefundId} exists. This does not confirm the credits were added; check the balance if a prior update failed.`,
+        );
         results.push({
           credits: row.duplicateCredits,
           sourceId: row.sourceId,
@@ -220,7 +226,7 @@ async function main() {
   console.log('\n=== Done ===');
   console.log(`OK     : ${okCount}`);
   console.log(
-    `Skipped: ${results.filter((r) => r.status === 'duplicate').length} already refunded`,
+    `Skipped: ${results.filter((r) => r.status === 'duplicate').length} with existing refund ledger rows`,
   );
   console.log(`Errors : ${errCount}`);
 
