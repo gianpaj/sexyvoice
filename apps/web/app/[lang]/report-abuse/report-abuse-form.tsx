@@ -199,7 +199,7 @@ export function ReportAbuseForm({ lang }: { lang: Locale }) {
       </fieldset>
       <div role="alert">
         {error && (
-          <p className="text-destructive-foreground text-sm">
+          <p className="border-destructive border-s-2 ps-4 text-destructive-foreground text-sm">
             {t(`errors.${error}`)}
           </p>
         )}
