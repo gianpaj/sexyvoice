@@ -593,6 +593,7 @@ vi.mock('@upstash/redis', () => ({
 
 vi.mock('@upstash/ratelimit', () => ({
   Ratelimit: class MockRatelimit {
+    static fixedWindow = vi.fn(() => 'fixed_window_limiter');
     static tokenBucket = vi.fn(() => 'token_bucket_limiter');
     constructor(_config: unknown) {}
     limit(identifier: string) {

@@ -1245,6 +1245,7 @@
     }
   },
   "footer": {
+    "reportAbuse": "Report misuse",
     "tagline": "Expressive AI voices you can generate, clone, and call.",
     "featuresHeading": "Features",
     "toolsHeading": "Tools",
@@ -1260,6 +1261,33 @@
     "audioJoiner": "Free Audio Joiner",
     "voiceCalling": "AI Voice Calling",
     "voiceCloning": "Voice cloning"
+  },
+  "reportAbuse": {
+    "title": "Report voice misuse",
+    "description": "Use this form if you believe a voice made with SexyVoice.ai impersonates someone, was cloned without the speaker's permission, or is being used to deceive or defraud someone. Anyone can report, with or without an account.",
+    "contact": "You can also email <email>{address}</email>.",
+    "email": "Your email",
+    "category": "What kind of misuse?",
+    "selectCategory": "Select a reason",
+    "categories": {
+      "impersonation": "Impersonation",
+      "unauthorizedCloning": "Cloning without permission",
+      "fraud": "Fraud or deception",
+      "other": "Other misuse"
+    },
+    "evidence": "Voice or audio (optional)",
+    "evidencePlaceholder": "Voice name, ID, link, or where you heard it",
+    "details": "What happened?",
+    "detailsHelp": "Enter at least {min} characters. Leave out passwords and API keys.",
+    "submit": "Send report",
+    "sending": "Sending…",
+    "success": "Report sent. We'll reply to the email address you provided.",
+    "reference": "Report reference {reference}",
+    "errors": {
+      "invalid": "Check your email address and report details, then try again.",
+      "rateLimited": "Too many reports. Try again in a few minutes or email us directly.",
+      "unavailable": "We couldn't send your report. Try again or email us directly."
+    }
   },
   "promos": {
     "halloweenBanner": {

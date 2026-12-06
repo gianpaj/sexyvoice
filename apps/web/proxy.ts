@@ -13,6 +13,7 @@ const publicRoutesWithLang = (locales: readonly string[]) =>
     `/${locale}/privacy-policy.md`,
     `/${locale}/terms`,
     `/${locale}/terms.md`,
+    `/${locale}/report-abuse`,
     `/${locale}/blog`,
     `/${locale}/blog.md`,
     `/${locale}/landing.md`,

@@ -1245,6 +1245,7 @@
     }
   },
   "footer": {
+    "reportAbuse": "Denunciar un uso indebido",
     "tagline": "Voces de IA expresivas que puedes generar, clonar y llamar.",
     "featuresHeading": "Funciones",
     "toolsHeading": "Herramientas",
@@ -1260,6 +1261,33 @@
     "audioJoiner": "Unificador de Audio Gratuito",
     "voiceCalling": "Llamadas de Voz con IA",
     "voiceCloning": "Clonación de voz"
+  },
+  "reportAbuse": {
+    "title": "Denunciar el uso indebido de una voz",
+    "description": "Usa este formulario si crees que una voz creada con SexyVoice.ai suplanta a alguien, se clonó sin el permiso de la persona cuya voz se usó o se utiliza para engañar o estafar. Cualquiera puede presentar una denuncia, tenga cuenta o no.",
+    "contact": "También puedes escribir a <email>{address}</email>.",
+    "email": "Tu correo electrónico",
+    "category": "¿Qué tipo de uso indebido quieres denunciar?",
+    "selectCategory": "Selecciona un motivo",
+    "categories": {
+      "impersonation": "Suplantación de identidad",
+      "unauthorizedCloning": "Clonación sin permiso",
+      "fraud": "Fraude o engaño",
+      "other": "Otro uso indebido"
+    },
+    "evidence": "Voz o audio (opcional)",
+    "evidencePlaceholder": "Nombre, ID, enlace o dónde lo oíste",
+    "details": "¿Qué pasó?",
+    "detailsHelp": "Escribe al menos {min} caracteres. Evita incluir contraseñas o claves de API.",
+    "submit": "Enviar denuncia",
+    "sending": "Enviando…",
+    "success": "Hemos recibido tu denuncia. Te responderemos al correo que indicaste.",
+    "reference": "Referencia de la denuncia {reference}",
+    "errors": {
+      "invalid": "Revisa tu correo electrónico y los datos de la denuncia, e inténtalo de nuevo.",
+      "rateLimited": "Se han enviado demasiadas denuncias. Inténtalo en unos minutos o escríbenos por correo.",
+      "unavailable": "No hemos podido enviar tu denuncia. Inténtalo de nuevo o escríbenos por correo."
+    }
   },
   "promos": {
     "halloweenBanner": {

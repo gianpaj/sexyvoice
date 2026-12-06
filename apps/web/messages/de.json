@@ -1245,6 +1245,7 @@
     }
   },
   "footer": {
+    "reportAbuse": "Missbrauch melden",
     "tagline": "Ausdrucksstarke KI-Stimmen, die Sie generieren, klonen und anrufen können.",
     "featuresHeading": "Funktionen",
     "toolsHeading": "Werkzeuge",
@@ -1260,6 +1261,33 @@
     "audioJoiner": "Kostenloser Audio-Zusammenfüger",
     "voiceCalling": "KI-Sprachanrufe",
     "voiceCloning": "Stimmklonen"
+  },
+  "reportAbuse": {
+    "title": "Stimmenmissbrauch melden",
+    "description": "Nutze dieses Formular, wenn du glaubst, dass mit einer Stimme aus SexyVoice.ai jemand nachgeahmt oder getäuscht werden soll, dass sie ohne Zustimmung der betroffenen Person geklont wurde oder dass sie für Betrug verwendet wird. Du kannst auch ohne Konto eine Meldung senden.",
+    "contact": "Du kannst uns auch an <email>{address}</email> schreiben.",
+    "email": "Deine E-Mail-Adresse",
+    "category": "Um welche Art von Missbrauch geht es?",
+    "selectCategory": "Grund auswählen",
+    "categories": {
+      "impersonation": "Identitätsvortäuschung",
+      "unauthorizedCloning": "Klonen ohne Zustimmung",
+      "fraud": "Betrug oder Täuschung",
+      "other": "Sonstiger Missbrauch"
+    },
+    "evidence": "Stimme oder Audio (optional)",
+    "evidencePlaceholder": "Stimmenname, ID, Link oder Fundort",
+    "details": "Was ist passiert?",
+    "detailsHelp": "Schreib mindestens {min} Zeichen. Lass Passwörter und API-Schlüssel weg.",
+    "submit": "Meldung senden",
+    "sending": "Wird gesendet…",
+    "success": "Deine Meldung wurde gesendet. Wir antworten an die angegebene E-Mail-Adresse.",
+    "reference": "Vorgangsnummer {reference}",
+    "errors": {
+      "invalid": "Prüfe deine E-Mail-Adresse und die Angaben zur Meldung und versuche es erneut.",
+      "rateLimited": "Zu viele Meldungen. Versuche es in ein paar Minuten erneut oder schreib uns direkt per E-Mail.",
+      "unavailable": "Wir konnten deine Meldung nicht senden. Versuche es erneut oder schreib uns direkt per E-Mail."
+    }
   },
   "promos": {
     "halloweenBanner": {
