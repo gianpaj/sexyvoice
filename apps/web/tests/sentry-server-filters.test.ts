@@ -105,13 +105,14 @@ describe('ignoredServerSpans', () => {
 
 describe('filterServerLog', () => {
   it("drops the vm warning Vercel's runtime logs on each cold start", () => {
-    expect(
-      filterServerLog({
-        level: 'error',
-        message:
-          '(node:16) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)',
-      }),
-    ).toBeNull();
+    for (const pid of [16, 17, 18]) {
+      expect(
+        filterServerLog({
+          level: 'error',
+          message: `(node:${pid}) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time\n(Use \`node --trace-warnings ...\` to show where the warning was created)`,
+        }),
+      ).toBeNull();
+    }
   });
 
   it('keeps other Node warnings and app logs', () => {
