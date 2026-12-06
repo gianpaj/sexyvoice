@@ -30,8 +30,6 @@ import {
   type GenerationSettings,
 } from '@/hooks/use-generation-settings';
 import {
-  estimateTokenCount,
-  GEMINI_CHARS_PER_TOKEN,
   GEMINI_STREAMING_ENABLED,
   getCharactersLimit,
   getGeminiCombinedTokenLimit,
@@ -43,6 +41,7 @@ import { APIError } from '@/lib/error-ts';
 import { resolveErrorMessage } from '@/lib/errors/resolve-error-message';
 import { resizeTextarea } from '@/lib/react-textarea-autosize';
 import { MAX_FREE_GENERATIONS } from '@/lib/supabase/constants';
+import { estimateTokenCount, GEMINI_CHARS_PER_TOKEN } from '@/lib/token-count';
 import { cn, getErrorStatusCode, getTtsProvider } from '@/lib/utils';
 import { getVoiceDisplayName } from '@/lib/voice-names';
 import { AudioFeedback } from './audio-feedback';

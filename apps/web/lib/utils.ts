@@ -5,9 +5,9 @@ import type { Prediction } from 'replicate';
 
 export { cn } from 'cn';
 
-import { estimateTokenCount } from '@/lib/ai';
 import type { CloneProvider } from '@/lib/clone/constants';
 import { getVoxtralDollarCost, type VoxtralModel } from '@/lib/clone/voxtral';
+import { estimateTokenCount } from '@/lib/token-count';
 import { GEMINI_TTS_31, GEMINI_TTS_38 } from '@/lib/tts/gemini-prompt';
 import {
   resolveTtsCatalogModel,

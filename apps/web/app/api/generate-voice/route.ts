@@ -11,7 +11,6 @@ import { after, NextResponse } from 'next/server';
 import type { Prediction } from 'replicate';
 
 import {
-  estimateTokenCount,
   GEMINI_STREAMING_ENABLED,
   getCharactersLimit,
   getGeminiCombinedTokenLimit,
@@ -48,6 +47,7 @@ import {
   saveAudioFile,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+import { estimateTokenCount } from '@/lib/token-count';
 import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
   buildGeminiTtsContents,
