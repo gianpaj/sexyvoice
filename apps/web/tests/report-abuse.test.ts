@@ -67,18 +67,29 @@ describe('POST /api/report-abuse', () => {
     });
   });
 
-  it('rejects invalid reports before contacting Redis or Resend', async () => {
+  it('counts invalid reports against the rate limit without sending email', async () => {
     const response = await POST(request({ ...report, description: '   ' }));
 
     expect(response.status).toBe(400);
-    expect(mockRatelimitLimit).not.toHaveBeenCalled();
+    expect(mockRatelimitLimit).toHaveBeenCalledOnce();
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('does not send email when the rate limit is reached', async () => {
+  it('rejects an oversized body without a declared length', async () => {
+    const oversized = request({ ...report, description: 'é'.repeat(20_000) });
+    expect(oversized.headers.has('Content-Length')).toBe(false);
+
+    expect((await POST(oversized)).status).toBe(413);
+    expect(mockRatelimitLimit).toHaveBeenCalledOnce();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('does not read the body or send email when the rate limit is reached', async () => {
     mockRatelimitLimit.mockResolvedValueOnce({ success: false });
 
-    expect((await POST(request())).status).toBe(429);
+    const limited = request();
+    expect((await POST(limited)).status).toBe(429);
+    expect(limited.bodyUsed).toBe(false);
     expect(send).not.toHaveBeenCalled();
   });
 

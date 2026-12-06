@@ -57,8 +57,9 @@ export function ReportAbuseForm({ lang }: { lang: Locale }) {
       });
       if (!response.ok) {
         if (response.status === 429) setError('rateLimited');
-        else if (response.status === 400) setError('invalid');
-        else setError('unavailable');
+        else if (response.status === 400 || response.status === 413) {
+          setError('invalid');
+        } else setError('unavailable');
         return;
       }
 

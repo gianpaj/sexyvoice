@@ -9,6 +9,8 @@ import {
 } from '@/lib/report-abuse';
 import { routing } from '@/src/i18n/routing';
 
+const MAX_REPORT_BODY_BYTES = 32 * 1024;
+
 const reportSchema = z.object({
   category: z.enum(ABUSE_REPORT_CATEGORIES),
   description: z
@@ -22,6 +24,40 @@ const reportSchema = z.object({
   reference: z.uuidv4(),
 });
 
+async function readReport(request: Request) {
+  const reader = request.body?.getReader();
+  if (!reader) {
+    return Response.json({ error: 'invalid' }, { status: 400 });
+  }
+
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let json = '';
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      bytes += value.byteLength;
+      if (bytes > MAX_REPORT_BODY_BYTES) {
+        reader.cancel().catch(() => undefined);
+        return Response.json({ error: 'invalid' }, { status: 413 });
+      }
+      json += decoder.decode(value, { stream: true });
+    }
+
+    const parsed = reportSchema.safeParse(JSON.parse(json + decoder.decode()));
+    if (parsed.success) return parsed.data;
+  } catch {
+    // A malformed or interrupted request is invalid.
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Response.json({ error: 'invalid' }, { status: 400 });
+}
+
 export async function POST(request: Request) {
   if (
     request.headers.get('content-type')?.split(';')[0]?.trim() !==
@@ -30,20 +66,12 @@ export async function POST(request: Request) {
     return Response.json({ error: 'invalid' }, { status: 415 });
   }
 
-  const parsed = reportSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
-    return Response.json({ error: 'invalid' }, { status: 400 });
-  }
-
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
   if (!(apiKey && from)) {
     console.error('Report email sender is missing Resend configuration');
     return Response.json({ error: 'unavailable' }, { status: 503 });
   }
-
-  const { category, description, email, evidence, locale, reference } =
-    parsed.data;
 
   try {
     const limiter = new Ratelimit({
@@ -60,6 +88,11 @@ export async function POST(request: Request) {
       return Response.json({ error: 'rateLimited' }, { status: 429 });
     }
 
+    const report = await readReport(request);
+    if (report instanceof Response) return report;
+
+    const { category, description, email, evidence, locale, reference } =
+      report;
     const providerResponse = await fetch('https://api.resend.com/emails', {
       body: JSON.stringify({
         from,
