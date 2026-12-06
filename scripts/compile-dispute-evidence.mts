@@ -10,8 +10,8 @@ import {
 import { UUID_PATTERN } from './lib/uuid.mts';
 
 const HELP = `Compile one user's account, payments, usage and ledger reconciliation
-for a Stripe dispute. Reads only; writes dispute-<user-id>-<date>.md to the
-working directory.
+for a Stripe dispute. Reads only. When run with pnpm, writes
+scripts/dispute-<user-id>-<date>.md.
 
 Usage: pnpm compile-dispute-evidence [user-id]
 

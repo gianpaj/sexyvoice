@@ -76,8 +76,7 @@ Usage: pnpm find-truncated-gemini31-tts [options]
   --since <date>       Only files created on or after this ISO date/timestamp
   --until <date>       Only files created on or before this ISO date/timestamp
   --paid-only          Only users with a purchase or topup transaction
-  --out <path>         JSON report path (default: truncated-gemini31-tts.json in
-                       the working directory)
+  --out <path>         JSON report path (pnpm default: scripts/truncated-gemini31-tts.json)
   --reason <text>      Reason printed in the conditional refund commands
   -h, --help           Show this help`;
 

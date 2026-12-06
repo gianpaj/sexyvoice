@@ -222,7 +222,7 @@ async function main(): Promise<void> {
 
 pnpm compare-audio-cleanup [--out <dir>] [--max-seconds 60] <file-or-directory>...
 
---out <directory>    Output directory (default: generated-speech/audio-cleanup)
+--out <directory>    Output directory (pnpm default: scripts/generated-speech/audio-cleanup)
 --max-seconds <n>    Trim inputs to this many seconds, like the clone route (default: 60)
 --env-file <file>    Load a dotenv file; repeat to load multiple files
 --dry-run            List inputs and estimated cost without calling fal
