@@ -12,6 +12,7 @@ import type { CallLanguage } from '@/data/playground-state';
 import { ConnectionProvider } from '@/hooks/use-connection';
 import { PlaygroundStateProvider } from '@/hooks/use-playground-state';
 import { type CharacterRow, mapCharacterToPreset } from '@/lib/call-presets';
+import { canChat } from '@/lib/call-voices';
 import { getCallCloneProvider } from '@/lib/clone/call-clone-provider';
 import { createDashboardMetadata } from '@/lib/dashboard-metadata';
 import { getE2ECallUser } from '@/lib/e2e-call-user';
@@ -32,7 +33,6 @@ import {
   hasUserPaid,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import { getCharacterVoiceReferenceId } from '@/lib/voice-chat/characters';
 import { openCallConversation } from './actions';
 
 export const generateMetadata = createDashboardMetadata('/dashboard/call');
@@ -97,20 +97,7 @@ export default async function Call(props: {
     mapCharacterToPreset(character as CharacterRow),
   );
 
-  const inworldVoiceIds = new Set(
-    savedVoices
-      .filter(({ provider }) => provider === 'inworld')
-      .map(({ id }) => id),
-  );
-  const chatCharacterIds = isPaidUser
-    ? initialCustomCharacters.flatMap(({ id, sessionConfig, instructions }) => {
-        const voiceId = getCharacterVoiceReferenceId(sessionConfig);
-        return voiceId && inworldVoiceIds.has(voiceId) && instructions.trim()
-          ? [id]
-          : [];
-      })
-    : [];
-  if (conversation !== undefined && isPaidUser) {
+  if (conversation !== undefined) {
     const thread = z.uuid().safeParse(conversation);
     if (!thread.success) notFound();
     const { data, error } = await supabase
@@ -120,10 +107,10 @@ export default async function Call(props: {
       .eq('user_id', userId)
       .maybeSingle();
     if (error) throw new Error('Could not load conversation');
-    const preset = initialCustomCharacters.find(
+    const preset = [...defaultPresets, ...initialCustomCharacters].find(
       ({ id }) => id === data?.character_id,
     );
-    if (!(data && preset && chatCharacterIds.includes(preset.id))) notFound();
+    if (!(data && preset && canChat(preset, savedVoices))) notFound();
     return (
       <LiveKitVoiceChat
         characterName={preset.name}
@@ -170,7 +157,7 @@ export default async function Call(props: {
                   />
                 </div>
               }
-              openConversation={isPaidUser ? openCallConversation : undefined}
+              openConversation={openCallConversation}
               returnFromClone={returnFromClone}
               savedVoices={savedVoices}
             >

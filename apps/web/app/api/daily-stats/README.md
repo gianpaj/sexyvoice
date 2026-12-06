@@ -30,8 +30,9 @@ Calls split two ways, and both splits include every session status:
 - By experience: `Predefined characters` are calls whose `metadata.character_id`
   names a character with `is_public = true`, whatever the voice. Every other
   call is custom, including unsaved custom prompts with no character. Custom
-  calls split by `callVoiceProvider(call_sessions.model)` into saved cloned
-  voices (Inworld or Mistral) and Grok's built-in voices.
+  calls split by voice: saved cloned voices (Inworld or Mistral), which
+  SexyCall records as the shared cloned-voice row in `call_sessions.voice_id`,
+  and built-in Grok or Inworld voices.
 
 The completed-call line matches the admin dashboard: `status = 'completed'`
 and `duration_seconds > 10`, regardless of end reason. Short calls alone do not

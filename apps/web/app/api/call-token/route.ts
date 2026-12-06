@@ -21,7 +21,6 @@ import {
   type CallTokenPlaygroundState,
   callTokenPlaygroundStateSchema,
 } from '@/lib/call-token-schema';
-import { CLONED_VOICE_ID, callVoiceProvider } from '@/lib/call-voices';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { resolveCallVoice } from '@/lib/supabase/call-voices';
@@ -250,12 +249,11 @@ export async function POST(request: Request) {
       model = normalizeModelId(savedConfig.data.model);
       if (linked && model !== ModelId.INWORLD_TTS)
         return APIErrorResponse('Conversation not found', 404);
-      const voice =
-        character.voices?.is_public && character.voice_id !== CLONED_VOICE_ID
-          ? { id: character.voice_id }
-          : null;
       voiceId = (
-        await resolveCallVoice({ audioReferenceId, model, voice }, user.id)
+        await resolveCallVoice(
+          { audioReferenceId, model, voice: { id: character.voice_id } },
+          user.id,
+        )
       )?.id;
     } else {
       voiceId = (await resolveCallVoice(sessionConfig, user.id))?.id;
@@ -268,17 +266,18 @@ export async function POST(request: Request) {
       return APIErrorResponse('Voice not found', 404);
     }
 
-    if (!selectedPresetId || callVoiceProvider(model)) {
-      isPaidUser ??= await hasUserPaid(user.id);
+    // A call without a saved character runs a custom prompt.
+    if (!selectedPresetId) {
+      isPaidUser = await hasUserPaid(user.id);
       if (!isPaidUser) {
         return APIErrorResponse(
           'Custom characters require a paid account',
           403,
         );
       }
-      if (!resolvedInstructions.trim()) {
-        return APIErrorResponse('A personality prompt is required', 400);
-      }
+    }
+    if (!resolvedInstructions.trim()) {
+      return APIErrorResponse('A personality prompt is required', 400);
     }
 
     if (sceneInstructions?.trim()) {

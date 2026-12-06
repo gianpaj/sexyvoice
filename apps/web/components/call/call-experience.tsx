@@ -14,7 +14,6 @@ import {
 import { toast } from 'sonner';
 
 import { defaultSessionConfig } from '@/data/default-config';
-import { ModelId } from '@/data/models';
 import type { CustomCallDraft, PlaygroundState } from '@/data/playground-state';
 import type { Preset } from '@/data/presets';
 import type { DBVoice } from '@/data/voices';
@@ -31,6 +30,7 @@ import {
 import type { MicrophoneError } from '@/lib/call-microphone';
 import {
   callReadiness,
+  canChat,
   type SavedCallVoice,
   withCallVoice,
 } from '@/lib/call-voices';
@@ -152,22 +152,12 @@ function CallExperienceScreens({
     savedVoices.find(({ id }) => id === voiceToDeleteId) ?? null;
 
   const allPresets = helpers.getAllPresets(pgState);
-  const chatCharacterIds =
-    openConversation && isPaidUser
-      ? pgState.customCharacters.flatMap(
-          ({ id, instructions, sessionConfig }) =>
-            sessionConfig.model === ModelId.INWORLD_TTS &&
-            instructions.trim() &&
-            savedVoices.some(
-              ({ id, provider }) =>
-                id === sessionConfig.audioReferenceId && provider === 'inworld',
-            )
-              ? [id]
-              : [],
-        )
-      : [];
   const findPreset = (id: string | null) =>
     allPresets.find((preset) => preset.id === id);
+  const chats = (id: string) => {
+    const preset = findPreset(id);
+    return Boolean(openConversation && preset && canChat(preset, savedVoices));
+  };
   const canCreate =
     isPaidUser && pgState.customCharacters.length < MAX_CUSTOM_CHARACTERS;
 
@@ -270,7 +260,7 @@ function CallExperienceScreens({
   const startCall = async () => {
     if (connecting || shouldConnect) return;
     const presetId = pgState.selectedPresetId;
-    if (presetId && chatCharacterIds.includes(presetId)) {
+    if (presetId && chats(presetId)) {
       await dialLinkedConversation(presetId);
       return;
     }
@@ -301,7 +291,7 @@ function CallExperienceScreens({
   const callCharacter = (presetId: string) => {
     if (connecting || pendingCallId) return;
     selectPreset(presetId);
-    if (chatCharacterIds.includes(presetId)) {
+    if (chats(presetId)) {
       dialLinkedConversation(presetId).catch(() => undefined);
       return;
     }

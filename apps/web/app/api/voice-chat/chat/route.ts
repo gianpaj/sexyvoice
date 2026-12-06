@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
-import { hasUserPaid } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
 import {
   isLocalVoiceChatEnvironment,
@@ -41,12 +40,6 @@ const offsetSchema = z
 async function authorize() {
   const claims = await getVerifiedClaims(await createClient());
   if (!claims?.sub) return APIErrorResponse('Unauthorized', 401);
-  try {
-    if (!(await hasUserPaid(claims.sub)))
-      return APIErrorResponse('Not found', 404);
-  } catch {
-    return APIErrorResponse('Chat is unavailable', 503);
-  }
   return claims.sub;
 }
 

@@ -17,11 +17,12 @@ export async function createCharacterConversation(
   },
 ) {
   try {
-    if (!(await hasUserPaid(userId))) return null;
     const character = (await listVoiceChatCharacters(userId)).find(
       ({ id }) => id === characterId,
     );
     if (!character) return null;
+    // Scenes need a paid account, as they do for calls.
+    if (scene?.trim() && !(await hasUserPaid(userId))) return null;
     const { data, error } = await createChatDb()
       .from('conversations')
       .insert({
