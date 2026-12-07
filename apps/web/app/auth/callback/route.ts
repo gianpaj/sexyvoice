@@ -32,6 +32,8 @@ const LINK_FAILED_ERROR = 'link_failed';
 const getRedirectPath = (redirectTo: string | null) =>
   redirectTo?.split(/[?#]/)[0] ?? null;
 
+const SUPABASE_ERROR_CODE_PATTERN = /^[a-z0-9_]{1,64}$/;
+
 // Supabase Auth puts `error`, `error_code` and `error_description` in the query
 // of the redirect URL when it cannot verify a PKCE email link.
 const getSupabaseRedirectError = (searchParams: URLSearchParams) => ({
@@ -276,7 +278,11 @@ export async function GET(request: Request) {
         area: 'auth',
         errorType,
         flow: AUTH_CALLBACK_FLOW,
-        ...(errorCode ? { errorCode } : {}),
+        // The no-code path reads `error_code` from the URL; only tag values
+        // shaped like Supabase codes so tags stay low-cardinality.
+        ...(errorCode && SUPABASE_ERROR_CODE_PATTERN.test(errorCode)
+          ? { errorCode }
+          : {}),
       },
     });
 

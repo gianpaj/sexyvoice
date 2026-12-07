@@ -580,6 +580,28 @@ describe('OAuth callback route', () => {
     );
   });
 
+  it('keeps an unexpected error_code out of the Sentry tags', async () => {
+    await GET(
+      new Request(
+        'https://sexyvoice.ai/auth/callback?error=access_denied&error_code=%3Cscript%3E+not+a+code',
+      ),
+    );
+
+    expect(captureMessage).toHaveBeenCalledWith(
+      'Auth callback received no code.',
+      expect.objectContaining({
+        extra: expect.objectContaining({
+          supabaseErrorCode: '<script> not a code',
+        }),
+        tags: {
+          area: 'auth',
+          errorType: 'missing-code',
+          flow: 'oauth-callback',
+        },
+      }),
+    );
+  });
+
   it('reports a bare callback without a code', async () => {
     const response = await GET(
       new Request('https://sexyvoice.ai/auth/callback'),
