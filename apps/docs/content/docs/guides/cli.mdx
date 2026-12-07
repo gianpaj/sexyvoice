@@ -17,7 +17,7 @@ The SexyVoice CLI is a command-line client for the SexyVoice speech API. Use it 
 ## Add SexyVoice to your agent
 
 Choose your agent, copy the install command into your terminal, and sign in once.
-You need an account with API access to create a CLI key.
+Creating a key requires a paid account. If you already have a key, you can choose to rotate it.
 
 <Tabs items={['Claude Code', 'Codex', 'Cursor', 'OpenCode']}>
 
@@ -55,7 +55,8 @@ curl -fsSL https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.
 
 </Tabs>
 
-If you have the CLI, run `sexyvoice setup codex` with your agent's name.
+If you have the CLI, run `sexyvoice setup <agent>` with `claude-code`,
+`codex`, `cursor`, or `opencode`.
 Start a new agent session and ask, "Read `intro.md` aloud and save it as
 `intro.wav`."
 
@@ -110,6 +111,10 @@ sexyvoice curl "Hello from SexyVoice" --voice achernar --model-id gpro --format 
 ```
 
 ## Commands
+
+### `sexyvoice setup AGENT`
+
+Install the SexyVoice skill for your agent, sign in if prompted, and verify access.
 
 ### `sexyvoice login`
 
