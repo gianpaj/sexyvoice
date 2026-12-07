@@ -34,6 +34,10 @@ profile, credit balance and internal cost history remain intact.
   including topics, requests and summaries.
 - Legacy Python calls still clear only the stored transcript snapshot. A
   running Python call can save its transcript again and trigger analysis.
+- Memory writes are rejected until `blocked_until`, 10 minutes after the
+  erasure. A legacy call that is still running at deletion and ends after that
+  deadline saves its memories again. Closing this needs the agent to compare
+  the call's start with the erasure before it saves.
 
 ## Rejected options
 

@@ -543,7 +543,9 @@ remain until erased with the Profile page's delete action, which calls
 Account deletion also erases every memory row and its embedding across all
 character scopes. Both deletion paths use `lib/supabase/memories.ts` to filter
 by the authenticated user. A failed memory erasure blocks the account-deletion
-success response and is reported to Sentry.
+success response and is reported to Sentry. For 10 minutes after the erasure, the
+database rejects memory writes for the account, so an end-of-call flush cannot
+restore them.
 
 ### Call Setup
 
