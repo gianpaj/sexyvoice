@@ -28,7 +28,8 @@ const getLocaleFromRedirectPath = (redirectPath: string | null) => {
 // Only this fixed key reaches the login and reset pages; they never render URL text.
 const LINK_FAILED_ERROR = 'link_failed';
 
-// Reset emails come back with `&email=` beside `redirect_to`; log the path only.
+// Log only the path of `redirect_to`, which can carry its own query string.
+// The reset email arrives as a separate `email` param that the route never logs.
 const getRedirectPath = (redirectTo: string | null) =>
   redirectTo?.split(/[?#]/)[0] ?? null;
 
