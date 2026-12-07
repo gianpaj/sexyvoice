@@ -39,6 +39,7 @@ export function LoginForm({ lang }: { lang: Locale }) {
     redirectTo?.startsWith('/') && !redirectTo.startsWith('//')
       ? redirectTo
       : `/${lang}/dashboard/generate`;
+  const signupRedirect = getSignupRedirect(nextPath);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,9 +143,7 @@ export function LoginForm({ lang }: { lang: Locale }) {
           className="text-blue-600 hover:text-blue-500"
           href={{
             pathname: `/${lang}/signup`,
-            query: getSignupRedirect(nextPath)
-              ? { redirect_to: getSignupRedirect(nextPath) }
-              : {},
+            query: signupRedirect ? { redirect_to: signupRedirect } : {},
           }}
           prefetch={false}
         >
