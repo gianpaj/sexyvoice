@@ -99,6 +99,8 @@ export async function POST(request: Request) {
   const { error: signUpError, data } = await supabase.auth.signUp({
     email,
     options: {
+      // Readers of user_metadata.locale fall back to English when it's absent.
+      ...(locale ? { data: { locale } } : {}),
       emailRedirectTo,
     },
     password,

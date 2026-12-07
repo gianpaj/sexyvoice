@@ -72,8 +72,10 @@ describe('signup demo continuation', () => {
         }),
       }),
     );
-    const callback = new URL(signUp.mock.calls[0][0].options.emailRedirectTo);
+    const { options } = signUp.mock.calls[0][0];
+    const callback = new URL(options.emailRedirectTo);
     expect(callback.searchParams.get('redirect_to')).toBe('/de/dashboard');
+    expect(options.data).toEqual({ locale: 'de' });
   });
 
   it('ignores an unsupported locale', async () => {
@@ -88,8 +90,10 @@ describe('signup demo continuation', () => {
       }),
     );
     expect(response.status).toBe(201);
-    expect(signUp.mock.calls[0][0].options.emailRedirectTo).toBe(
+    const { options } = signUp.mock.calls[0][0];
+    expect(options.emailRedirectTo).toBe(
       `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
     );
+    expect(options.data).toBeUndefined();
   });
 });
