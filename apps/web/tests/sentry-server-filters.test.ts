@@ -3,6 +3,7 @@ import type { ErrorEvent } from '@sentry/nextjs';
 import { describe, expect, it } from 'vitest';
 
 import {
+  AUTH_CALLBACK_FLOW,
   CANCELLED_CHARGE_FLOW,
   filterServerLog,
   ignoredServerSpans,
@@ -55,6 +56,25 @@ describe('sanitizeServerEvent', () => {
       user: { id: 'user-1' },
     });
     expect(JSON.stringify(result)).not.toContain('Private');
+  });
+
+  it('drops the request URL, which holds the email, from auth callback events', () => {
+    const event: ErrorEvent = {
+      extra: { redirectPath: '/it/protected/update-password' },
+      level: 'warning',
+      message: 'OAuth callback missing PKCE code verifier.',
+      request: {
+        query_string: 'code=abc&email=private%40example.com',
+        url: 'https://sexyvoice.ai/auth/callback?code=abc&email=private%40example.com',
+      },
+      tags: { area: 'auth', flow: AUTH_CALLBACK_FLOW },
+      type: undefined,
+    };
+
+    const result = sanitizeServerEvent(event);
+    expect(result.request).toBeUndefined();
+    expect(result.extra).toEqual(event.extra);
+    expect(JSON.stringify(result)).not.toContain('private');
   });
 
   it('leaves unrelated events unchanged', () => {

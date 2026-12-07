@@ -2,6 +2,7 @@ import type { ErrorEvent, Log } from '@sentry/nextjs';
 
 export const CANCELLED_CHARGE_FLOW =
   'generation-charge-retained-after-cancellation';
+export const AUTH_CALLBACK_FLOW = 'oauth-callback';
 
 // The SDK's own uploads to Sentry ingest. The transport suppresses tracing for
 // them, but that depends on a single @opentelemetry/api copy (see the override
@@ -25,6 +26,12 @@ export function filterServerLog(log: Log): Log | null {
 }
 
 export function sanitizeServerEvent(event: ErrorEvent): ErrorEvent {
+  // Reset-link callback URLs carry the user's email and a one-time auth code.
+  // The route logs what it needs in `extra`.
+  if (event.tags?.flow === AUTH_CALLBACK_FLOW) {
+    return { ...event, request: undefined };
+  }
+
   if (event.tags?.flow !== CANCELLED_CHARGE_FLOW) return event;
 
   // SDK request enrichment can attach the transcript after captureMessage runs.

@@ -11,7 +11,8 @@
       "signInWithGoogle": "Sign in with Google",
       "noAccount": "Don't have an account?",
       "signUp": "Sign up",
-      "error": "Invalid email or password"
+      "error": "Invalid email or password",
+      "linkFailed": "That email link didn't sign you in. Your email may already be confirmed, so try signing in."
     },
     "signup": {
       "title": "Create an account",
@@ -38,7 +39,8 @@
       "backToLogin": "Back to Login",
       "errors": {
         "generic": "Could not reset password",
-        "email_required": "Email is required"
+        "email_required": "Email is required",
+        "link_failed": "That reset link has expired or was opened in another browser. Enter your email to get a new one."
       }
     },
     "updatePassword": {

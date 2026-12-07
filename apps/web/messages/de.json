@@ -11,7 +11,8 @@
       "signInWithGoogle": "Über Google anmelden",
       "noAccount": "Haben Sie noch kein Konto?",
       "signUp": "Registrieren",
-      "error": "Ungültige E-Mail-Adresse oder Passwort"
+      "error": "Ungültige E-Mail-Adresse oder Passwort",
+      "linkFailed": "Dieser Link hat Sie nicht angemeldet. Ihre E-Mail-Adresse ist möglicherweise schon bestätigt. Bitte melden Sie sich an."
     },
     "signup": {
       "title": "Konto erstellen",
@@ -38,7 +39,8 @@
       "backToLogin": "Zurück zum Login",
       "errors": {
         "generic": "Passwort konnte nicht zurückgesetzt werden",
-        "email_required": "E-Mail ist erforderlich"
+        "email_required": "E-Mail ist erforderlich",
+        "link_failed": "Dieser Link ist abgelaufen oder wurde in einem anderen Browser geöffnet. Geben Sie Ihre E-Mail-Adresse ein, um einen neuen zu erhalten."
       }
     },
     "updatePassword": {

@@ -3,6 +3,7 @@ import { captureException, captureMessage } from '@sentry/nextjs';
 import { NextResponse } from 'next/server';
 
 import PostHogClient from '@/lib/posthog';
+import { AUTH_CALLBACK_FLOW } from '@/lib/sentry/server-filters';
 import { createOrRetrieveCustomer } from '@/lib/stripe/stripe-admin';
 import { OAUTH_CALLBACK_COOKIE_NAME } from '@/lib/supabase/constants';
 import {
@@ -23,6 +24,22 @@ const getLocaleFromRedirectPath = (redirectPath: string | null) => {
     ? locale
     : routing.defaultLocale;
 };
+
+// Only this fixed key reaches the login and reset pages; they never render URL text.
+const LINK_FAILED_ERROR = 'link_failed';
+
+// Reset emails come back with `&email=` beside `redirect_to`; log the path only.
+const getRedirectPath = (redirectTo: string | null) =>
+  redirectTo?.split(/[?#]/)[0] ?? null;
+
+// Supabase Auth puts `error`, `error_code` and `error_description` in the query
+// of the redirect URL when it cannot verify a PKCE email link.
+const getSupabaseRedirectError = (searchParams: URLSearchParams) => ({
+  supabaseError: searchParams.get('error')?.slice(0, 100) ?? null,
+  supabaseErrorCode: searchParams.get('error_code')?.slice(0, 100) ?? null,
+  supabaseErrorDescription:
+    searchParams.get('error_description')?.slice(0, 300) ?? null,
+});
 
 const getOauthCodeFingerprint = (code: string | null) => {
   if (!code) {
@@ -221,9 +238,21 @@ export async function GET(request: Request) {
   const origin = requestUrl.origin;
   const redirectTo = requestUrl.searchParams.get('redirect_to');
   const locale = getLocaleFromRedirectPath(redirectTo);
-  const loginPath = `/${locale}/login`;
+  const redirectPath = getRedirectPath(redirectTo);
+  // Reset emails return to update-password; failures there need a new link.
+  const failurePath =
+    redirectPath === `/${locale}/protected/update-password`
+      ? `/${locale}/reset-password`
+      : `/${locale}/login`;
+  const failureUrl = `${origin}${failurePath}?error=${LINK_FAILED_ERROR}`;
   const oauthCodeContext = getOauthCodeFingerprint(code);
   const oauthCookieContext = getOauthCallbackCookieContext(request);
+  const callbackContext = {
+    locale,
+    redirectPath,
+    ...oauthCodeContext,
+    ...oauthCookieContext,
+  };
   const createSafePostAuthRedirectResponse = () =>
     createOauthRedirectResponse(
       isSafeRedirectPath(redirectTo)
@@ -231,38 +260,56 @@ export async function GET(request: Request) {
         : `${origin}/${routing.defaultLocale}/dashboard`,
       responseHeaders,
     );
+  const createFailureResponse = () =>
+    createOauthFailureRedirectResponse(failureUrl, responseHeaders);
+  const reportCallbackFailure = (
+    message: string,
+    errorType: string,
+    extra: Record<string, unknown>,
+    errorCode?: string | null,
+  ) => {
+    captureMessage(message, {
+      extra: { ...callbackContext, ...extra },
+      level: 'warning',
+      tags: {
+        area: 'auth',
+        errorType,
+        flow: AUTH_CALLBACK_FLOW,
+        ...(errorCode ? { errorCode } : {}),
+      },
+    });
+
+    return createFailureResponse();
+  };
   const reportKnownOauthCallbackFailure = (
     message: string,
     errorType: string,
     error: unknown,
   ) => {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(message, {
-        area: 'auth',
-        errorType,
-        extra: {
-          locale,
-          redirectTo,
-          ...oauthCodeContext,
-          ...oauthCookieContext,
-          errorCode: getErrorStringProperty(error, 'code') || null,
-          errorMessage: getErrorMessage(error),
-          errorName: getErrorStringProperty(error, 'name') || null,
-        },
-        flow: 'oauth-callback',
-      });
-    }
+    const errorCode = getErrorStringProperty(error, 'code') || null;
 
-    return createOauthFailureRedirectResponse(
-      `${origin}${loginPath}`,
-      responseHeaders,
+    return reportCallbackFailure(
+      message,
+      errorType,
+      {
+        errorCode,
+        errorMessage: getErrorMessage(error),
+        errorName: getErrorStringProperty(error, 'name') || null,
+      },
+      errorCode,
     );
   };
   try {
     if (!code) {
-      return createOauthFailureRedirectResponse(
-        `${origin}${loginPath}`,
-        responseHeaders,
+      const supabaseRedirectError = getSupabaseRedirectError(
+        requestUrl.searchParams,
+      );
+
+      return reportCallbackFailure(
+        'Auth callback received no code.',
+        'missing-code',
+        supabaseRedirectError,
+        supabaseRedirectError.supabaseErrorCode,
       );
     }
 
@@ -295,22 +342,14 @@ export async function GET(request: Request) {
       }
 
       captureException(exchangeError, {
-        extra: {
-          locale,
-          redirectTo,
-          ...oauthCodeContext,
-          ...oauthCookieContext,
-        },
+        extra: callbackContext,
         tags: {
           area: 'auth',
-          flow: 'oauth-callback',
+          flow: AUTH_CALLBACK_FLOW,
         },
       });
 
-      return createOauthFailureRedirectResponse(
-        `${origin}${loginPath}`,
-        responseHeaders,
-      );
+      return createFailureResponse();
     }
 
     const email = user?.email;
@@ -318,20 +357,17 @@ export async function GET(request: Request) {
       captureMessage('OAuth callback completed without a user email.', {
         extra: {
           locale,
-          redirectTo,
+          redirectPath,
           userId: user?.id ?? null,
         },
         level: 'error',
         tags: {
           area: 'auth',
-          flow: 'oauth-callback',
+          flow: AUTH_CALLBACK_FLOW,
         },
       });
 
-      return createOauthFailureRedirectResponse(
-        `${origin}${loginPath}`,
-        responseHeaders,
-      );
+      return createFailureResponse();
     }
 
     // Add Stripe customer creation
@@ -384,21 +420,13 @@ export async function GET(request: Request) {
     }
 
     captureException(error, {
-      extra: {
-        locale,
-        redirectTo,
-        ...oauthCodeContext,
-        ...oauthCookieContext,
-      },
+      extra: callbackContext,
       tags: {
         area: 'auth',
-        flow: 'oauth-callback',
+        flow: AUTH_CALLBACK_FLOW,
       },
     });
 
-    return createOauthFailureRedirectResponse(
-      `${origin}${loginPath}`,
-      responseHeaders,
-    );
+    return createFailureResponse();
   }
 }

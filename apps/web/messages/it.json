@@ -11,7 +11,8 @@
       "signInWithGoogle": "Accedi con Google",
       "noAccount": "Non hai un account?",
       "signUp": "Registrati",
-      "error": "Email o password non validi"
+      "error": "Email o password non validi",
+      "linkFailed": "Quel link non ti ha fatto accedere. La tua email potrebbe essere già confermata: prova ad accedere."
     },
     "signup": {
       "title": "Crea un account",
@@ -38,7 +39,8 @@
       "backToLogin": "Torna al login",
       "errors": {
         "generic": "Impossibile reimpostare la password",
-        "email_required": "L'email è obbligatoria"
+        "email_required": "L'email è obbligatoria",
+        "link_failed": "Il link è scaduto o è stato aperto in un altro browser. Inserisci la tua email per riceverne uno nuovo."
       }
     },
     "updatePassword": {
