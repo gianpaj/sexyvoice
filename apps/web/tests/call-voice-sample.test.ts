@@ -57,9 +57,7 @@ describe('saved voice sample', () => {
       voice_id: 'provider-id',
       provider: 'mistral',
     });
-    mocks.sample.mockResolvedValue(
-      Buffer.from('RIFFsample').toString('base64'),
-    );
+    mocks.sample.mockResolvedValue(new Response('RIFFsample').body);
     const response = await request();
     expect(await response.text()).toBe('RIFFsample');
     expect(response.headers.get('cache-control')).toBe('private, no-store');

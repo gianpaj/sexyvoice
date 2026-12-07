@@ -8,7 +8,7 @@ import { cookies } from 'next/headers';
 import { getMessages } from 'next-intl/server';
 
 import { ReactQueryClientProvider } from '@/components/react-query-client-provider';
-import { resolveActiveBanner } from '@/lib/banners/resolve-banner';
+import { resolveActiveBanners } from '@/lib/banners/resolve-banner';
 import { getE2ECallUser } from '@/lib/e2e-call-user';
 import { E2E_CREDIT_TRANSACTIONS } from '@/lib/e2e-mocks';
 import type { Locale } from '@/lib/i18n/i18n-config';
@@ -40,7 +40,7 @@ export default async function DashboardLayout(props: {
     .filter((cookie) => cookie.value)
     .map((cookie) => cookie.name);
 
-  const activeBanner = resolveActiveBanner({
+  const activeBanners = resolveActiveBanners({
     audience: 'loggedIn',
     dismissedCookieKeys,
     lang,
@@ -63,7 +63,7 @@ export default async function DashboardLayout(props: {
     <ReactQueryClientProvider>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <DashboardUI
-          activeBanner={activeBanner}
+          activeBanners={activeBanners}
           creditTransactions={creditTransactions}
           isPaidUser={isPaidUser}
           lang={lang}

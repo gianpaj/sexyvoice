@@ -1,5 +1,8 @@
-import { Play, Square } from 'lucide-react';
-
+import {
+  AudioPreviewButton,
+  type AudioPreviewButtonProps,
+} from '@/components/audio-preview-button';
+import { useSamplePlayer } from '@/hooks/use-sample-player';
 import { cn } from '@/lib/utils';
 
 /** Four static bars that mark a sample as playing. */
@@ -19,40 +22,22 @@ export function PlayingBars({ className }: { className?: string }) {
   );
 }
 
-interface ListenButtonProps {
-  ariaLabel: string;
-  className?: string;
-  disabled?: boolean;
-  /** Visible text; omit for the round icon-only button. */
-  label?: string;
-  onClick: () => void;
-  playing: boolean;
-}
-
+/** Reads playback progress from the enclosing SamplePlayerProvider. */
 export function ListenButton({
-  ariaLabel,
   className,
-  disabled,
-  label,
-  onClick,
-  playing,
-}: ListenButtonProps) {
-  const Icon = playing ? Square : Play;
+  ...props
+}: Omit<AudioPreviewButtonProps, 'progress'>) {
+  const { progress } = useSamplePlayer();
+
   return (
-    <button
-      aria-label={ariaLabel}
-      aria-pressed={playing}
+    <AudioPreviewButton
+      {...props}
       className={cn(
-        'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-slate-700/70 bg-slate-800/60 font-medium text-slate-200 text-sm transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-violet-400 disabled:pointer-events-none disabled:opacity-50',
-        label ? 'pr-4 pl-3.5' : 'w-11',
+        'bg-slate-800/60 font-medium text-slate-200 text-sm transition-[scale,background-color] hover:bg-slate-800 focus-visible:ring-violet-400',
+        props.label ? 'border border-slate-700/70' : 'size-11',
         className,
       )}
-      disabled={disabled}
-      onClick={onClick}
-      type="button"
-    >
-      <Icon aria-hidden="true" className="size-3.5 fill-current" />
-      {label && <span>{label}</span>}
-    </button>
+      progress={progress}
+    />
   );
 }

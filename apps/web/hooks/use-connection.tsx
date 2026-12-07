@@ -3,24 +3,42 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import type React from 'react';
-import { createContext, useCallback, useContext, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { toast } from 'sonner';
 
 import type { PlaygroundState } from '@/data/playground-state';
+import {
+  acquireCallMicrophone,
+  isUsableMicrophone,
+  type MicrophoneError,
+} from '@/lib/call-microphone';
 import { getCallerTime } from '@/lib/caller-time';
 import { invalidateCredits } from '@/lib/credits-query';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import useSupabaseBrowser from '@/lib/supabase/client';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
+import {
+  type MicrophoneStatus,
+  useMicrophonePermission,
+} from './use-microphone-permission';
 import { usePlaygroundState } from './use-playground-state';
 
-type ConnectFn = () => Promise<void>;
+type ConnectFn = () => Promise<MicrophoneError | undefined>;
 
 const TOKEN_REQUEST_TIMEOUT_MS = 30_000;
 
 interface TokenGeneratorData {
   connect: ConnectFn;
   disconnect: () => Promise<void>;
+  microphoneStatus: MicrophoneStatus;
+  microphoneTrack: MediaStreamTrack | null;
   pgState: PlaygroundState;
   shouldConnect: boolean;
   token: string;
@@ -41,8 +59,27 @@ export const ConnectionProvider = ({
     wsUrl: string;
     token: string;
     shouldConnect: boolean;
+    microphoneTrack: MediaStreamTrack | null;
     voice: string;
-  }>({ shouldConnect: false, token: '', voice: 'Ara', wsUrl: '' });
+  }>({
+    microphoneTrack: null,
+    shouldConnect: false,
+    token: '',
+    voice: 'Ara',
+    wsUrl: '',
+  });
+  const pendingConnection = useRef<AbortController | null>(null);
+  const microphone = useRef<MediaStreamTrack | null>(null);
+  const { status: microphoneStatus, setStatus: setMicrophoneStatus } =
+    useMicrophonePermission();
+
+  const releaseMicrophone = useCallback(() => {
+    pendingConnection.current?.abort();
+    microphone.current?.stop();
+    microphone.current = null;
+  }, []);
+
+  useEffect(() => releaseMicrophone, [releaseMicrophone]);
 
   const t = useTranslations('call');
   const queryClient = useQueryClient();
@@ -50,18 +87,37 @@ export const ConnectionProvider = ({
   const { pgState, helpers } = usePlaygroundState();
 
   const connect: ConnectFn = async () => {
+    if (pendingConnection.current || microphone.current) {
+      throw new Error('Call already in progress');
+    }
+
     const resolvedState = helpers.getStateWithFullInstructions(pgState);
-    const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      TOKEN_REQUEST_TIMEOUT_MS,
-    );
+    const request = new AbortController();
+    pendingConnection.current = request;
+    let keepMicrophone = false;
+    let track: MediaStreamTrack | undefined;
+    let tokenTimedOut = false;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
+      const result = await acquireCallMicrophone(request.signal);
+      if (typeof result === 'string') {
+        if (result === 'denied') setMicrophoneStatus('blocked');
+        return result;
+      }
+      track = result;
+      request.signal.throwIfAborted();
+      if (!isUsableMicrophone(track)) return 'unavailable';
+      setMicrophoneStatus('ready');
+      microphone.current = track;
+      timeout = setTimeout(() => {
+        tokenTimedOut = true;
+        request.abort();
+      }, TOKEN_REQUEST_TIMEOUT_MS);
       const response = await fetch('/api/call-token', {
         body: JSON.stringify({ ...resolvedState, ...getCallerTime() }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
-        signal: controller.signal,
+        signal: request.signal,
       });
 
       if (!response.ok) {
@@ -77,36 +133,52 @@ export const ConnectionProvider = ({
       }
 
       const { accessToken, url } = await response.json();
+      request.signal.throwIfAborted();
+      if (!isUsableMicrophone(track)) return 'unavailable';
 
       setConnectionDetails({
+        microphoneTrack: track,
         shouldConnect: true,
         token: accessToken,
         voice: resolvedState.sessionConfig.voice,
         wsUrl: url,
       });
+      keepMicrophone = true;
     } catch (error) {
-      if (controller.signal.aborted) {
+      if (tokenTimedOut) {
         toast.error(t('connectionFailed'));
       }
       throw error;
     } finally {
       clearTimeout(timeout);
+      pendingConnection.current = null;
+      if (!keepMicrophone && track) {
+        if (microphone.current === track) microphone.current = null;
+        track.stop();
+      }
     }
   };
 
   const disconnect = useCallback(async () => {
-    setConnectionDetails((prev) => ({ ...prev, shouldConnect: false }));
+    releaseMicrophone();
+    setConnectionDetails((prev) => ({
+      ...prev,
+      microphoneTrack: null,
+      shouldConnect: false,
+    }));
     const claims = await getVerifiedClaims(supabase);
     if (claims?.sub) {
       invalidateCredits(queryClient, claims.sub).catch(() => undefined);
     }
-  }, [queryClient, supabase]);
+  }, [queryClient, releaseMicrophone, supabase]);
 
   return (
     <ConnectionContext.Provider
       value={{
         connect,
         disconnect,
+        microphoneStatus,
+        microphoneTrack: connectionDetails.microphoneTrack,
         pgState,
         shouldConnect: connectionDetails.shouldConnect,
         token: connectionDetails.token,

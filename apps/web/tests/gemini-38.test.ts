@@ -113,7 +113,7 @@ describe('Gemini 3.8 integration', () => {
       'gemini-3.8-flash-tts',
     );
     expect(getTtsProvider('gpro38')).toBe('gemini');
-    expect(estimateCredits(text, voice.name, 'gpro38', false)).toBe(
+    expect(estimateCredits(text, voice.name, 'gpro38', false)).toBeGreaterThan(
       estimateCredits(text, voice.name, 'gpro', false),
     );
   });
@@ -305,12 +305,8 @@ describe('Gemini 3.8 integration', () => {
       ),
     );
   });
-  it('counts structured style while estimating only the spoken transcript duration', async () => {
+  it('estimates from the transcript, since direction is sent as metadata', async () => {
     vi.mocked(getVoiceById).mockResolvedValueOnce(voice);
-    const countTokens = vi.fn().mockResolvedValue({ totalTokens: 20 });
-    setMockGoogleGenAIFactory(() => ({
-      models: { countTokens, generateContent: vi.fn() },
-    }));
     const response = await estimate(
       request('/api/estimate-credits', {
         styleVariant: 'Paciente',
@@ -319,16 +315,9 @@ describe('Gemini 3.8 integration', () => {
       }),
     );
     expect(response.status).toBe(200);
-    expect(countTokens).toHaveBeenCalledWith({
-      contents: [
-        {
-          parts: [{ speechMetadata: { style: 'Paciente' }, text: 'Hola.' }],
-          role: 'user',
-        },
-      ],
-      model: 'gemini-3.8-flash-tts',
-    });
-    expect((await response.json()).tokens).toBe(29);
+    expect((await response.json()).estimatedCredits).toBe(
+      estimateCredits('Hola.', voice.name, 'gpro38', false),
+    );
   });
 
   it('keeps different delivery styles in separate dashboard cache entries', async () => {

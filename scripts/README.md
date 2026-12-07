@@ -1,5 +1,24 @@
 # Scripts
 
+## Running operator commands
+
+Run `pnpm <command> --help` from the repository root for options and defaults.
+The root aliases delegate to `scripts/package.json`. Explicit path arguments
+resolve from the directory you ran the command in; default report outputs
+remain under `scripts/` when using the aliases.
+
+Migrated commands look for env files in this order: `scripts/.env.local`,
+`apps/web/.env.local`, the root `.env.local`, `scripts/.env`, `apps/web/.env`,
+then the root `.env`. The first value wins, and the shell takes precedence
+over every file. A command that accepts `--env-file` loads only the requested
+files and fails if any is missing.
+
+Migrated Supabase commands print the host, LOCAL or PRODUCTION, and the
+access mode before the first request. Reports and dry runs that query
+Supabase use a client that rejects writes before they leave the process.
+Check the target before confirming a write. The disposable-email checker
+and call-analysis scripts retain the invocation rules documented below.
+
 ## Generate prepared cloning demos
 
 The voices, delivery prompts, and supported voice/take pairs live in
@@ -18,8 +37,7 @@ a draft prompt to an existing recording with different text.
 Generate all supported pairs with:
 
 ```bash
-pnpm --filter @sexyvoice/scripts exec node \
-  --disable-warning=MODULE_TYPELESS_PACKAGE_JSON generate-clone-demos.mts \
+pnpm generate-clone-demos \
   --reference-dir /absolute/path/references \
   --output-dir /absolute/path/new-demo-run
 ```
@@ -165,7 +183,7 @@ it:
 
 ```bash
 pnpm --filter @sexyvoice/scripts run restore-account-billing -- \
-  --env-file ../apps/web/.env.local \
+  --env-file apps/web/.env.local \
   --user-id 'verified-auth-user-uuid' \
   --cleanup-stopped
 ```
@@ -288,17 +306,25 @@ The command requires:
 - `KV_REST_API_TOKEN` (deletion mode)
 
 R2 credentials need list, read, and head access. Deletion mode also needs delete
-access. The destructive loop rechecks and deletes one object at a time to keep
+access and refuses to mix a local Supabase URL with a remote R2 endpoint or vice
+versa. The destructive loop rechecks and deletes one object at a time to keep
 the gap between the final database check and deletion small. After deleting an
 object from the main dashboard bucket, the command evicts the matching Redis URL
 cache entry.
 
-## TypeScript maintenance scripts
+## Writing a maintenance command
 
-New TypeScript maintenance scripts must call `loadScriptEnv()` from
-`lib/env.mts` and create privileged Supabase clients with
-`createScriptAdminClient()` from `lib/supabase.mts`. Keep command-specific
-warnings and confirmation policy in the command.
+- Use `parseCliArgs`, `inputPath`, `loadScriptEnv` and `runScript` from
+  `lib/cli.mts`. The parser strips one leading `--` and rejects unknown
+  options; the entry guard reports thrown errors with exit code 1.
+- Use `createScriptAdminClient()` from `lib/supabase.mts`, setting
+  `readOnly: true` for reports and dry runs. Keep command-specific warnings
+  and confirmation policy in the command.
+- Use `lib/files.mts` for checksums and JSON output, `lib/csv.mts` for CSV,
+  `lib/ffmpeg.mts` for ffmpeg and ffprobe, and `lib/r2-keys.mts` for object
+  keys and public URLs.
+- Register maintained commands in `scripts/package.json` and alias them in
+  the root `package.json` as `pnpm --filter @sexyvoice/scripts <command>`.
 
 ## Gemini 3.8 voice samples
 
@@ -418,7 +444,7 @@ are trimmed to 60 seconds to match the clone route. Existing outputs are reused.
 pnpm compare-audio-cleanup --dry-run ~/samples/cloning
 
 # Clean every file and open generated-speech/audio-cleanup/listen.html
-pnpm run compare-audio-cleanup -- --env-file ../apps/web/.env.local ~/samples/cloning
+pnpm run compare-audio-cleanup -- --env-file apps/web/.env.local ~/samples/cloning
 ```
 
 Requires `FAL_KEY`, `ffmpeg`, and `ffprobe`.
@@ -496,13 +522,13 @@ cannot be explained by recorded credit transactions and usage events.
 
 ```bash
 # Scan users whose balance changed in the last 3 days
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 3
+pnpm audit-unexplained-credits --days 3
 
 # Raise the reporting threshold (default: 50 credits)
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 7 --min-credits 100
+pnpm audit-unexplained-credits --days 7 --min-credits 100
 
 # Limit candidates while testing
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 1 --limit 25
+pnpm audit-unexplained-credits --days 1 --limit 25
 ```
 
 ### CLI Options
@@ -580,8 +606,8 @@ fungible, so the audit cannot identify which specific credits a user consumed.
 The script enforces read-only access by rejecting every HTTP method except `GET`
 and `HEAD` before it reaches Supabase. It requires
 `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Environment files are
-loaded in this order: `scripts/.env.local`, `apps/web/.env.local`,
-`scripts/.env`, then `apps/web/.env`.
+loaded in this order: `scripts/.env.local`, `apps/web/.env.local`, the root
+`.env.local`, `scripts/.env`, `apps/web/.env`, then the root `.env`.
 
 The report is an accounting anomaly report, **not proof of abuse and not safe to
 use for automatic enforcement**. Historical under-debits and missing opening
@@ -643,8 +669,8 @@ entry points that share a single engine (`analyze-call-sessions.mjs`). The
 prompt, analysis schema, transcript extraction and xAI Batch API client are
 imported from the web app (`apps/web/lib/ai/analyze-call.ts`,
 `apps/web/lib/ai/call-analysis-batch.ts`, `apps/web/lib/ai/xai-batch.ts`) via
-Node's native type stripping, so the scripts, the webhook and its batch drain
-cron all write identical rows.
+Node's native type stripping, so the scripts and the scheduled batch drain
+write identical rows.
 
 - **`analyze-call-sessions`** - recent / daily-cron run over calls started in the
   last N hours.
@@ -653,16 +679,12 @@ cron all write identical rows.
 
 The live path (not a script) is asynchronous: the `POST /api/call-sessions/analyze`
 webhook fired when a call completes only enqueues the session, and the
-`/api/call-sessions/analyze/batch` Vercel cron drains the queue through the xAI
-Batch API (see `docs/devops.md`, "Call transcript analysis"). Run
-`backfill-call-analysis --retry-failed` to catch up sessions the queue parked as
-`failed`.
+`call-analysis-batch` Vercel schedule drains the queue through the xAI
+Batch API. See the [deployment guide](../docs/devops.md#call-transcript-analysis).
 
-Only successful analyses are persisted. Each failure increments the session's
-`call_analysis_queue.attempts` (shared with the cron drain); after 3 failed
-attempts the session is parked and both scripts skip it unless
-`--retry-failed` is passed. Calls shorter than 120s and sessions that already have an analysis row
-are skipped.
+The scripts save successful analyses and count failures in
+`call_analysis_queue.attempts`. Both skip sessions with an analysis row and
+default to calls of at least 120 seconds.
 
 ### Quick Start
 
@@ -683,6 +705,29 @@ pnpm backfill-call-analysis --limit=2 --debug
 # Backfill everything (all completed, unanalyzed calls)
 pnpm backfill-call-analysis
 ```
+
+### Investigate failed analyses
+
+Check queue counts and ages without writing to the database.
+
+```sql
+select status, count(*), min(queued_at), max(submitted_at)
+from public.call_analysis_queue
+group by status;
+```
+
+Find sessions whose batch requests xAI declined.
+
+```sql
+select session_id
+from public.call_analysis_queue
+where status = 'failed'
+  and last_error = 'Provider declined transcript analysis';
+```
+
+After fixing the cause, run `pnpm backfill-call-analysis --retry-failed` to
+include recognized batch refusals and sessions that failed three attempts.
+Pass `--debug-session=UUID` to analyze one session.
 
 ### Engine: xAI Batch API
 
@@ -1410,6 +1455,9 @@ pnpm check-disposable-emails -- --days 14 --reset-credits --yes
 - `--days <n>` - Only consider profiles created in the last `<n>` days
 - `--out <dir>` - Output directory for the summary / CSV (default: cwd)
 - `--no-clone` - Skip cloning/updating the amieiro repo (use cached copy)
+- `--deny-list <file>` - Check against a JSON array of domains, such as the
+  committed `apps/web/lib/disposable-email/deny-domains.json`, instead of the
+  amieiro clone
 - `--reset-credits` - Reset flagged users' credits to 0
 - `--dry-run` - With `--reset-credits`, only report what would change
 - `--yes` - Skip the interactive confirmation for a live reset
@@ -1444,7 +1492,22 @@ For each user that is reset, the script:
      `previous_amount`, and a `timestamp`
 
 > ⚠️ Detection is **domain-based** and the amieiro list is broad. Spot-check the
-> generated CSV before a live reset to make sure no legitimate users are caught.
+> generated CSV before a manual live reset to make sure no legitimate users are
+> caught.
+
+The script exits 1 when any reset fails, so a failed reset fails its CI run.
+
+### CI runs
+
+- **Weekly preview.** `.github/workflows/disposable-emails-sync.yml` runs a dry run
+  against the fresh amieiro list and puts the output in the deny-list PR body.
+  That PR, and so the preview, exists only in weeks the list changes. Otherwise
+  the output is only in the Actions log.
+- **Live reset on merge.** `.github/workflows/disposable-emails-reset.yml`
+  runs when a change to `deny-domains.json` lands on `main`. It checks the
+  committed list against signups since the previous list change, plus a day.
+  It posts its output as a comment on the merged PR, because run logs expire
+  after 90 days. If it fails, GitHub emails the person who merged.
 
 ### Requirements
 
@@ -1481,7 +1544,7 @@ stays cheap to type-check.
 
 ## Credit Transactions (Supabase)
 
-### 1. Download Only Paid Transactions
+### 1. Export Transactions
 
 - Display 500 rows
 - Export as SQL
@@ -1496,27 +1559,12 @@ export SUPABASE_DB_URL=postgresql://postgres:xxx@db.yyyy.supabase.co:5432/postgr
 psql $SUPABASE_DB_URL -c "COPY (select * from public.credit_transactions order by credit_transactions.id asc nulls last) TO STDOUT WITH CSV HEADER DELIMITER ',';" > credit_transactions_rows.csv
 ```
 
-### 2. Clean
+### 2. Prepare the CSV
 
-```bash
-python scripts/clean-transactions.py backups/credit_transactions_rows_2025-10-25T15-38.csv
-Loading CSV file: backups/credit_transactions_rows_2025-10-25T15-38.csv
-Successfully loaded 154 rows
-
-First few rows:
-                                     id  ...                                    metadata
-0  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...                                         NaN
-1  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "standard", "dollarAmount": 5}
-2  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...                         {"dollarAmount": 5}
-3  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "starter", "dollarAmount": 10}
-4  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "starter", "dollarAmount": 10}
-
-[5 rows x 10 columns]
-
-Filtered from y to x transactions (only 'purchase' and 'topup' types)
-
-Cleaned data saved to: backups/credit_transactions_rows_2025-10-25T15-38_cleaned.csv
-```
+Keep only rows whose `type` is `purchase` or `topup`. For Stripe
+comparison, extract `metadata.dollarAmount` into a numeric `dollarAmount`
+column, leaving it blank when absent. Keep `reference_id` so payments can
+be matched. Save the prepared CSV separately from the raw export.
 
 ### 3. Visualize
 
@@ -1567,21 +1615,16 @@ python scripts/generate_waveform_video.py song.mp3 preview.mp4 --style minimal -
 
 ## Stripe Payments Comparison and Analysis Scripts
 
+Run `setup-analysis-environment.sh` to install the Python requirements in a
+virtual environment. Export Stripe payment intents with
+`get-and-clean-stripe-payments.sh` and raw Supabase transactions with
+`get-and-clean-transactions.sh`. The Supabase script only exports data. Follow
+[Prepare the CSV](#2-prepare-the-csv) to keep only `purchase` and `topup` rows
+and extract `dollarAmount` from `metadata` before comparing the exports:
+
 ```bash
-# Set your database URL
-export SUPABASE_DB_URL="postgresql://postgres:xxx@db.yyyy.supabase.co:5432/postgres"
-
-# Run complete comparison
-./compare-all-payments.sh
+python compare-payments.py path/to/stripe_cleaned.csv path/to/transactions_prepared.csv
 ```
-
-This will:
-
-1. Fetch 500 Stripe payment intents (with pagination)
-2. Export Supabase credit transactions
-3. Clean both datasets
-4. Detect duplicates in both systems
-5. Compare and generate reports including CSV exports
 
 ## Credit Transaction Analysis Scripts
 
@@ -1597,11 +1640,4 @@ python analyze-credit-transactions.py path/to/credit_transactions.csv
 
 ```bash
 python visualize-transactions.py path/to/credit_transactions.csv
-```
-
-### Clean Data First (Optional)
-
-```bash
-python clean-transactions.py path/to/raw_transactions.csv
-python analyze-credit-transactions.py path/to/raw_transactions_cleaned.csv
 ```

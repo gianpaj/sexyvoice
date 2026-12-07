@@ -64,7 +64,12 @@ Don't take shortcuts by just adding local logic to solve a problem.
 - Web app package: `apps/web` (`@sexyvoice/web`).
 - Fumadocs docs app: `apps/docs` (`@sexyvoice/docs`) - deployed to
   `docs.sexyvoice.ai`.
-- Operational one-off scripts: `scripts` (`@sexyvoice/scripts`).
+- Operational one-off scripts: `scripts` (`@sexyvoice/scripts`). See
+  `scripts/README.md` for commands and safety rules.
+- Scripts load shared web modules through Node type stripping. Those modules
+  use relative imports with `.ts` extensions and no `@/` aliases. Under
+  `tsx` they load as CommonJS, so the script default-imports the module and
+  destructures it.
 - Workspace config: `pnpm-workspace.yaml` (declares `apps/*`, `packages/*`,
   and `scripts`, plus the shared dependency `catalog:`).
 - Root commands are orchestrated with Turborepo (`turbo.json`).
@@ -81,6 +86,10 @@ Contentlayer2, Inngest, and `next-intl`.
 
 Supabase access uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for browser clients
 and `SUPABASE_SECRET_KEY` for privileged server operations.
+
+The internal JS voice worker uses the isolated local Supabase project.
+See [its runbook](apps/voice-agent/README.md) for its server-only Supabase
+settings and optional `OPENAI_API_KEY` for memory embeddings.
 
 Runtime and tooling:
 
@@ -221,7 +230,9 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   keys and always compare hashes.
 - Rate-limit with `consumeRateLimit()` and return headers via
   `jsonWithRateLimitHeaders()`.
-- Use `externalApiErrorResponse()` for structured errors.
+- Use `externalApiErrorResponse()` with a key from `EXTERNAL_API_ERROR_DEFINITIONS`
+  for structured errors. After changing the definitions, regenerate the error
+  table with `pnpm --filter @sexyvoice/web api-errors:docs`; CI checks it.
 - Use `*Admin` query variants from `apps/web/lib/supabase/queries.ts`, because external
   API users are resolved from API keys, not session cookies.
 - Call `updateApiKeyLastUsed()` in a `finally` block.
@@ -230,9 +241,15 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   generation.
 - When changing external API behavior, request/response schemas, auth, rate
   limits, errors, models, pricing, or OpenAPI output, update the Fumadocs
-  content in `apps/docs/content/` (and re-run
-  `pnpm --filter @sexyvoice/docs generate-openapi-docs` if the OpenAPI schema
-  changes).
+  content in `apps/docs/content/`.
+- The docs build reads the committed spec in
+  `apps/docs/content/docs/api-reference/openapi.json`, not the live
+  `/api/v1/openapi`. When the OpenAPI output changes, refresh it with
+  `pnpm --filter @sexyvoice/web openapi:docs`; the `api-v1-openapi-docs-spec` test
+  fails while the file is stale. Never edit the file by hand: CI runs the
+  test only when `apps/web` changes, so a hand edit can ship unchecked. Re-run
+  `pnpm --filter @sexyvoice/docs generate-openapi-docs` when endpoints are
+  added or removed.
 - External speech generation always generates fresh audio and uploads to the
   external API R2 bucket.
 
@@ -250,6 +267,8 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   Gemini 2.5, `gpro31` for Gemini 3.1 Flash, and `gpro38` for Gemini 3.8 Flash), or xAI Grok TTS. External API
   `gpro` voices should stay on Gemini 2.5 Pro; only DB voices with
   `model = 'gpro31'` should use Gemini 3.1 Flash.
+- The [speech generation preview](./docs/devops.md#speech-generation-preview)
+  requires `SPEECH_GENERATION_TEST_USER_IDS` and `R2_SPEECH_GENERATION_BUCKET_NAME`.
 - Voice cloning uses Mistral Voxtral and Replicate Chatterbox for one-off
   speech and Inworld for saved call voices; fal.ai cleans reference audio. It
   must respect permission and privacy requirements.
@@ -259,7 +278,8 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   `PlaygroundStateProvider` rewrites the URL. Read call page query parameters
   on the server and pass them to `CallExperience`.
 - LiveKit call tokens resolve character prompts server-side. Predefined prompt
-  text must never be exposed to the client.
+  text must never be exposed to the client. See the
+  [call flow](ARCHITECTURE.md#real-time-ai-voice-calls).
 - `LIVEKIT_AGENT_NAME` defaults to `sexycall` and must match the deployed
   worker's registered agent name. See `docs/devops.md` for dispatch setup.
 - The call agent lives in the `gianpaj/sexycall` repo (Python, LiveKit
@@ -269,12 +289,37 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   and defaults to Inworld. Existing profiles retain their provider and matching
   call model. `INWORLD_API_KEY` must access the same workspace as the SexyCall
   agent. See `ARCHITECTURE.md` for saved voices and `docs/devops.md` for setup.
-- Call transcript analysis is async: `/api/call-sessions/analyze` only enqueues
-  into `call_analysis_queue`; the `/api/call-sessions/analyze/batch` cron
-  drains it through the xAI Batch API. Shared prompt/schema/batch code lives in
-  `apps/web/lib/ai/` and is imported by `scripts/` through Node type stripping,
-  so those modules must use relative imports with `.ts` extensions and no `@/`
-  aliases. `CALL_ANALYSIS_REALTIME=true` is the inline emergency bypass.
+- Keep [call transcript analysis](./ARCHITECTURE.md#call-transcript-analysis)
+  asynchronous. `scripts/` imports the shared modules in `apps/web/lib/ai/`
+  through Node type stripping. Use relative imports with `.ts` extensions in
+  those modules.
+
+### Voice chat
+
+See the [voice chat deployment guide](docs/devops.md#python-calls-and-nextjs-chat).
+
+`NEXT_PUBLIC_SITE_URL` supplies an additional dev hostname and the exact
+allowed origin for the internal call-token route behind an HTTPS proxy.
+Remote browser tests also need a reachable `NEXT_PUBLIC_SUPABASE_URL`;
+localhost addresses refer to the browser's device. Setup belongs in the
+[JS call runbook](apps/voice-agent/README.md#access-from-another-device).
+
+The internal `/dashboard/voice-spike` chat uses `XAI_API_KEY` in Next.js
+and requires a loopback Supabase API. Set `VOICE_CHAT_LOCAL_SUPABASE_URL`
+to that API when the browser uses a Tailnet proxy.
+
+The unbilled WebSocket comparison requires a Supabase sign-in. Preview tests
+also need `VOICE_WEBSOCKET_PROBE_ENABLED=true` and `VOICE_CHAT_PREVIEW_USER_IDS`.
+The JS browser demo at `/{lang}/dashboard/voice-spike` is local only and uses
+the `sexyvoice-voice-chat` worker. Enable that worker with
+`VOICE_CHAT_WORKER_ENABLED=true` and configure the test LiveKit project, xAI,
+Inworld, and local Supabase credentials.
+See the [JS call runbook](apps/voice-agent/README.md) and [Next.js probe runbook](apps/web/lib/voice-websocket/README.md).
+
+## Voice misuse reports
+
+- Keep `RESEND_API_KEY` and `RESEND_FROM_EMAIL` server-only. See
+  [report email setup](./docs/devops.md#voice-misuse-reports).
 
 ## Banners
 
@@ -328,6 +373,28 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
 - Explain what changed and why.
 - Mention tests and checks run (`pnpm fixall`, `pnpm type-check`, `pnpm test`,
   and Playwright e2e when relevant).
+- Verify user-visible changes in the running app with test data. Check
+  `apps/web/e2e/` for an existing Playwright screenshot of the affected state.
+  - If Playwright covers it, open the PR and use its `argos` check to find the
+    comparison once CI finishes. Add the comparison link under **UI evidence**
+    in the PR description.
+  - If there is no screenshot test for the state, capture it before opening the
+    PR. If CI finishes without a relevant comparison, capture it then. Use
+    `agent-browser screenshot` at the same step on base and head with matching
+    test data and viewport. Use `agent-browser record` for a short clip when the
+    sequence matters. Save PR-only media under the ignored
+    `test-results/pr-evidence/` directory at the repository root.
+  - Attach local captures after opening the PR. With a GitHub CLI that supports
+    `--attach` and push access to the repository, run this from the repo root,
+    substituting the PR number and your saved paths:
+
+    ```bash
+    gh pr comment PR_NUMBER --attach test-results/pr-evidence/before.png --attach test-results/pr-evidence/after.png
+    ```
+
+    Link the comment or an existing CI artifact with the captures under **UI
+    evidence**. State the browser, viewport, and any verification gaps, including
+    captures you could not share.
 - Note documentation updates (`README.md`, `docs/devops.md`,
   `apps/docs/content/`, `AGENTS.md`).
 - Call out impact on credits, billing, generation, storage, or API contracts

@@ -1,29 +1,25 @@
 'use client';
 
 import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { fetchFile, toBlobURL } from '@ffmpeg/util';
+import { fetchFile } from '@ffmpeg/util';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-type AudioFormat = 'mp3' | 'wav' | 'ogg' | 'aac' | 'flac' | 'm4a' | 'mp4';
+import { loadFFmpegCore } from '@/lib/browser-ffmpeg';
 
-const FFMPEG_CORE_VERSION = '0.12.6';
+type AudioFormat = 'mp3' | 'wav' | 'ogg' | 'aac' | 'flac' | 'm4a' | 'mp4';
 
 interface UseFFmpegOptions {
   lazyLoad?: boolean;
 }
 
-async function loadFFmpegCore(): Promise<FFmpeg> {
+async function loadFFmpeg(): Promise<FFmpeg> {
   const ffmpeg = new FFmpeg();
 
   ffmpeg.on('log', ({ message }) => {
     console.log('[FFmpeg]', message);
   });
 
-  const baseURL = `https://unpkg.com/@ffmpeg/core@${FFMPEG_CORE_VERSION}/dist/umd`;
-  await ffmpeg.load({
-    coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-    wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
-  });
+  await loadFFmpegCore(ffmpeg);
 
   console.info('FFmpeg loaded successfully');
   return ffmpeg;
@@ -47,7 +43,7 @@ export function useFFmpeg(options?: UseFFmpegOptions) {
     let loadPromise = loadPromiseRef.current;
     if (!loadPromise) {
       setIsLoading(true);
-      loadPromise = loadFFmpegCore();
+      loadPromise = loadFFmpeg();
       loadPromiseRef.current = loadPromise;
     }
 
@@ -116,7 +112,10 @@ export function useFFmpeg(options?: UseFFmpegOptions) {
     if (onProgress) ffmpeg.on('progress', reportProgress);
     try {
       await ffmpeg.writeFile(inputName, await fetchFile(file));
-      await ffmpeg.exec(formatArgs[outputFormat]);
+      const exitCode = await ffmpeg.exec(formatArgs[outputFormat]);
+      if (exitCode !== 0) {
+        throw new Error(`FFmpeg exited with code ${exitCode}`);
+      }
       const data = await ffmpeg.readFile(outputName);
       const arrayBuffer =
         typeof data === 'string'

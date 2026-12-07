@@ -1,28 +1,4 @@
-import type { GenerateContentResponse } from '@google/genai';
-
 import { getTtsProvider } from '@/lib/utils';
-
-/**
- * Gemini may return a text/safety part before the audio part, so scan all
- * candidates and parts for the first one carrying inline audio data instead
- * of hard-indexing candidates[0].content.parts[0].
- */
-export function extractInlineAudio(response: GenerateContentResponse | null): {
-  data: string | undefined;
-  mimeType: string | undefined;
-} {
-  for (const candidate of response?.candidates ?? []) {
-    for (const part of candidate.content?.parts ?? []) {
-      if (part.inlineData?.data) {
-        return {
-          data: part.inlineData.data,
-          mimeType: part.inlineData.mimeType,
-        };
-      }
-    }
-  }
-  return { data: undefined, mimeType: undefined };
-}
 
 // Gemini 3.1 audio tags for inline expressive control
 export const GEMINI_AUDIO_TAGS =
@@ -91,10 +67,6 @@ const GEMINI_25_STYLE_LIMIT_PAID = 2500;
 const GEMINI_31_TOKEN_LIMIT_FREE = 400;
 const GEMINI_31_TOKEN_LIMIT_PAID = 8192;
 
-// No tokenizer is bundled, so approximate tokens from characters. ~4 chars per
-// token is the conventional rough heuristic for English-like text.
-export const GEMINI_CHARS_PER_TOKEN = 4;
-
 // HOTFIX: Gemini 3.1 (gpro31) progressive streaming was corrupting some
 // generations, so streaming — and the larger combined input *token* budget that
 // shipped with it — are temporarily disabled. While this is `false`, gpro31 uses
@@ -111,7 +83,3 @@ export const getGeminiStyleCharacterLimit = (isPaidUser = false) =>
 /** Combined (style + transcript) token budget for Gemini 3.1 (gpro31), per tier. */
 export const getGeminiCombinedTokenLimit = (isPaidUser = false) =>
   isPaidUser ? GEMINI_31_TOKEN_LIMIT_PAID : GEMINI_31_TOKEN_LIMIT_FREE;
-
-/** Rough token-count estimate from character length (no tokenizer available). */
-export const estimateTokenCount = (text: string) =>
-  Math.ceil(text.length / GEMINI_CHARS_PER_TOKEN);

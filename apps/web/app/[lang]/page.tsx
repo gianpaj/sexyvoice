@@ -2,6 +2,7 @@ import { allPosts } from 'contentlayer/generated';
 import {
   ArrowRightIcon,
   AudioLines,
+  Gift,
   Globe2,
   Mic2,
   PhoneCall,
@@ -33,7 +34,7 @@ import PricingTable from '@/components/pricing-table';
 import { SampleAudioPreviews } from '@/components/sample-audio-previews';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { resolveActiveBanner } from '@/lib/banners/resolve-banner';
+import { resolveActiveBanners } from '@/lib/banners/resolve-banner';
 import { routing } from '@/src/i18n/routing';
 import { getSampleAudiosByLanguage } from '../sample-audio';
 
@@ -73,7 +74,7 @@ export default async function LandingPage(props: {
   // The <Banner> client component already re-reads the dismissal cookies on the
   // client (it renders visible and hides itself after hydration when dismissed
   // or expired), so server-side filtering here is redundant.
-  const activeBanner = resolveActiveBanner({
+  const activeBanners = resolveActiveBanners({
     audience: 'loggedOut',
     lang,
     messages,
@@ -153,7 +154,7 @@ export default async function LandingPage(props: {
     <>
       <JsonLd data={jsonLd} />
 
-      {activeBanner && <Banner banner={activeBanner} />}
+      <Banner banners={activeBanners} />
       <HeaderStatic />
       <main id="main-content">
         <div className="relative isolate min-h-screen overflow-x-clip bg-linear-to-br from-[#090711] to-zinc-800 selection:bg-[#d8b4ff]/30">
@@ -356,9 +357,20 @@ export default async function LandingPage(props: {
             </div>
 
             <div className="flex flex-col">
-              <h2 className="mx-auto mb-4 text-pretty font-semibold text-2xl">
+              <h2 className="mx-auto mb-3 text-pretty font-semibold text-2xl">
                 {messages.credits.pricingPlan}
               </h2>
+              <Button
+                asChild
+                className="mb-2 min-w-44 self-center rounded-full border-[#3a5e98] bg-[#14284b] font-semibold text-[#e6efff] shadow-none hover:border-[#5479b2] hover:bg-[#1a365f] hover:text-white focus-visible:ring-blue-300"
+                size="lg"
+                variant="outline"
+              >
+                <Link href="/signup" prefetch={false}>
+                  <Gift aria-hidden />
+                  {messages.credits.plans.startFree}
+                </Link>
+              </Button>
               <PricingTable className="py-4 pb-16 xl:px-10" lang={lang} />
             </div>
 

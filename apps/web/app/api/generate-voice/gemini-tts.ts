@@ -1,42 +1,6 @@
-import {
-  type GenerateContentConfig,
-  type GenerateContentResponse,
-  HarmBlockThreshold,
-  HarmCategory,
-} from '@google/genai';
+import type { GenerateContentResponse } from '@google/genai';
 
 import { convertToWav } from '@/lib/audio';
-import { buildGeminiVoiceConfig } from '@/lib/tts/gemini-prompt';
-
-export function buildGeminiTtsConfig({
-  voiceName,
-  model,
-  seed,
-  temperature,
-  abortSignal,
-}: {
-  voiceName: string;
-  model?: string;
-  seed?: number;
-  temperature?: number;
-  abortSignal: AbortSignal;
-}): GenerateContentConfig {
-  return {
-    abortSignal,
-    responseModalities: ['AUDIO'],
-    ...(seed === undefined ? {} : { seed }),
-    ...(temperature === undefined ? {} : { temperature }),
-    safetySettings: [
-      {
-        category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-        threshold: HarmBlockThreshold.BLOCK_NONE,
-      },
-    ],
-    speechConfig: {
-      voiceConfig: buildGeminiVoiceConfig(voiceName, model),
-    },
-  };
-}
 
 export function extractGeminiStreamAudioChunk(
   chunk: GenerateContentResponse,

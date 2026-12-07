@@ -49,7 +49,12 @@ export async function getOwnedCallVoice(
 }
 
 export async function resolveCallVoice(
-  config: { model: string; voice: string; audioReferenceId?: string },
+  config: {
+    model: string;
+    // Character calls can supply an already verified built-in voice ID.
+    voice: string | { id: string } | null;
+    audioReferenceId?: string | null;
+  },
   userId: string,
 ) {
   const provider = callVoiceProvider(config.model);
@@ -65,6 +70,7 @@ export async function resolveCallVoice(
       : null;
   }
   if (config.audioReferenceId) return null;
+  if (typeof config.voice !== 'string') return config.voice;
   try {
     return await getVoiceIdByName(config.voice);
   } catch {

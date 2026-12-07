@@ -3,10 +3,11 @@
 import {
   useConnectionState,
   useLocalParticipant,
+  useRoomContext,
   useVoiceAssistant,
 } from '@livekit/components-react';
 import { useKrispNoiseFilter } from '@livekit/components-react/krisp';
-import { ConnectionState } from 'livekit-client';
+import { ConnectionState, type Track, TrackEvent } from 'livekit-client';
 import {
   AudioLines,
   Disc,
@@ -35,6 +36,7 @@ import { useAgent } from '@/hooks/use-agent';
 import { type CallRecording, canRecordCalls } from '@/hooks/use-call-recording';
 import { useConnection } from '@/hooks/use-connection';
 import { usePersistentMediaDevice } from '@/hooks/use-persistent-media-device';
+import { reportAgentUnavailable } from '@/lib/call-agent-unavailable';
 import { CharacterAvatar } from './character-avatar';
 import {
   enableKrispNoiseFilterIfReady,
@@ -44,7 +46,7 @@ import {
 const AGENT_TIMEOUT_MS = 10_000;
 
 const roundButton =
-  'flex size-16 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-violet-400 focus-visible:outline-offset-2';
+  'flex size-16 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-violet-400 focus-visible:outline-offset-2 disabled:opacity-50';
 
 /**
  * Disconnects when the agent never joins, or leaves and does not come back,
@@ -54,6 +56,7 @@ function useAgentWatchdog() {
   const connectionState = useConnectionState();
   const { agent } = useAgent();
   const { disconnect } = useConnection();
+  const room = useRoomContext();
   const t = useTranslations('call');
   const [hasSeenAgent, setHasSeenAgent] = useState(false);
 
@@ -64,20 +67,30 @@ function useAgentWatchdog() {
     }
     if (connectionState !== ConnectionState.Connected) return;
     const timer = setTimeout(() => {
+      // Keep hasSeenAgent set: clearing it would re-arm this watchdog while
+      // disconnect() is pending and report a lost agent as one that never joined.
       disconnect();
-      setHasSeenAgent(false);
       if (hasSeenAgent) {
         toast.info(t('disconnected'));
       } else {
-        console.error('Agent Unavailable');
+        reportAgentUnavailable({
+          roomName: room.name,
+          view: 'call',
+        });
         toast.error(t('agentUnavailable'));
       }
     }, AGENT_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [connectionState, agent, disconnect, hasSeenAgent, t]);
+  }, [connectionState, agent, disconnect, hasSeenAgent, room, t]);
 }
 
-function AudioSettingsMenu() {
+export function AudioSettingsMenu({
+  buttonClass = roundButton,
+  disabled = false,
+}: {
+  buttonClass?: string;
+  disabled?: boolean;
+} = {}) {
   const t = useTranslations('call');
   const deviceSelect = usePersistentMediaDevice();
   const { microphoneTrack } = useLocalParticipant();
@@ -106,7 +119,8 @@ function AudioSettingsMenu() {
       <DropdownMenuTrigger asChild>
         <button
           aria-label={t('inCall.audioSettings')}
-          className={`${roundButton} border border-slate-700/70 bg-slate-800/60 text-slate-50 hover:bg-slate-800`}
+          className={`${buttonClass} border border-slate-700/70 bg-slate-800/60 text-slate-50 hover:bg-slate-800`}
+          disabled={disabled}
           type="button"
         >
           <SlidersHorizontal aria-hidden="true" className="size-6" />
@@ -152,13 +166,22 @@ function AudioSettingsMenu() {
   );
 }
 
-function RecordButton({ recording }: { recording: CallRecording }) {
+export function RecordButton({
+  recording,
+  buttonClass = roundButton,
+  disabled = false,
+}: {
+  recording: CallRecording;
+  buttonClass?: string;
+  disabled?: boolean;
+}) {
   const t = useTranslations('call.inCall');
   if (recording.mode) {
     return (
       <button
         aria-label={t('stopRecording')}
-        className={`${roundButton} border border-red-500/60 bg-red-950/40 text-red-400 hover:bg-red-950/60`}
+        className={`${buttonClass} border border-red-500/60 bg-red-950/40 text-red-400 hover:bg-red-950/60`}
+        disabled={disabled}
         onClick={recording.stop}
         type="button"
       >
@@ -171,7 +194,8 @@ function RecordButton({ recording }: { recording: CallRecording }) {
       <DropdownMenuTrigger asChild>
         <button
           aria-label={t('record')}
-          className={`${roundButton} border border-slate-700/70 bg-slate-800/60 text-slate-50 hover:bg-slate-800`}
+          className={`${buttonClass} border border-slate-700/70 bg-slate-800/60 text-slate-50 hover:bg-slate-800`}
+          disabled={disabled}
           type="button"
         >
           <Disc aria-hidden="true" className="size-6" />
@@ -191,6 +215,41 @@ function RecordButton({ recording }: { recording: CallRecording }) {
   );
 }
 
+function useMicrophoneInterrupted(track: Track | undefined) {
+  const [interrupted, setInterrupted] = useState(false);
+
+  useEffect(() => {
+    let source: MediaStreamTrack | undefined;
+    const update = () => {
+      setInterrupted(
+        !!source && (source.muted || source.readyState === 'ended'),
+      );
+    };
+    const stopWatching = () => {
+      source?.removeEventListener('ended', update);
+      source?.removeEventListener('mute', update);
+      source?.removeEventListener('unmute', update);
+    };
+    const watch = () => {
+      stopWatching();
+      // The processed track can stay live after the physical mic stops.
+      source = track?.mediaStream?.getAudioTracks()[0];
+      source?.addEventListener('ended', update);
+      source?.addEventListener('mute', update);
+      source?.addEventListener('unmute', update);
+      update();
+    };
+    watch();
+    track?.on(TrackEvent.Restarted, watch);
+    return () => {
+      track?.off(TrackEvent.Restarted, watch);
+      stopWatching();
+    };
+  }, [track]);
+
+  return interrupted;
+}
+
 export function InCallView({
   elapsed,
   preset,
@@ -204,17 +263,38 @@ export function InCallView({
   const t = useTranslations('call.inCall');
   const connectionState = useConnectionState();
   const { state: agentState } = useVoiceAssistant();
-  const { isMicrophoneEnabled, localParticipant } = useLocalParticipant();
+  const { isMicrophoneEnabled, localParticipant, microphoneTrack } =
+    useLocalParticipant();
   const { disconnect } = useConnection();
   useAgentWatchdog();
 
+  const [mutedByCaller, setMutedByCaller] = useState(false);
+  const microphoneInterrupted = useMicrophoneInterrupted(
+    microphoneTrack?.audioTrack,
+  );
   const connected = connectionState === ConnectionState.Connected;
   const muted = connected && !isMicrophoneEnabled;
   let status = t('connecting');
-  if (muted) status = t('muted');
+  if (muted && mutedByCaller) status = t('muted');
+  else if (connected && (microphoneInterrupted || (muted && microphoneTrack)))
+    status = t('microphoneInterrupted');
   else if (connected && agentState === 'speaking') status = t('speaking');
   else if (connected && agentState === 'thinking') status = t('thinking');
   else if (connected && agentState === 'listening') status = t('listening');
+
+  const toggleMicrophone = () => {
+    const enable = !isMicrophoneEnabled;
+    if (!enable) setMutedByCaller(true);
+    localParticipant
+      .setMicrophoneEnabled(enable)
+      .then(() => {
+        if (enable) setMutedByCaller(false);
+      })
+      .catch((error) => {
+        setMutedByCaller(false);
+        console.warn('Microphone toggle failed', error);
+      });
+  };
 
   return (
     <div
@@ -242,11 +322,7 @@ export function InCallView({
           aria-pressed={muted}
           className={`${roundButton} border border-slate-700/70 bg-slate-800/60 text-slate-50 hover:bg-slate-800 disabled:opacity-50`}
           disabled={!connected}
-          onClick={() =>
-            localParticipant
-              .setMicrophoneEnabled(!isMicrophoneEnabled)
-              .catch((error) => console.warn('Microphone toggle failed', error))
-          }
+          onClick={toggleMicrophone}
           type="button"
         >
           {muted ? (
@@ -255,8 +331,8 @@ export function InCallView({
             <Mic aria-hidden="true" className="size-6" />
           )}
         </button>
-        {connected && canRecordCalls() && (
-          <RecordButton recording={recording} />
+        {canRecordCalls() && (
+          <RecordButton disabled={!connected} recording={recording} />
         )}
         <button
           aria-label={t('end')}
@@ -266,7 +342,7 @@ export function InCallView({
         >
           <PhoneOff aria-hidden="true" className="size-6" />
         </button>
-        {connected && <AudioSettingsMenu />}
+        <AudioSettingsMenu disabled={!connected} />
       </div>
     </div>
   );

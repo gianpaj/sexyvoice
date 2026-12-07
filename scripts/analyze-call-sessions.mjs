@@ -39,11 +39,13 @@ import {
   toAnalysisRow,
 } from '../apps/web/lib/ai/analyze-call.ts';
 import {
+  CALL_ANALYSIS_REFUSED_ERROR,
   collectCallAnalysisBatchResults,
   MAX_CALL_ANALYSIS_ATTEMPTS,
   submitCallAnalysisBatch,
 } from '../apps/web/lib/ai/call-analysis-batch.ts';
 import { waitForBatch } from '../apps/web/lib/ai/xai-batch.ts';
+import { markCallAnalysesCompleted } from '../apps/web/lib/supabase/call-analysis-queries.ts';
 
 config({
   override: false,
@@ -222,17 +224,14 @@ async function getRecentCallSessions(supabase, hoursAgo, limit = null) {
   return (data || []).filter((session) => !parked.has(session.id));
 }
 
-/**
- * Sessions that used up MAX_CALL_ANALYSIS_ATTEMPTS, in the cron drain or in
- * these scripts. Candidate queries skip them so a deterministic failure (such
- * as a model refusal) is not re-sent on every run.
- */
 async function getParkedSessionIds(supabase) {
   const { data, error } = await supabase
     .from('call_analysis_queue')
     .select('session_id')
     .eq('status', 'failed')
-    .gte('attempts', MAX_CALL_ANALYSIS_ATTEMPTS);
+    .or(
+      `attempts.gte.${MAX_CALL_ANALYSIS_ATTEMPTS},last_error.eq."${CALL_ANALYSIS_REFUSED_ERROR}"`,
+    );
   if (error) {
     throw new Error(`Error fetching parked sessions: ${error.message}`);
   }
@@ -304,12 +303,7 @@ function buildAnalysisRecord(result) {
   );
 }
 
-/**
- * Count each failed analysis against the session's attempts in
- * call_analysis_queue; at MAX_CALL_ANALYSIS_ATTEMPTS the session is parked and
- * the candidate queries skip it. Rows the cron drain still owns (pending,
- * submitted) are left alone. Returns how many sessions were parked.
- */
+// The scheduled drain owns pending and submitted queue rows.
 async function recordFailedAnalyses(supabase, results) {
   const failed = results.filter((result) => result.error || !result.analysis);
   const existing = new Map();
@@ -354,12 +348,15 @@ async function recordFailedAnalyses(supabase, results) {
     console.error(`   ❌ Failed to record retry attempts: ${error.message}`);
     return 0;
   }
-  return rows.filter((row) => row.attempts >= MAX_CALL_ANALYSIS_ATTEMPTS)
-    .length;
+  return rows.filter(
+    (row) =>
+      row.attempts >= MAX_CALL_ANALYSIS_ATTEMPTS ||
+      row.last_error === CALL_ANALYSIS_REFUSED_ERROR,
+  ).length;
 }
 
 export async function saveAllSessionAnalyses(supabase, results) {
-  let successCount = 0;
+  const savedSessionIds = [];
   let errorCount = 0;
   let skippedCount = 0;
 
@@ -386,15 +383,17 @@ export async function saveAllSessionAnalyses(supabase, results) {
       );
       errorCount += 1;
     } else {
-      successCount += 1;
+      savedSessionIds.push(result.sessionId);
     }
   }
 
+  await markCallAnalysesCompleted(supabase, savedSessionIds);
+  const successCount = savedSessionIds.length;
   console.log(`   ✅ Saved ${successCount} session analyses`);
   if (skippedCount > 0) {
     const parkedCount = await recordFailedAnalyses(supabase, results);
     console.log(
-      `   ⏭️ Skipped ${skippedCount} failed analyses (${parkedCount} parked after ${MAX_CALL_ANALYSIS_ATTEMPTS} attempts, the rest left for retry)`,
+      `   ⏭️ Skipped ${skippedCount} failed analyses (${parkedCount} parked, the rest left for retry)`,
     );
   }
   if (errorCount > 0) {

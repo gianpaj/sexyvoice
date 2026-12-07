@@ -22,6 +22,9 @@
  *                    (applied in addition to --limit).
  *   --out <dir>      Output directory for the summary / CSV (default: cwd).
  *   --no-clone       Skip cloning/updating the amieiro repo (use cached copy).
+ *   --deny-list <f>  Check against this JSON array of domains instead of the
+ *                    amieiro clone, e.g. the committed
+ *                    apps/web/lib/disposable-email/deny-domains.json.
  *   --reset-credits  Reset the flagged users' credits to 0: zeroes the
  *                    `credits` row and inserts an audit `credit_transactions`
  *                    row for each user that has credits remaining.
@@ -73,6 +76,7 @@ function parseArgs(argv) {
   const args = {
     clone: true,
     days: null,
+    denyList: null,
     domainsOnly: false,
     dryRun: false,
     limit: 10_000,
@@ -89,6 +93,8 @@ function parseArgs(argv) {
       args.days = Number.parseInt(rest.shift(), 10);
     } else if (arg === '--out') {
       args.out = rest.shift();
+    } else if (arg === '--deny-list') {
+      args.denyList = rest.shift();
     } else if (arg === '--no-clone') {
       args.clone = false;
     } else if (arg === '--reset-credits') {
@@ -162,6 +168,12 @@ function ensureAmieiroList() {
     }
   }
   return set;
+}
+
+/** Load a JSON array of domains, such as the committed deny-domains.json. */
+function loadDenyList(path) {
+  const domains = JSON.parse(readFileSync(path, 'utf8'));
+  return new Set(domains.map((d) => d.trim().toLowerCase()));
 }
 
 // ---------------------------------------------------------------------------
@@ -298,11 +310,13 @@ async function resetFlaggedCredits(supabase, flagged, dryRun, domainsOnly) {
       continue;
     }
 
-    const ok = await zeroUserCredits(supabase, flag, current, ts);
-    if (ok) {
+    const outcome = await zeroUserCredits(supabase, flag, label, current, ts);
+    if (outcome === 'reset') {
       console.log(`  ✅ ${label}: ${current} → 0`);
       result.reset++;
       result.creditsRemoved += current;
+    } else if (outcome === 'changed') {
+      result.skipped++;
     } else {
       result.failed++;
     }
@@ -313,16 +327,23 @@ async function resetFlaggedCredits(supabase, flagged, dryRun, domainsOnly) {
 
 /**
  * Zero a single user's `credits` balance and insert the audit transaction.
- * Logs and returns false on failure.
+ * Returns 'reset', 'changed' when the balance moved since it was read (such
+ * as a top-up mid-run), or 'failed'. Logs anything but 'reset'.
  */
-async function zeroUserCredits(supabase, flag, current, ts) {
-  const { error: updateError } = await supabase
+async function zeroUserCredits(supabase, flag, label, current, ts) {
+  const { data: updated, error: updateError } = await supabase
     .from('credits')
     .update({ amount: 0, updated_at: ts })
-    .eq('user_id', flag.id);
+    .eq('user_id', flag.id)
+    .eq('amount', current)
+    .select('user_id');
   if (updateError) {
-    console.log(`  ❌ ${flag.email}: ${updateError.message}`);
-    return false;
+    console.log(`  ❌ ${label}: ${updateError.message}`);
+    return 'failed';
+  }
+  if (updated.length === 0) {
+    console.log(`  ⏭️  ${label}: balance changed since it was read, skipping`);
+    return 'changed';
   }
 
   // Audit trail: record the removal as a negative transaction.
@@ -343,14 +364,21 @@ async function zeroUserCredits(supabase, flag, current, ts) {
     user_id: flag.id,
   });
   if (txError) {
-    // Balance was already zeroed; surface the audit failure loudly.
+    // Every reset needs an audit row to be refundable, so undo the reset.
+    const { error: restoreError } = await supabase
+      .from('credits')
+      .update({ amount: current, updated_at: new Date().toISOString() })
+      .eq('user_id', flag.id)
+      .eq('amount', 0);
     console.log(
-      `  ⚠️  ${flag.email}: credits zeroed but transaction insert failed: ${txError.message}`,
+      restoreError
+        ? `  ⚠️  ${label} (user ${flag.id}): credits zeroed, audit insert failed (${txError.message}) and restoring ${current} failed: ${restoreError.message}`
+        : `  ⚠️  ${label}: audit insert failed (${txError.message}); balance restored to ${current}`,
     );
-    return false;
+    return 'failed';
   }
 
-  return true;
+  return 'reset';
 }
 
 async function confirmLiveReset(count) {
@@ -411,6 +439,10 @@ async function handleCreditReset(supabase, flagged) {
   console.log(`  Skipped (≤0):     ${reset.skipped}`);
   console.log(`  Failed:            ${reset.failed}`);
   console.log(`  Credits removed:   ${reset.creditsRemoved}`);
+  // A non-zero exit fails the weekly CI run, which is how failures get noticed.
+  if (reset.failed > 0) {
+    process.exitCode = 1;
+  }
   if (args.dryRun) {
     console.log(
       '\n💡 Dry run — no changes were made. Re-run without --dry-run to apply.',
@@ -462,6 +494,14 @@ async function fetchRecentProfiles(supabase) {
   }
 
   console.log(`Fetched ${profiles.length} profiles\n`);
+  // A full --limit means older profiles in the --days window were dropped,
+  // and the next CI run's window would never revisit them.
+  if (sinceISO && profiles.length >= args.limit) {
+    console.error(
+      `Reached --limit ${args.limit} inside the ${args.days}-day window. Raise --limit to cover every profile.`,
+    );
+    process.exit(1);
+  }
   return profiles;
 }
 
@@ -508,8 +548,12 @@ function classifyProfiles(profiles, denySet) {
 }
 
 async function main() {
-  const denySet = ensureAmieiroList();
-  console.log(`amieiro denyDomains.txt: ${denySet.size} domains loaded\n`);
+  const denySet = args.denyList
+    ? loadDenyList(args.denyList)
+    : ensureAmieiroList();
+  console.log(
+    `${args.denyList ?? 'amieiro denyDomains.txt'}: ${denySet.size} domains loaded\n`,
+  );
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },

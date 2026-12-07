@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getMessages } from 'next-intl/server';
 
 import type { Locale } from '@/lib/i18n/i18n-config';
+import { Link as LocaleLink } from '@/lib/i18n/navigation';
 
 async function Footer({ lang }: { lang: Locale }) {
   const dict = ((await getMessages({ locale: lang })) as IntlMessages).footer;
@@ -154,6 +155,15 @@ async function Footer({ lang }: { lang: Locale }) {
                 >
                   {dict.termsAndConditions}
                 </Link>
+              </li>
+              <li>
+                <LocaleLink
+                  className="hit-area-y-1 text-gray-400 text-sm transition-colors hover:text-foreground"
+                  href="/report-abuse"
+                  locale={lang}
+                >
+                  {dict.reportAbuse}
+                </LocaleLink>
               </li>
             </ul>
           </div>
