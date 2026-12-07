@@ -117,6 +117,18 @@ describe('Supabase Proxy', () => {
     );
   });
 
+  it('keeps the call page through login', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    mocks.getClaims.mockResolvedValue(unauthenticatedClaims);
+    const response = await updateSession(
+      createRequest('/de/dashboard/call'),
+      'de',
+    );
+    const location = new URL(redirectLocation(response)!);
+    expect(location.pathname).toBe('/de/login');
+    expect(location.searchParams.get('redirect_to')).toBe('/de/dashboard/call');
+  });
+
   it('treats getClaims errors as unauthenticated', async () => {
     mocks.getClaims.mockResolvedValue({
       data: null,
@@ -182,6 +194,17 @@ describe('Supabase Proxy', () => {
     );
     expect(redirectLocation(unsafeResponse)).toBe(
       'https://example.com/en/dashboard/generate',
+    );
+  });
+
+  it('sends authenticated users on a call signup link to the call page', async () => {
+    const response = await updateSession(
+      createRequest('/de/signup?redirect_to=%2Fde%2Fdashboard%2Fcall'),
+      'de',
+    );
+
+    expect(redirectLocation(response)).toBe(
+      'https://example.com/de/dashboard/call',
     );
   });
 

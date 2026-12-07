@@ -112,6 +112,8 @@ export default async function LandingPage(props: Props) {
 
   const dictPrivacy = dictLanding.voiceCall.privacy;
   const dictCustomCharacter = dictLanding.voiceCall.customCharacter;
+  // New users land on the call page after signup instead of text-to-speech.
+  const callPath = `/${lang}/dashboard/call`;
   const privacyPoints = [
     { Icon: MessageCircleOff, ...dictPrivacy.unrestricted },
     { Icon: Lock, ...dictPrivacy.encrypted },
@@ -169,7 +171,7 @@ export default async function LandingPage(props: Props) {
       <JsonLd data={jsonLd} />
 
       <Banner banners={activeBanners} />
-      <HeaderStatic />
+      <HeaderStatic authRedirectTo={callPath} />
       <main id="main-content">
         <div className="min-h-screen bg-linear-to-br from-background to-zinc-800">
           <div className="container mx-auto px-4">
@@ -248,7 +250,13 @@ export default async function LandingPage(props: Props) {
                     effect="ringHover"
                     size="lg"
                   >
-                    <Link href="/signup" prefetch={false}>
+                    <Link
+                      href={{
+                        pathname: '/signup',
+                        query: { redirect_to: callPath },
+                      }}
+                      prefetch={false}
+                    >
                       {dictCustomCharacter.action}
                     </Link>
                   </Button>
@@ -288,7 +296,13 @@ export default async function LandingPage(props: Props) {
                 effect="ringHover"
                 size="lg"
               >
-                <Link href="/signup" prefetch={false}>
+                <Link
+                  href={{
+                    pathname: '/signup',
+                    query: { redirect_to: callPath },
+                  }}
+                  prefetch={false}
+                >
                   {dictLanding.voiceCall.cta.action}
                 </Link>
               </Button>
