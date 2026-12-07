@@ -58,7 +58,7 @@
   },
   "cliLogin": {
     "title": "Conectar CLI",
-    "description": "Elige una clave API existente para rotarla hacia tu CLI, o crea una nueva si esta cuenta todavía no tiene una.",
+    "description": "Crea una clave API para esta CLI o elige una clave existente para rotarla.",
     "invalidRequest": {
       "title": "Solicitud de inicio de sesión de CLI no válida",
       "description": "Falta la URL de callback o no es una dirección localhost."
@@ -70,10 +70,11 @@
       "never": "Nunca"
     },
     "createNew": {
-      "label": "Crear una clave nueva en su lugar",
-      "description": "Usa esto si no quieres rotar una clave existente.",
+      "label": "Crear una clave nueva",
+      "description": "Usa una clave exclusiva para la CLI, separada de otras integraciones.",
       "placeholder": "CLI",
-      "paidOnly": "Crear nuevas claves API todavía requiere una cuenta de pago."
+      "paidOnly": "Para crear claves API necesitas una cuenta de pago.",
+      "keyLimit": "Has alcanzado el límite de claves activas. Elige una clave existente para rotarla."
     },
     "actions": {
       "connecting": "Conectando...",

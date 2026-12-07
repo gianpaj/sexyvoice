@@ -58,7 +58,7 @@
   },
   "cliLogin": {
     "title": "Forbind CLI",
-    "description": "Vælg en eksisterende API-nøgle, der skal roteres til din CLI, eller opret en ny, hvis kontoen endnu ikke har en.",
+    "description": "Opret en API-nøgle til denne CLI, eller vælg en eksisterende nøgle at rotere.",
     "invalidRequest": {
       "title": "Ugyldig CLI-loginanmodning",
       "description": "Callback-URL'en mangler eller er ikke en localhost-adresse."
@@ -70,10 +70,11 @@
       "never": "Aldrig"
     },
     "createNew": {
-      "label": "Opret ny nøgle i stedet",
-      "description": "Brug dette, hvis du ikke vil rotere en eksisterende nøgle.",
+      "label": "Opret en ny nøgle",
+      "description": "Hold CLI-nøglen adskilt fra andre integrationer.",
       "placeholder": "CLI",
-      "paidOnly": "Oprettelse af nye API-nøgler kræver stadig en betalt konto."
+      "paidOnly": "Du skal have en betalt konto for at oprette API-nøgler.",
+      "keyLimit": "Du har nået grænsen for aktive nøgler. Vælg en eksisterende nøgle at rotere."
     },
     "actions": {
       "connecting": "Forbinder...",

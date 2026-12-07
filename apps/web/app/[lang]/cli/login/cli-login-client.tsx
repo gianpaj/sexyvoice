@@ -59,19 +59,20 @@ function cliLoginReducer(
 
 export function CliLoginClient({
   callbackUrl,
-  hasCreateAccess,
+  keyCreationBlockedBy,
   keys,
   state,
 }: {
   callbackUrl: string;
-  hasCreateAccess: boolean;
+  keyCreationBlockedBy: 'paidOnly' | 'keyLimit' | null;
   keys: ApiKeyRow[];
   state: string;
 }) {
   const t = useTranslations('cliLogin');
+  const canCreateKey = keyCreationBlockedBy === null;
   const [cliLoginState, dispatch] = useReducer(cliLoginReducer, {
     error: null,
-    isCreatingNew: hasCreateAccess || keys.length === 0,
+    isCreatingNew: canCreateKey,
     isLoading: false,
     newKeyName: 'CLI',
     selectedKeyId: '',
@@ -91,7 +92,7 @@ export function CliLoginClient({
   }, []);
 
   const canContinue = isCreatingNew
-    ? hasCreateAccess && newKeyName.trim().length > 0
+    ? canCreateKey && newKeyName.trim().length > 0
     : selectedKeyId.length > 0;
 
   const handleContinue = async () => {
@@ -216,7 +217,7 @@ export function CliLoginClient({
             <Checkbox
               checked={isCreatingNew}
               className="mt-1"
-              disabled={!hasCreateAccess}
+              disabled={!canCreateKey}
               id="create-new-cli-key"
               onCheckedChange={(checked) => {
                 const next = checked === true;
@@ -239,7 +240,7 @@ export function CliLoginClient({
             </div>
           </div>
           <Input
-            disabled={!(isCreatingNew && hasCreateAccess)}
+            disabled={!(isCreatingNew && canCreateKey)}
             onChange={(event) => {
               dispatch({
                 patch: { newKeyName: event.target.value },
@@ -249,9 +250,9 @@ export function CliLoginClient({
             placeholder={t('createNew.placeholder')}
             value={newKeyName}
           />
-          {hasCreateAccess ? null : (
+          {keyCreationBlockedBy && (
             <p className="text-muted-foreground text-sm">
-              {t('createNew.paidOnly')}
+              {t(`createNew.${keyCreationBlockedBy}`)}
             </p>
           )}
         </div>

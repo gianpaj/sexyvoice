@@ -58,7 +58,7 @@
   },
   "cliLogin": {
     "title": "Connecter la CLI",
-    "description": "Choisissez une clé API existante à faire pivoter vers votre CLI, ou créez-en une nouvelle si ce compte n'en possède pas encore.",
+    "description": "Créez une clé API pour cette CLI ou choisissez une clé existante à renouveler.",
     "invalidRequest": {
       "title": "Requête de connexion CLI invalide",
       "description": "L'URL de rappel est manquante ou n'est pas une adresse localhost."
@@ -70,10 +70,11 @@
       "never": "Jamais"
     },
     "createNew": {
-      "label": "Créer plutôt une nouvelle clé",
-      "description": "Utilisez cette option si vous ne souhaitez pas faire pivoter une clé existante.",
+      "label": "Créer une clé",
+      "description": "Utilisez une clé dédiée à la CLI, distincte de celles de vos autres intégrations.",
       "placeholder": "CLI",
-      "paidOnly": "La création de nouvelles clés API nécessite toujours un compte payant."
+      "paidOnly": "La création de clés API nécessite un compte payant.",
+      "keyLimit": "Vous avez atteint la limite de clés actives. Choisissez une clé existante à renouveler."
     },
     "actions": {
       "connecting": "Connexion en cours...",

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { generateApiKey } from '@/lib/api/auth';
+import { generateApiKey, MAX_ACTIVE_API_KEYS } from '@/lib/api/auth';
 import {
   buildCliCallbackRedirectUrl,
   CLI_LOGIN_SESSION_TTL_MS,
@@ -14,8 +14,6 @@ import { APIErrorResponse } from '@/lib/error-ts';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { hasUserPaid } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-
-const MAX_ACTIVE_API_KEYS = 10;
 
 const CreateCliLoginSessionSchema = z
   .strictObject({

@@ -58,7 +58,7 @@
   },
   "cliLogin": {
     "title": "Connect CLI",
-    "description": "Pick an existing API key to rotate into your CLI, or create a fresh one if this account does not have one yet.",
+    "description": "Create an API key for this CLI, or choose an existing key to rotate.",
     "invalidRequest": {
       "title": "Invalid CLI login request",
       "description": "The callback URL is missing or is not a localhost address."
@@ -70,10 +70,11 @@
       "never": "Never"
     },
     "createNew": {
-      "label": "Create new key instead",
-      "description": "Use this if you do not want to rotate an existing key.",
+      "label": "Create a new key",
+      "description": "Keep the CLI key separate from other integrations.",
       "placeholder": "CLI",
-      "paidOnly": "Creating new API keys still requires a paid account."
+      "paidOnly": "Creating API keys requires a paid account.",
+      "keyLimit": "You reached the active key limit. Choose an existing key to rotate."
     },
     "actions": {
       "connecting": "Connecting...",
