@@ -4,6 +4,8 @@ description: "Install and use the SexyVoice command-line tool for speech generat
 icon: "terminal"
 ---
 
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+
 The SexyVoice CLI is a command-line client for the SexyVoice speech API. Use it to log in, list voices, generate speech, save or play audio, and print equivalent `curl` requests for debugging.
 
 ## Prerequisites
@@ -11,6 +13,70 @@ The SexyVoice CLI is a command-line client for the SexyVoice speech API. Use it 
 - A SexyVoice account
 - API access with enough credits to generate speech
 - One of the installation methods below
+
+## Add SexyVoice to your agent
+
+On macOS or Linux, choose your agent. On Windows, use the Windows tab.
+Copy the install command into your terminal and sign in once.
+Creating a key requires a paid account. If you already have a key, you can choose to rotate it.
+
+<Tabs items={['Claude Code', 'Codex', 'Cursor', 'OpenCode', 'Windows']}>
+
+<Tab value="Claude Code">
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.sh | sh -s -- --agent claude-code
+```
+
+</Tab>
+
+<Tab value="Codex">
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.sh | sh -s -- --agent codex
+```
+
+</Tab>
+
+<Tab value="Cursor">
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.sh | sh -s -- --agent cursor
+```
+
+</Tab>
+
+<Tab value="OpenCode">
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.sh | sh -s -- --agent opencode
+```
+
+</Tab>
+
+<Tab value="Windows">
+
+Run this in PowerShell on Windows x64 or ARM64. Replace `codex` with
+`claude-code`, `cursor`, or `opencode` for those agents.
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.ps1'))) -Agent codex
+```
+
+Restart your agent after setup so it can find the CLI. Omit `-Agent codex` to
+install only the CLI.
+
+</Tab>
+
+</Tabs>
+
+If you have the CLI, run `sexyvoice setup <agent>` with `claude-code`,
+`codex`, `cursor`, or `opencode`.
+Start a new agent session and ask, "Read `intro.md` aloud and save it as
+`intro.wav`."
+
+For remote runners and CI, set `SEXYVOICE_API_KEY` in the runner's secret
+settings. See [API authentication](./api#1-authenticate).
 
 ## Install
 
@@ -47,23 +113,27 @@ brew install gianpaj/sexyvoice-cli/sexyvoice-cli
 sexyvoice login
 
 # Generate speech and play it immediately
-sexyvoice tts "Hello from SexyVoice" --voice achernar --model-id gpro
+sexyvoice tts "Hello from SexyVoice" --voice achernar --model-id gpro38
 
 # Save generated speech to a file
-sexyvoice tts "Hello from SexyVoice" --voice achernar --model-id gpro -o hello.wav
+sexyvoice tts "Hello from SexyVoice" --voice achernar --model-id gpro38 -o hello.wav
 
 # List available voices
 sexyvoice voices
 
 # Print the equivalent curl request
-sexyvoice curl "Hello from SexyVoice" --voice achernar --model-id gpro --format wav
+sexyvoice curl "Hello from SexyVoice" --voice achernar --model-id gpro38 --format wav
 ```
 
 ## Commands
 
+### `sexyvoice setup AGENT`
+
+Install the SexyVoice skill for your agent, sign in if prompted, and verify access.
+
 ### `sexyvoice login`
 
-Open the SexyVoice dashboard in your browser and save an API key locally. The login flow can reuse an existing API key by rotating it and storing the replacement key on your machine.
+Open the SexyVoice dashboard in your browser and save an API key locally. Create a dedicated CLI key or select an existing key to rotate.
 
 ### `sexyvoice tts TEXT`
 
@@ -74,7 +144,7 @@ Common flags:
 | Flag         | Short | Description                                          |
 | ------------ | ----- | ---------------------------------------------------- |
 | `--voice`    | `-v`  | Voice name to use                                    |
-| `--model-id` | `-m`  | Model ID: `gpro`, `grok`, or `orpheus`               |
+| `--model-id` | `-m`  | Model ID: `gpro38`, `xai`, or `orpheus`               |
 | `--format`   | `-f`  | Response format: `wav` or `mp3`                      |
 | `--style`    |       | Optional style prompt                                |
 | `--seed`     |       | Integer seed for Gemini; no guaranteed repeatability |
@@ -101,7 +171,7 @@ sexyvoice voices --json
 Print the equivalent `curl` request for the speech endpoint. Use this when you want to debug a request or move from the CLI to a backend integration.
 
 ```bash
-sexyvoice curl "Hello from SexyVoice" --voice achernar --model-id gpro --format wav
+sexyvoice curl "Hello from SexyVoice" --voice achernar --model-id gpro38 --format wav
 ```
 
 ### `sexyvoice key`

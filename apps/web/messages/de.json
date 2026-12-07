@@ -58,7 +58,7 @@
   },
   "cliLogin": {
     "title": "CLI verbinden",
-    "description": "Wählen Sie einen vorhandenen API-Schlüssel aus, den Sie für Ihre CLI rotieren möchten, oder erstellen Sie einen neuen, wenn dieses Konto noch keinen hat.",
+    "description": "Erstellen Sie einen API-Schlüssel für diese CLI oder wählen Sie einen vorhandenen Schlüssel zum Rotieren aus.",
     "invalidRequest": {
       "title": "Ungültige CLI-Anmeldeanforderung",
       "description": "Die Callback-URL fehlt oder ist keine localhost-Adresse."
@@ -70,10 +70,11 @@
       "never": "Nie"
     },
     "createNew": {
-      "label": "Stattdessen neuen Schlüssel erstellen",
-      "description": "Verwenden Sie dies, wenn Sie keinen vorhandenen Schlüssel rotieren möchten.",
+      "label": "Neuen Schlüssel erstellen",
+      "description": "Verwenden Sie für die CLI einen eigenen Schlüssel, getrennt von anderen Integrationen.",
       "placeholder": "CLI",
-      "paidOnly": "Das Erstellen neuer API-Schlüssel erfordert weiterhin ein kostenpflichtiges Konto."
+      "paidOnly": "Zum Erstellen von API-Schlüsseln ist ein kostenpflichtiges Konto erforderlich.",
+      "keyLimit": "Sie haben das Limit für aktive Schlüssel erreicht. Widerrufen Sie einen Schlüssel im Dashboard, um Platz zu schaffen."
     },
     "actions": {
       "connecting": "Verbindung wird hergestellt...",
