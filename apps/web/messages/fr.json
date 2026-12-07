@@ -74,7 +74,7 @@
       "description": "Utilisez une clé dédiée à la CLI, distincte de celles de vos autres intégrations.",
       "placeholder": "CLI",
       "paidOnly": "La création de clés API nécessite un compte payant.",
-      "keyLimit": "Vous avez atteint la limite de clés actives. Choisissez une clé existante à renouveler."
+      "keyLimit": "Vous avez atteint la limite de clés actives. Révoquez une clé dans le tableau de bord pour libérer une place."
     },
     "actions": {
       "connecting": "Connexion en cours...",

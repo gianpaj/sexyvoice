@@ -74,7 +74,7 @@
       "description": "Keep the CLI key separate from other integrations.",
       "placeholder": "CLI",
       "paidOnly": "Creating API keys requires a paid account.",
-      "keyLimit": "You reached the active key limit. Choose an existing key to rotate."
+      "keyLimit": "You reached the active key limit. Revoke a key in the dashboard to make room."
     },
     "actions": {
       "connecting": "Connecting...",

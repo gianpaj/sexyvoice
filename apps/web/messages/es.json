@@ -74,7 +74,7 @@
       "description": "Usa una clave exclusiva para la CLI, separada de otras integraciones.",
       "placeholder": "CLI",
       "paidOnly": "Para crear claves API necesitas una cuenta de pago.",
-      "keyLimit": "Has alcanzado el límite de claves activas. Elige una clave existente para rotarla."
+      "keyLimit": "Has alcanzado el límite de claves activas. Revoca una clave en el panel para liberar espacio."
     },
     "actions": {
       "connecting": "Conectando...",

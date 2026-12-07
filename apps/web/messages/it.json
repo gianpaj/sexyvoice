@@ -74,7 +74,7 @@
       "description": "Usa una chiave dedicata alla CLI, separata da quelle delle altre integrazioni.",
       "placeholder": "CLI",
       "paidOnly": "Per creare chiavi API serve un account a pagamento.",
-      "keyLimit": "Hai raggiunto il limite di chiavi attive. Scegli una chiave esistente da ruotare."
+      "keyLimit": "Hai raggiunto il limite di chiavi attive. Revoca una chiave nella dashboard per fare spazio."
     },
     "actions": {
       "connecting": "Connessione in corso...",

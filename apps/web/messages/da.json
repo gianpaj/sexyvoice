@@ -74,7 +74,7 @@
       "description": "Hold CLI-nøglen adskilt fra andre integrationer.",
       "placeholder": "CLI",
       "paidOnly": "Du skal have en betalt konto for at oprette API-nøgler.",
-      "keyLimit": "Du har nået grænsen for aktive nøgler. Vælg en eksisterende nøgle at rotere."
+      "keyLimit": "Du har nået grænsen for aktive nøgler. Tilbagekald en nøgle i kontrolpanelet for at gøre plads."
     },
     "actions": {
       "connecting": "Forbinder...",

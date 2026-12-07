@@ -74,7 +74,7 @@
       "description": "Verwenden Sie für die CLI einen eigenen Schlüssel, getrennt von anderen Integrationen.",
       "placeholder": "CLI",
       "paidOnly": "Zum Erstellen von API-Schlüsseln ist ein kostenpflichtiges Konto erforderlich.",
-      "keyLimit": "Sie haben das Limit für aktive Schlüssel erreicht. Wählen Sie einen vorhandenen Schlüssel zum Rotieren aus."
+      "keyLimit": "Sie haben das Limit für aktive Schlüssel erreicht. Widerrufen Sie einen Schlüssel im Dashboard, um Platz zu schaffen."
     },
     "actions": {
       "connecting": "Verbindung wird hergestellt...",
