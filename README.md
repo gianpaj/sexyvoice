@@ -212,6 +212,7 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `AXIOM_TOKEN` - Your Axiom API token for structured request logging on `/api/v1/speech`
    - API key security
      - `API_KEY_HMAC_SECRET` - Secret used to HMAC-SHA256 hash API keys before storing them in the database. Generate with `openssl rand -hex 32`. Without this, keys fall back to plain SHA-256 (acceptable in development, **never** in production).
+     - `OAUTH_CALLBACK_MARKER_SECRET` - Signs auth callback markers and pending email confirmations. Email confirmation requires this or `API_KEY_HMAC_SECRET`.
    - Additional optional variables for analytics and monitoring (Crisp, Posthog)
    - E2E builds only
      - `E2E_TEST_MODE` - See the [deployment guide](./docs/devops.md#monitoring-analytics-and-support) for E2E build and server configuration.
