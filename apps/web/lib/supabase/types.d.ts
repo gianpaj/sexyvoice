@@ -38,14 +38,17 @@ declare type Database = {
       account_conversation_erasures: {
         Row: {
           blocked_until: string;
+          erased_at: string;
           user_id: string;
         };
         Insert: {
           blocked_until?: string;
+          erased_at?: string;
           user_id: string;
         };
         Update: {
           blocked_until?: string;
+          erased_at?: string;
           user_id?: string;
         };
         Relationships: [];
@@ -1235,6 +1238,10 @@ declare type Database = {
           p_user_id: string;
         };
         Returns: undefined;
+      };
+      call_session_erased: {
+        Args: { p_call_session_id: string };
+        Returns: boolean;
       };
       call_session_is_stale: {
         Args: {
