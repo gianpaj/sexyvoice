@@ -554,6 +554,32 @@ describe('OAuth callback route', () => {
     );
   });
 
+  it('keeps a cancelled Google sign-in on plain login', async () => {
+    const response = await GET(
+      new Request(
+        'https://sexyvoice.ai/auth/callback?redirect_to=%2Ffr%2Fdashboard%2Fgenerate&error=access_denied&error_description=The+user+denied+access',
+      ),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'https://sexyvoice.ai/fr/login',
+    );
+    expect(captureMessage).toHaveBeenCalledWith(
+      'Auth callback received an OAuth provider error.',
+      expect.objectContaining({
+        extra: expect.objectContaining({
+          supabaseError: 'access_denied',
+          supabaseErrorCode: null,
+        }),
+        tags: {
+          area: 'auth',
+          errorType: 'oauth-provider-error',
+          flow: 'oauth-callback',
+        },
+      }),
+    );
+  });
+
   it('reports a bare callback without a code', async () => {
     const response = await GET(
       new Request('https://sexyvoice.ai/auth/callback'),

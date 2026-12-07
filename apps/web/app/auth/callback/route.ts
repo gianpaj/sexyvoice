@@ -267,6 +267,7 @@ export async function GET(request: Request) {
     errorType: string,
     extra: Record<string, unknown>,
     errorCode?: string | null,
+    redirectUrl = failureUrl,
   ) => {
     captureMessage(message, {
       extra: { ...callbackContext, ...extra },
@@ -279,7 +280,7 @@ export async function GET(request: Request) {
       },
     });
 
-    return createFailureResponse();
+    return createOauthFailureRedirectResponse(redirectUrl, responseHeaders);
   };
   const reportKnownOauthCallbackFailure = (
     message: string,
@@ -304,6 +305,22 @@ export async function GET(request: Request) {
       const supabaseRedirectError = getSupabaseRedirectError(
         requestUrl.searchParams,
       );
+
+      // An OAuth provider error, such as a cancelled Google consent, has
+      // `error` but no `error_code`. It is not an email link, so the login
+      // page shows no link message.
+      if (
+        supabaseRedirectError.supabaseError &&
+        !supabaseRedirectError.supabaseErrorCode
+      ) {
+        return reportCallbackFailure(
+          'Auth callback received an OAuth provider error.',
+          'oauth-provider-error',
+          supabaseRedirectError,
+          null,
+          `${origin}/${locale}/login`,
+        );
+      }
 
       return reportCallbackFailure(
         'Auth callback received no code.',
