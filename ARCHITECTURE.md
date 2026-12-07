@@ -445,8 +445,8 @@ The landing CTA carries `demo` and `take` into `/[lang]/dashboard/clone`.
 `apps/web/lib/auth/signup-redirect.ts` decides which `redirect_to` values
 survive login, signup, OAuth, and email confirmation: supported voice/take pairs
 (checked in `apps/web/lib/clone/demo-redirect.ts`) and `/{locale}/dashboard/call`.
-The voice call landing page and voice call blog posts use the call page, so new
-users start on a call instead of text-to-speech. Other email signups return to
+The voice call blog posts send signups to the call page. The voice call landing
+page sends both signups and logins there, instead of text-to-speech. Other email signups return to
 `/{locale}/dashboard` in the signup language. The public cloning page ends with a section that links to
 `/[lang]/voice-call`, and the voice call page links back to it.
 

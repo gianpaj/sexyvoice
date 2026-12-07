@@ -112,7 +112,7 @@ export default async function LandingPage(props: Props) {
 
   const dictPrivacy = dictLanding.voiceCall.privacy;
   const dictCustomCharacter = dictLanding.voiceCall.customCharacter;
-  // New users land on the call page after signup instead of text-to-speech.
+  // Login and signup from this page land on the call page, not text-to-speech.
   const callPath = `/${lang}/dashboard/call`;
   const privacyPoints = [
     { Icon: MessageCircleOff, ...dictPrivacy.unrestricted },
