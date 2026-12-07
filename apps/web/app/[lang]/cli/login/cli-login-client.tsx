@@ -71,10 +71,10 @@ export function CliLoginClient({
   const t = useTranslations('cliLogin');
   const [cliLoginState, dispatch] = useReducer(cliLoginReducer, {
     error: null,
-    isCreatingNew: keys.length === 0,
+    isCreatingNew: hasCreateAccess || keys.length === 0,
     isLoading: false,
     newKeyName: 'CLI',
-    selectedKeyId: keys[0]?.id ?? '',
+    selectedKeyId: '',
   });
   const { error, isCreatingNew, isLoading, newKeyName, selectedKeyId } =
     cliLoginState;
@@ -226,12 +226,7 @@ export function CliLoginClient({
                 }
 
                 dispatch({
-                  patch: {
-                    isCreatingNew: next,
-                    ...(!next && selectedKeyId.length === 0 && keys[0]?.id
-                      ? { selectedKeyId: keys[0].id }
-                      : {}),
-                  },
+                  patch: { isCreatingNew: next },
                   type: 'patch',
                 });
               }}
