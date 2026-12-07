@@ -149,6 +149,7 @@ describe('demo auth handoff', () => {
         expect.objectContaining({
           body: JSON.stringify({
             email: 'voice@example.com',
+            locale: 'en',
             password: 'password123',
             redirectTo: destination,
           }),

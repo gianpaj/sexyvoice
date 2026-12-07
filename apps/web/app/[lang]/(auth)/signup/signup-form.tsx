@@ -66,6 +66,7 @@ export function SignUpForm({ lang }: { lang: Locale }) {
       const res = await fetch('/auth/signup', {
         body: JSON.stringify({
           email,
+          locale: lang,
           password,
           ...(redirectTo ? { redirectTo } : {}),
         }),

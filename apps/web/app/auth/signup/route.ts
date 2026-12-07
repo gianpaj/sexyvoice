@@ -3,6 +3,7 @@ import z from 'zod';
 
 import { getCloneDemoRedirect } from '@/lib/clone/demo-redirect';
 import { isDisposableEmail } from '@/lib/disposable-email';
+import { i18n } from '@/lib/i18n/i18n-config';
 import { createClient } from '@/lib/supabase/server';
 
 interface ParsedError {
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
     email: z.email(),
     password: z.string().min(6).max(72),
     redirectTo: z.string().max(500).optional(),
+    locale: z.enum(i18n.locales).optional().catch(undefined),
   });
 
   const result = schema.safeParse(body);
@@ -80,7 +82,11 @@ export async function POST(request: Request) {
   }
 
   const { email, password } = result.data;
-  const redirectTo = getCloneDemoRedirect(result.data.redirectTo);
+  const { locale } = result.data;
+  // Without a path, /auth/callback sends the new user to the English dashboard.
+  const redirectTo =
+    getCloneDemoRedirect(result.data.redirectTo) ??
+    (locale ? `/${locale}/dashboard` : null);
   const emailRedirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback${redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : ''}`;
 
   if (isDisposableEmail(email)) {
@@ -93,6 +99,8 @@ export async function POST(request: Request) {
   const { error: signUpError, data } = await supabase.auth.signUp({
     email,
     options: {
+      // Readers of user_metadata.locale fall back to English when it's absent.
+      ...(locale ? { data: { locale } } : {}),
       emailRedirectTo,
     },
     password,

@@ -443,8 +443,8 @@ selected while the download was pending.
 
 The landing CTA carries `demo` and `take` into `/[lang]/dashboard/clone`.
 `apps/web/lib/clone/demo-redirect.ts` allows only supported voice/take pairs through
-login, signup, OAuth, and email confirmation. Other signup redirects use the
-default callback. The public cloning page ends with a section that links to
+login, signup, OAuth, and email confirmation. Other email signups return to
+`/{locale}/dashboard` in the signup language. The public cloning page ends with a section that links to
 `/[lang]/voice-call`, and the voice call page links back to it.
 
 ## Real-time AI Voice Calls

@@ -60,4 +60,66 @@ describe('signup demo continuation', () => {
       );
     },
   );
+
+  it('sends the new user to the dashboard in their signup language', async () => {
+    await POST(
+      new Request('https://example.com/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: 'voice@gmail.com',
+          locale: 'de',
+          password: 'password123',
+        }),
+      }),
+    );
+    const { options } = signUp.mock.calls[0][0];
+    const callback = new URL(options.emailRedirectTo);
+    expect(callback.searchParams.get('redirect_to')).toBe('/de/dashboard');
+    expect(options.data).toEqual({ locale: 'de' });
+  });
+
+  it.each([
+    [
+      'en',
+      '/de/dashboard/clone?demo=heike&take=calmSlow',
+      '/de/dashboard/clone?demo=heike&take=calmSlow',
+    ],
+    ['de', 'https://evil.com', '/de/dashboard'],
+  ])(
+    'with locale %s, redirect %s returns to %s',
+    async (locale, redirectTo, expected) => {
+      await POST(
+        new Request('https://example.com/auth/signup', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: 'voice@gmail.com',
+            locale,
+            password: 'password123',
+            redirectTo,
+          }),
+        }),
+      );
+      const callback = new URL(signUp.mock.calls[0][0].options.emailRedirectTo);
+      expect(callback.searchParams.get('redirect_to')).toBe(expected);
+    },
+  );
+
+  it('ignores an unsupported locale', async () => {
+    const response = await POST(
+      new Request('https://example.com/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: 'voice@gmail.com',
+          locale: 'xx',
+          password: 'password123',
+        }),
+      }),
+    );
+    expect(response.status).toBe(201);
+    const { options } = signUp.mock.calls[0][0];
+    expect(options.emailRedirectTo).toBe(
+      `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+    );
+    expect(options.data).toBeUndefined();
+  });
 });
