@@ -60,4 +60,36 @@ describe('signup demo continuation', () => {
       );
     },
   );
+
+  it('sends the new user to the dashboard in their signup language', async () => {
+    await POST(
+      new Request('https://example.com/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: 'voice@gmail.com',
+          locale: 'de',
+          password: 'password123',
+        }),
+      }),
+    );
+    const callback = new URL(signUp.mock.calls[0][0].options.emailRedirectTo);
+    expect(callback.searchParams.get('redirect_to')).toBe('/de/dashboard');
+  });
+
+  it('ignores an unsupported locale', async () => {
+    const response = await POST(
+      new Request('https://example.com/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: 'voice@gmail.com',
+          locale: 'xx',
+          password: 'password123',
+        }),
+      }),
+    );
+    expect(response.status).toBe(201);
+    expect(signUp.mock.calls[0][0].options.emailRedirectTo).toBe(
+      `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+    );
+  });
 });
