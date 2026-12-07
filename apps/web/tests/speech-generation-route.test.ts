@@ -68,7 +68,7 @@ beforeEach(() => {
   vi.mocked(getVoiceByIdAdmin).mockResolvedValue({
     id: voiceId,
     language,
-    model: 'gpro31',
+    model: 'gpro38',
     name: 'kore',
   });
   insert.mockResolvedValue({ error: null });
@@ -139,7 +139,7 @@ describe('internal speech generation endpoint', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it.each(['gpro', 'gpro31', 'gpro38', 'xai', ...resolveDbModelIds('orpheus')])(
+  it.each(['gpro38', 'xai', ...resolveDbModelIds('orpheus')])(
     'queues a public catalog voice stored as %s',
     async (model) => {
       vi.spyOn(inngest, 'send').mockResolvedValue({ ids: ['event-id'] });
@@ -161,17 +161,22 @@ describe('internal speech generation endpoint', () => {
     },
   );
 
-  it('rejects a noncatalog model', async () => {
-    vi.mocked(getVoiceByIdAdmin).mockResolvedValueOnce({
-      id: voiceId,
-      language,
-      model: 'uncatalogued/model',
-      name: 'kore',
-    });
+  it.each(['uncatalogued/model', 'gpro', 'gpro31'])(
+    'rejects unsupported voice model %s before queuing',
+    async (model) => {
+      const send = vi.spyOn(inngest, 'send').mockResolvedValue({ ids: [] });
+      vi.mocked(getVoiceByIdAdmin).mockResolvedValueOnce({
+        id: voiceId,
+        language,
+        model,
+        name: 'kore',
+      });
 
-    expect((await submit()).status).toBe(400);
-    expect(insert).not.toHaveBeenCalled();
-  });
+      expect((await submit()).status).toBe(400);
+      expect(insert).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects an oversized Grok delivery span and Gemini-only style', async () => {
     vi.mocked(getVoiceByIdAdmin).mockResolvedValue({

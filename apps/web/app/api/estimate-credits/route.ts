@@ -5,7 +5,7 @@ import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { getVoiceById, hasUserPaid } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import { buildGeminiTtsPrompt } from '@/lib/tts/gemini-prompt';
+import { isActiveTtsModel } from '@/lib/tts/models';
 import { estimateCredits, getTtsProvider } from '@/lib/utils';
 
 type ValidationResult<T> =
@@ -14,9 +14,7 @@ type ValidationResult<T> =
 
 async function validateRequestBody(
   request: Request,
-): Promise<
-  ValidationResult<{ text: string; voiceId: string; styleVariant: string }>
-> {
+): Promise<ValidationResult<{ text: string; voiceId: string }>> {
   if (request.body === null) {
     return {
       ok: false,
@@ -28,7 +26,6 @@ async function validateRequestBody(
     const body = await request.json();
     const text: string = body.text || '';
     const voiceId: string = body.voiceId || '';
-    const styleVariant: string = body.styleVariant || '';
 
     if (!(text && voiceId)) {
       return {
@@ -37,7 +34,7 @@ async function validateRequestBody(
       };
     }
 
-    return { data: { styleVariant, text, voiceId }, ok: true };
+    return { data: { text, voiceId }, ok: true };
   } catch (error) {
     if (error instanceof SyntaxError) {
       return {
@@ -68,7 +65,7 @@ async function validateVoice(
 ): Promise<ValidationResult<{ model: string; name: string }>> {
   const voiceObj = await getVoiceById(voiceId);
 
-  if (!voiceObj) {
+  if (!(voiceObj && isActiveTtsModel(voiceObj.model))) {
     return {
       ok: false,
       response: APIErrorResponse('Voice not found', 404),
@@ -81,7 +78,7 @@ async function validateVoice(
     return {
       ok: false,
       response: APIErrorResponse(
-        'Credit estimation currently supports only gpro and grok voices',
+        'Credit estimation currently supports only Gemini and Grok voices',
         400,
       ),
     };
@@ -117,7 +114,7 @@ export async function POST(request: Request) {
       return bodyResult.response;
     }
 
-    const { text, voiceId, styleVariant } = bodyResult.data;
+    const { text, voiceId } = bodyResult.data;
 
     const userResult = await validateUser();
     if (!userResult.ok) {
@@ -139,15 +136,10 @@ export async function POST(request: Request) {
 
     // Use the generation route's reservation estimate so the number shown
     // here is the number held when the user generates.
-    const prompt =
-      getTtsProvider(model) === 'gemini'
-        ? buildGeminiTtsPrompt({ model, styleVariant, text })
-        : text;
     const estimatedCredits = estimateCredits(
-      prompt,
+      text,
       voiceResult.data.name,
       model,
-      isPaidUser,
     );
 
     return NextResponse.json({ estimatedCredits });
