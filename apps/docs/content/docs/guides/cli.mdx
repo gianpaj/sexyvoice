@@ -16,10 +16,11 @@ The SexyVoice CLI is a command-line client for the SexyVoice speech API. Use it 
 
 ## Add SexyVoice to your agent
 
-Choose your agent, copy the install command into your terminal, and sign in once.
+On macOS or Linux, choose your agent. On Windows, use the Windows tab.
+Copy the install command into your terminal and sign in once.
 Creating a key requires a paid account. If you already have a key, you can choose to rotate it.
 
-<Tabs items={['Claude Code', 'Codex', 'Cursor', 'OpenCode']}>
+<Tabs items={['Claude Code', 'Codex', 'Cursor', 'OpenCode', 'Windows']}>
 
 <Tab value="Claude Code">
 
@@ -50,6 +51,20 @@ curl -fsSL https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.sh | sh -s -- --agent opencode
 ```
+
+</Tab>
+
+<Tab value="Windows">
+
+Run this in PowerShell on Windows x64 or ARM64. Replace `codex` with
+`claude-code`, `cursor`, or `opencode` for those agents.
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/gianpaj/sexyvoice-cli/main/install.ps1'))) -Agent codex
+```
+
+Restart your agent after setup so it can find the CLI. Omit `-Agent codex` to
+install only the CLI.
 
 </Tab>
 
