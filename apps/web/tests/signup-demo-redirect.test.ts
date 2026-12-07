@@ -78,6 +78,32 @@ describe('signup demo continuation', () => {
     expect(options.data).toEqual({ locale: 'de' });
   });
 
+  it.each([
+    [
+      'en',
+      '/de/dashboard/clone?demo=heike&take=calmSlow',
+      '/de/dashboard/clone?demo=heike&take=calmSlow',
+    ],
+    ['de', 'https://evil.com', '/de/dashboard'],
+  ])(
+    'with locale %s, redirect %s returns to %s',
+    async (locale, redirectTo, expected) => {
+      await POST(
+        new Request('https://example.com/auth/signup', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: 'voice@gmail.com',
+            locale,
+            password: 'password123',
+            redirectTo,
+          }),
+        }),
+      );
+      const callback = new URL(signUp.mock.calls[0][0].options.emailRedirectTo);
+      expect(callback.searchParams.get('redirect_to')).toBe(expected);
+    },
+  );
+
   it('ignores an unsupported locale', async () => {
     const response = await POST(
       new Request('https://example.com/auth/signup', {
