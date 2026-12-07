@@ -1,4 +1,4 @@
-import type { ErrorEvent, Log } from '@sentry/nextjs';
+import type { ErrorEvent, Event, Log } from '@sentry/nextjs';
 
 export const CANCELLED_CHARGE_FLOW =
   'generation-charge-retained-after-cancellation';
@@ -23,6 +23,18 @@ const VERCEL_RUNTIME_VM_WARNING =
 
 export function filterServerLog(log: Log): Log | null {
   return VERCEL_RUNTIME_VM_WARNING.test(String(log.message)) ? null : log;
+}
+
+const AUTH_CALLBACK_PATH = /\/auth\/callback(?:[?#]|$)/;
+
+// Reset-link callback URLs carry the user's email and a one-time auth code,
+// and server transactions record the full request URL.
+export function filterServerTransaction<T extends Event>(event: T): T | null {
+  const path = event.transaction?.replace(/^[A-Z]+ /, '');
+  return AUTH_CALLBACK_PATH.test(path ?? '') ||
+    AUTH_CALLBACK_PATH.test(event.request?.url ?? '')
+    ? null
+    : event;
 }
 
 export function sanitizeServerEvent(event: ErrorEvent): ErrorEvent {
