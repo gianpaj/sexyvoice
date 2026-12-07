@@ -496,6 +496,21 @@ For crashes and per-event browser/device details, use
 Gemini failures, use the [application-log investigation](../scripts/README.md#2-correlate-sentry-application-logs).
 Neither requires muting or resolving issues as a deployment check.
 
+### Vercel Firewall
+
+The custom rule "Challenge form pages" shows the Vercel Security Checkpoint on
+`/<lang>/signup`, `/<lang>/reset-password`, `/<lang>/report-abuse`,
+`/auth/signup`, and `/api/report-abuse`. It targets a form-filling crawler that
+runs real Chrome and submits signups, password resets, and voice misuse
+reports. A passed checkpoint lasts one hour per browser. Inspect it with
+`vercel firewall rules list`; remove it with `vercel firewall rules remove`
+followed by `vercel firewall publish`.
+
+Keep the Bot Protection managed ruleset on Log. It flags external API v1
+clients (`sexyvoice-cli`, curl, Supabase Edge), the `pg_net` call to
+`/api/call-sessions/analyze`, and about one in eight signed-in dashboard
+visitors, so Challenge would break the API and interrupt paying users.
+
 ## Live call smoke test in CI
 
 The [Live call smoke test](../.github/workflows/live-call-smoke.yml) runs on
