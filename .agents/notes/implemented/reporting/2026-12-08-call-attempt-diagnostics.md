@@ -33,5 +33,5 @@ app-level failures, and the first reason wins.
 The route path and field names are a query contract for the Axiom queries in
 `scripts/README.md`; rename them together. Records stop at first speech, so
 mid-call drops after the greeting are not covered. Network estimates exist
-only in Chromium; the ICE route and round trip come from WebRTC stats in every
-browser that connects.
+only in Chromium. The ICE route and round trip come from the published
+microphone's WebRTC stats, so attempts that fail before it publishes have none.

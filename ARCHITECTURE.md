@@ -635,9 +635,10 @@ stores nothing.
   `agent_left`, or `disconnected_<DisconnectReason>`.
 - `network` holds the LiveKit region, the ICE route (`udp`, `tcp`, or
   `relay-<protocol>` through TURN) and its round trip, reconnects, and the
-  browser's network estimate where Chromium provides one. The route is read
-  when the microphone publishes and when the agent joins, so an attempt that
-  fails before either has none.
+  browser's network estimate where Chromium provides one. The route comes
+  from the published microphone's stats, so an attempt that fails before the
+  microphone publishes has none. Chat calls publish it only after the agent
+  accepts, so a missing worker leaves no route.
 
 `room` matches the token route's Sentry log, the "Call agent did not join"
 warning, and the agent's records in the Axiom `livekit-agent` dataset. See
