@@ -31,7 +31,14 @@ export async function POST(request: Request) {
     prefix: 'call-attempt:ratelimit',
     redis: Redis.fromEnv(),
   });
-  const { success } = await limiter.limit(claims.sub);
+  // A Redis outage must not drop the records that would show it.
+  const success = await limiter.limit(claims.sub).then(
+    (result) => result.success,
+    (error) => {
+      console.error('[call-attempt] rate limit check failed:', error);
+      return true;
+    },
+  );
   if (!success) return new Response(null, { status: 429 });
 
   const { city, country, countryRegion } = geolocation(request);

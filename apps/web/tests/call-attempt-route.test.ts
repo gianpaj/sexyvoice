@@ -112,6 +112,15 @@ describe('POST /api/call-attempt', () => {
     expect(axiom.ingest).not.toHaveBeenCalled();
   });
 
+  it('stores the attempt when the rate limiter is unavailable', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockRatelimitLimit.mockRejectedValueOnce(new Error('Redis down'));
+    const response = await POST(request());
+
+    expect(response.status).toBe(204);
+    expect(axiom.ingest).toHaveBeenCalledOnce();
+  });
+
   it('skips storage when Axiom is not configured', async () => {
     vi.stubEnv('AXIOM_TOKEN', '');
 
