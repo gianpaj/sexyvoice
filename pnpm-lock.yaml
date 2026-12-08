@@ -233,22 +233,22 @@ importers:
     dependencies:
       '@livekit/agents':
         specifier: 1.10.0
-        version: 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+        version: 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
       '@livekit/agents-plugin-inworld':
         specifier: 1.10.0
-        version: 1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)
+        version: 1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)
       '@livekit/agents-plugin-openai':
         specifier: 1.10.0
-        version: 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(zod@4.6.6)
+        version: 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6)
       '@livekit/agents-plugin-silero':
         specifier: 1.10.0
-        version: 1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)
+        version: 1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)
       '@livekit/agents-plugin-xai':
         specifier: 1.10.0
-        version: 1.10.0(patch_hash=bee45195bd100a95e2c2fe5d21fdc36fe419ca19d0d31dd8433194bfbc4aabd9)(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(zod@4.6.6))(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(zod@4.6.6)
+        version: 1.10.0(patch_hash=bee45195bd100a95e2c2fe5d21fdc36fe419ca19d0d31dd8433194bfbc4aabd9)(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6))(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6)
       '@livekit/rtc-node':
-        specifier: 1.2.2
-        version: 1.2.2
+        specifier: 1.2.3
+        version: 1.2.3
       '@sexyvoice/voice-chat':
         specifier: workspace:*
         version: link:../../packages/voice-chat
@@ -2419,44 +2419,44 @@ packages:
   '@livekit/protocol@1.54.0':
     resolution: {integrity: sha512-981RI+N+cZl52IYIUfW2F2gBLOvPHY2fpROADxJlLLuZ1n/cBZsza142lRpn2U08YLfeI4totefzJuq24+/nIQ==}
 
-  '@livekit/rtc-ffi-bindings-darwin-arm64@0.13.2':
-    resolution: {integrity: sha512-XPdp00ZHM5kiCRdKNxGer5eDrlq1KO4ck7CAisX+fWENUxTXzMhOPzbIxfjH28fMVw24Ajs8ViMJwvIUIKuBQA==}
+  '@livekit/rtc-ffi-bindings-darwin-arm64@0.15.0':
+    resolution: {integrity: sha512-oCtNfA1/HcjU59yL9OvBCNFf+151JCJipbyAL2RByA93NncuDrWV828T78b7JpY5pBJlTefr+cvIpaQQtGTo9Q==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [darwin]
 
-  '@livekit/rtc-ffi-bindings-darwin-x64@0.13.2':
-    resolution: {integrity: sha512-36R0qqV7JeECWPp68uJtHy46gPfDl+xlGabnUiSz2sSutmrjtNK0bTpzX2OgoP7HPqMDep0bBySTnkv/8RCPtg==}
+  '@livekit/rtc-ffi-bindings-darwin-x64@0.15.0':
+    resolution: {integrity: sha512-7gGdExgL3G74nsWZxNK/wFNYIfhosiCHHE4UNbPyCMiUwoHsHvZOln+me7kLR3QlApWX3IkwZus7AvJTrMwtlQ==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [darwin]
 
-  '@livekit/rtc-ffi-bindings-linux-arm64-gnu@0.13.2':
-    resolution: {integrity: sha512-flYJL65NG+o1tNisPXY3Mhx0+fGb7DlBgvTaMzwYsc+KHhefEUgIRSSo78JEF/IM1MQVEneLQsGPqXuqEMC3aA==}
+  '@livekit/rtc-ffi-bindings-linux-arm64-gnu@0.15.0':
+    resolution: {integrity: sha512-YndyCJV54uohq0G4xcamTeVyp4edwXFcJ98c5liAVshpPXfKo9WCAEMdLzNkpgBvlJfGnM52Pmy41j4aaQT1dw==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@livekit/rtc-ffi-bindings-linux-x64-gnu@0.13.2':
-    resolution: {integrity: sha512-acxG8CXMCN4Dgx+nl/1n4CP2G1c8YgmYBs2cA/BpUwYUXsCf9nlnJKRa1i/PIQlTFshdnbgq31RJtz4b3cdGNA==}
+  '@livekit/rtc-ffi-bindings-linux-x64-gnu@0.15.0':
+    resolution: {integrity: sha512-LwkpWwVwsAqnU3wzZYjRu1L/0tKLFwQ3/Doc9NQ9b1G5m+iiuuFr3+guz7dEMPBH64L68sX8kjls4uI2jbxP/Q==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@livekit/rtc-ffi-bindings-win32-x64-msvc@0.13.2':
-    resolution: {integrity: sha512-ho3Q6T5kdvaXEVMvvLl+RmuStlDXzwqg3rY7hm95eZXeRwSCAmkfRz+cHuUDzztCiYNAey4zI1jPkHSRK5lTGg==}
+  '@livekit/rtc-ffi-bindings-win32-x64-msvc@0.15.0':
+    resolution: {integrity: sha512-2i1RpvZtEM5Q9R/7sKjbBgoNIH+GxfZyUUZc5FoI+Rtz3t2V7UE179Wwp0bKqM9jJ/O10UvGQeNrMjjRuckHnA==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [win32]
 
-  '@livekit/rtc-ffi-bindings@0.13.2':
-    resolution: {integrity: sha512-0JrZABVvpQt/PcCR51udLxm0JAPF3jt8ncQOBu/H8qlNTLAqW00qTVhYp7hrtJ7REd7MKxIkgv+zThLQVpXXzQ==}
+  '@livekit/rtc-ffi-bindings@0.15.0':
+    resolution: {integrity: sha512-RPK2Iu7TsyUbiYZHOeheLenLFLY9ur4fvgn0h9tGnQOpjt6h1w/PgrTxU8C3+B9QGSVSl2IvOb5IUVcd9zhLQw==}
     engines: {node: '>= 18'}
 
-  '@livekit/rtc-node@1.2.2':
-    resolution: {integrity: sha512-OiSB0d+2xuYarQktFVbVUA0BnhgALEf2Qg52EwNriMGDbua/1Pmw4793+FuN+zTXG0b7ntGFHdy1rRqu0+GHqA==}
+  '@livekit/rtc-node@1.2.3':
+    resolution: {integrity: sha512-Fe8r/6kzE/GK++w/RyM3rD3ylT5a+g/CfGE1a9DBcNvwCg4O+nvVe3I1CWVK63o2O/PfOyiMTMpuDV/sLETRPA==}
     engines: {node: '>= 18'}
 
   '@livekit/throws-transformer@0.1.8':
@@ -11886,19 +11886,19 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@livekit/agents-plugin-inworld@1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)':
+  '@livekit/agents-plugin-inworld@1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)':
     dependencies:
-      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
-      '@livekit/rtc-node': 1.2.2
+      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+      '@livekit/rtc-node': 1.2.3
       ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(zod@4.6.6)':
+  '@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6)':
     dependencies:
-      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
-      '@livekit/rtc-node': 1.2.2
+      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+      '@livekit/rtc-node': 1.2.3
       openai: 6.49.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(ws@8.23.0)(zod@4.6.6)
       ws: 8.23.0
       zod: 4.6.6
@@ -11909,21 +11909,21 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@livekit/agents-plugin-silero@1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)':
+  '@livekit/agents-plugin-silero@1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)':
     dependencies:
-      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
-      '@livekit/rtc-node': 1.2.2
+      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+      '@livekit/rtc-node': 1.2.3
       onnxruntime-node: 1.24.3
       ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@livekit/agents-plugin-xai@1.10.0(patch_hash=bee45195bd100a95e2c2fe5d21fdc36fe419ca19d0d31dd8433194bfbc4aabd9)(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(zod@4.6.6))(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(zod@4.6.6)':
+  '@livekit/agents-plugin-xai@1.10.0(patch_hash=bee45195bd100a95e2c2fe5d21fdc36fe419ca19d0d31dd8433194bfbc4aabd9)(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6))(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6)':
     dependencies:
-      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
-      '@livekit/agents-plugin-openai': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(zod@4.6.6)
-      '@livekit/rtc-node': 1.2.2
+      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+      '@livekit/agents-plugin-openai': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6)
+      '@livekit/rtc-node': 1.2.3
       openai: 6.49.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(ws@8.23.0)(zod@4.6.6)
       ws: 8.23.0
     transitivePeerDependencies:
@@ -11934,7 +11934,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.2)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)':
+  '@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)':
     dependencies:
       '@bufbuild/protobuf': 1.10.1
       '@livekit/av': 10.1.0
@@ -11942,7 +11942,7 @@ snapshots:
       '@livekit/local-inference': 0.3.1
       '@livekit/mutex': 1.1.1
       '@livekit/protocol': 1.54.0
-      '@livekit/rtc-node': 1.2.2
+      '@livekit/rtc-node': 1.2.3
       '@livekit/throws-transformer': 0.1.8(typescript@7.0.2)
       '@livekit/typed-emitter': 3.0.0
       '@opentelemetry/api': 1.9.1
@@ -12111,36 +12111,36 @@ snapshots:
     dependencies:
       '@bufbuild/protobuf': 1.10.1
 
-  '@livekit/rtc-ffi-bindings-darwin-arm64@0.13.2':
+  '@livekit/rtc-ffi-bindings-darwin-arm64@0.15.0':
     optional: true
 
-  '@livekit/rtc-ffi-bindings-darwin-x64@0.13.2':
+  '@livekit/rtc-ffi-bindings-darwin-x64@0.15.0':
     optional: true
 
-  '@livekit/rtc-ffi-bindings-linux-arm64-gnu@0.13.2':
+  '@livekit/rtc-ffi-bindings-linux-arm64-gnu@0.15.0':
     optional: true
 
-  '@livekit/rtc-ffi-bindings-linux-x64-gnu@0.13.2':
+  '@livekit/rtc-ffi-bindings-linux-x64-gnu@0.15.0':
     optional: true
 
-  '@livekit/rtc-ffi-bindings-win32-x64-msvc@0.13.2':
+  '@livekit/rtc-ffi-bindings-win32-x64-msvc@0.15.0':
     optional: true
 
-  '@livekit/rtc-ffi-bindings@0.13.2':
+  '@livekit/rtc-ffi-bindings@0.15.0':
     dependencies:
       '@bufbuild/protobuf': 1.10.1
     optionalDependencies:
-      '@livekit/rtc-ffi-bindings-darwin-arm64': 0.13.2
-      '@livekit/rtc-ffi-bindings-darwin-x64': 0.13.2
-      '@livekit/rtc-ffi-bindings-linux-arm64-gnu': 0.13.2
-      '@livekit/rtc-ffi-bindings-linux-x64-gnu': 0.13.2
-      '@livekit/rtc-ffi-bindings-win32-x64-msvc': 0.13.2
+      '@livekit/rtc-ffi-bindings-darwin-arm64': 0.15.0
+      '@livekit/rtc-ffi-bindings-darwin-x64': 0.15.0
+      '@livekit/rtc-ffi-bindings-linux-arm64-gnu': 0.15.0
+      '@livekit/rtc-ffi-bindings-linux-x64-gnu': 0.15.0
+      '@livekit/rtc-ffi-bindings-win32-x64-msvc': 0.15.0
 
-  '@livekit/rtc-node@1.2.2':
+  '@livekit/rtc-node@1.2.3':
     dependencies:
       '@datastructures-js/deque': 1.0.8
       '@livekit/mutex': 1.1.1
-      '@livekit/rtc-ffi-bindings': 0.13.2
+      '@livekit/rtc-ffi-bindings': 0.15.0
       '@livekit/typed-emitter': 3.0.0
       pino: 9.14.0
       pino-pretty: 13.2.0
