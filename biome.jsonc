@@ -187,7 +187,11 @@
     {
       // Test helpers intentionally use async mocks, assertion helpers, and
       // documented skips that do not represent production defects.
-      "includes": ["apps/web/tests/**", "apps/web/e2e/**"],
+      "includes": [
+        "apps/web/tests/**",
+        "apps/web/e2e/**",
+        "apps/voice-agent/tests/**"
+      ],
       "linter": {
         "rules": {
           "complexity": {

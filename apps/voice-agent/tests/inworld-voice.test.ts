@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { initializeLogger } from '@livekit/agents';
 import { TTS } from '@livekit/agents-plugin-inworld';
-import { expect, it as test, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 const sent = vi.hoisted(() => ({
   requests: [] as Record<string, unknown>[],
@@ -30,7 +30,7 @@ vi.mock('ws', () => ({
 
 initializeLogger({ pretty: false, level: 'fatal' });
 
-test('streams with the supplied Inworld workspace voice and cancels the same context', async () => {
+it('streams with the supplied Inworld workspace voice and cancels the same context', async () => {
   const tts = new TTS({
     apiKey: 'synthetic-key',
     model: 'inworld-tts-2',
