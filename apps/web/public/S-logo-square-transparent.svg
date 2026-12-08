@@ -1,0 +1,139 @@
+<svg
+  height="1168"
+  overflow="hidden"
+  viewBox="0 0 1168 1168"
+  width="1168"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title>SexyVoice</title>
+  <defs>
+    <clipPath clipPathUnits="userSpaceOnUse" id="svg-canvas-crop">
+      <rect height="1168" width="1168" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#svg-canvas-crop)">
+    <g transform="translate(0 0) scale(1.140625 1.140625)">
+      <g>
+        <defs>
+          <linearGradient
+            gradientUnits="userSpaceOnUse"
+            id="ribbon-gradient"
+            x1="423"
+            x2="670"
+            y1="379"
+            y2="689"
+          >
+            <stop offset="0" stop-color="#ff3b70" />
+            <stop offset="32%" stop-color="#f73570" />
+            <stop offset="63%" stop-color="#c72f94" />
+            <stop offset="84%" stop-color="#a638b5" />
+            <stop offset="100%" stop-color="#8728b5" />
+          </linearGradient>
+          <linearGradient
+            gradientUnits="userSpaceOnUse"
+            id="outer-fold-gradient"
+            x1="534"
+            x2="673"
+            y1="379"
+            y2="651"
+          >
+            <stop offset="0" stop-color="#ac258e" />
+            <stop offset="28%" stop-color="#d62b91" />
+            <stop offset="52%" stop-color="#c02d9b" />
+            <stop offset="76%" stop-color="#9729b1" />
+            <stop offset="100%" stop-color="#59259c" />
+          </linearGradient>
+          <linearGradient
+            gradientUnits="userSpaceOnUse"
+            id="fold-highlight"
+            x1="528"
+            x2="630"
+            y1="427"
+            y2="561"
+          >
+            <stop offset="0" stop-color="#f53885" stop-opacity="0" />
+            <stop offset="45%" stop-color="#f53885" stop-opacity="0" />
+            <stop offset="76%" stop-color="#f33794" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#e6389e" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient
+            gradientUnits="userSpaceOnUse"
+            id="lower-fold-gradient"
+            x1="423"
+            x2="534"
+            y1="647"
+            y2="757"
+          >
+            <stop offset="0" stop-color="#ff3b75" />
+            <stop offset="100%" stop-color="#d72d96" />
+          </linearGradient>
+          <linearGradient
+            gradientUnits="userSpaceOnUse"
+            id="lower-face-gradient"
+            x1="391"
+            x2="487"
+            y1="576"
+            y2="722"
+          >
+            <stop offset="0" stop-color="#ff4d82" />
+            <stop offset="100%" stop-color="#df339b" />
+          </linearGradient>
+          <linearGradient
+            gradientUnits="userSpaceOnUse"
+            id="rim-highlight"
+            x1="382"
+            x2="546"
+            y1="573"
+            y2="646"
+          >
+            <stop offset="0" stop-color="#ff8aa1" stop-opacity="0" />
+            <stop offset="48%" stop-color="#ff8aa1" stop-opacity="1" />
+            <stop offset="100%" stop-color="#ff78a5" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <g id="background">
+          <path d="M0 220H1024V804H0Z" fill="#ffffff" />
+        </g>
+        <g id="ribbon-silhouette">
+          <path
+            d="M539 274C580 273 625 292 663 310 680 317 686 328 685 346 684 371 673 407 661 425 655 434 648 439 640 437 620 432 606 412 592 392 580 374 567 357 552 350 541 345 531 343 522 346 509 349 502 359 504 372 506 390 521 405 539 419 560 435 583 450 603 465 633 486 652 511 663 541 675 571 677 599 670 628 665 650 655 671 641 689 618 719 585 738 549 746 517 754 484 751 455 743 429 735 408 723 388 707 363 688 348 664 343 639 339 621 340 604 343 588 345 575 349 567 358 564 371 560 385 566 397 572 421 584 440 600 462 614 481 626 501 636 519 639 531 641 539 638 543 629 541 614 529 600 514 586 492 566 468 549 445 530 425 513 409 495 399 473 388 450 384 428 386 406 388 378 399 352 416 331 443 297 489 275 539 274Z"
+            fill="url(#ribbon-gradient)"
+          />
+        </g>
+        <g id="outer-return-fold">
+          <path
+            d="M510 352C504 360 503 368 505 377 509 394 522 407 539 419 560 435 583 450 603 465 633 486 652 511 663 541 675 571 677 599 670 628 666 647 658 664 648 679 656 652 655 624 648 598 641 569 627 543 609 521 592 501 572 486 552 471 532 457 517 439 506 421 496 404 492 387 496 372 498 363 503 356 510 352Z"
+            fill="url(#outer-fold-gradient)"
+          />
+          <path
+            d="M510 352C504 360 503 368 505 377 509 394 522 407 539 419 560 435 583 450 603 465 633 486 652 511 663 541 672 564 675 588 673 609 671 580 663 555 650 533 636 508 618 490 595 473 575 458 553 444 535 429 517 414 502 397 500 379 498 368 502 358 510 352Z"
+            fill="url(#fold-highlight)"
+          />
+        </g>
+        <g id="lower-return-face">
+          <path
+            d="M343 590C345 575 349 567 358 564 371 560 385 566 397 572 421 584 440 600 462 614 481 626 501 636 519 639 531 641 539 638 543 629 548 645 553 662 551 676 548 694 536 709 519 718 501 727 482 732 463 732 449 732 437 733 427 731 412 724 399 715 388 707 363 688 348 664 343 639 340 624 340 607 343 590Z"
+            fill="url(#lower-fold-gradient)"
+          />
+        </g>
+        <g id="lower-curled-face">
+          <path
+            d="M343 590C345 575 349 567 358 564 370 561 382 565 393 570 380 567 372 567 366 570 357 573 351 581 348 592 344 607 342 624 345 638 349 664 364 687 387 705 398 714 410 722 423 729 410 723 398 714 385 703 362 685 348 663 343 639 340 623 340 607 343 590Z"
+            fill="url(#lower-face-gradient)"
+          />
+          <path
+            d="M356 574C362 566 372 567 382 570 400 575 419 588 437 601 459 616 481 629 502 636 519 642 534 644 543 629 547 643 551 659 551 670 550 688 540 705 524 715 507 725 488 730 469 732 454 731 439 732 427 731 413 724 399 715 387 705 363 687 348 664 343 639 340 623 341 607 344 591 346 584 349 577 356 574Z"
+            fill="url(#lower-face-gradient)"
+          />
+        </g>
+        <g id="outer-edge-finishing-fold">
+          <path
+            d="M540 628C543 636 547 648 549 658 552 673 550 686 543 698 548 686 550 673 548 660 546 648 542 638 540 628Z"
+            fill="url(#fold-highlight)"
+            opacity="0.3"
+          />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
