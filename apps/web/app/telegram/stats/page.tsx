@@ -373,13 +373,13 @@ export default function TelegramStatsPage() {
     );
   }, []);
 
-  if (!state) return <p className="p-4 text-muted-foreground">Loading…</p>;
+  if (!state) return <p className="text-muted-foreground p-4">Loading…</p>;
   if ('error' in state) return <p className="p-4">{state.error}</p>;
 
   const charts = getCharts(t('freeUsers'), t('payingUsers'));
   return (
     <main className="p-4">
-      <h1 className="font-semibold text-lg">SexyVoice stats</h1>
+      <h1 className="text-lg font-semibold">SexyVoice stats</h1>
       <p className="text-muted-foreground text-sm">
         {t('chartDescription', {
           days: state.days.length,

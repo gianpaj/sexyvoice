@@ -112,7 +112,7 @@ export default function TranscribeClient({ lang }: Props) {
 
   return (
     <>
-      <header className="mb-12 animate-fade-in text-center">
+      <header className="animate-fade-in mb-12 text-center">
         {/* Ambient waveform decoration */}
         <div
           className="mb-5 flex items-end justify-center gap-[3px] opacity-40"
@@ -144,17 +144,17 @@ export default function TranscribeClient({ lang }: Props) {
         </div>
 
         <div className="mb-5 flex flex-col items-center justify-center gap-3 md:flex-row md:gap-4">
-          <div className="gradient-bg flex h-12 w-12 items-center justify-center rounded-2xl shadow-glow">
-            <Languages className="h-7 w-7 text-primary-foreground" />
+          <div className="gradient-bg shadow-glow flex h-12 w-12 items-center justify-center rounded-2xl">
+            <Languages className="text-primary-foreground h-7 w-7" />
           </div>
-          <h1 className="gradient-text font-extrabold text-3xl leading-tight md:text-5xl">
+          <h1 className="gradient-text text-3xl leading-tight font-extrabold md:text-5xl">
             {t('title')}
           </h1>
         </div>
 
-        <p className="mx-auto mb-4 max-w-md text-muted-foreground text-sm sm:text-base">
+        <p className="text-muted-foreground mx-auto mb-4 max-w-md text-sm sm:text-base">
           {t('subtitle')}
-          <span className="font-semibold text-foreground">{t('tagline')}</span>
+          <span className="text-foreground font-semibold">{t('tagline')}</span>
         </p>
       </header>
 
@@ -168,7 +168,7 @@ export default function TranscribeClient({ lang }: Props) {
           />
 
           {hasAudio && (
-            <div className="flex animate-fade-in flex-col gap-8">
+            <div className="animate-fade-in flex flex-col gap-8">
               <ModelSelector
                 disabled={isProcessing}
                 onChange={setModel}
@@ -191,7 +191,7 @@ export default function TranscribeClient({ lang }: Props) {
               />
 
               {transcriber.error && (
-                <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3">
+                <div className="border-destructive/50 bg-destructive/10 rounded-lg border p-3">
                   <p className="text-destructive text-sm">
                     {transcriber.error}
                   </p>

@@ -149,7 +149,7 @@ export function ReportAbuseForm({ lang }: { lang: Locale }) {
         <div className="grid gap-2">
           <Label htmlFor="report-category">{t('category')}</Label>
           <select
-            className="h-11 w-full rounded-md border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm"
+            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-11 w-full rounded-md border px-3 text-base outline-none focus-visible:ring-[3px] md:text-sm"
             defaultValue=""
             id="report-category"
             name="category"
@@ -199,7 +199,7 @@ export function ReportAbuseForm({ lang }: { lang: Locale }) {
       </fieldset>
       <div role="alert">
         {error && (
-          <p className="border-destructive border-s-2 ps-4 text-destructive-foreground text-sm">
+          <p className="border-destructive text-destructive-foreground border-s-2 ps-4 text-sm">
             {t(`errors.${error}`)}
           </p>
         )}
@@ -208,7 +208,7 @@ export function ReportAbuseForm({ lang }: { lang: Locale }) {
         {reference && (
           <>
             <p>{t('success')}</p>
-            <p className="wrap-anywhere mt-1">
+            <p className="mt-1 wrap-anywhere">
               {t('reference', { reference })}
             </p>
           </>

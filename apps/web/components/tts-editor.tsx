@@ -698,7 +698,7 @@ function ProviderTTSEditor({
   if (!editor) {
     return (
       <div className="w-full">
-        <div className="min-h-[8rem] rounded-md border border-input bg-background p-3" />
+        <div className="border-input bg-background min-h-[8rem] rounded-md border p-3" />
       </div>
     );
   }
@@ -707,7 +707,7 @@ function ProviderTTSEditor({
     <>
       {provider === 'grok' && (
         <div className="space-y-2 sm:w-1/3">
-          <div className="font-medium text-sm">{t('languageLabel')}</div>
+          <div className="text-sm font-medium">{t('languageLabel')}</div>
           <Select
             disabled={disabled}
             onValueChange={setSelectedGrokLanguage}
@@ -729,7 +729,7 @@ function ProviderTTSEditor({
       <div className="w-full">
         <div className="space-y-2">
           <SpotlightField>
-            <div className="editor-wrapper relative min-h-[8rem] rounded-md bg-transparent p-3 text-sm ring-offset-background">
+            <div className="editor-wrapper ring-offset-background relative min-h-[8rem] rounded-md bg-transparent p-3 text-sm">
               <EditorContext.Provider value={{ editor }}>
                 <EditorContentArea slashMenus={slashMenus} />
               </EditorContext.Provider>
@@ -763,13 +763,13 @@ function ProviderTTSEditor({
                       className="border-border border-b p-3 last:border-b-0"
                       key={group.label}
                     >
-                      <h4 className="mb-2 font-medium text-sm">
+                      <h4 className="mb-2 text-sm font-medium">
                         {group.label}
                       </h4>
                       <div className="grid grid-cols-2 gap-1">
                         {group.tags.map((tag) => (
                           <button
-                            className="min-h-10 min-w-0 break-all rounded-sm px-2 py-1.5 text-left font-mono text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                            className="hover:bg-accent focus-visible:outline-ring min-h-10 min-w-0 rounded-sm px-2 py-1.5 text-left font-mono text-xs break-all focus-visible:outline-2"
                             disabled={disabled}
                             key={tag.tag}
                             onClick={() => handleInsertTag(tag)}
@@ -785,13 +785,13 @@ function ProviderTTSEditor({
 
                   {wrappingTags.length > 0 && (
                     <div className="p-3">
-                      <h4 className="mb-2 font-medium text-sm">
+                      <h4 className="mb-2 text-sm font-medium">
                         {t('wrappingEffectPlaceholder')}
                       </h4>
                       <div className="grid grid-cols-2 gap-1">
                         {wrappingTags.map((tag) => (
                           <button
-                            className="w-full min-w-0 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent"
+                            className="hover:bg-accent w-full min-w-0 rounded-sm px-2 py-1.5 text-left text-xs"
                             key={tag.tag}
                             onClick={() => handleInsertTag(tag)}
                             onMouseDown={preserveSelection}
@@ -821,7 +821,7 @@ function ProviderTTSEditor({
             {showCharacterCount && (
               <div
                 className={cn(
-                  'flex items-center justify-end gap-1.5 text-muted-foreground text-sm tabular-nums',
+                  'text-muted-foreground flex items-center justify-end gap-1.5 text-sm tabular-nums',
                   enforceCharactersLimit &&
                     currentLength > charactersLimit &&
                     'text-red-500',

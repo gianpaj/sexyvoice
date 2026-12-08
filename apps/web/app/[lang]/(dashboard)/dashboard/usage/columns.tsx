@@ -115,7 +115,7 @@ function DetailsCell({
         </span>
       </Button>
       {isExpanded && (
-        <div className="ml-5 space-y-1 text-muted-foreground text-xs">
+        <div className="text-muted-foreground ml-5 space-y-1 text-xs">
           {voiceName && <div>Voice: {voiceName}</div>}
           {textPreview && (
             <div className="max-w-[200px] truncate" title={textPreview}>

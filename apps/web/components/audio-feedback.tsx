@@ -53,7 +53,7 @@ export function AudioFeedback({ audioFileId }: { audioFileId: string }) {
             aria-disabled={pending}
             aria-label={t(label)}
             aria-pressed={(rating ?? savedRating) === value}
-            className="size-11 text-muted-foreground aria-pressed:bg-blue-500/10 aria-pressed:text-blue-600 dark:aria-pressed:text-blue-400"
+            className="text-muted-foreground size-11 aria-pressed:bg-blue-500/10 aria-pressed:text-blue-600 dark:aria-pressed:text-blue-400"
             key={value}
             onClick={() => submit({ rating: value })}
             size="icon"

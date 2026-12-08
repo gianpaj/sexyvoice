@@ -452,12 +452,12 @@ export default function AudioJoinerClient() {
 
   return (
     <>
-      <header className="mb-10 animate-fade-in text-center">
+      <header className="animate-fade-in mb-10 text-center">
         <div className="mb-4 flex items-center justify-center gap-3">
-          <div className="gradient-bg flex h-12 w-12 items-center justify-center rounded-2xl shadow-glow">
-            <ScissorsLineDashed className="h-7 w-7 text-primary-foreground" />
+          <div className="gradient-bg shadow-glow flex h-12 w-12 items-center justify-center rounded-2xl">
+            <ScissorsLineDashed className="text-primary-foreground h-7 w-7" />
           </div>
-          <h1 className="gradient-text font-extrabold text-3xl md:text-4xl">
+          <h1 className="gradient-text text-3xl font-extrabold md:text-4xl">
             {t('title')}
           </h1>
         </div>
@@ -493,7 +493,7 @@ export default function AudioJoinerClient() {
             title={t('dropZone.title')}
           />
 
-          <div className="flex items-center justify-between text-muted-foreground text-sm">
+          <div className="text-muted-foreground flex items-center justify-between text-sm">
             <span>
               {formatTime(currentTimeSec)} / {formatTime(totalDurationSec)}
             </span>

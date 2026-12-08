@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
  */
 export const CardDecorator = ({ children }: { children: ReactNode }) => (
   <div className="mx-auto grid size-36 place-items-center">
-    <div className="flex size-12 items-center justify-center rounded-md border-fuchsia-300/30 border-t border-l bg-fuchsia-500/20">
+    <div className="flex size-12 items-center justify-center rounded-md border-t border-l border-fuchsia-300/30 bg-fuchsia-500/20">
       {children}
     </div>
   </div>

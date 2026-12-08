@@ -89,7 +89,7 @@ function StepBadge({ step }: { step: number }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-violet-950 font-bold text-[13px] text-violet-300"
+      className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-violet-950 text-[13px] font-bold text-violet-300"
     >
       {step}
     </span>
@@ -263,7 +263,7 @@ export function CharacterCreator({
         <div className="flex flex-col gap-0.5">
           <span
             className={cn(
-              'font-semibold text-[17px]',
+              'text-[17px] font-semibold',
               name ? 'text-slate-50' : 'text-slate-500',
             )}
           >
@@ -288,7 +288,7 @@ export function CharacterCreator({
           playing={previewPlaying}
         />
         <button
-          className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-violet-700 px-[18px] font-semibold text-sm text-white transition-colors hover:bg-violet-600 focus-visible:outline-2 focus-visible:outline-violet-400 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-55"
+          className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-violet-700 px-[18px] text-sm font-semibold text-white transition-colors hover:bg-violet-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 disabled:pointer-events-none disabled:opacity-55"
           disabled={!canCall}
           onClick={() => editing && onCall(editing.id)}
           type="button"
@@ -305,14 +305,14 @@ export function CharacterCreator({
       <div className="flex flex-col gap-5 pb-6">
         <div className="flex flex-col items-start gap-2">
           <button
-            className="-ml-1.5 inline-flex h-9 items-center gap-2 rounded-lg pr-2.5 pl-1.5 font-medium text-sm text-violet-300 hover:bg-violet-950/40"
+            className="-ml-1.5 inline-flex h-9 items-center gap-2 rounded-lg pr-2.5 pl-1.5 text-sm font-medium text-violet-300 hover:bg-violet-950/40"
             onClick={leave}
             type="button"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
             {t('back')}
           </button>
-          <h1 className="font-bold text-[28px] leading-tight tracking-tight sm:text-4xl">
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight sm:text-4xl">
             {editing
               ? t('editTitle', { name: editing.name })
               : t('createTitle')}
@@ -351,14 +351,14 @@ export function CharacterCreator({
             <Section labelledBy="creator-who">
               <div className="flex items-center gap-2.5">
                 <StepBadge step={1} />
-                <h2 className="font-semibold text-lg" id="creator-who">
+                <h2 className="text-lg font-semibold" id="creator-who">
                   {t('whoIsIt')}
                 </h2>
               </div>
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label
-                    className="font-semibold text-slate-200 text-sm"
+                    className="text-sm font-semibold text-slate-200"
                     htmlFor="creator-name"
                   >
                     {t('name')}
@@ -392,7 +392,7 @@ export function CharacterCreator({
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-baseline justify-between gap-2">
                     <label
-                      className="font-semibold text-slate-200 text-sm"
+                      className="text-sm font-semibold text-slate-200"
                       htmlFor="creator-description"
                     >
                       {t('description')}
@@ -426,7 +426,7 @@ export function CharacterCreator({
                 <div className="flex items-center gap-2.5">
                   <StepBadge step={2} />
                   <h2
-                    className="font-semibold text-lg"
+                    className="text-lg font-semibold"
                     id="creator-personality-heading"
                   >
                     <label htmlFor="creator-personality">
@@ -435,7 +435,7 @@ export function CharacterCreator({
                   </h2>
                 </div>
                 <p
-                  className="pl-9 text-slate-400 text-sm"
+                  className="pl-9 text-sm text-slate-400"
                   id="creator-personality-help"
                 >
                   {t('personalityHelp')}
@@ -448,7 +448,7 @@ export function CharacterCreator({
                 <div className="flex flex-wrap gap-2">
                   {CALL_PERSONALITY_EXAMPLES.map((key) => (
                     <button
-                      className="h-10 rounded-full border border-violet-900 bg-violet-950/50 px-4 font-medium text-sm text-violet-100 transition-colors hover:bg-violet-950"
+                      className="h-10 rounded-full border border-violet-900 bg-violet-950/50 px-4 text-sm font-medium text-violet-100 transition-colors hover:bg-violet-950"
                       key={key}
                       onClick={() => applyExample(key)}
                       type="button"
@@ -467,7 +467,7 @@ export function CharacterCreator({
                   }
                   aria-invalid={triedSave && personalityMissing}
                   className={cn(
-                    'min-h-[220px] w-full resize-y rounded-xl border bg-slate-950/70 p-3.5 text-[15px] text-slate-50 leading-relaxed placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-violet-400',
+                    'min-h-[220px] w-full resize-y rounded-xl border bg-slate-950/70 p-3.5 text-[15px] leading-relaxed text-slate-50 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-violet-400',
                     triedSave && personalityMissing
                       ? 'border-red-400'
                       : 'border-slate-700/70',
@@ -498,7 +498,7 @@ export function CharacterCreator({
             <Section labelledBy="creator-voice">
               <div className="flex items-center gap-2.5">
                 <StepBadge step={3} />
-                <h2 className="font-semibold text-lg" id="creator-voice">
+                <h2 className="text-lg font-semibold" id="creator-voice">
                   {t('voice')}
                 </h2>
               </div>
@@ -529,7 +529,7 @@ export function CharacterCreator({
             aria-label={t('preview')}
             className="sticky top-6 hidden max-w-[360px] flex-[1_1_300px] flex-col gap-3 lg:flex"
           >
-            <span className="font-semibold text-violet-300 text-xs uppercase tracking-[0.12em]">
+            <span className="text-xs font-semibold tracking-[0.12em] text-violet-300 uppercase">
               {t('preview')}
             </span>
             {preview}
@@ -545,7 +545,7 @@ export function CharacterCreator({
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-4 border-slate-800 border-t bg-background/95 backdrop-blur sm:-mx-6 lg:-mx-8">
+      <div className="bg-background/95 sticky bottom-0 z-10 -mx-4 border-t border-slate-800 backdrop-blur sm:-mx-6 lg:-mx-8">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 sm:px-6 lg:px-8">
           <p
             aria-live="polite"

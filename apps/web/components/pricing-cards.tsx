@@ -90,7 +90,7 @@ export function PricingCards({
     billingMode === 'monthly' && 'bg-primary text-primary-foreground shadow-sm',
     billingMode !== 'monthly' &&
       disableSubscriptionToggle &&
-      'cursor-not-allowed text-muted-foreground opacity-50',
+      'text-muted-foreground cursor-not-allowed opacity-50',
     billingMode !== 'monthly' &&
       !disableSubscriptionToggle &&
       'text-muted-foreground hover:text-foreground',
@@ -108,7 +108,7 @@ export function PricingCards({
       data-promo-theme={promoTheme}
     >
       {/* Billing toggle — the "+15%" badge here is the single source of truth */}
-      <div className="mx-auto flex items-center gap-1 rounded-full bg-muted p-1">
+      <div className="bg-muted mx-auto flex items-center gap-1 rounded-full p-1">
         <button
           aria-disabled={disableSubscriptionToggle}
           aria-pressed={billingMode === 'monthly'}
@@ -118,7 +118,7 @@ export function PricingCards({
           type="button"
         >
           {t('toggleMonthly')}
-          <span className="ml-1.5 rounded-full bg-promo-accent/20 px-1.5 py-0.5 font-semibold text-promo-accent text-xs">
+          <span className="bg-promo-accent/20 text-promo-accent ml-1.5 rounded-full px-1.5 py-0.5 text-xs font-semibold">
             +{Math.round((SUBSCRIPTION_BONUS_MULTIPLIER - 1) * 100)}%
           </span>
         </button>
@@ -132,7 +132,7 @@ export function PricingCards({
         </button>
       </div>
 
-      <p className="text-center text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-center text-sm">
         {billingT(billingMode === 'monthly' ? 'monthlyNote' : 'oneTimeNote')}
       </p>
 
@@ -155,22 +155,22 @@ export function PricingCards({
             <Card
               className={cn(
                 'relative row-span-3 grid grid-rows-subgrid gap-2 overflow-hidden p-6',
-                plan.isPopular && 'border-transparent ring-2 ring-promo-accent',
+                plan.isPopular && 'ring-promo-accent border-transparent ring-2',
               )}
               key={`${plan.name}-${billingMode}`}
             >
               {/* Promo corner badge — only during active promotions */}
               {isPromoEnabled && plan.price > 0 && promoBannerText && (
-                <div className="absolute top-0 right-0 rounded-bl-lg bg-linear-to-br from-promo-primary to-promo-primary-dark px-3 py-1 font-bold text-white text-xs">
+                <div className="from-promo-primary to-promo-primary-dark absolute top-0 right-0 rounded-bl-lg bg-linear-to-br px-3 py-1 text-xs font-bold text-white">
                   {promoBannerText}
                 </div>
               )}
 
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <h3 className="font-semibold text-xl">{plan.name}</h3>
+                  <h3 className="text-xl font-semibold">{plan.name}</h3>
                   {!isPromoEnabled && plan.isPopular && (
-                    <Badge className="rounded-full bg-promo-text">
+                    <Badge className="bg-promo-text rounded-full">
                       {t('popular')}
                     </Badge>
                   )}
@@ -189,7 +189,7 @@ export function PricingCards({
                   )}
                 </div>
                 <div className="flex items-baseline gap-0.5">
-                  <span className="font-bold text-3xl tabular-nums">
+                  <span className="text-3xl font-bold tabular-nums">
                     {format.number(plan.price, {
                       style: 'currency',
                       currency: 'USD',
@@ -208,7 +208,7 @@ export function PricingCards({
                 {billingMode === 'monthly' &&
                   plan.recurringPrice !== undefined &&
                   plan.price !== plan.recurringPrice && (
-                    <p className="mt-1 text-muted-foreground text-xs">
+                    <p className="text-muted-foreground mt-1 text-xs">
                       {billingT('introductoryPrice', {
                         firstPrice: format.number(plan.price, {
                           style: 'currency',
@@ -222,7 +222,7 @@ export function PricingCards({
                     </p>
                   )}
                 {!isPromoEnabled && plan.pricePer1kCredits && (
-                  <div className="mt-1 font-medium text-xs tabular-nums">
+                  <div className="mt-1 text-xs font-medium tabular-nums">
                     {t('pricePer1kCredits', {
                       price: format.number(Number(plan.pricePer1kCredits), {
                         style: 'currency',
@@ -250,7 +250,7 @@ export function PricingCards({
                   </div>
                 )}
                 {plan.description && (
-                  <p className="mt-3 text-muted-foreground text-sm">
+                  <p className="text-muted-foreground mt-3 text-sm">
                     {plan.description}
                   </p>
                 )}
@@ -276,13 +276,13 @@ export function PricingCards({
               )}
               <div className="space-y-2">
                 <div>
-                  <div className="font-semibold text-base tabular-nums">
+                  <div className="text-base font-semibold tabular-nums">
                     {plan.creditsText}
                   </div>
                   {bonusCredits && (
                     <div
                       className={cn(
-                        'font-medium text-xs',
+                        'text-xs font-medium',
                         isPromoEnabled
                           ? 'text-promo-text-dark'
                           : 'text-green-400',
@@ -308,14 +308,14 @@ export function PricingCards({
         {plans.some((plan) => plan.id) && (
           <div
             className={cn(
-              'col-span-full rounded-lg border bg-primary/10 p-4',
+              'bg-primary/10 col-span-full rounded-lg border p-4',
               plans.length === 4 && 'lg:col-[2/-1]',
             )}
           >
-            <h3 className="mb-2 font-semibold text-sm">
+            <h3 className="mb-2 text-sm font-semibold">
               {t('paidFeatures.title')}
             </h3>
-            <ul className="grid gap-2 text-muted-foreground text-sm md:grid-cols-[1fr_1.35fr_auto]">
+            <ul className="text-muted-foreground grid gap-2 text-sm md:grid-cols-[1fr_1.35fr_auto]">
               {[
                 t('paidFeatures.customCharacters'),
                 t('paidFeatures.longerText'),
@@ -415,7 +415,7 @@ function CheckoutForm({
           className="rounded-md border border-red-200 bg-red-50 p-3"
           role="alert"
         >
-          <p className="text-red-600 text-xs">{state.error}</p>
+          <p className="text-xs text-red-600">{state.error}</p>
         </div>
       ) : null}
     </form>

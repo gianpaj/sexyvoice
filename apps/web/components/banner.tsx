@@ -256,7 +256,7 @@ function BannerContent({
   return (
     <div
       className={cn('w-full', {
-        'shrink-0 border-promo-accent/20 border-b bg-promo-primary-dark/50':
+        'border-promo-accent/20 bg-promo-primary-dark/50 shrink-0 border-b':
           inDashboard,
         'relative isolate': banner.artwork,
       })}
@@ -269,7 +269,7 @@ function BannerContent({
           'relative mx-auto flex flex-col items-center gap-3 text-white',
           inDashboard
             ? 'justify-center gap-2 px-4 pt-3 pb-2 sm:flex-row sm:flex-wrap sm:gap-x-6 sm:gap-y-3 sm:px-14 sm:py-[clamp(0.375rem,1.5vw,1rem)]'
-            : 'px-4 lg:container portrait:container sm:grid sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4 lg:grid-cols-[1fr_2fr_1fr]',
+            : 'px-4 sm:grid sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4 lg:container lg:grid-cols-[1fr_2fr_1fr] portrait:container',
         )}
         style={{
           paddingBlock: inDashboard ? undefined : 'clamp(0.5rem, 1.5vw, 1rem)',
@@ -281,7 +281,7 @@ function BannerContent({
             inDashboard ? 'px-8 sm:px-0' : 'lg:col-start-2',
           )}
         >
-          <p className="whitespace-pre-line text-wrap font-medium text-sm md:text-base">
+          <p className="text-sm font-medium text-wrap whitespace-pre-line md:text-base">
             {banner.text}
           </p>
 
@@ -291,7 +291,7 @@ function BannerContent({
             !Number.isNaN(Date.parse(banner.countdown.endDate)) &&
             !timeRemaining?.expired && (
               <div className="flex items-center gap-4">
-                <p className="font-semibold text-sm text-white">
+                <p className="text-sm font-semibold text-white">
                   {banner.countdown.labels.prefix}
                 </p>
                 <div className="flex gap-0 font-mono text-xs sm:text-sm">
@@ -303,10 +303,10 @@ function BannerContent({
                   ].map((num, index) => (
                     <Fragment key={`${banner.id}-${index}`}>
                       {index !== 0 && (
-                        <span className="font-bold text-lg sm:text-xl">:</span>
+                        <span className="text-lg font-bold sm:text-xl">:</span>
                       )}
                       <div className="flex flex-col items-center">
-                        <span className="font-bold text-lg sm:text-xl">
+                        <span className="text-lg font-bold sm:text-xl">
                           {num === undefined
                             ? '--'
                             : String(num).padStart(2, '0')}
@@ -329,7 +329,7 @@ function BannerContent({
           <Button
             asChild
             className={cn(
-              'whitespace-nowrap bg-promo-primary-dark font-semibold hover:bg-promo-text-dark hover:ring-promo-text-dark',
+              'bg-promo-primary-dark hover:bg-promo-text-dark hover:ring-promo-text-dark font-semibold whitespace-nowrap',
               inDashboard && 'shrink-0 sm:min-h-10',
             )}
             effect="ringHover"
@@ -352,7 +352,7 @@ function BannerContent({
             <Button
               aria-label={banner.ariaLabelDismiss}
               className={cn(
-                'shrink-0 text-white hover:bg-promo-accent/20 hover:text-white focus-visible:ring-promo-accent',
+                'hover:bg-promo-accent/20 focus-visible:ring-promo-accent shrink-0 text-white hover:text-white',
                 inDashboard &&
                   'absolute top-0 right-0 size-11 p-0 lg:top-1/2 lg:right-2 lg:-translate-y-1/2',
               )}

@@ -18,10 +18,10 @@ export default async function ApiBillingPage(props: {
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <div>
-        <h2 className="font-semibold text-2xl">
+        <h2 className="text-2xl font-semibold">
           {dict.pages['/dashboard/api-billing']}
         </h2>
-        <p className="mt-1 text-muted-foreground text-sm">
+        <p className="text-muted-foreground mt-1 text-sm">
           {dict.apiBilling.description}
         </p>
       </div>

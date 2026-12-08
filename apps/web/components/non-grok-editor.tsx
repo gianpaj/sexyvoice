@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { UpgradeCrown } from '@/components/upgrade-crown';
 import { CHARACTERS_LIMIT_GRACE } from '@/lib/ui-constants';
 import { cn } from '@/lib/utils';
-import { AnimatedPromptTextarea } from './audio-generator';
+import { AnimatedPromptTextarea } from './animated-prompt-textarea';
 import { Button } from './ui/button';
 
 interface NonGrokPromptEditorProps {
@@ -104,7 +104,7 @@ export function NonGrokPromptEditor({
 
       <div
         className={cn(
-          'flex items-center justify-end gap-1.5 text-muted-foreground text-sm',
+          'text-muted-foreground flex items-center justify-end gap-1.5 text-sm',
           textIsOverLimit && 'text-red-500',
         )}
         data-testid="generate-character-count"

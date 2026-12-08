@@ -79,6 +79,7 @@ export const runSpeechGenerationJob = inngest.createFunction(
     let generatedBytes = 0;
     for (let index = 0; index < segmentCount; index += 1) {
       const key = speechGenerationJobKey(jobId, `segments/${index}.pcm`);
+      // biome-ignore lint/suspicious/noLoopFunc: each step finishes before the next iteration reads generatedBytes.
       const bytes = await step.run(`generate-segment-${index}`, async () => {
         const job = await loadScript(jobId);
         const text = job.segments[index];

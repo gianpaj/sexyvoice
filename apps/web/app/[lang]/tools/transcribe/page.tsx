@@ -216,11 +216,11 @@ export default async function TranscribePage({ params }: Props) {
           {/* Server-rendered FAQ — crawlable without JavaScript */}
           <section
             aria-labelledby="faq-heading"
-            className="mt-16 border-border/50 border-t pt-12"
+            className="border-border/50 mt-16 border-t pt-12"
             id="faq"
           >
             <h2
-              className="mb-8 font-semibold text-foreground text-xl"
+              className="text-foreground mb-8 text-xl font-semibold"
               id="faq-heading"
             >
               {t('faq.title')}
@@ -228,7 +228,7 @@ export default async function TranscribePage({ params }: Props) {
             <dl className="space-y-6">
               {faqItems.map((item) => (
                 <div key={item.question}>
-                  <dt className="mb-1.5 font-medium text-foreground text-sm">
+                  <dt className="text-foreground mb-1.5 text-sm font-medium">
                     {item.question}
                   </dt>
                   <dd className="text-muted-foreground text-sm leading-relaxed">
@@ -242,11 +242,11 @@ export default async function TranscribePage({ params }: Props) {
       </div>
 
       {/* Attribution bar — preserves Whisper/Transformers.js credit and privacy note */}
-      <div className="border-white/5 border-t bg-[hsl(222,84%,3.5%)] py-5 text-center text-muted-foreground text-sm">
+      <div className="text-muted-foreground border-t border-white/5 bg-[hsl(222,84%,3.5%)] py-5 text-center text-sm">
         <p>
           {t('footer.poweredBy')}{' '}
           <a
-            className="font-semibold text-foreground transition-colors hover:text-primary"
+            className="text-foreground hover:text-primary font-semibold transition-colors"
             href="https://huggingface.co/docs/transformers.js"
             rel="noopener noreferrer"
             target="_blank"
@@ -255,7 +255,7 @@ export default async function TranscribePage({ params }: Props) {
           </a>{' '}
           &bull;{' '}
           <a
-            className="font-semibold text-foreground transition-colors hover:text-primary"
+            className="text-foreground hover:text-primary font-semibold transition-colors"
             href="https://openai.com/index/whisper/"
             rel="noopener noreferrer"
             target="_blank"

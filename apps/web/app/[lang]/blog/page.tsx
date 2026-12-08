@@ -167,16 +167,16 @@ export default async function BlogIndexPage(props: {
       <Banner banners={activeBanners} />
       <HeaderStatic />
       <main id="main-content">
-        <div className="relative min-h-screen bg-linear-to-br from-background to-gray-800">
+        <div className="from-background relative min-h-screen bg-linear-to-br to-gray-800">
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute top-0 left-1/2 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-purple-700/20 blur-[120px]" />
           </div>
-          <div className="container relative mx-auto px-4 py-12 md:py-16">
+          <div className="relative container mx-auto px-4 py-12 md:py-16">
             <div className="mx-auto max-w-6xl">
-              <h1 className="mb-4 text-balance text-center font-bold text-3xl text-white md:text-4xl">
+              <h1 className="mb-4 text-center text-3xl font-bold text-balance text-white md:text-4xl">
                 {dictLanding.latestPosts}
               </h1>
-              <p className="mx-auto mb-10 max-w-xl text-balance text-center text-base text-gray-300 md:mb-12">
+              <p className="mx-auto mb-10 max-w-xl text-center text-base text-balance text-gray-300 md:mb-12">
                 {dictLanding.blogDescription}
               </p>
 
@@ -233,11 +233,11 @@ export default async function BlogIndexPage(props: {
                           </CardHeader>
                           <CardContent className="flex grow flex-col gap-3 p-5">
                             {tag && (
-                              <span className="w-fit rounded-full bg-purple-700/30 px-2.5 py-0.5 font-medium text-purple-300 text-xs capitalize">
+                              <span className="w-fit rounded-full bg-purple-700/30 px-2.5 py-0.5 text-xs font-medium text-purple-300 capitalize">
                                 {tag}
                               </span>
                             )}
-                            <p className="flex items-center gap-2 text-gray-400 text-sm">
+                            <p className="flex items-center gap-2 text-sm text-gray-400">
                               <svg
                                 aria-hidden="true"
                                 className="size-3.5 shrink-0"
@@ -264,7 +264,7 @@ export default async function BlogIndexPage(props: {
                             </p>
                             <CardTitle
                               className={cn(
-                                'line-clamp-2 text-gray-100 leading-7',
+                                'line-clamp-2 leading-7 text-gray-100',
                                 isFeatured ? 'text-2xl' : 'text-xl',
                               )}
                             >
@@ -273,7 +273,7 @@ export default async function BlogIndexPage(props: {
                             {post.description && (
                               <p
                                 className={cn(
-                                  'text-gray-300 text-sm leading-6',
+                                  'text-sm leading-6 text-gray-300',
                                   isFeatured ? 'line-clamp-4' : 'line-clamp-3',
                                 )}
                               >

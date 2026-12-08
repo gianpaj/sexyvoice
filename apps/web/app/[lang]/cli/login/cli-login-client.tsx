@@ -164,7 +164,9 @@ export function CliLoginClient({
         {keys.length > 0 ? (
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label>{t('existingKeys.label')}</Label>
+              <p className="text-sm leading-none font-medium">
+                {t('existingKeys.label')}
+              </p>
               <p className="text-muted-foreground text-sm">
                 {t('existingKeys.description')}
               </p>
@@ -257,7 +259,7 @@ export function CliLoginClient({
           )}
         </div>
 
-        {error ? <p className="text-red-500 text-sm">{error}</p> : null}
+        {error ? <p className="text-sm text-red-500">{error}</p> : null}
 
         <div className="flex justify-end">
           <Button disabled={isLoading || !canContinue} onClick={handleContinue}>

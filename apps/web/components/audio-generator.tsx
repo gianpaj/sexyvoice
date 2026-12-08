@@ -5,26 +5,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { CircleStop, Download, Loader2, RotateCcw } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
-import {
-  type ComponentPropsWithoutRef,
-  forwardRef,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useFFmpegJoiner } from '@/app/[lang]/tools/audio-joiner/hooks/use-ffmpeg-joiner';
 import { useAudio } from '@/components/audio-provider';
 import { toast } from '@/components/services/toast';
-import { SpotlightField } from '@/components/spotlight-field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
   DEFAULT_GENERATION_SETTINGS,
   type GenerationSettings,
@@ -75,31 +64,6 @@ import {
   TooltipTrigger,
 } from './ui/tooltip';
 
-interface AnimatedPromptTextareaProps
-  extends ComponentPropsWithoutRef<typeof Textarea> {
-  children?: ReactNode;
-}
-
-export const AnimatedPromptTextarea = forwardRef<
-  HTMLTextAreaElement,
-  AnimatedPromptTextareaProps
->(({ children, className, onBlur, onFocus, ...props }, ref) => (
-  <SpotlightField>
-    <Textarea
-      className={cn(
-        'border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0',
-        className,
-      )}
-      onBlur={onBlur}
-      onFocus={onFocus}
-      ref={ref}
-      {...props}
-    />
-    {children}
-  </SpotlightField>
-));
-AnimatedPromptTextarea.displayName = 'AnimatedPromptTextarea';
-
 interface CreditEstimatorProps {
   buttonLabel: string;
   estimatedCredits: number | null;
@@ -120,7 +84,7 @@ function CreditEstimator({
   textIsOverLimit,
 }: CreditEstimatorProps) {
   return (
-    <div className="flex items-center justify-between rounded-lg border border-input border-dashed p-3 sm:p-2">
+    <div className="border-input flex items-center justify-between rounded-lg border border-dashed p-3 sm:p-2">
       <Button
         className="h-8 text-xs"
         disabled={
@@ -1191,7 +1155,7 @@ export function AudioGenerator({
           <TooltipProvider>
             <Tooltip delayDuration={100}>
               <TooltipTrigger asChild>
-                <div className="flex items-center justify-between rounded-lg border border-input border-dashed px-3 py-2">
+                <div className="border-input flex items-center justify-between rounded-lg border border-dashed px-3 py-2">
                   <Label
                     className={cn('text-sm', {
                       'cursor-not-allowed': !isPaidUser,

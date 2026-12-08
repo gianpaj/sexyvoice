@@ -33,7 +33,7 @@ export function ListenButton({
     <AudioPreviewButton
       {...props}
       className={cn(
-        'bg-slate-800/60 font-medium text-slate-200 text-sm transition-[scale,background-color] hover:bg-slate-800 focus-visible:ring-violet-400',
+        'bg-slate-800/60 text-sm font-medium text-slate-200 transition-[scale,background-color] hover:bg-slate-800 focus-visible:ring-violet-400',
         props.label ? 'border border-slate-700/70' : 'size-11',
         className,
       )}

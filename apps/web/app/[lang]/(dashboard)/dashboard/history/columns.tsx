@@ -57,7 +57,7 @@ function ActionsCell({ file }: { file: AudioFileAndVoicesRes }) {
       <DropdownMenu onOpenChange={setIsOpen} open={isOpen}>
         <DropdownMenuTrigger asChild>
           <Button
-            className="flex size-8 text-muted-foreground data-[state=open]:bg-muted"
+            className="text-muted-foreground data-[state=open]:bg-muted flex size-8"
             size="icon"
             variant="ghost"
           >
@@ -137,7 +137,7 @@ export function useColumns({
         cell: ({ row }) => (
           <div className="flex max-w-[300px] items-center gap-2">
             <span
-              className="truncate text-muted-foreground text-sm"
+              className="text-muted-foreground truncate text-sm"
               title={row.original.text_content}
             >
               {row.original.text_content}

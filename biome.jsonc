@@ -60,13 +60,23 @@
         "noParameterAssign": "error",
         "noNonNullAssertion": "off",
         "useDefaultParameterLast": "error",
-        "useImportType": "error",
+        // Ultracite forces separate `import type` lines; keep mixed imports.
+        "useImportType": { "level": "error", "options": { "style": "auto" } },
         "useExportType": "error",
         "noUselessElse": "error",
         "useShorthandFunctionType": "error",
         // These syntax preferences create broad churn without improving safety.
         "noIncrementDecrement": "off",
-        "useDestructuring": "off"
+        "useDestructuring": "off",
+        "useUnicodeRegex": "off",
+        "useImportsFirst": "off",
+        "useNamedCaptureGroup": "off",
+        "useDomQuerySelector": "off",
+        "useReduceTypeParameter": "off",
+        // Framework subclasses override methods that need no `this`, and
+        // keep tightly coupled classes together.
+        "useThisInClassMethods": "off",
+        "noExcessiveClassesPerFile": "off"
       },
       "suspicious": {
         "noArrayIndexKey": "off",
@@ -77,7 +87,9 @@
         // null and exhaustiveness checks are intentional throughout the app.
         "noUnnecessaryConditions": "off",
         // Ultracite core leaves this off; default sort() compares values as strings.
-        "useArraySortCompare": "error"
+        "useArraySortCompare": "error",
+        // Flags `background-clip: text`, which ships with a -webkit- fallback.
+        "useBaseline": "off"
       },
       "complexity": {
         // Existing generation and audio flows are intentionally orchestration-heavy.
@@ -146,7 +158,24 @@
       "tailwindDirectives": true
     }
   },
+  // Prettier formats Markdown (see .lintstagedrc.js).
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    }
+  },
   "overrides": [
+    {
+      // Public asset names are URLs.
+      "includes": ["apps/web/public/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useFilenamingConvention": "off"
+          }
+        }
+      }
+    },
     {
       // Pinned MIT upstream WebSocket sources retain their own style. They remain
       // covered by TypeScript and our adapter/lifecycle tests.
@@ -158,13 +187,32 @@
     {
       // Test helpers intentionally use async mocks, assertion helpers, and
       // documented skips that do not represent production defects.
-      "includes": ["apps/web/tests/**", "apps/web/e2e/**"],
+      "includes": [
+        "apps/web/tests/**",
+        "apps/web/e2e/**",
+        "apps/voice-agent/tests/**"
+      ],
       "linter": {
         "rules": {
           "complexity": {
             "noForEach": "off"
           },
+          "correctness": {
+            "noComponentHookFactories": "off"
+          },
+          "style": {
+            "useConsistentTestIt": "off",
+            "useTestHooksInOrder": "off",
+            "useTestHooksOnTop": "off"
+          },
           "suspicious": {
+            // E2E flows branch on page state, and page-object helpers hold
+            // the assertions, so these rules flag intentional tests.
+            "noConditionalExpect": "off",
+            // Tests sort string keys, where the default order is intended.
+            "useArraySortCompare": "off",
+            "useExpect": "off",
+            "noExplicitAny": "off",
             "noEmptyBlockStatements": "off",
             "noMisplacedAssertion": "off",
             "noSkippedTests": "info",

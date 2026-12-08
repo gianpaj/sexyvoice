@@ -98,10 +98,10 @@ export default async function PolicyPage({ params }: Props) {
       <HeaderStatic />
       <div className="mx-auto max-w-3xl px-4 py-10">
         <h1>{policy.title}</h1>
-        <p className="mt-2 text-muted-foreground text-sm">
+        <p className="text-muted-foreground mt-2 text-sm">
           Updated {policy.updated}
         </p>
-        <div className="prose prose-invert mt-6 prose-h1:mb-4 prose-h2:mb-4 prose-p:mb-4 prose-h1:font-bold prose-h2:font-bold prose-h1:text-3xl prose-h2:text-2xl prose-p:text-lg">
+        <div className="prose prose-invert prose-h1:mb-4 prose-h2:mb-4 prose-p:mb-4 prose-h1:font-bold prose-h2:font-bold prose-h1:text-3xl prose-h2:text-2xl prose-p:text-lg mt-6">
           <Mdx code={policy.body.code} />
         </div>
       </div>

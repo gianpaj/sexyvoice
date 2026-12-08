@@ -93,8 +93,8 @@ export function DropZone({
         </div>
       ) : (
         <>
-          <h2 className="font-semibold text-lg">{title}</h2>
-          <p className="mt-1 text-muted-foreground text-sm">{subtitle}</p>
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <p className="text-muted-foreground mt-1 text-sm">{subtitle}</p>
           <Button
             className="mt-4 rounded-full"
             disabled={disabled}

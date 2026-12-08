@@ -125,7 +125,7 @@ export function VoiceSettingsCard({
                   {isGrokVoice ? (
                     <span className="whitespace-break-spaces">
                       <GrokTaggedText
-                        className="inline-flex rounded bg-gray-700 px-1 py-0.5 font-mono text-gray-200 text-xs"
+                        className="inline-flex rounded bg-gray-700 px-1 py-0.5 font-mono text-xs text-gray-200"
                         text={selectedVoice.sample_prompt ?? ''}
                       />
                     </span>
@@ -193,7 +193,7 @@ export function VoiceSettingsCard({
             {!isGemini31 && (
               <div
                 className={cn(
-                  'flex items-center justify-end gap-1.5 text-muted-foreground text-sm',
+                  'text-muted-foreground flex items-center justify-end gap-1.5 text-sm',
                   isStyleOverLimit && 'text-red-500',
                 )}
               >

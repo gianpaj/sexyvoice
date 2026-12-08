@@ -139,7 +139,7 @@ export function CallPanel({
         side={isMobile ? 'bottom' : 'right'}
       >
         <div className="flex items-center justify-between gap-3 pt-3 pr-3 pl-6">
-          <span className="font-semibold text-violet-300 text-xs uppercase tracking-[0.12em]">
+          <span className="text-xs font-semibold tracking-[0.12em] text-violet-300 uppercase">
             {isOwn ? t('yourCharacter') : t('featuredCharacter')}
           </span>
           <SheetClose
@@ -159,7 +159,7 @@ export function CallPanel({
               size="xl"
             />
             <div className="flex min-w-0 flex-col gap-1">
-              <SheetTitle className="font-bold text-[26px] leading-tight tracking-tight">
+              <SheetTitle className="text-[26px] leading-tight font-bold tracking-tight">
                 {name}
               </SheetTitle>
               <SheetDescription className="text-[15px] text-slate-400">
@@ -170,10 +170,10 @@ export function CallPanel({
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-800/40 py-3 pr-3 pl-4">
             <div className="flex min-w-0 flex-col">
-              <span className="text-slate-500 text-xs">{t('voice')}</span>
+              <span className="text-xs text-slate-500">{t('voice')}</span>
               <span
                 className={cn(
-                  'font-semibold text-[15px]',
+                  'text-[15px] font-semibold',
                   voiceMissing ? 'text-amber-300' : 'text-slate-50',
                 )}
               >
@@ -264,19 +264,19 @@ export function CallPanel({
                 aria-hidden="true"
                 className="size-5 shrink-0 text-red-300"
               />
-              <p className="text-red-100 text-sm leading-normal">
+              <p className="text-sm leading-normal text-red-100">
                 {microphoneHelp}
               </p>
             </div>
           )}
 
           {missingPersonality && (
-            <p className="text-amber-300 text-sm">
+            <p className="text-sm text-amber-300">
               {t('missingPersonality', { name })}
             </p>
           )}
           {voiceMissing && (
-            <p className="text-amber-300 text-sm">
+            <p className="text-sm text-amber-300">
               {t('noVoiceHelp', { name })}
             </p>
           )}
@@ -335,7 +335,7 @@ export function CallPanel({
               // Free users see the remix, disabled, with what a plan adds.
               <div className="flex items-center gap-2.5">
                 <button
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-slate-700/70 px-3.5 font-semibold text-sm text-violet-100 hover:bg-slate-800/60 disabled:pointer-events-none disabled:opacity-50"
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-slate-700/70 px-3.5 text-sm font-semibold text-violet-100 hover:bg-slate-800/60 disabled:pointer-events-none disabled:opacity-50"
                   disabled={!canRemix}
                   onClick={onRemix}
                   type="button"

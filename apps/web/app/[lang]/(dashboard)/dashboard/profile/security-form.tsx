@@ -69,8 +69,14 @@ export function SecurityForm({ email }: { email?: string }) {
           <AlertCircle className="size-4" />
           <AlertDescription>{t('description')}</AlertDescription>
         </Alert>
-        <Label>{t('emailLabel')}</Label>
-        <Input className="bg-muted" disabled type="email" value={email} />
+        <Label htmlFor="email">{t('emailLabel')}</Label>
+        <Input
+          className="bg-muted"
+          disabled
+          id="email"
+          type="email"
+          value={email}
+        />
       </div>
 
       <form className="grid grid-cols-1 gap-4" onSubmit={handlePasswordUpdate}>

@@ -69,7 +69,7 @@ function FilterChip({
     <button
       aria-pressed={active}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium text-xs transition-colors',
+        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
         active
           ? 'border-primary bg-primary text-primary-foreground'
           : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground',
@@ -253,7 +253,7 @@ export function VoicePicker({
           aria-expanded={open}
           aria-label={t('selectVoicePlaceholder')}
           className={cn(
-            'h-auto min-h-12 w-full justify-between whitespace-normal px-3 py-2 text-left',
+            'h-auto min-h-12 w-full justify-between px-3 py-2 text-left whitespace-normal',
             className,
           )}
           onClick={(event) => {
@@ -268,16 +268,16 @@ export function VoicePicker({
         >
           {selected ? (
             <span className="flex min-w-0 items-center gap-2.5">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted">
-                <AudioLines className="size-4 text-muted-foreground" />
+              <span className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-md">
+                <AudioLines className="text-muted-foreground size-4" />
               </span>
               <span className="flex min-w-0 flex-col items-start">
-                <span className="min-w-0 max-w-full break-words font-medium text-sm leading-tight">
+                <span className="max-w-full min-w-0 text-sm leading-tight font-medium break-words">
                   {getVoiceDisplayName(selected)}
                 </span>
-                <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
                   {selectedModel && <ModelDot model={selectedModel} />}
-                  <span className="min-w-0 max-w-full break-words">
+                  <span className="max-w-full min-w-0 break-words">
                     {selectedModel} &middot; {selected.description ?? ''}
                   </span>
                 </span>
@@ -306,7 +306,7 @@ export function VoicePicker({
         {/* Search */}
         <div className="shrink-0 border-b p-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
             <Input
               aria-activedescendant={
                 highlightedIndex >= 0 && filtered[highlightedIndex]
@@ -331,12 +331,12 @@ export function VoicePicker({
             {presentModels.length > 0 && (
               <>
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-muted-foreground text-xs">
+                  <span className="text-muted-foreground text-xs font-medium">
                     {t('filterModelLabel')}
                   </span>
                   {activeFilterCount > 0 && (
                     <button
-                      className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
+                      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
                       onClick={clearFilters}
                       type="button"
                     >
@@ -365,7 +365,7 @@ export function VoicePicker({
             )}
             {presentGenders.length > 0 && (
               <>
-                <span className="font-medium text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-xs font-medium">
                   {t('filterGenderLabel')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -392,8 +392,8 @@ export function VoicePicker({
         <ScrollArea className="h-64 min-h-16 sm:h-72">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-1 px-4 py-10 text-center">
-              <Search className="size-5 text-muted-foreground" />
-              <p className="font-medium text-sm">{t('noVoicesFound')}</p>
+              <Search className="text-muted-foreground size-5" />
+              <p className="text-sm font-medium">{t('noVoicesFound')}</p>
               <p className="text-muted-foreground text-xs">
                 {t('noVoicesFoundHint')}
               </p>
@@ -445,22 +445,22 @@ export function VoicePicker({
                     )}
 
                     <button
-                      className="flex min-w-0 flex-1 items-center text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="focus-visible:ring-ring flex min-w-0 flex-1 items-center text-left focus-visible:ring-2 focus-visible:outline-none"
                       onClick={() => handleSelect(voice.id)}
                       type="button"
                     >
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="flex flex-wrap items-baseline gap-x-2">
-                          <span className="min-w-0 max-w-full break-words font-medium text-sm">
+                          <span className="max-w-full min-w-0 text-sm font-medium break-words">
                             {getVoiceDisplayName(voice)}
                           </span>
                           {voice.description && (
-                            <span className="min-w-0 max-w-full break-words text-muted-foreground text-xs">
+                            <span className="text-muted-foreground max-w-full min-w-0 text-xs break-words">
                               {voice.description}
                             </span>
                           )}
                         </span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-xs">
+                        <span className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
                           <ModelDot model={displayModel} />
                           {displayModel}
                           {voice.type && (
@@ -475,7 +475,7 @@ export function VoicePicker({
                       <Check
                         aria-hidden
                         className={cn(
-                          'size-4 shrink-0 text-primary transition-opacity',
+                          'text-primary size-4 shrink-0 transition-opacity',
                           isSelected ? 'opacity-100' : 'opacity-0',
                         )}
                       />
@@ -488,7 +488,7 @@ export function VoicePicker({
         </ScrollArea>
 
         {/* Footer count */}
-        <div className="flex items-center justify-between border-t px-3 py-2 text-muted-foreground text-xs">
+        <div className="text-muted-foreground flex items-center justify-between border-t px-3 py-2 text-xs">
           <span>
             {t('footerCount', {
               filtered: filtered.length,

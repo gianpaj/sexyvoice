@@ -156,7 +156,7 @@ export default function DashboardUI({
   ];
 
   return (
-    <div className="min-h-screen bg-background max-lg:has-data-inworld-call-frame:min-h-dvh max-lg:has-data-inworld-call-frame:bg-inworld-call">
+    <div className="bg-background max-lg:has-data-inworld-call-frame:bg-inworld-call min-h-screen max-lg:has-data-inworld-call-frame:min-h-dvh">
       <SidebarProvider defaultOpen>
         <DashboardAnalytics lang={lang} userId={userId} />
         <NavigationPending pending={isNavigating} />
@@ -166,7 +166,7 @@ export default function DashboardUI({
               <SidebarMenuItem>
                 <SidebarMenuButton
                   aria-label="SexyVoice.ai"
-                  className="items-end data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[state=expanded]:gap-0"
+                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground items-end group-data-[state=expanded]:gap-0"
                   data-visual-test="transparent"
                   size="lg"
                 >
@@ -178,7 +178,7 @@ export default function DashboardUI({
                       width={221 / 8}
                     />
                   </div>
-                  <span className="font-semibold text-xl">exyVoice.ai</span>
+                  <span className="text-xl font-semibold">exyVoice.ai</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -238,7 +238,7 @@ export default function DashboardUI({
 
         <div className="group/dashboard relative flex min-w-0 flex-1 flex-col">
           <div
-            className="sticky top-0 z-30 flex h-12 items-center border-b bg-background px-4 shadow-sm group-has-data-dashboard-banner/dashboard:absolute group-has-[[data-dashboard-banner]]/dashboard:left-0 group-has-[[data-dashboard-banner]]/dashboard:size-11 group-has-[[data-dashboard-banner]]/dashboard:border-0 group-has-[[data-dashboard-banner]]/dashboard:bg-transparent group-has-[[data-dashboard-banner]]/dashboard:px-0 group-has-[[data-dashboard-banner]]/dashboard:shadow-none max-lg:group-[:has([data-inworld-call-frame]):not(:has([data-dashboard-banner]))]/dashboard:bg-inworld-call sm:px-6 lg:hidden"
+            className="bg-background max-lg:group-[:has([data-inworld-call-frame]):not(:has([data-dashboard-banner]))]/dashboard:bg-inworld-call sticky top-0 z-30 flex h-12 items-center border-b px-4 shadow-sm group-has-data-dashboard-banner/dashboard:absolute group-has-[[data-dashboard-banner]]/dashboard:left-0 group-has-[[data-dashboard-banner]]/dashboard:size-11 group-has-[[data-dashboard-banner]]/dashboard:border-0 group-has-[[data-dashboard-banner]]/dashboard:bg-transparent group-has-[[data-dashboard-banner]]/dashboard:px-0 group-has-[[data-dashboard-banner]]/dashboard:shadow-none sm:px-6 lg:hidden"
             id="dashboard-mobile-header"
           >
             <SidebarTrigger className="size-11 lg:hidden" />
@@ -253,7 +253,7 @@ export default function DashboardUI({
             {children}
           </main>
           <footer className="border-t p-4 text-center max-lg:group-has-data-inworld-call-frame/dashboard:hidden">
-            <p className="text-gray-500 text-xs">
+            <p className="text-xs text-gray-500">
               <a
                 className="hover:underline"
                 href="https://status.sexyvoice.ai"

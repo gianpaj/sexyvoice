@@ -103,7 +103,7 @@ vi.mock('@/components/grok-tts-editor', () => ({
   }) => (
     <>
       <div className="space-y-2 sm:w-1/3">
-        <label className="font-medium text-sm" htmlFor="grok-language">
+        <label className="text-sm font-medium" htmlFor="grok-language">
           Language
         </label>
         <select

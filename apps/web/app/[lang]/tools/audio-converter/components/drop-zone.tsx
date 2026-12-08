@@ -69,7 +69,7 @@ export function DropZone({ onFileSelect, disabled = false }: Props) {
         'p-8 md:p-12',
         disabled && 'cursor-not-allowed opacity-50',
         isDragging
-          ? 'scale-[1.02] border-primary bg-primary/10 shadow-glow'
+          ? 'border-primary bg-primary/10 shadow-glow scale-[1.02]'
           : 'border-border hover:border-primary/50 hover:bg-muted/50',
       )}
       onClick={() => document.getElementById('file-input')?.click()}
@@ -98,28 +98,28 @@ export function DropZone({ onFileSelect, disabled = false }: Props) {
           />
           <div
             className={cn(
-              'relative flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br from-primary/20 to-accent/20',
+              'from-primary/20 to-accent/20 relative flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br',
               'transition-transform duration-300',
               isDragging ? 'scale-110' : 'group-hover:scale-105',
             )}
           >
             {isDragging ? (
-              <FileAudio className="h-10 w-10 animate-bounce-subtle text-primary" />
+              <FileAudio className="animate-bounce-subtle text-primary h-10 w-10" />
             ) : (
-              <Upload className="h-10 w-10 text-primary group-hover:animate-bounce-subtle" />
+              <Upload className="text-primary group-hover:animate-bounce-subtle h-10 w-10" />
             )}
           </div>
 
-          <Music className="absolute -top-2 -right-2 h-5 w-5 animate-float text-teal-700 opacity-70" />
-          <Music className="absolute -bottom-1 -left-3 h-4 w-4 animate-float-delayed text-brand-purple opacity-60" />
+          <Music className="animate-float absolute -top-2 -right-2 h-5 w-5 text-teal-700 opacity-70" />
+          <Music className="animate-float-delayed text-brand-purple absolute -bottom-1 -left-3 h-4 w-4 opacity-60" />
         </div>
 
         <div className="space-y-2 text-center">
-          <p className="font-semibold text-foreground text-lg md:text-xl">
+          <p className="text-foreground text-lg font-semibold md:text-xl">
             {t('title')}
           </p>
 
-          <p className="font-medium text-primary text-sm hover:underline">
+          <p className="text-primary text-sm font-medium hover:underline">
             {t('description')}
           </p>
         </div>
@@ -127,7 +127,7 @@ export function DropZone({ onFileSelect, disabled = false }: Props) {
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           {SUPPORTED_FORMATS.map((format) => (
             <span
-              className="rounded-full bg-muted px-2 py-1 font-medium text-muted-foreground text-xs"
+              className="bg-muted text-muted-foreground rounded-full px-2 py-1 text-xs font-medium"
               key={format}
             >
               {format}

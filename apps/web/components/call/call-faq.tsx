@@ -23,11 +23,11 @@ export function CallFaq() {
       className="mx-auto w-full max-w-2xl px-4 pb-8"
       data-testid="call-faq"
     >
-      <h2 className="mb-4 text-center font-semibold text-foreground text-lg">
+      <h2 className="text-foreground mb-4 text-center text-lg font-semibold">
         {callFaq.category}
       </h2>
       <FaqGroupAccordion
-        className="w-full rounded-md border border-border"
+        className="border-border w-full rounded-md border"
         defaultOpen
         itemClassName="border-border px-5"
         questions={callFaq.questions}

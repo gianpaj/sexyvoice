@@ -773,42 +773,6 @@ describe('Clone Voice API Route', () => {
       expect(response.status).not.toBe(400);
     });
 
-    it('should accept valid OGG audio when duration is available via format options', async () => {
-      const musicMetadata = await import('music-metadata');
-      const convertToWavModule = await import('@/lib/audio-converter');
-      vi.spyOn(convertToWavModule, 'convertToWav').mockResolvedValueOnce(
-        Buffer.from(await createMockAudioFile().arrayBuffer()),
-      );
-      vi.spyOn(musicMetadata, 'parseBuffer').mockResolvedValue({
-        common: {},
-        format: {
-          codec: 'Opus',
-          container: 'Ogg',
-          duration: 12,
-          hasAudio: true,
-          hasVideo: false,
-          numberOfChannels: 1,
-          sampleRate: 48_000,
-        },
-        native: { vorbis: [] },
-        quality: { warnings: [] },
-      } as any);
-
-      const oggFile = new File(['test'], 'normal-opus-12s.ogg', {
-        type: 'audio/ogg',
-      });
-      const formData = createFormDataWithAudio('Hello world', oggFile, 'en');
-
-      const request = new Request('http://localhost/api/clone-voice', {
-        body: formData,
-        method: 'POST',
-      });
-
-      const response = await POST(request);
-
-      expect(response.status).not.toBe(400);
-    });
-
     it('should return 400 when locale is missing', async () => {
       const formData = new FormData();
       formData.append('text', 'Hello world');

@@ -96,7 +96,7 @@ export function DataTable({ userId, showApiColumns }: DataTableProps) {
             placeholder={t('ui.filterText')}
             value={(table.getColumn('text')?.getFilterValue() as string) ?? ''}
           />
-          <p className="text-left text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-left text-sm">
             {table.getFilteredRowModel().rows.length} audio files
           </p>
         </div>
@@ -146,7 +146,7 @@ export function DataTable({ userId, showApiColumns }: DataTableProps) {
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
-                className="[&>th]:px-4 [&>th]:text-muted-foreground"
+                className="[&>th]:text-muted-foreground [&>th]:px-4"
                 key={headerGroup.id}
               >
                 {headerGroup.headers.map((header) => (
@@ -166,7 +166,7 @@ export function DataTable({ userId, showApiColumns }: DataTableProps) {
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
-                  className="[&>td]:whitespace-break-spaces [&>td]:p-4"
+                  className="[&>td]:p-4 [&>td]:whitespace-break-spaces"
                   data-state={row.getIsSelected() && 'selected'}
                   key={row.id}
                 >

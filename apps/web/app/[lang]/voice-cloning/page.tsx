@@ -156,20 +156,20 @@ export default async function VoiceCloningPage(props: Props) {
       <Banner banners={activeBanners} />
       <HeaderStatic />
       <main id="main-content">
-        <div className="min-h-screen bg-linear-to-br from-background to-zinc-800">
+        <div className="from-background min-h-screen bg-linear-to-br to-zinc-800">
           <div className="container mx-auto px-4">
             {/* Hero Section */}
             <div className="z-10 space-y-6 pt-10 pb-16 text-center md:pt-16 md:pb-24">
               <div className="hidden md:block">
                 <HeroWaveform />
               </div>
-              <h1 className="text-balance font-bold text-4xl leading-tight sm:text-5xl md:text-6xl">
+              <h1 className="text-4xl leading-tight font-bold text-balance sm:text-5xl md:text-6xl">
                 <span className="text-white/90">{firstPart}</span>
                 {titleRestParts && (
                   <>
                     <br />
                     <span
-                      className="whitespace-break-spaces bg-linear-to-r bg-clip-text text-transparent"
+                      className="bg-linear-to-r bg-clip-text whitespace-break-spaces text-transparent"
                       style={{
                         backgroundImage:
                           'linear-gradient(146deg, hsl(var(--brand-purple)) 0%, hsl(var(--brand-red)) 80%)',
@@ -180,7 +180,7 @@ export default async function VoiceCloningPage(props: Props) {
                   </>
                 )}
               </h1>
-              <p className="mx-auto max-w-2xl whitespace-break-spaces text-pretty text-base text-gray-300 leading-7 sm:text-xl sm:leading-8">
+              <p className="mx-auto max-w-2xl text-base leading-7 text-pretty whitespace-break-spaces text-gray-300 sm:text-xl sm:leading-8">
                 {dictLanding.voiceCloning.hero.subtitle}
               </p>
 
@@ -193,10 +193,10 @@ export default async function VoiceCloningPage(props: Props) {
                 <div className="inline-flex items-center rounded-full bg-fuchsia-600/20 p-3 text-fuchsia-300">
                   <PhoneCall aria-hidden className="size-6" />
                 </div>
-                <h2 className="text-balance font-bold text-3xl text-white md:text-4xl">
+                <h2 className="text-3xl font-bold text-balance text-white md:text-4xl">
                   {dictLanding.voiceCloning.callSection.title}
                 </h2>
-                <p className="mx-auto max-w-2xl text-pretty text-gray-300 text-lg leading-8">
+                <p className="mx-auto max-w-2xl text-lg leading-8 text-pretty text-gray-300">
                   {dictLanding.voiceCloning.callSection.subtitle}
                 </p>
                 <div className="flex flex-col items-center gap-2">
@@ -210,7 +210,7 @@ export default async function VoiceCloningPage(props: Props) {
                       {dictLanding.voiceCloning.callSection.action}
                     </Link>
                   </Button>
-                  <p className="text-pretty text-gray-400 text-xs">
+                  <p className="text-xs text-pretty text-gray-400">
                     {dictLanding.voiceCloning.callSection.note}
                   </p>
                 </div>
@@ -228,10 +228,10 @@ export default async function VoiceCloningPage(props: Props) {
                 <Sparkles className="mr-2 size-4" />
                 <span>{dictLanding.voiceCloning.cta.freeCredits}</span>
               </div>
-              <h2 className="text-balance font-bold text-3xl text-white md:text-4xl">
+              <h2 className="text-3xl font-bold text-balance text-white md:text-4xl">
                 {dictLanding.voiceCloning.cta.title}
               </h2>
-              <p className="mx-auto max-w-2xl text-pretty text-gray-300 text-xl">
+              <p className="mx-auto max-w-2xl text-xl text-pretty text-gray-300">
                 {dictLanding.voiceCloning.cta.subtitle}
               </p>
               <Button
