@@ -101,6 +101,8 @@ Implemented mock/helper files:
 
 - page renders heading, voice selector, textarea, and generate button
 - voice picker fits a small touch viewport and focuses search when tapped
+- Gemini 3.8 is selected by default; retired Gemini 2.5 and 3.1 models have no
+  voice options or model filters
 - successful audio generation with mocked `/api/generate-voice`
 - ratings for a saved result and for individual split segments using their
   distinct audio IDs
