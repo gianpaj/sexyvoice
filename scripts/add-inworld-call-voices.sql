@@ -39,7 +39,9 @@ DO $$
 BEGIN
   IF (SELECT count(*) FROM public.voices
       WHERE model = 'inworld' AND feature = 'call' AND is_public
-        AND name LIKE 'default-g16raugwkppmeeuex7qjla__sexyvoice_%') <> 3 THEN
+        AND name IN ('default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d',
+                     'default-g16raugwkppmeeuex7qjla__sexyvoice_ara',
+                     'default-g16raugwkppmeeuex7qjla__sexyvoice_rex')) <> 3 THEN
     RAISE EXCEPTION 'Expected 3 public Inworld call voices';
   END IF;
 END $$;
