@@ -15,6 +15,8 @@ export function createVoiceChatRoom() {
 }
 
 export function prepareVoiceChatCall() {
+  // The call attempt is timed from this tap, which can precede navigation.
+  const startedAt = performance.now();
   const room = createVoiceChatRoom();
   // iOS needs the original tap to unlock playback and request microphone access.
   const audioReady = room.startAudio();
@@ -39,7 +41,7 @@ export function prepareVoiceChatCall() {
       .catch(() => undefined);
     room.disconnect().catch(() => undefined);
   };
-  return { audioReady, discard, microphoneReady, room };
+  return { audioReady, discard, microphoneReady, room, startedAt };
 }
 
 type PreparedCall = ReturnType<typeof prepareVoiceChatCall>;

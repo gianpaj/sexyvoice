@@ -1,0 +1,304 @@
+import {
+  DisconnectReason,
+  type LocalTrackPublication,
+  type Participant,
+  type Room,
+  RoomEvent,
+  Track,
+} from 'livekit-client';
+
+import {
+  CALL_ATTEMPT_MILESTONES,
+  CALL_ATTEMPT_ROUTE,
+  type CallAttempt,
+  type CallAttemptMilestone,
+} from '@/lib/call-attempt-schema';
+
+type CallAttemptContext = Pick<CallAttempt, 'characterId' | 'model' | 'view'>;
+
+interface ActiveAttempt {
+  cleanups: (() => void)[];
+  context: CallAttemptContext;
+  elapsedMs: CallAttempt['elapsedMs'];
+  ended: boolean;
+  livekitRoom?: Room;
+  reconnects: number;
+  room: string | null;
+  startedAt: number;
+}
+
+// The Network Information API exists only in Chromium browsers.
+interface NetworkEstimate {
+  downlink?: number;
+  effectiveType?: string;
+  rtt?: number;
+}
+
+interface IceCandidateStats {
+  candidateType?: string;
+  protocol?: string;
+  relayProtocol?: string;
+}
+
+// LiveKit Agents publish the agent's state on this participant attribute.
+const AGENT_STATE_ATTRIBUTE = 'lk.agent.state';
+
+// A tab runs one call at a time, so every step on the call path reports to
+// this attempt without passing it through React context.
+let current: ActiveAttempt | null = null;
+
+/**
+ * Starts timing a call from the caller's click. The attempt ends once, when
+ * the character first speaks, a step fails, or the caller leaves, and is then
+ * sent to the server for Axiom.
+ */
+export function startCallAttempt({
+  startedAt = performance.now(),
+  ...context
+}: CallAttemptContext & { startedAt?: number }) {
+  if (current) endAttempt(current, 'abandoned', 'superseded');
+  const attempt: ActiveAttempt = {
+    cleanups: [],
+    context,
+    elapsedMs: {},
+    ended: false,
+    reconnects: 0,
+    room: null,
+    startedAt,
+  };
+  const onPageHide = () => endAttempt(attempt, 'abandoned', 'pagehide');
+  window.addEventListener('pagehide', onPageHide);
+  attempt.cleanups.push(() =>
+    window.removeEventListener('pagehide', onPageHide),
+  );
+  current = attempt;
+}
+
+export function markCallAttempt(
+  milestone: CallAttemptMilestone,
+  details?: { room?: string },
+) {
+  if (!current) return;
+  mark(current, milestone);
+  if (details?.room) current.room = details.room;
+}
+
+/**
+ * Records the LiveKit steps, reconnects, and disconnects of the room this
+ * attempt joins. A join failure also emits `Disconnected`; the caller reports
+ * that failure with LiveKit's error instead.
+ */
+export function watchCallAttempt(room: Room) {
+  const attempt = current;
+  if (!attempt || attempt.ended) return;
+  attempt.livekitRoom = room;
+
+  const checkAgent = (participant: Participant) => {
+    if (!participant.isAgent) return;
+    mark(attempt, 'agentJoined');
+    if (participant.attributes[AGENT_STATE_ATTRIBUTE] === 'speaking') {
+      mark(attempt, 'firstSpeech');
+      endAttempt(attempt, 'spoke', null);
+    }
+  };
+  const onSignalConnected = () => mark(attempt, 'signalConnected');
+  const onConnected = () => {
+    mark(attempt, 'connected');
+    attempt.room ??= room.name;
+    for (const participant of room.remoteParticipants.values()) {
+      checkAgent(participant);
+    }
+  };
+  const onTrackPublished = (publication: LocalTrackPublication) => {
+    if (publication.source === Track.Source.Microphone) {
+      mark(attempt, 'micPublished');
+    }
+  };
+  const onAttributesChanged = (
+    _changed: Record<string, string>,
+    participant: Participant,
+  ) => checkAgent(participant);
+  const onReconnecting = () => {
+    attempt.reconnects += 1;
+  };
+  const onDisconnected = (reason?: DisconnectReason) => {
+    if (reason === DisconnectReason.CLIENT_INITIATED) {
+      endAttempt(attempt, 'abandoned', 'hangup');
+    } else if (attempt.elapsedMs.connected !== undefined) {
+      const name = DisconnectReason[reason ?? DisconnectReason.UNKNOWN_REASON];
+      endAttempt(attempt, 'failed', `disconnected_${name}`);
+    }
+  };
+
+  room.on(RoomEvent.SignalConnected, onSignalConnected);
+  room.on(RoomEvent.Connected, onConnected);
+  room.on(RoomEvent.LocalTrackPublished, onTrackPublished);
+  room.on(RoomEvent.ParticipantConnected, checkAgent);
+  room.on(RoomEvent.ParticipantAttributesChanged, onAttributesChanged);
+  room.on(RoomEvent.Reconnecting, onReconnecting);
+  room.on(RoomEvent.Disconnected, onDisconnected);
+  attempt.cleanups.push(() => {
+    room.off(RoomEvent.SignalConnected, onSignalConnected);
+    room.off(RoomEvent.Connected, onConnected);
+    room.off(RoomEvent.LocalTrackPublished, onTrackPublished);
+    room.off(RoomEvent.ParticipantConnected, checkAgent);
+    room.off(RoomEvent.ParticipantAttributesChanged, onAttributesChanged);
+    room.off(RoomEvent.Reconnecting, onReconnecting);
+    room.off(RoomEvent.Disconnected, onDisconnected);
+  });
+}
+
+/** Ends the attempt as failed. The first reported reason wins. */
+export function failCallAttempt(reason: string) {
+  if (current) endAttempt(current, 'failed', reason);
+}
+
+/** Ends the attempt before the character spoke, at the caller's choice. */
+export function abandonCallAttempt(reason: string) {
+  if (current) endAttempt(current, 'abandoned', reason);
+}
+
+/**
+ * Names an error by LiveKit's connection reason or the error's name. Media
+ * and fetch failures are DOMExceptions, which not every engine makes Errors.
+ */
+export function callErrorReason(error: unknown) {
+  if (typeof error !== 'object' || error === null) return 'unknown';
+  if ('reasonName' in error && typeof error.reasonName === 'string') {
+    return error.reasonName;
+  }
+  if ('name' in error && typeof error.name === 'string') return error.name;
+  return 'unknown';
+}
+
+function mark(attempt: ActiveAttempt, milestone: CallAttemptMilestone) {
+  attempt.elapsedMs[milestone] ??= Math.round(
+    performance.now() - attempt.startedAt,
+  );
+}
+
+function endAttempt(
+  attempt: ActiveAttempt,
+  outcome: CallAttempt['outcome'],
+  reason: string | null,
+) {
+  if (attempt.ended) return;
+  attempt.ended = true;
+  if (current === attempt) current = null;
+  for (const cleanup of attempt.cleanups) cleanup();
+
+  const record = buildRecord(attempt, outcome, reason);
+  // A closing page only lets a request start synchronously.
+  if (reason === 'pagehide') {
+    send(record);
+    return;
+  }
+  readIceRoute(attempt.livekitRoom)
+    .catch(() => ({}))
+    .then((route) =>
+      send({ ...record, network: { ...record.network, ...route } }),
+    )
+    .catch(() => undefined);
+}
+
+function buildRecord(
+  attempt: ActiveAttempt,
+  outcome: CallAttempt['outcome'],
+  reason: string | null,
+): CallAttempt {
+  // Chat calls publish the microphone after the agent joins, so the last
+  // milestone is the latest one in time, not in list order.
+  let reached: CallAttemptMilestone | null = null;
+  for (const milestone of CALL_ATTEMPT_MILESTONES) {
+    const at = attempt.elapsedMs[milestone];
+    if (
+      at !== undefined &&
+      (reached === null || at >= (attempt.elapsedMs[reached] ?? 0))
+    ) {
+      reached = milestone;
+    }
+  }
+  const { connection } = navigator as Navigator & {
+    connection?: NetworkEstimate;
+  };
+  return {
+    characterId: label(attempt.context.characterId),
+    durationMs: Math.round(performance.now() - attempt.startedAt),
+    elapsedMs: attempt.elapsedMs,
+    model: label(attempt.context.model),
+    network: {
+      downlinkMbps: connection?.downlink,
+      effectiveType: connection?.effectiveType || undefined,
+      livekitRegion: attempt.livekitRoom?.serverInfo?.region || undefined,
+      networkRttMs: connection?.rtt,
+      online: navigator.onLine,
+      reconnects: attempt.reconnects,
+    },
+    outcome,
+    reached,
+    reason: label(reason),
+    room: label(attempt.room),
+    view: attempt.context.view,
+  };
+}
+
+// The server rejects the whole record over one oversized or empty label.
+function label(value: string | null) {
+  return value ? value.slice(0, 80) : null;
+}
+
+/** Reads the ICE route the microphone uses to reach LiveKit. */
+async function readIceRoute(
+  room: Room | undefined,
+): Promise<Pick<CallAttempt['network'], 'ice' | 'rttMs'>> {
+  const track = room?.localParticipant.getTrackPublication(
+    Track.Source.Microphone,
+  )?.track;
+  const report = await track?.getRTCStatsReport();
+  if (!report) return {};
+
+  let pair: RTCIceCandidatePairStats | undefined;
+  for (const stats of report.values()) {
+    if (stats.type === 'transport' && stats.selectedCandidatePairId) {
+      pair = report.get(stats.selectedCandidatePairId);
+    }
+  }
+  // Without transport stats (Firefox), the pair in use is the nominated one.
+  for (const stats of report.values()) {
+    if (
+      !pair &&
+      stats.type === 'candidate-pair' &&
+      stats.nominated &&
+      stats.state === 'succeeded'
+    ) {
+      pair = stats;
+    }
+  }
+  if (!pair) return {};
+
+  const local: IceCandidateStats | undefined = report.get(
+    pair.localCandidateId,
+  );
+  const ice =
+    local?.candidateType === 'relay'
+      ? `relay-${local.relayProtocol ?? 'udp'}`
+      : local?.protocol;
+  return {
+    ice: ice || undefined,
+    rttMs:
+      pair.currentRoundTripTime === undefined
+        ? undefined
+        : Math.round(pair.currentRoundTripTime * 1000),
+  };
+}
+
+function send(record: CallAttempt) {
+  // keepalive lets the request outlive the page. sendBeacon is avoided
+  // because content blockers drop beacon requests.
+  fetch(CALL_ATTEMPT_ROUTE, {
+    body: JSON.stringify(record),
+    headers: { 'Content-Type': 'application/json' },
+    keepalive: true,
+    method: 'POST',
+  }).catch(() => undefined);
+}

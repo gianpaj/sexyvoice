@@ -26,6 +26,8 @@ const sdk = vi.hoisted(() => ({
 }));
 const reportAgentUnavailable = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/call-agent-unavailable', () => ({ reportAgentUnavailable }));
+// Call attempts post to Axiom with fetch, which these tests count.
+vi.mock('@/lib/call-attempt');
 vi.mock('@/lib/i18n/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/i18n/navigation')>()),
   useRouter: () => ({ push: sdk.push }),

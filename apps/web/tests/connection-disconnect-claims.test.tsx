@@ -24,6 +24,8 @@ vi.mock('@/hooks/use-playground-state', () => ({
   }),
 }));
 vi.mock('@/lib/characters', () => ({}));
+// Call attempts post to Axiom with fetch, which these tests count.
+vi.mock('@/lib/call-attempt');
 
 afterEach(() => {
   cleanup();

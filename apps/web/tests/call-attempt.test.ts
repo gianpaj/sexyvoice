@@ -1,0 +1,301 @@
+// @vitest-environment jsdom
+import { EventEmitter } from 'node:events';
+import {
+  ConnectionError,
+  DisconnectReason,
+  type Room,
+  RoomEvent,
+  Track,
+} from 'livekit-client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  abandonCallAttempt,
+  callErrorReason,
+  failCallAttempt,
+  markCallAttempt,
+  startCallAttempt,
+  watchCallAttempt,
+} from '@/lib/call-attempt';
+import {
+  CALL_ATTEMPT_ROUTE,
+  callAttemptSchema,
+} from '@/lib/call-attempt-schema';
+
+let now = 0;
+
+function at(ms: number) {
+  now = ms;
+}
+
+function fakeRoom(stats?: Map<string, object>) {
+  const room = Object.assign(new EventEmitter(), {
+    localParticipant: {
+      getTrackPublication: (source: Track.Source) =>
+        stats && source === Track.Source.Microphone
+          ? { track: { getRTCStatsReport: async () => stats } }
+          : undefined,
+    },
+    name: 'ro-room',
+    remoteParticipants: new Map(),
+    serverInfo: { region: 'eu-central' },
+  });
+  return room as unknown as Room & EventEmitter;
+}
+
+function agent(state: string) {
+  return { attributes: { 'lk.agent.state': state }, isAgent: true };
+}
+
+function sent() {
+  return vi
+    .mocked(fetch)
+    .mock.calls.map(([, init]) =>
+      callAttemptSchema.parse(JSON.parse(String(init?.body))),
+    );
+}
+
+beforeEach(() => {
+  at(0);
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { status: 204 })),
+  );
+});
+
+afterEach(() => {
+  abandonCallAttempt('test cleanup');
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('call attempts', () => {
+  it('reports a call that reaches first speech with its timings and network route', async () => {
+    Object.defineProperty(navigator, 'connection', {
+      configurable: true,
+      value: { downlink: 10, effectiveType: '4g', rtt: 50 },
+    });
+    const room = fakeRoom(
+      new Map<string, object>([
+        ['T1', { selectedCandidatePairId: 'CP1', type: 'transport' }],
+        [
+          'CP1',
+          {
+            currentRoundTripTime: 0.084,
+            localCandidateId: 'L1',
+            type: 'candidate-pair',
+          },
+        ],
+        [
+          'L1',
+          { candidateType: 'relay', protocol: 'udp', relayProtocol: 'tls' },
+        ],
+      ]),
+    );
+
+    at(1000);
+    startCallAttempt({
+      characterId: 'character-id',
+      model: 'grok',
+      view: 'call',
+    });
+    at(1100);
+    markCallAttempt('micReady');
+    at(1400);
+    markCallAttempt('token', { room: 'ro-room' });
+    watchCallAttempt(room);
+    at(1600);
+    room.emit(RoomEvent.SignalConnected);
+    at(1700);
+    room.emit(RoomEvent.Connected);
+    at(1800);
+    room.emit(RoomEvent.LocalTrackPublished, {
+      source: Track.Source.Microphone,
+    });
+    at(2500);
+    room.emit(RoomEvent.ParticipantConnected, agent('listening'));
+    room.emit(RoomEvent.Reconnecting);
+    at(3200);
+    room.emit(RoomEvent.ParticipantAttributesChanged, {}, agent('speaking'));
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(fetch).toHaveBeenCalledWith(
+      CALL_ATTEMPT_ROUTE,
+      expect.objectContaining({ keepalive: true, method: 'POST' }),
+    );
+    expect(sent()).toEqual([
+      {
+        characterId: 'character-id',
+        durationMs: 2200,
+        elapsedMs: {
+          agentJoined: 1500,
+          connected: 700,
+          firstSpeech: 2200,
+          micPublished: 800,
+          micReady: 100,
+          signalConnected: 600,
+          token: 400,
+        },
+        model: 'grok',
+        network: {
+          downlinkMbps: 10,
+          effectiveType: '4g',
+          ice: 'relay-tls',
+          livekitRegion: 'eu-central',
+          networkRttMs: 50,
+          online: true,
+          reconnects: 1,
+          rttMs: 84,
+        },
+        outcome: 'spoke',
+        reached: 'firstSpeech',
+        reason: null,
+        room: 'ro-room',
+        view: 'call',
+      },
+    ]);
+
+    // The attempt is over; the later hangup belongs to the call.
+    room.emit(RoomEvent.Disconnected, DisconnectReason.CLIENT_INITIATED);
+    await Promise.resolve();
+    expect(fetch).toHaveBeenCalledOnce();
+    Reflect.deleteProperty(navigator, 'connection');
+  });
+
+  it('keeps the first reason and sends once', async () => {
+    startCallAttempt({ characterId: null, model: null, view: 'call' });
+    failCallAttempt('timeout');
+    failCallAttempt('ServerUnreachable');
+    abandonCallAttempt('hangup');
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(sent()[0]).toMatchObject({
+      outcome: 'failed',
+      reached: null,
+      reason: 'timeout',
+    });
+  });
+
+  it('leaves a failed join to the caller, which reports LiveKit’s reason', async () => {
+    const room = fakeRoom();
+    startCallAttempt({ characterId: null, model: null, view: 'call' });
+    at(300);
+    markCallAttempt('token', { room: 'ro-room' });
+    watchCallAttempt(room);
+    room.emit(RoomEvent.Disconnected, DisconnectReason.JOIN_FAILURE);
+    await Promise.resolve();
+    expect(fetch).not.toHaveBeenCalled();
+
+    failCallAttempt(callErrorReason(ConnectionError.serverUnreachable('down')));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(sent()[0]).toMatchObject({
+      outcome: 'failed',
+      reached: 'token',
+      reason: 'ServerUnreachable',
+      room: 'ro-room',
+    });
+  });
+
+  it.each([
+    [
+      DisconnectReason.SERVER_SHUTDOWN,
+      'failed',
+      'disconnected_SERVER_SHUTDOWN',
+    ],
+    [DisconnectReason.CLIENT_INITIATED, 'abandoned', 'hangup'],
+  ])(
+    'records a connected room that disconnects with reason %s',
+    async (reason, outcome, recorded) => {
+      const room = fakeRoom();
+      startCallAttempt({ characterId: null, model: null, view: 'chat' });
+      watchCallAttempt(room);
+      room.emit(RoomEvent.Connected);
+      room.emit(RoomEvent.Disconnected, reason);
+
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+      expect(sent()[0]).toMatchObject({
+        outcome,
+        reached: 'connected',
+        reason: recorded,
+        room: 'ro-room',
+      });
+    },
+  );
+
+  it('reads the nominated pair when the browser has no transport stats', async () => {
+    const room = fakeRoom(
+      new Map<string, object>([
+        [
+          'CP1',
+          {
+            localCandidateId: 'L1',
+            nominated: true,
+            state: 'succeeded',
+            type: 'candidate-pair',
+          },
+        ],
+        ['L1', { candidateType: 'host', protocol: 'udp' }],
+      ]),
+    );
+    startCallAttempt({ characterId: null, model: null, view: 'call' });
+    watchCallAttempt(room);
+    room.emit(RoomEvent.Connected);
+    failCallAttempt('timeout');
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(sent()[0].network).toMatchObject({ ice: 'udp' });
+    expect(sent()[0].network.rttMs).toBeUndefined();
+  });
+
+  it('takes the latest milestone in time as the one reached', async () => {
+    startCallAttempt({ characterId: null, model: null, view: 'chat' });
+    at(500);
+    markCallAttempt('agentJoined');
+    at(700);
+    markCallAttempt('micPublished');
+    failCallAttempt('timeout');
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(sent()[0].reached).toBe('micPublished');
+  });
+
+  it('sends at once when the page closes', () => {
+    startCallAttempt({ characterId: null, model: null, view: 'call' });
+    markCallAttempt('micReady');
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(sent()).toMatchObject([
+      { outcome: 'abandoned', reached: 'micReady', reason: 'pagehide' },
+    ]);
+  });
+
+  it('times a chat call from the earlier tap and abandons a replaced attempt', async () => {
+    at(400);
+    startCallAttempt({
+      characterId: null,
+      model: null,
+      startedAt: 100,
+      view: 'chat',
+    });
+    startCallAttempt({ characterId: null, model: null, view: 'call' });
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(sent()[0]).toMatchObject({
+      durationMs: 300,
+      outcome: 'abandoned',
+      reason: 'superseded',
+      view: 'chat',
+    });
+  });
+
+  it('names errors by LiveKit reason, then error name', () => {
+    expect(callErrorReason(ConnectionError.serverUnreachable('down'))).toBe(
+      'ServerUnreachable',
+    );
+    expect(callErrorReason(new DOMException('', 'NotAllowedError'))).toBe(
+      'NotAllowedError',
+    );
+    expect(callErrorReason('down')).toBe('unknown');
+  });
+});

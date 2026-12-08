@@ -828,6 +828,42 @@ caps full-event pages at 10. Follow its `Link` header's next cursor when
 include customer data: keep exports out of the repository and shared reports.
 Resolving or muting an issue is a separate action, not part of diagnosis.
 
+## Investigate call attempts
+
+Browser call attempts are in the Axiom `vercel` dataset; the
+[architecture overview](../ARCHITECTURE.md#call-attempt-diagnostics) describes
+the fields. Run these read-only APL queries in Axiom.
+
+Where calls stop, and why:
+
+```kusto
+['vercel']
+| where event == 'call_attempt' and _time > ago(7d)
+| summarize attempts = count() by outcome, reached, reason
+| order by attempts desc
+```
+
+Time to first speech and failure rate by country and ICE route:
+
+```kusto
+['vercel']
+| where event == 'call_attempt' and _time > ago(7d)
+| summarize attempts = count(),
+    failed = countif(outcome == 'failed'),
+    p50 = percentile(['elapsedMs.firstSpeech'], 50),
+    p95 = percentile(['elapsedMs.firstSpeech'], 95)
+  by ['geo.country'], ['network.ice']
+| order by attempts desc
+```
+
+For one failed attempt, look up the agent's side by its `room`:
+
+```kusto
+['livekit-agent']
+| where room == '<room>'
+| order by _time asc
+```
+
 ## Investigate Gemini TTS Errors and Credit Charges
 
 Use this runbook when a user reports that Gemini speech requests failed,

@@ -376,6 +376,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       accessToken: await at.toJwt(),
+      roomName,
       url: process.env.LIVEKIT_URL,
       ...(linked && { conversationId, runtime: PYTHON_CALL_RUNTIME }),
     });
