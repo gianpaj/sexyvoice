@@ -85,6 +85,11 @@ describe('signup demo continuation', () => {
       '/de/dashboard/clone?demo=heike&take=calmSlow',
     ],
     ['de', 'https://evil.com', '/de/dashboard'],
+    ['en', '/de/dashboard/call', '/de/dashboard/call'],
+    ['de', '/xx/dashboard/call', '/de/dashboard'],
+    ['de', '/de/dashboard/call?x=1', '/de/dashboard'],
+    ['de', '/de/dashboard/generate', '/de/dashboard'],
+    ['de', '//evil.com/de/dashboard/call', '/de/dashboard'],
   ])(
     'with locale %s, redirect %s returns to %s',
     async (locale, redirectTo, expected) => {

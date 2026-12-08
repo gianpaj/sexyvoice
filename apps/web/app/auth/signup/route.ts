@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import z from 'zod';
 
-import { getCloneDemoRedirect } from '@/lib/clone/demo-redirect';
+import { getSignupRedirect } from '@/lib/auth/signup-redirect';
 import { isDisposableEmail } from '@/lib/disposable-email';
 import { i18n } from '@/lib/i18n/i18n-config';
 import { createClient } from '@/lib/supabase/server';
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
   const { locale } = result.data;
   // Without a path, /auth/callback sends the new user to the English dashboard.
   const redirectTo =
-    getCloneDemoRedirect(result.data.redirectTo) ??
+    getSignupRedirect(result.data.redirectTo) ??
     (locale ? `/${locale}/dashboard` : null);
   const emailRedirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback${redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : ''}`;
 

@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { useSearchParam } from '@/hooks/use-search-param';
-import { getCloneDemoRedirect } from '@/lib/clone/demo-redirect';
+import { getSignupRedirect } from '@/lib/auth/signup-redirect';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { LogosGoogleIcon } from '@/lib/icons';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -39,6 +39,7 @@ export function LoginForm({ lang }: { lang: Locale }) {
     redirectTo?.startsWith('/') && !redirectTo.startsWith('//')
       ? redirectTo
       : `/${lang}/dashboard/generate`;
+  const signupRedirect = getSignupRedirect(nextPath);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,9 +143,7 @@ export function LoginForm({ lang }: { lang: Locale }) {
           className="text-blue-600 hover:text-blue-500"
           href={{
             pathname: `/${lang}/signup`,
-            query: getCloneDemoRedirect(nextPath)
-              ? { redirect_to: getCloneDemoRedirect(nextPath) }
-              : {},
+            query: signupRedirect ? { redirect_to: signupRedirect } : {},
           }}
           prefetch={false}
         >
