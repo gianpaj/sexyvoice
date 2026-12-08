@@ -1,7 +1,7 @@
 -- Run with pnpm test:db after applying migrations to local Supabase.
 begin;
 set local search_path = public, extensions;
-select plan(14);
+select plan(17);
 
 select ok((select relrowsecurity from pg_catalog.pg_class where oid = 'public.memory_save_jobs'::regclass),
   'memory save jobs have RLS');
@@ -11,6 +11,9 @@ select ok(not has_table_privilege('anon', 'public.memory_save_jobs', 'SELECT,INS
 select ok(not has_function_privilege('authenticated', 'public.claim_memory_save_job(integer)', 'EXECUTE')
   and not has_function_privilege('anon', 'public.claim_memory_save_job(integer)', 'EXECUTE'),
   'callers cannot claim memory save jobs');
+select ok(not has_function_privilege('authenticated', 'public.cancel_memory_saves(uuid)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.cancel_memory_saves(uuid)', 'EXECUTE'),
+  'callers cannot cancel memory saves directly');
 
 -- Jobs already on a developer's database would compete for claims. The
 -- rollback restores them.
@@ -119,7 +122,20 @@ select is_empty(
   'a retry waits for its time'
 );
 
+select is(
+  public.cancel_memory_saves('11111111-1111-4111-8111-111111111111'),
+  2,
+  'cancelling a user''s saves deletes their jobs, failed ones too'
+);
+select results_eq(
+  $$ select call_session_id from public.memory_save_jobs $$,
+  $$ values ('66666666-6666-4666-8666-666666666666'::uuid) $$,
+  'cancelling leaves other users'' saves'
+);
+
 reset role;
+insert into public.memory_save_jobs (call_session_id, segments) values
+  ('33333333-3333-4333-8333-333333333333', '[]');
 delete from public.call_sessions where id = '33333333-3333-4333-8333-333333333333';
 select is_empty(
   $$ select * from public.memory_save_jobs

@@ -831,6 +831,56 @@ declare type Database = {
           },
         ];
       };
+      memory_save_jobs: {
+        Row: {
+          attempts: number;
+          call_session_id: string;
+          created_at: string;
+          last_error: string | null;
+          lease_id: string | null;
+          leased_until: string | null;
+          run_after: string;
+          segments: Json;
+          segments_done: number;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          attempts?: number;
+          call_session_id: string;
+          created_at?: string;
+          last_error?: string | null;
+          lease_id?: string | null;
+          leased_until?: string | null;
+          run_after?: string;
+          segments: Json;
+          segments_done?: number;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          attempts?: number;
+          call_session_id?: string;
+          created_at?: string;
+          last_error?: string | null;
+          lease_id?: string | null;
+          leased_until?: string | null;
+          run_after?: string;
+          segments?: Json;
+          segments_done?: number;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'memory_save_jobs_call_session_id_fkey';
+            columns: ['call_session_id'];
+            isOneToOne: true;
+            referencedRelation: 'call_sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
@@ -1250,6 +1300,23 @@ declare type Database = {
           p_started_at: string;
         };
         Returns: boolean;
+      };
+      cancel_memory_saves: {
+        Args: { p_user_id: string };
+        Returns: number;
+      };
+      claim_memory_save_job: {
+        Args: { p_lease_seconds: number };
+        Returns: {
+          attempts: number;
+          call_session_id: string;
+          created_at: string;
+          lease_id: string;
+          messages: Json;
+          segments: Json;
+          segments_done: number;
+          user_id: string;
+        }[];
       };
       conversation_text_parts_valid: {
         Args: { parts: Json };

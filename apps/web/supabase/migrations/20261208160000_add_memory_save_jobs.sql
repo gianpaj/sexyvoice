@@ -113,3 +113,25 @@ $$;
 
 revoke all on function public.claim_memory_save_job(integer) from public, anon, authenticated;
 grant execute on function public.claim_memory_save_job(integer) to service_role;
+
+-- "Delete all memories" and account deletion cancel the user's queued saves,
+-- so none writes the deleted memories back. The processor checks its lease
+-- before each extraction and write, so a save already running stops too.
+create function public.cancel_memory_saves(p_user_id uuid)
+returns integer
+language sql
+volatile
+security invoker
+set search_path = ''
+as $$
+  with cancelled as (
+    delete from public.memory_save_jobs j
+      using public.call_sessions s
+      where s.id = j.call_session_id and s.user_id = p_user_id
+      returning 1
+  )
+  select pg_catalog.count(*)::integer from cancelled;
+$$;
+
+revoke all on function public.cancel_memory_saves(uuid) from public, anon, authenticated;
+grant execute on function public.cancel_memory_saves(uuid) to service_role;
