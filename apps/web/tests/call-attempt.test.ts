@@ -301,6 +301,28 @@ describe('call attempts', () => {
     expect(sent()[0].reached).toBe('micPublished');
   });
 
+  it('counts a microphone LiveKit opened itself as ready when it publishes', () => {
+    const room = fakeRoom();
+    startCallAttempt({
+      characterId: null,
+      model: null,
+      view: 'voice-spike',
+    }).watch(room);
+    at(200);
+    room.emit(RoomEvent.Connected);
+    room.emit(RoomEvent.ParticipantConnected, agent('listening'));
+    at(500);
+    room.emit(RoomEvent.LocalTrackPublished, {
+      source: Track.Source.Microphone,
+    });
+    failCallAttempt('timeout');
+
+    expect(sent()[0]).toMatchObject({
+      elapsedMs: { micPublished: 500, micReady: 500 },
+      reached: 'micPublished',
+    });
+  });
+
   it('sends at once when the page closes', () => {
     startCallAttempt({ characterId: null, model: null, view: 'call' }).mark(
       'micReady',

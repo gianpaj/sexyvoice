@@ -362,8 +362,6 @@ export function LiveKitVoiceChat({
         const microphone = pendingMicrophone.current;
         if (microphone) await current.localParticipant.publishTrack(microphone);
         else await current.localParticipant.setMicrophoneEnabled(true);
-        // Without an earlier capture, LiveKit captures the microphone here.
-        attempt.mark('micReady');
         if (active.current !== current) {
           await current.localParticipant.setMicrophoneEnabled(false);
           return;

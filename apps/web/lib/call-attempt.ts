@@ -137,6 +137,8 @@ function watch(attempt: ActiveAttempt, room: Room) {
   };
   const onTrackPublished = (publication: LocalTrackPublication) => {
     if (publication.source === Track.Source.Microphone) {
+      // Publishing proves capture when LiveKit opened the microphone itself.
+      mark(attempt, 'micReady');
       mark(attempt, 'micPublished');
       snapshotRoute(attempt, room);
     }

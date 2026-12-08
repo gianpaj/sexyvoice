@@ -302,10 +302,8 @@ describe('JS browser call', () => {
       room.emit('participant', { identity: 'python', attributes: {} }),
     );
     expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
-    attempt.mark.mockClear();
     await act(async () => room.emit('participant', jsAgent));
     await screen.findByText('In call');
-    expect(attempt.mark).toHaveBeenCalledWith('micReady');
     expect(room.localParticipant.performRpc).toHaveBeenCalledWith(
       expect.objectContaining({
         destinationIdentity: 'agent-js',
