@@ -799,36 +799,46 @@ describe('Python Inworld call on the chat page', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('opens a fresh conversation when calling again from the summary', async () => {
-    const freshId = '60606060-6060-4060-8060-606060606062';
-    const openConversation = vi.fn().mockResolvedValue(freshId);
-    const { room, conversationId } = await startPythonCall(true, {
-      openConversation,
-      recordingEnabled: true,
-    });
-    await admitPythonAgent(room);
-    fireEvent.click(screen.getByRole('button', { name: 'End call' }));
-    const callAgain = await screen.findByRole('button', { name: 'Call again' });
-    await waitFor(() => expect(callAgain).toBeEnabled());
-    fireEvent.click(callAgain);
+  it.each([
+    [false, ''],
+    [true, '&record=1'],
+  ])(
+    'opens a fresh conversation when calling again with recording=%s',
+    async (recordingEnabled, recordQuery) => {
+      const freshId = '60606060-6060-4060-8060-606060606062';
+      const openConversation = vi.fn().mockResolvedValue(freshId);
+      const { room, conversationId } = await startPythonCall(true, {
+        openConversation,
+        recordingEnabled,
+      });
+      await admitPythonAgent(room);
+      fireEvent.click(screen.getByRole('button', { name: 'End call' }));
+      const callAgain = await screen.findByRole('button', {
+        name: 'Call again',
+      });
+      await waitFor(() => expect(callAgain).toBeEnabled());
+      fireEvent.click(callAgain);
 
-    await waitFor(() =>
-      expect(sdk.push).toHaveBeenCalledWith(
-        `/dashboard/call?conversation=${freshId}&record=1`,
-      ),
-    );
-    expect(openConversation).toHaveBeenCalledOnce();
-    expect(sdk.rooms[1].startAudio).toHaveBeenCalledOnce();
-    expect(
-      vi.mocked(fetch).mock.calls.filter(([url]) => url === '/api/call-token'),
-    ).toHaveLength(1);
-    expect(new URL(window.location.href).searchParams.get('conversation')).toBe(
-      conversationId,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
-    expect(await screen.findByText('Earlier text')).toBeVisible();
-    window.history.replaceState(null, '', '/');
-  });
+      await waitFor(() =>
+        expect(sdk.push).toHaveBeenCalledWith(
+          `/dashboard/call?conversation=${freshId}${recordQuery}`,
+        ),
+      );
+      expect(openConversation).toHaveBeenCalledOnce();
+      expect(sdk.rooms[1].startAudio).toHaveBeenCalledOnce();
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.filter(([url]) => url === '/api/call-token'),
+      ).toHaveLength(1);
+      expect(
+        new URL(window.location.href).searchParams.get('conversation'),
+      ).toBe(conversationId);
+      fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+      expect(await screen.findByText('Earlier text')).toBeVisible();
+      window.history.replaceState(null, '', '/');
+    },
+  );
 
   it('keeps the ended room and note when call feedback needs a retry', async () => {
     const { room } = await startPythonCall();
