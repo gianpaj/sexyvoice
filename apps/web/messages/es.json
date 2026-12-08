@@ -11,7 +11,8 @@
       "signInWithGoogle": "Iniciar sesión con Google",
       "noAccount": "¿No tienes una cuenta?",
       "signUp": "Regístrate",
-      "error": "Correo o contraseña inválidos"
+      "error": "Correo o contraseña inválidos",
+      "linkFailed": "Ese enlace no te ha iniciado sesión. Puede que tu correo ya esté confirmado: prueba a iniciar sesión."
     },
     "signup": {
       "title": "Crear una cuenta",
@@ -38,7 +39,8 @@
       "backToLogin": "Volver al inicio de sesión",
       "errors": {
         "generic": "No se pudo restablecer la contraseña",
-        "email_required": "Correo electrónico requerido"
+        "email_required": "Correo electrónico requerido",
+        "link_failed": "Ese enlace ha caducado o se abrió en otro navegador. Escribe tu correo para recibir uno nuevo."
       }
     },
     "updatePassword": {
@@ -58,7 +60,7 @@
   },
   "cliLogin": {
     "title": "Conectar CLI",
-    "description": "Elige una clave API existente para rotarla hacia tu CLI, o crea una nueva si esta cuenta todavía no tiene una.",
+    "description": "Crea una clave API para esta CLI o elige una clave existente para rotarla.",
     "invalidRequest": {
       "title": "Solicitud de inicio de sesión de CLI no válida",
       "description": "Falta la URL de callback o no es una dirección localhost."
@@ -70,10 +72,11 @@
       "never": "Nunca"
     },
     "createNew": {
-      "label": "Crear una clave nueva en su lugar",
-      "description": "Usa esto si no quieres rotar una clave existente.",
+      "label": "Crear una clave nueva",
+      "description": "Usa una clave exclusiva para la CLI, separada de otras integraciones.",
       "placeholder": "CLI",
-      "paidOnly": "Crear nuevas claves API todavía requiere una cuenta de pago."
+      "paidOnly": "Para crear claves API necesitas una cuenta de pago.",
+      "keyLimit": "Has alcanzado el límite de claves activas. Revoca una clave en el panel para liberar espacio."
     },
     "actions": {
       "connecting": "Conectando...",

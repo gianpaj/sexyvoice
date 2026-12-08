@@ -11,7 +11,8 @@
       "signInWithGoogle": "Se connecter avec Google",
       "noAccount": "Vous n'avez pas de compte ?",
       "signUp": "S'inscrire",
-      "error": "E-mail ou mot de passe invalide"
+      "error": "E-mail ou mot de passe invalide",
+      "linkFailed": "Ce lien ne vous a pas connecté. Votre e-mail est peut-être déjà confirmé : essayez de vous connecter."
     },
     "signup": {
       "title": "Créer un compte",
@@ -38,7 +39,8 @@
       "backToLogin": "Retour à la connexion",
       "errors": {
         "generic": "Impossible de réinitialiser le mot de passe",
-        "email_required": "L'e-mail est requis"
+        "email_required": "L'e-mail est requis",
+        "link_failed": "Ce lien a expiré ou a été ouvert dans un autre navigateur. Saisissez votre e-mail pour en recevoir un nouveau."
       }
     },
     "updatePassword": {
@@ -58,7 +60,7 @@
   },
   "cliLogin": {
     "title": "Connecter la CLI",
-    "description": "Choisissez une clé API existante à faire pivoter vers votre CLI, ou créez-en une nouvelle si ce compte n'en possède pas encore.",
+    "description": "Créez une clé API pour cette CLI ou choisissez une clé existante à renouveler.",
     "invalidRequest": {
       "title": "Requête de connexion CLI invalide",
       "description": "L'URL de rappel est manquante ou n'est pas une adresse localhost."
@@ -70,10 +72,11 @@
       "never": "Jamais"
     },
     "createNew": {
-      "label": "Créer plutôt une nouvelle clé",
-      "description": "Utilisez cette option si vous ne souhaitez pas faire pivoter une clé existante.",
+      "label": "Créer une clé",
+      "description": "Utilisez une clé dédiée à la CLI, distincte de celles de vos autres intégrations.",
       "placeholder": "CLI",
-      "paidOnly": "La création de nouvelles clés API nécessite toujours un compte payant."
+      "paidOnly": "La création de clés API nécessite un compte payant.",
+      "keyLimit": "Vous avez atteint la limite de clés actives. Révoquez une clé dans le tableau de bord pour libérer une place."
     },
     "actions": {
       "connecting": "Connexion en cours...",

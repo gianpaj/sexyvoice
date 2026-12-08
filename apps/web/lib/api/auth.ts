@@ -9,6 +9,8 @@ const API_KEY_RANDOM_LENGTH = 32;
 const API_KEY_PREFIX_LENGTH = 12;
 const API_KEY_REGEX = new RegExp(`^${API_KEY_PREFIX}[A-Za-z0-9]{32}$`);
 
+export const MAX_ACTIVE_API_KEYS = 10;
+
 function createRandomAlphaNumeric(length: number): string {
   const alphabet =
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';

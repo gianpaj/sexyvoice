@@ -51,6 +51,7 @@ interface InworldCallViewProps {
   onType: () => void;
   preset: Preset;
   ready: boolean;
+  recordingEnabled?: boolean;
   renderIdle: (recording: CallRecordingFiles) => ReactNode;
   sendDisabled: boolean;
   sendWithMic: boolean;
@@ -68,6 +69,7 @@ export function InworldCallView({
   active,
   preset,
   ready,
+  recordingEnabled,
   renderIdle,
   status,
   error,
@@ -241,7 +243,7 @@ export function InworldCallView({
           >
             <Keyboard aria-hidden="true" />
           </button>
-          {canRecordCalls() && (
+          {recordingEnabled && canRecordCalls() && (
             <RecordButton
               buttonClass={round}
               disabled={!ready}

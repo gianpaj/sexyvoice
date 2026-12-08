@@ -11,7 +11,8 @@
       "signInWithGoogle": "Über Google anmelden",
       "noAccount": "Haben Sie noch kein Konto?",
       "signUp": "Registrieren",
-      "error": "Ungültige E-Mail-Adresse oder Passwort"
+      "error": "Ungültige E-Mail-Adresse oder Passwort",
+      "linkFailed": "Dieser Link hat Sie nicht angemeldet. Ihre E-Mail-Adresse ist möglicherweise schon bestätigt. Bitte melden Sie sich an."
     },
     "signup": {
       "title": "Konto erstellen",
@@ -38,7 +39,8 @@
       "backToLogin": "Zurück zum Login",
       "errors": {
         "generic": "Passwort konnte nicht zurückgesetzt werden",
-        "email_required": "E-Mail ist erforderlich"
+        "email_required": "E-Mail ist erforderlich",
+        "link_failed": "Dieser Link ist abgelaufen oder wurde in einem anderen Browser geöffnet. Geben Sie Ihre E-Mail-Adresse ein, um einen neuen zu erhalten."
       }
     },
     "updatePassword": {
@@ -58,7 +60,7 @@
   },
   "cliLogin": {
     "title": "CLI verbinden",
-    "description": "Wählen Sie einen vorhandenen API-Schlüssel aus, den Sie für Ihre CLI rotieren möchten, oder erstellen Sie einen neuen, wenn dieses Konto noch keinen hat.",
+    "description": "Erstellen Sie einen API-Schlüssel für diese CLI oder wählen Sie einen vorhandenen Schlüssel zum Rotieren aus.",
     "invalidRequest": {
       "title": "Ungültige CLI-Anmeldeanforderung",
       "description": "Die Callback-URL fehlt oder ist keine localhost-Adresse."
@@ -70,10 +72,11 @@
       "never": "Nie"
     },
     "createNew": {
-      "label": "Stattdessen neuen Schlüssel erstellen",
-      "description": "Verwenden Sie dies, wenn Sie keinen vorhandenen Schlüssel rotieren möchten.",
+      "label": "Neuen Schlüssel erstellen",
+      "description": "Verwenden Sie für die CLI einen eigenen Schlüssel, getrennt von anderen Integrationen.",
       "placeholder": "CLI",
-      "paidOnly": "Das Erstellen neuer API-Schlüssel erfordert weiterhin ein kostenpflichtiges Konto."
+      "paidOnly": "Zum Erstellen von API-Schlüsseln ist ein kostenpflichtiges Konto erforderlich.",
+      "keyLimit": "Sie haben das Limit für aktive Schlüssel erreicht. Widerrufen Sie einen Schlüssel im Dashboard, um Platz zu schaffen."
     },
     "actions": {
       "connecting": "Verbindung wird hergestellt...",

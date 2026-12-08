@@ -11,7 +11,8 @@
       "signInWithGoogle": "Sign in with Google",
       "noAccount": "Don't have an account?",
       "signUp": "Sign up",
-      "error": "Invalid email or password"
+      "error": "Invalid email or password",
+      "linkFailed": "That email link didn't sign you in. Your email may already be confirmed, so try signing in."
     },
     "signup": {
       "title": "Create an account",
@@ -38,7 +39,8 @@
       "backToLogin": "Back to Login",
       "errors": {
         "generic": "Could not reset password",
-        "email_required": "Email is required"
+        "email_required": "Email is required",
+        "link_failed": "That reset link has expired or was opened in another browser. Enter your email to get a new one."
       }
     },
     "updatePassword": {
@@ -58,7 +60,7 @@
   },
   "cliLogin": {
     "title": "Connect CLI",
-    "description": "Pick an existing API key to rotate into your CLI, or create a fresh one if this account does not have one yet.",
+    "description": "Create an API key for this CLI, or choose an existing key to rotate.",
     "invalidRequest": {
       "title": "Invalid CLI login request",
       "description": "The callback URL is missing or is not a localhost address."
@@ -70,10 +72,11 @@
       "never": "Never"
     },
     "createNew": {
-      "label": "Create new key instead",
-      "description": "Use this if you do not want to rotate an existing key.",
+      "label": "Create a new key",
+      "description": "Keep the CLI key separate from other integrations.",
       "placeholder": "CLI",
-      "paidOnly": "Creating new API keys still requires a paid account."
+      "paidOnly": "Creating API keys requires a paid account.",
+      "keyLimit": "You reached the active key limit. Revoke a key in the dashboard to make room."
     },
     "actions": {
       "connecting": "Connecting...",

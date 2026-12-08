@@ -10,13 +10,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSearchParam } from '@/hooks/use-search-param';
-import { getCloneDemoRedirect } from '@/lib/clone/demo-redirect';
+import { getSignupRedirect } from '@/lib/auth/signup-redirect';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { LogosGoogleIcon } from '@/lib/icons';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export function SignUpForm({ lang }: { lang: Locale }) {
-  const redirectTo = getCloneDemoRedirect(useSearchParam('redirect_to'));
+  const redirectTo = getSignupRedirect(useSearchParam('redirect_to'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +66,7 @@ export function SignUpForm({ lang }: { lang: Locale }) {
       const res = await fetch('/auth/signup', {
         body: JSON.stringify({
           email,
+          locale: lang,
           password,
           ...(redirectTo ? { redirectTo } : {}),
         }),

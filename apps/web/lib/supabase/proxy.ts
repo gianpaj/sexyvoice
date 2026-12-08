@@ -1,7 +1,7 @@
 import { captureException, captureMessage } from '@sentry/nextjs';
 import { type NextRequest, NextResponse } from 'next/server';
 
-import { getCloneDemoRedirect } from '@/lib/clone/demo-redirect';
+import { getSignupRedirect } from '@/lib/auth/signup-redirect';
 import { isE2E } from '@/lib/e2e-mode';
 import { routing } from '@/src/i18n/routing';
 import { getVerifiedClaims } from './auth';
@@ -82,10 +82,11 @@ export const updateSession = async (
 
     if (!isAuthenticated && dashboardPath) {
       const loginUrl = new URL(`/${locale}/login`, request.url);
-      const demoRedirect = getCloneDemoRedirect(
+      const signupRedirect = getSignupRedirect(
         pathname + request.nextUrl.search,
       );
-      if (demoRedirect) loginUrl.searchParams.set('redirect_to', demoRedirect);
+      if (signupRedirect)
+        loginUrl.searchParams.set('redirect_to', signupRedirect);
       const redirectResponse = redirectWithSupabaseCookies(
         loginUrl,
         supabaseResponse,
@@ -173,11 +174,11 @@ export const updateSession = async (
         : pathname;
 
     if (isAuthenticated && authRoutes.includes(normalizedPathname)) {
-      const demoRedirect = getCloneDemoRedirect(
+      const signupRedirect = getSignupRedirect(
         request.nextUrl.searchParams.get('redirect_to'),
       );
       return redirectWithSupabaseCookies(
-        new URL(demoRedirect ?? `/${locale}/dashboard/generate`, request.url),
+        new URL(signupRedirect ?? `/${locale}/dashboard/generate`, request.url),
         supabaseResponse,
       );
     }

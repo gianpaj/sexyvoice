@@ -451,9 +451,12 @@ actions. Reference downloads do not replace a file or recording the user has
 selected while the download was pending.
 
 The landing CTA carries `demo` and `take` into `/[lang]/dashboard/clone`.
-`apps/web/lib/clone/demo-redirect.ts` allows only supported voice/take pairs through
-login, signup, OAuth, and email confirmation. Other signup redirects use the
-default callback. The public cloning page ends with a section that links to
+`apps/web/lib/auth/signup-redirect.ts` decides which `redirect_to` values
+survive login, signup, OAuth, and email confirmation: supported voice/take pairs
+(checked in `apps/web/lib/clone/demo-redirect.ts`) and `/{locale}/dashboard/call`.
+The voice call blog posts send signups to the call page. The voice call landing
+page sends both signups and logins there, instead of text-to-speech. Other email signups return to
+`/{locale}/dashboard` in the signup language. The public cloning page ends with a section that links to
 `/[lang]/voice-call`, and the voice call page links back to it.
 
 ## Real-time AI Voice Calls
@@ -552,7 +555,10 @@ remain until erased with the Profile page's delete action, which calls
 Account deletion also erases every memory row and its embedding across all
 character scopes. Both deletion paths use `lib/supabase/memories.ts` to filter
 by the authenticated user. A failed memory erasure blocks the account-deletion
-success response and is reported to Sentry.
+success response and is reported to Sentry. A call that was running at the
+erasure cannot restore its memories or transcript: the agent checks
+`call_session_erased` before saving memories, and a `call_sessions` trigger
+keeps that call's transcript empty.
 
 ### Call Setup
 
@@ -568,7 +574,8 @@ offers Call again and editing. The in-call timer starts when the agent first
 reports `listening`, `thinking` or `speaking`, which is when the SexyCall agent
 starts billing.
 
-The in-call Record button offers Voice only or Voice and video.
+Add `?record=1` to the call page URL to show the Record button on supported
+browsers. The button offers Voice only or Voice and video.
 `hooks/use-call-recording.ts` records in the browser: a stereo audio file (the
 user on the left, the character on the right) and, for video, a square video of
 the avatar, name and timer. A recording stops when the user stops it or the

@@ -11,7 +11,8 @@
       "signInWithGoogle": "Accedi con Google",
       "noAccount": "Non hai un account?",
       "signUp": "Registrati",
-      "error": "Email o password non validi"
+      "error": "Email o password non validi",
+      "linkFailed": "Quel link non ti ha fatto accedere. La tua email potrebbe essere già confermata: prova ad accedere."
     },
     "signup": {
       "title": "Crea un account",
@@ -38,7 +39,8 @@
       "backToLogin": "Torna al login",
       "errors": {
         "generic": "Impossibile reimpostare la password",
-        "email_required": "L'email è obbligatoria"
+        "email_required": "L'email è obbligatoria",
+        "link_failed": "Il link è scaduto o è stato aperto in un altro browser. Inserisci la tua email per riceverne uno nuovo."
       }
     },
     "updatePassword": {
@@ -58,7 +60,7 @@
   },
   "cliLogin": {
     "title": "Collega CLI",
-    "description": "Scegli una chiave API esistente da ruotare verso la CLI oppure creane una nuova se questo account non ne ha ancora una.",
+    "description": "Crea una chiave API per questa CLI oppure scegli una chiave esistente da ruotare.",
     "invalidRequest": {
       "title": "Richiesta di accesso CLI non valida",
       "description": "L'URL di callback manca oppure non è un indirizzo localhost."
@@ -70,10 +72,11 @@
       "never": "Mai"
     },
     "createNew": {
-      "label": "Crea invece una nuova chiave",
-      "description": "Usa questa opzione se non vuoi ruotare una chiave esistente.",
+      "label": "Crea una nuova chiave",
+      "description": "Usa una chiave dedicata alla CLI, separata da quelle delle altre integrazioni.",
       "placeholder": "CLI",
-      "paidOnly": "La creazione di nuove chiavi API richiede ancora un account a pagamento."
+      "paidOnly": "Per creare chiavi API serve un account a pagamento.",
+      "keyLimit": "Hai raggiunto il limite di chiavi attive. Revoca una chiave nella dashboard per fare spazio."
     },
     "actions": {
       "connecting": "Connessione in corso...",

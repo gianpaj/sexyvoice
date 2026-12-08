@@ -11,7 +11,8 @@
       "signInWithGoogle": "Log ind med Google",
       "noAccount": "Har du ikke en konto?",
       "signUp": "Opret konto",
-      "error": "Ugyldig e-mail eller adgangskode"
+      "error": "Ugyldig e-mail eller adgangskode",
+      "linkFailed": "Linket loggede dig ikke ind. Din e-mail er måske allerede bekræftet, så prøv at logge ind."
     },
     "signup": {
       "title": "Opret en konto",
@@ -38,7 +39,8 @@
       "backToLogin": "Tilbage til login",
       "errors": {
         "generic": "Kunne ikke nulstille adgangskode",
-        "email_required": "E-mail er påkrævet"
+        "email_required": "E-mail er påkrævet",
+        "link_failed": "Linket er udløbet eller blev åbnet i en anden browser. Indtast din e-mail for at få et nyt."
       }
     },
     "updatePassword": {
@@ -58,7 +60,7 @@
   },
   "cliLogin": {
     "title": "Forbind CLI",
-    "description": "Vælg en eksisterende API-nøgle, der skal roteres til din CLI, eller opret en ny, hvis kontoen endnu ikke har en.",
+    "description": "Opret en API-nøgle til denne CLI, eller vælg en eksisterende nøgle at rotere.",
     "invalidRequest": {
       "title": "Ugyldig CLI-loginanmodning",
       "description": "Callback-URL'en mangler eller er ikke en localhost-adresse."
@@ -70,10 +72,11 @@
       "never": "Aldrig"
     },
     "createNew": {
-      "label": "Opret ny nøgle i stedet",
-      "description": "Brug dette, hvis du ikke vil rotere en eksisterende nøgle.",
+      "label": "Opret en ny nøgle",
+      "description": "Hold CLI-nøglen adskilt fra andre integrationer.",
       "placeholder": "CLI",
-      "paidOnly": "Oprettelse af nye API-nøgler kræver stadig en betalt konto."
+      "paidOnly": "Du skal have en betalt konto for at oprette API-nøgler.",
+      "keyLimit": "Du har nået grænsen for aktive nøgler. Tilbagekald en nøgle i kontrolpanelet for at gøre plads."
     },
     "actions": {
       "connecting": "Forbinder...",
