@@ -34,10 +34,11 @@ profile, credit balance and internal cost history remain intact.
   including topics, requests and summaries.
 - Record `erased_at` with each erasure. A call that started at or before it
   cannot write its content back, however long it runs. A trigger keeps that
-  call's transcript empty while its billing updates still land, and the agent
-  calls `call_session_erased` before saving the call's memories. Memory writes
-  are also rejected until the deadline, which catches a flush racing the
-  erasure itself.
+  call's transcript empty while its billing updates still land, and the
+  memory processor calls `call_session_erased` before each extraction and
+  write of the call's queued save. Account deletion also cancels the user's
+  queued saves. Memory writes are also rejected until the deadline, which
+  catches a save racing the erasure itself.
 
 ## Rejected options
 
