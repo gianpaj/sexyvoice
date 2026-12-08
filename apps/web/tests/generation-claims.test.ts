@@ -551,6 +551,10 @@ describe('Generation route claims authentication', () => {
       vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
       const regular = await callToken(jsonRequest('call-token', callBody));
       expect(regular.status).toBe(200);
+      // The browser reports its call attempt under the room it was given.
+      const { roomName } = await regular.json();
+      expect(roomName).toMatch(/^ro-/);
+      expect(mocks.roomConfig.mock.lastCall?.[0]?.name).toBe(roomName);
       expect(mocks.roomConfig.mock.lastCall?.[0]?.agents).toMatchObject([
         { agentName: agentName ?? 'sexycall', metadata: '' },
       ]);

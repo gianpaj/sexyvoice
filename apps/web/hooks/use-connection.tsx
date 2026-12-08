@@ -15,6 +15,11 @@ import { toast } from 'sonner';
 
 import type { PlaygroundState } from '@/data/playground-state';
 import {
+  abandonCallAttempt,
+  callErrorReason,
+  startCallAttempt,
+} from '@/lib/call-attempt';
+import {
   acquireCallMicrophone,
   isUsableMicrophone,
   type MicrophoneError,
@@ -92,6 +97,11 @@ export const ConnectionProvider = ({
     }
 
     const resolvedState = helpers.getStateWithFullInstructions(pgState);
+    const attempt = startCallAttempt({
+      characterId: pgState.selectedPresetId,
+      model: resolvedState.sessionConfig.model,
+      view: 'call',
+    });
     const request = new AbortController();
     pendingConnection.current = request;
     let keepMicrophone = false;
@@ -102,12 +112,17 @@ export const ConnectionProvider = ({
       const result = await acquireCallMicrophone(request.signal);
       if (typeof result === 'string') {
         if (result === 'denied') setMicrophoneStatus('blocked');
+        attempt.fail(`mic_${result}`);
         return result;
       }
       track = result;
       request.signal.throwIfAborted();
-      if (!isUsableMicrophone(track)) return 'unavailable';
+      if (!isUsableMicrophone(track)) {
+        attempt.fail('mic_unavailable');
+        return 'unavailable';
+      }
       setMicrophoneStatus('ready');
+      attempt.mark('micReady');
       microphone.current = track;
       timeout = setTimeout(() => {
         tokenTimedOut = true;
@@ -121,6 +136,7 @@ export const ConnectionProvider = ({
       });
 
       if (!response.ok) {
+        attempt.fail(`http_${response.status}`);
         if (response.status === 402) {
           invalidateCredits(queryClient).catch(() => undefined);
           toast.error(
@@ -132,9 +148,13 @@ export const ConnectionProvider = ({
         throw new Error('Failed to fetch token');
       }
 
-      const { accessToken, url } = await response.json();
+      const { accessToken, roomName, url } = await response.json();
       request.signal.throwIfAborted();
-      if (!isUsableMicrophone(track)) return 'unavailable';
+      attempt.mark('token', { room: roomName });
+      if (!isUsableMicrophone(track)) {
+        attempt.fail('mic_unavailable');
+        return 'unavailable';
+      }
 
       setConnectionDetails({
         microphoneTrack: track,
@@ -146,7 +166,12 @@ export const ConnectionProvider = ({
       keepMicrophone = true;
     } catch (error) {
       if (tokenTimedOut) {
+        attempt.fail('timeout');
         toast.error(t('connectionFailed'));
+      } else if (request.signal.aborted) {
+        attempt.abandon('cancelled');
+      } else {
+        attempt.fail(callErrorReason(error));
       }
       throw error;
     } finally {
@@ -160,6 +185,8 @@ export const ConnectionProvider = ({
   };
 
   const disconnect = useCallback(async () => {
+    // Callers that end the call on a failure report it first.
+    abandonCallAttempt('hangup');
     releaseMicrophone();
     setConnectionDetails((prev) => ({
       ...prev,

@@ -6,6 +6,7 @@ import {
   StartAudio,
 } from '@livekit/components-react';
 import {
+  type DisconnectReason,
   LocalAudioTrack,
   MediaDeviceFailure,
   Room,
@@ -23,6 +24,12 @@ import { toast } from 'sonner';
 
 import { AgentProvider } from '@/hooks/use-agent';
 import { useConnection } from '@/hooks/use-connection';
+import {
+  callDisconnectReason,
+  callErrorReason,
+  failCallAttempt,
+  watchCallAttempt,
+} from '@/lib/call-attempt';
 import { isUsableMicrophone } from '@/lib/call-microphone';
 
 const CONNECTION_TIMEOUT_MS = 30_000;
@@ -42,6 +49,8 @@ export function RoomWrapper({ children }: { children: ReactNode }) {
   // LiveKit's connection effect depends on the identity of onError.
   const handleError = useCallback(
     (error?: Error) => {
+      // The connection deadline calls this without an error.
+      failCallAttempt(error ? callErrorReason(error) : 'timeout');
       const wasConnected = hasConnected.current;
       const failure = MediaDeviceFailure.getFailure(error);
       const permissionDenied = failure === MediaDeviceFailure.PermissionDenied;
@@ -68,6 +77,7 @@ export function RoomWrapper({ children }: { children: ReactNode }) {
     if (!(shouldConnect && token)) return;
 
     hasConnected.current = false;
+    watchCallAttempt(room);
     const timeout = setTimeout(handleError, CONNECTION_TIMEOUT_MS);
     connectionTimeout.current = timeout;
 
@@ -75,14 +85,15 @@ export function RoomWrapper({ children }: { children: ReactNode }) {
       clearTimeout(timeout);
       connectionTimeout.current = undefined;
     };
-  }, [handleError, shouldConnect, token]);
+  }, [handleError, room, shouldConnect, token]);
 
-  const handleDisconnected = () => {
+  const handleDisconnected = (reason?: DisconnectReason) => {
     const wasConnected = hasConnected.current;
     hasConnected.current = false;
 
     // Initial failures emit disconnect before the final onError callback.
     if (wasConnected && shouldConnect) {
+      failCallAttempt(callDisconnectReason(reason));
       toast.info(t('disconnected'));
       disconnect().catch(() => undefined);
     }
@@ -92,6 +103,7 @@ export function RoomWrapper({ children }: { children: ReactNode }) {
     const timeout = connectionTimeout.current;
     hasConnected.current = true;
     if (!(microphoneTrack && isUsableMicrophone(microphoneTrack))) {
+      failCallAttempt('mic_ended');
       handleError(new Error('Microphone capture ended before publishing'));
       return;
     }

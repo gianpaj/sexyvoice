@@ -614,6 +614,36 @@ call-session metadata. Selecting a built-in voice clears the saved reference.
 | Language          | 20 supported call languages; English fallback                                       |
 | Memory            | On by default for all accounts; saved Profile opt-out                               |
 
+### Call attempt diagnostics
+
+Every call, from the call page or a chat, sends one record to
+`POST /api/call-attempt`. `lib/call-attempt.ts` times the attempt from the
+caller's click and ends it once: when the character first speaks (the agent's
+`lk.agent.state` turns `speaking`), when a step fails, or when the caller hangs
+up or closes the page. The route adds the user ID, the browser, and the city,
+region, and country from Vercel's IP headers, then writes the record to the
+Axiom `vercel` dataset with `event == 'call_attempt'`. Without `AXIOM_TOKEN` it
+stores nothing.
+
+- `elapsedMs` holds milliseconds from the click to each step reached:
+  `micReady`, `token`, `signalConnected`, `connected`, `micPublished`,
+  `agentJoined`, and `firstSpeech`. Chat calls publish the microphone after
+  the agent joins.
+- `outcome` is `spoke`, `failed`, or `abandoned`; `reached` is the last step,
+  and `reason` says why it stopped, such as `mic_denied`, `http_402`,
+  `timeout`, a LiveKit connection reason like `ServerUnreachable`,
+  `agent_left`, or `disconnected_<DisconnectReason>`.
+- `network` holds the LiveKit region, the ICE route (`udp`, `tcp`, or
+  `relay-<protocol>` through TURN) and its round trip, reconnects, and the
+  browser's network estimate where Chromium provides one. The route comes
+  from the published microphone's stats, so an attempt that fails before the
+  microphone publishes has none. Chat calls publish it only after the agent
+  accepts, so a missing worker leaves no route.
+
+`room` matches the token route's Sentry log, the "Call agent did not join"
+warning, and the agent's records in the Axiom `livekit-agent` dataset. See
+[call attempt queries](./scripts/README.md#investigate-call-attempts).
+
 ### Call transcript analysis
 
 Completed calls of at least 120 seconds with a transcript are analysed by Grok

@@ -1,5 +1,6 @@
 import { LocalAudioTrack, Room, Track } from 'livekit-client';
 
+import { type CallAttemptContext, startCallAttempt } from '@/lib/call-attempt';
 import { acquireCallMicrophone } from '@/lib/call-microphone';
 
 export const audioCaptureDefaults = {
@@ -14,7 +15,9 @@ export function createVoiceChatRoom() {
   });
 }
 
-export function prepareVoiceChatCall() {
+export function prepareVoiceChatCall(context: CallAttemptContext) {
+  // The call attempt is timed from this tap, which can precede navigation.
+  const attempt = startCallAttempt(context);
   const room = createVoiceChatRoom();
   // iOS needs the original tap to unlock playback and request microphone access.
   const audioReady = room.startAudio();
@@ -24,13 +27,18 @@ export function prepareVoiceChatCall() {
     controller.signal,
     audioCaptureDefaults,
   ).then((track) => {
-    if (typeof track === 'string') return track;
+    if (typeof track === 'string') {
+      attempt.fail(`mic_${track}`);
+      return track;
+    }
+    attempt.mark('micReady');
     // LiveKit needs to manage the track so mute releases the microphone.
     const microphone = new LocalAudioTrack(track, undefined, false);
     microphone.source = Track.Source.Microphone;
     return microphone;
   });
   const discard = () => {
+    attempt.abandon('discarded');
     controller.abort();
     microphoneReady
       .then((microphone) => {
@@ -39,7 +47,7 @@ export function prepareVoiceChatCall() {
       .catch(() => undefined);
     room.disconnect().catch(() => undefined);
   };
-  return { audioReady, discard, microphoneReady, room };
+  return { attempt, audioReady, discard, microphoneReady, room };
 }
 
 type PreparedCall = ReturnType<typeof prepareVoiceChatCall>;
@@ -52,9 +60,10 @@ let pending:
     }
   | undefined;
 
-export function prepareCallFromCard() {
-  const call = prepareVoiceChatCall();
+export function prepareCallFromCard(context: CallAttemptContext) {
+  const call = prepareVoiceChatCall(context);
   return {
+    attempt: call.attempt,
     discard: call.discard,
     microphoneReady: call.microphoneReady,
     handOff(conversationId: string) {

@@ -230,7 +230,11 @@ function CallExperienceScreens({
     if (connecting || linkedDial.current || !openConversation) return;
     setConnecting(true);
     player.stop();
-    const prepared = prepareCallFromCard();
+    const prepared = prepareCallFromCard({
+      characterId: presetId,
+      model: findPreset(presetId)?.sessionConfig.model ?? null,
+      view: 'chat',
+    });
     linkedDial.current = prepared;
     try {
       const microphone = await prepared.microphoneReady;
@@ -250,7 +254,10 @@ function CallExperienceScreens({
       linkedDial.current = null;
       router.push(conversationCallHref(id, recordingEnabled));
     } catch {
-      if (linkedDial.current === prepared) toast.error(chat('chatError'));
+      if (linkedDial.current === prepared) {
+        prepared.attempt.fail('conversation_unavailable');
+        toast.error(chat('chatError'));
+      }
     } finally {
       if (linkedDial.current === prepared) {
         linkedDial.current = null;

@@ -17,6 +17,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { useConnection } from '@/hooks/use-connection';
+import { failCallAttempt } from '@/lib/call-attempt';
 import { CREDITS_PER_MINUTE } from '@/lib/supabase/constants';
 
 interface Transcription {
@@ -119,6 +120,7 @@ export function AgentProvider({ children }: { children: React.ReactNode }) {
       async (data: RpcInvocationData) => {
         const errorData = JSON.parse(data.payload);
         console.error('Agent error received:', errorData);
+        failCallAttempt(`agent_${errorData.error ?? 'error'}`);
 
         if (errorData.error === 'active_call') {
           toast.error(t('activeCallError'));
