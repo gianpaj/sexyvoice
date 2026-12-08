@@ -40,10 +40,7 @@ import { reportAgentUnavailable } from '@/lib/call-agent-unavailable';
 import {
   abandonCallAttempt,
   callErrorReason,
-  failCallAttempt,
-  markCallAttempt,
   startCallAttempt,
-  watchCallAttempt,
 } from '@/lib/call-attempt';
 import { getCallerTime } from '@/lib/caller-time';
 import { useRouter } from '@/lib/i18n/navigation';
@@ -244,13 +241,13 @@ export function LiveKitVoiceChat({
     const firefox = /Firefox\//.test(navigator.userAgent);
     const current = preflight?.room ?? createVoiceChatRoom();
     active.current = current;
-    startCallAttempt({
+    const attempt = startCallAttempt({
       characterId: pythonCall?.preset.id ?? null,
       model: pythonCall?.preset.sessionConfig.model ?? null,
       startedAt: preflight?.startedAt,
       view: pythonCall ? 'chat' : 'voice-spike',
     });
-    watchCallAttempt(current);
+    attempt.watch(current);
     current.registerTextStreamHandler(
       'lk.transcription',
       async (reader, participant) => {
@@ -290,7 +287,7 @@ export function LiveKitVoiceChat({
     };
     const fail = (key: 'connectError' | 'providerError' | 'workerMissing') => {
       // Fallback only: a more specific reason reported earlier wins.
-      failCallAttempt('connect_error');
+      attempt.fail('connect_error');
       if (key === 'workerMissing' && active.current === current) {
         reportAgentUnavailable({
           roomName: current.name,
@@ -306,7 +303,7 @@ export function LiveKitVoiceChat({
     if (pythonCall) {
       current.localParticipant.registerRpcMethod('pg.error', ({ payload }) => {
         const { error } = JSON.parse(payload);
-        failCallAttempt(`agent_${error ?? 'error'}`);
+        attempt.fail(`agent_${error ?? 'error'}`);
         let message = t('connectError');
         if (error === 'active_call') message = tCall('activeCallError');
         if (error === 'insufficient_credits') {
@@ -338,7 +335,7 @@ export function LiveKitVoiceChat({
         return;
       const failure = participant.attributes[ERROR_ATTRIBUTE];
       if (failure) {
-        failCallAttempt(`agent_${failure}`);
+        attempt.fail(`agent_${failure}`);
         fail(failure === 'provider' ? 'providerError' : 'connectError');
         return;
       }
@@ -387,7 +384,7 @@ export function LiveKitVoiceChat({
         }
         setState('connected');
       } catch (error) {
-        failCallAttempt(callErrorReason(error));
+        attempt.fail(callErrorReason(error));
         fail('connectError');
       }
     };
@@ -443,7 +440,7 @@ export function LiveKitVoiceChat({
     if (pythonCall) {
       current.on(RoomEvent.ParticipantDisconnected, (participant) => {
         if (participant.identity !== agent.current) return;
-        failCallAttempt('agent_left');
+        attempt.fail('agent_left');
         failWithMessage(t('ended'));
       });
     }
@@ -462,7 +459,7 @@ export function LiveKitVoiceChat({
       }
     });
     deadline.current = setTimeout(() => {
-      failCallAttempt('timeout');
+      attempt.fail('timeout');
       fail(mediaConnected && !accepting ? 'workerMissing' : 'connectError');
     }, 60_000);
     try {
@@ -473,7 +470,7 @@ export function LiveKitVoiceChat({
       if (preflight) {
         const microphone = await preflight.microphoneReady;
         if (typeof microphone === 'string') {
-          failCallAttempt(`mic_${microphone}`);
+          attempt.fail(`mic_${microphone}`);
           failWithMessage(tCall(`microphone.${microphone}`));
           return;
         }
@@ -482,7 +479,7 @@ export function LiveKitVoiceChat({
           return;
         }
         pendingMicrophone.current = microphone;
-        markCallAttempt('micReady');
+        attempt.mark('micReady');
       }
       const response = pythonCall
         ? await fetch('/api/call-token', {
@@ -507,7 +504,7 @@ export function LiveKitVoiceChat({
               }),
             }),
           });
-      if (!response.ok) failCallAttempt(`http_${response.status}`);
+      if (!response.ok) attempt.fail(`http_${response.status}`);
       if (pythonCall && response.status === 402) {
         failWithMessage(
           tCall('notEnoughCredits', { count: MINIMUM_CREDITS_FOR_CALL }),
@@ -517,10 +514,10 @@ export function LiveKitVoiceChat({
       if (!response.ok) throw new Error('Token unavailable');
       const token = await response.json();
       if (token.runtime !== runtime || !token.accessToken || !token.url) {
-        failCallAttempt('invalid_token');
+        attempt.fail('invalid_token');
         throw new Error('Invalid runtime');
       }
-      markCallAttempt('token', { room: token.roomName });
+      attempt.mark('token', { room: token.roomName });
       if (active.current !== current) return;
       assignedThread = token.conversationId;
       await audioReady;
@@ -533,7 +530,7 @@ export function LiveKitVoiceChat({
           return;
         }
         pendingMicrophone.current = microphone;
-        markCallAttempt('micReady');
+        attempt.mark('micReady');
       }
       // A shared ICE transport avoids Firefox startup failures with this SDK's media layout.
       await current.connect(
@@ -549,7 +546,7 @@ export function LiveKitVoiceChat({
       for (const participant of current.remoteParticipants.values())
         await checkAgent(participant);
     } catch (error) {
-      failCallAttempt(callErrorReason(error));
+      attempt.fail(callErrorReason(error));
       fail('connectError');
     }
   };

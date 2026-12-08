@@ -43,8 +43,20 @@ interface IceCandidateStats {
 // LiveKit Agents publish the agent's state on this participant attribute.
 const AGENT_STATE_ATTRIBUTE = 'lk.agent.state';
 
-// A tab runs one call at a time, so every step on the call path reports to
-// this attempt without passing it through React context.
+/**
+ * One call attempt. Code that started the attempt reports through this handle,
+ * so a stale callback from a cancelled call cannot touch its replacement.
+ */
+export interface CallAttemptHandle {
+  abandon: (reason: string) => void;
+  /** Ends the attempt as failed. The first reported reason wins. */
+  fail: (reason: string) => void;
+  mark: (milestone: CallAttemptMilestone, details?: { room?: string }) => void;
+  watch: (room: Room) => void;
+}
+
+// A tab runs one call at a time, so steps far from where the call started
+// report to this attempt without passing it through React context.
 let current: ActiveAttempt | null = null;
 
 /**
@@ -55,7 +67,7 @@ let current: ActiveAttempt | null = null;
 export function startCallAttempt({
   startedAt = performance.now(),
   ...context
-}: CallAttemptContext & { startedAt?: number }) {
+}: CallAttemptContext & { startedAt?: number }): CallAttemptHandle {
   if (current) endAttempt(current, 'abandoned', 'superseded');
   const attempt: ActiveAttempt = {
     cleanups: [],
@@ -72,25 +84,30 @@ export function startCallAttempt({
     window.removeEventListener('pagehide', onPageHide),
   );
   current = attempt;
+  return {
+    abandon: (reason) => endAttempt(attempt, 'abandoned', reason),
+    fail: (reason) => endAttempt(attempt, 'failed', reason),
+    mark: (milestone, details) => {
+      if (attempt.ended) return;
+      mark(attempt, milestone);
+      if (details?.room) attempt.room = details.room;
+    },
+    watch: (room) => watch(attempt, room),
+  };
 }
 
-export function markCallAttempt(
-  milestone: CallAttemptMilestone,
-  details?: { room?: string },
-) {
-  if (!current) return;
-  mark(current, milestone);
-  if (details?.room) current.room = details.room;
+/** Records the LiveKit steps of the room the current attempt joins. */
+export function watchCallAttempt(room: Room) {
+  if (current) watch(current, room);
 }
 
 /**
- * Records the LiveKit steps, reconnects, and disconnects of the room this
+ * Records the LiveKit steps, reconnects, and disconnects of the room an
  * attempt joins. A join failure also emits `Disconnected`; the caller reports
  * that failure with LiveKit's error instead.
  */
-export function watchCallAttempt(room: Room) {
-  const attempt = current;
-  if (!attempt || attempt.ended) return;
+function watch(attempt: ActiveAttempt, room: Room) {
+  if (attempt.ended) return;
   attempt.livekitRoom = room;
 
   const checkAgent = (participant: Participant) => {
@@ -148,12 +165,12 @@ export function watchCallAttempt(room: Room) {
   });
 }
 
-/** Ends the attempt as failed. The first reported reason wins. */
+/** Ends the current attempt as failed. The first reported reason wins. */
 export function failCallAttempt(reason: string) {
   if (current) endAttempt(current, 'failed', reason);
 }
 
-/** Ends the attempt before the character spoke, at the caller's choice. */
+/** Ends the current attempt before the character spoke. */
 export function abandonCallAttempt(reason: string) {
   if (current) endAttempt(current, 'abandoned', reason);
 }

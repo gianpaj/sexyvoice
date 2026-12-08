@@ -22,7 +22,6 @@ import { ConnectionProvider, useConnection } from '@/hooks/use-connection';
 import { savePreferredAudioInput } from '@/lib/audio-input-preference';
 import {
   failCallAttempt,
-  markCallAttempt,
   startCallAttempt,
   watchCallAttempt,
 } from '@/lib/call-attempt';
@@ -82,12 +81,17 @@ vi.mock('@/hooks/use-playground-state', () => ({
   }),
 }));
 // Call attempts post to Axiom with fetch, which these tests count.
+const attempt = vi.hoisted(() => ({
+  abandon: vi.fn(),
+  fail: vi.fn(),
+  mark: vi.fn(),
+  watch: vi.fn(),
+}));
 vi.mock('@/lib/call-attempt', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/call-attempt')>()),
   abandonCallAttempt: vi.fn(),
   failCallAttempt: vi.fn(),
-  markCallAttempt: vi.fn(),
-  startCallAttempt: vi.fn(),
+  startCallAttempt: vi.fn(() => attempt),
   watchCallAttempt: vi.fn(),
 }));
 vi.mock('sonner', () => ({
@@ -717,13 +721,14 @@ describe('call attempt reporting', () => {
       model: undefined,
       view: 'call',
     });
-    expect(markCallAttempt).toHaveBeenNthCalledWith(1, 'micReady');
-    expect(markCallAttempt).toHaveBeenNthCalledWith(2, 'token', {
+    expect(attempt.mark).toHaveBeenNthCalledWith(1, 'micReady');
+    expect(attempt.mark).toHaveBeenNthCalledWith(2, 'token', {
       room: 'ro-room',
     });
     expect(watchCallAttempt).toHaveBeenCalledExactlyOnceWith(
       mocks.roomProps?.room,
     );
+    expect(attempt.fail).not.toHaveBeenCalled();
     expect(failCallAttempt).not.toHaveBeenCalled();
   });
 
@@ -734,7 +739,7 @@ describe('call attempt reporting', () => {
     render(<TestCall />);
     await clickStart();
 
-    expect(failCallAttempt).toHaveBeenCalledExactlyOnceWith('mic_denied');
+    expect(attempt.fail).toHaveBeenCalledExactlyOnceWith('mic_denied');
   });
 
   it('reports a rejected token request by its status first', async () => {
@@ -743,7 +748,7 @@ describe('call attempt reporting', () => {
     render(<TestCall />);
     await clickStart();
 
-    expect(failCallAttempt).toHaveBeenNthCalledWith(1, 'http_402');
+    expect(attempt.fail).toHaveBeenNthCalledWith(1, 'http_402');
   });
 
   it('reports the connection deadline and LiveKit connection errors', async () => {

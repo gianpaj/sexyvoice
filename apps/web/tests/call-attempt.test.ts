@@ -13,7 +13,6 @@ import {
   abandonCallAttempt,
   callErrorReason,
   failCallAttempt,
-  markCallAttempt,
   startCallAttempt,
   watchCallAttempt,
 } from '@/lib/call-attempt';
@@ -95,15 +94,15 @@ describe('call attempts', () => {
     );
 
     at(1000);
-    startCallAttempt({
+    const attempt = startCallAttempt({
       characterId: 'character-id',
       model: 'grok',
       view: 'call',
     });
     at(1100);
-    markCallAttempt('micReady');
+    attempt.mark('micReady');
     at(1400);
-    markCallAttempt('token', { room: 'ro-room' });
+    attempt.mark('token', { room: 'ro-room' });
     watchCallAttempt(room);
     at(1600);
     room.emit(RoomEvent.SignalConnected);
@@ -179,9 +178,13 @@ describe('call attempts', () => {
 
   it('leaves a failed join to the caller, which reports LiveKit’s reason', async () => {
     const room = fakeRoom();
-    startCallAttempt({ characterId: null, model: null, view: 'call' });
+    const attempt = startCallAttempt({
+      characterId: null,
+      model: null,
+      view: 'call',
+    });
     at(300);
-    markCallAttempt('token', { room: 'ro-room' });
+    attempt.mark('token', { room: 'ro-room' });
     watchCallAttempt(room);
     room.emit(RoomEvent.Disconnected, DisconnectReason.JOIN_FAILURE);
     await Promise.resolve();
@@ -208,8 +211,11 @@ describe('call attempts', () => {
     'records a connected room that disconnects with reason %s',
     async (reason, outcome, recorded) => {
       const room = fakeRoom();
-      startCallAttempt({ characterId: null, model: null, view: 'chat' });
-      watchCallAttempt(room);
+      startCallAttempt({
+        characterId: null,
+        model: null,
+        view: 'chat',
+      }).watch(room);
       room.emit(RoomEvent.Connected);
       room.emit(RoomEvent.Disconnected, reason);
 
@@ -249,11 +255,15 @@ describe('call attempts', () => {
   });
 
   it('takes the latest milestone in time as the one reached', async () => {
-    startCallAttempt({ characterId: null, model: null, view: 'chat' });
+    const attempt = startCallAttempt({
+      characterId: null,
+      model: null,
+      view: 'chat',
+    });
     at(500);
-    markCallAttempt('agentJoined');
+    attempt.mark('agentJoined');
     at(700);
-    markCallAttempt('micPublished');
+    attempt.mark('micPublished');
     failCallAttempt('timeout');
 
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
@@ -261,8 +271,9 @@ describe('call attempts', () => {
   });
 
   it('sends at once when the page closes', () => {
-    startCallAttempt({ characterId: null, model: null, view: 'call' });
-    markCallAttempt('micReady');
+    startCallAttempt({ characterId: null, model: null, view: 'call' }).mark(
+      'micReady',
+    );
     window.dispatchEvent(new Event('pagehide'));
 
     expect(sent()).toMatchObject([
@@ -286,6 +297,29 @@ describe('call attempts', () => {
       outcome: 'abandoned',
       reason: 'superseded',
       view: 'chat',
+    });
+  });
+
+  it('ignores a replaced attempt’s late callbacks', async () => {
+    const stale = startCallAttempt({
+      characterId: null,
+      model: null,
+      view: 'chat',
+    });
+    startCallAttempt({ characterId: 'next', model: null, view: 'chat' });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+
+    stale.mark('micReady');
+    stale.fail('agent_left');
+    await Promise.resolve();
+    expect(fetch).toHaveBeenCalledOnce();
+
+    failCallAttempt('timeout');
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(sent()[1]).toMatchObject({
+      characterId: 'next',
+      reached: null,
+      reason: 'timeout',
     });
   });
 
