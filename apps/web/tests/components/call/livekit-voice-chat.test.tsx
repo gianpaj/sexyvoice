@@ -660,7 +660,13 @@ describe('Python Inworld call on the chat page', () => {
             conversationId,
           }),
     );
-    if (fromCard) prepareCallFromCard().handOff(conversationId);
+    if (fromCard) {
+      prepareCallFromCard({
+        characterId: preset.id,
+        model: null,
+        view: 'chat',
+      }).handOff(conversationId);
+    }
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <LiveKitVoiceChat

@@ -14,7 +14,10 @@ import {
   type CallAttemptMilestone,
 } from '@/lib/call-attempt-schema';
 
-type CallAttemptContext = Pick<CallAttempt, 'characterId' | 'model' | 'view'>;
+export type CallAttemptContext = Pick<
+  CallAttempt,
+  'characterId' | 'model' | 'view'
+>;
 
 interface ActiveAttempt {
   cleanups: (() => void)[];
@@ -67,10 +70,9 @@ let current: ActiveAttempt | null = null;
  * the character first speaks, a step fails, or the caller leaves, and is then
  * sent to the server for Axiom.
  */
-export function startCallAttempt({
-  startedAt = performance.now(),
-  ...context
-}: CallAttemptContext & { startedAt?: number }): CallAttemptHandle {
+export function startCallAttempt(
+  context: CallAttemptContext,
+): CallAttemptHandle {
   if (current) endAttempt(current, 'abandoned', 'superseded');
   const attempt: ActiveAttempt = {
     cleanups: [],
@@ -80,7 +82,7 @@ export function startCallAttempt({
     reconnects: 0,
     room: null,
     route: {},
-    startedAt,
+    startedAt: performance.now(),
   };
   const onPageHide = () => endAttempt(attempt, 'abandoned', 'pagehide');
   window.addEventListener('pagehide', onPageHide);

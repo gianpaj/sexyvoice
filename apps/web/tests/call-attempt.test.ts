@@ -312,14 +312,10 @@ describe('call attempts', () => {
     ]);
   });
 
-  it('times a chat call from the earlier tap and abandons a replaced attempt', async () => {
+  it('abandons a replaced attempt', async () => {
+    at(100);
+    startCallAttempt({ characterId: null, model: null, view: 'chat' });
     at(400);
-    startCallAttempt({
-      characterId: null,
-      model: null,
-      startedAt: 100,
-      view: 'chat',
-    });
     startCallAttempt({ characterId: null, model: null, view: 'call' });
 
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());

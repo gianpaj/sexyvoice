@@ -223,8 +223,13 @@ export function LiveKitVoiceChat({
       prepared?.discard();
       return;
     }
+    const context = {
+      characterId: pythonCall?.preset.id ?? null,
+      model: pythonCall?.preset.sessionConfig.model ?? null,
+      view: pythonCall ? 'chat' : 'voice-spike',
+    } as const;
     const preflight =
-      prepared ?? (pythonCall ? prepareVoiceChatCall() : undefined);
+      prepared ?? (pythonCall ? prepareVoiceChatCall(context) : undefined);
     setError(null);
     unconfirmedTurns.current.clear();
     setSending(false);
@@ -241,12 +246,7 @@ export function LiveKitVoiceChat({
     const firefox = /Firefox\//.test(navigator.userAgent);
     const current = preflight?.room ?? createVoiceChatRoom();
     active.current = current;
-    const attempt = startCallAttempt({
-      characterId: pythonCall?.preset.id ?? null,
-      model: pythonCall?.preset.sessionConfig.model ?? null,
-      startedAt: preflight?.startedAt,
-      view: pythonCall ? 'chat' : 'voice-spike',
-    });
+    const attempt = preflight?.attempt ?? startCallAttempt(context);
     attempt.watch(current);
     current.registerTextStreamHandler(
       'lk.transcription',
@@ -470,7 +470,6 @@ export function LiveKitVoiceChat({
       if (preflight) {
         const microphone = await preflight.microphoneReady;
         if (typeof microphone === 'string') {
-          attempt.fail(`mic_${microphone}`);
           failWithMessage(tCall(`microphone.${microphone}`));
           return;
         }
@@ -479,7 +478,6 @@ export function LiveKitVoiceChat({
           return;
         }
         pendingMicrophone.current = microphone;
-        attempt.mark('micReady');
       }
       const response = pythonCall
         ? await fetch('/api/call-token', {
@@ -726,7 +724,11 @@ export function LiveKitVoiceChat({
     setError(null);
     let prepared: ReturnType<typeof prepareCallFromCard> | undefined;
     try {
-      prepared = prepareCallFromCard();
+      prepared = prepareCallFromCard({
+        characterId: pythonCall.preset.id,
+        model: pythonCall.preset.sessionConfig.model,
+        view: 'chat',
+      });
       const microphone = await prepared.microphoneReady;
       if (!mounted.current || typeof microphone === 'string') {
         prepared.discard();
@@ -745,6 +747,7 @@ export function LiveKitVoiceChat({
       prepared.handOff(id);
       router.push(conversationCallHref(id, pythonCall.recordingEnabled));
     } catch {
+      prepared?.attempt.fail('conversation_unavailable');
       prepared?.discard();
       if (mounted.current) {
         setError(t('chatError'));
