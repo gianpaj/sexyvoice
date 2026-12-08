@@ -46,6 +46,11 @@ function agent(state: string) {
   return { attributes: { 'lk.agent.state': state }, isAgent: true };
 }
 
+// Lets the async ICE stats read settle.
+function flush() {
+  return new Promise((resolve) => setTimeout(resolve));
+}
+
 function sent() {
   return vi
     .mocked(fetch)
@@ -112,6 +117,7 @@ describe('call attempts', () => {
     room.emit(RoomEvent.LocalTrackPublished, {
       source: Track.Source.Microphone,
     });
+    await flush();
     at(2500);
     room.emit(RoomEvent.ParticipantConnected, agent('listening'));
     room.emit(RoomEvent.Reconnecting);
@@ -247,11 +253,36 @@ describe('call attempts', () => {
     startCallAttempt({ characterId: null, model: null, view: 'call' });
     watchCallAttempt(room);
     room.emit(RoomEvent.Connected);
+    room.emit(RoomEvent.LocalTrackPublished, {
+      source: Track.Source.Microphone,
+    });
+    await flush();
     failCallAttempt('timeout');
 
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(fetch).toHaveBeenCalledOnce();
     expect(sent()[0].network).toMatchObject({ ice: 'udp' });
     expect(sent()[0].network.rttMs).toBeUndefined();
+  });
+
+  it('keeps the route read while connected when the page closes', async () => {
+    const room = fakeRoom(
+      new Map<string, object>([
+        ['T1', { selectedCandidatePairId: 'CP1', type: 'transport' }],
+        ['CP1', { localCandidateId: 'L1', type: 'candidate-pair' }],
+        ['L1', { candidateType: 'srflx', protocol: 'tcp' }],
+      ]),
+    );
+    startCallAttempt({ characterId: null, model: null, view: 'call' }).watch(
+      room,
+    );
+    room.emit(RoomEvent.Connected);
+    room.emit(RoomEvent.ParticipantConnected, agent('listening'));
+    await flush();
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(sent()).toMatchObject([
+      { network: { ice: 'tcp' }, reason: 'pagehide' },
+    ]);
   });
 
   it('takes the latest milestone in time as the one reached', async () => {

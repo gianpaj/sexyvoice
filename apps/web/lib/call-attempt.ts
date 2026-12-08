@@ -24,8 +24,11 @@ interface ActiveAttempt {
   livekitRoom?: Room;
   reconnects: number;
   room: string | null;
+  route: IceRoute;
   startedAt: number;
 }
+
+type IceRoute = Pick<CallAttempt['network'], 'ice' | 'rttMs'>;
 
 // The Network Information API exists only in Chromium browsers.
 interface NetworkEstimate {
@@ -76,6 +79,7 @@ export function startCallAttempt({
     ended: false,
     reconnects: 0,
     room: null,
+    route: {},
     startedAt,
   };
   const onPageHide = () => endAttempt(attempt, 'abandoned', 'pagehide');
@@ -112,7 +116,10 @@ function watch(attempt: ActiveAttempt, room: Room) {
 
   const checkAgent = (participant: Participant) => {
     if (!participant.isAgent) return;
-    mark(attempt, 'agentJoined');
+    if (attempt.elapsedMs.agentJoined === undefined) {
+      mark(attempt, 'agentJoined');
+      snapshotRoute(attempt, room);
+    }
     if (participant.attributes[AGENT_STATE_ATTRIBUTE] === 'speaking') {
       mark(attempt, 'firstSpeech');
       endAttempt(attempt, 'spoke', null);
@@ -129,6 +136,7 @@ function watch(attempt: ActiveAttempt, room: Room) {
   const onTrackPublished = (publication: LocalTrackPublication) => {
     if (publication.source === Track.Source.Microphone) {
       mark(attempt, 'micPublished');
+      snapshotRoute(attempt, room);
     }
   };
   const onAttributesChanged = (
@@ -204,17 +212,20 @@ function endAttempt(
   if (current === attempt) current = null;
   for (const cleanup of attempt.cleanups) cleanup();
 
-  const record = buildRecord(attempt, outcome, reason);
-  // A closing page only lets a request start synchronously.
-  if (reason === 'pagehide') {
-    send(record);
-    return;
-  }
-  readIceRoute(attempt.livekitRoom)
-    .catch(() => ({}))
-    .then((route) =>
-      send({ ...record, network: { ...record.network, ...route } }),
-    )
+  // Send at once: a closing page only lets a request start synchronously.
+  send(buildRecord(attempt, outcome, reason));
+}
+
+/**
+ * Reads the microphone's ICE route while the room is up. LiveKit clears the
+ * local tracks before it emits `Disconnected`, so the attempt cannot read
+ * the route when it ends.
+ */
+function snapshotRoute(attempt: ActiveAttempt, room: Room) {
+  readIceRoute(room)
+    .then((route) => {
+      if (route.ice) attempt.route = route;
+    })
     .catch(() => undefined);
 }
 
@@ -250,6 +261,7 @@ function buildRecord(
       networkRttMs: connection?.rtt,
       online: navigator.onLine,
       reconnects: attempt.reconnects,
+      ...attempt.route,
     },
     outcome,
     reached,
@@ -265,10 +277,8 @@ function label(value: string | null) {
 }
 
 /** Reads the ICE route the microphone uses to reach LiveKit. */
-async function readIceRoute(
-  room: Room | undefined,
-): Promise<Pick<CallAttempt['network'], 'ice' | 'rttMs'>> {
-  const track = room?.localParticipant.getTrackPublication(
+async function readIceRoute(room: Room): Promise<IceRoute> {
+  const track = room.localParticipant.getTrackPublication(
     Track.Source.Microphone,
   )?.track;
   const report = await track?.getRTCStatsReport();
