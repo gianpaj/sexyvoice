@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAdminClient } from '@/lib/supabase/admin';
-import { createClient } from '@/lib/supabase/server';
 
-const { getVoiceIdByName, getVoiceIdByNameAdmin } = await vi.importActual<
+const { getVoiceIdByNameAdmin: lookup } = await vi.importActual<
   typeof import('@/lib/supabase/queries')
 >('@/lib/supabase/queries');
 
@@ -60,9 +59,6 @@ function database(rows: VoiceRow[]) {
 }
 
 function useRows(rows: VoiceRow[]) {
-  vi.mocked(createClient).mockResolvedValue(
-    database(rows) as unknown as Awaited<ReturnType<typeof createClient>>,
-  );
   vi.mocked(createAdminClient).mockReturnValue(
     database(rows) as unknown as ReturnType<typeof createAdminClient>,
   );
@@ -70,30 +66,25 @@ function useRows(rows: VoiceRow[]) {
 
 beforeEach(() => vi.clearAllMocks());
 
-for (const [label, lookup] of [
-  ['session', getVoiceIdByName],
-  ['admin', getVoiceIdByNameAdmin],
-] as const) {
-  describe(`${label} voice name lookup`, () => {
-    it('resolves timestamp ties to the same ID regardless of row order', async () => {
-      useRows([newer, original]);
-      expect((await lookup('kore')).id).toBe(original.id);
-      useRows([original, newer]);
-      expect((await lookup('kore')).id).toBe(original.id);
-    });
-
-    it('keeps the oldest public row ahead of a lower ID', async () => {
-      useRows([
-        { ...original, created_at: '2026-09-24T00:00:00Z' },
-        { ...newer, created_at: '2025-01-01T00:00:00Z', is_public: false },
-        newer,
-      ]);
-      expect((await lookup('kore')).id).toBe(newer.id);
-    });
-
-    it('honors the requested model before choosing a row', async () => {
-      useRows([original, newer]);
-      expect((await lookup('kore', true, ['gpro38'])).id).toBe(newer.id);
-    });
+describe('voice name lookup', () => {
+  it('resolves timestamp ties to the same ID regardless of row order', async () => {
+    useRows([newer, original]);
+    expect((await lookup('kore')).id).toBe(original.id);
+    useRows([original, newer]);
+    expect((await lookup('kore')).id).toBe(original.id);
   });
-}
+
+  it('keeps the oldest public row ahead of a lower ID', async () => {
+    useRows([
+      { ...original, created_at: '2026-09-24T00:00:00Z' },
+      { ...newer, created_at: '2025-01-01T00:00:00Z', is_public: false },
+      newer,
+    ]);
+    expect((await lookup('kore')).id).toBe(newer.id);
+  });
+
+  it('honors the requested model before choosing a row', async () => {
+    useRows([original, newer]);
+    expect((await lookup('kore', true, ['gpro38'])).id).toBe(newer.id);
+  });
+});

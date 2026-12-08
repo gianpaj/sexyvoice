@@ -286,6 +286,7 @@ export type DailyStatsCallSession = Pick<
   | 'status'
   | 'free_call'
   | 'model'
+  | 'voice_id'
 > & { character_id: string | null };
 
 export function getCallSessionsInRange(
@@ -298,7 +299,7 @@ export function getCallSessionsInRange(
     let query = supabase
       .from('call_sessions')
       .select(
-        'id, started_at, duration_seconds, credits_used, status, free_call, model, character_id:metadata->>character_id',
+        'id, started_at, duration_seconds, credits_used, status, free_call, model, voice_id, character_id:metadata->>character_id',
       )
       .gte('started_at', start.toISOString())
       .lt('started_at', end.toISOString());

@@ -71,7 +71,6 @@ const character = {
   session_config: { model: 'grok-voice-think-fast-1.0' },
   user_id: subject,
   voice_id: 'voice-eve-id',
-  voices: { is_public: true },
 };
 const callBody = {
   instructions: 'Test instructions',
@@ -276,7 +275,7 @@ describe('Generation route claims authentication', () => {
         queries.getCredits,
         queries.hasUserPaid,
         queries.getVoiceById,
-        queries.getVoiceIdByName,
+        queries.getCallVoice,
         queries.isFreeUserOverCallLimit,
         queries.isFreemiumUserOverLimit,
         queries.resolveCharacterPrompt,
@@ -413,8 +412,8 @@ describe('Generation route claims authentication', () => {
 
   it('starts preference and voice lookups together', async () => {
     vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
-    const voice = await queries.getVoiceIdByName('eve');
-    vi.mocked(queries.getVoiceIdByName).mockImplementationOnce(async () => {
+    const voice = await queries.getCallVoice('eve', 'xai');
+    vi.mocked(queries.getCallVoice).mockImplementationOnce(async () => {
       expect(mocks.getUser).toHaveBeenCalledOnce();
       return voice;
     });
@@ -497,11 +496,11 @@ describe('Generation route claims authentication', () => {
     'issues a $model token only for an accessible $provider voice: $accessible',
     async ({ accessible, provider, model }) => {
       const id = '11111111-1111-4111-8111-111111111111';
+      // The query filters by owner and provider, as asserted below.
       mocks.reference.mockResolvedValue({
-        data:
-          accessible || model !== `${provider}-tts`
-            ? { id, name: 'My voice', voice_id: 'provider-voice', provider }
-            : null,
+        data: accessible
+          ? { id, name: 'My voice', voice_id: 'provider-voice', provider }
+          : null,
         error: null,
       });
       vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
@@ -693,7 +692,7 @@ describe('Generation route claims authentication', () => {
 
     expect(response.status).toBe(404);
     expect(mocks.token).not.toHaveBeenCalled();
-    expect(queries.getVoiceIdByName).not.toHaveBeenCalled();
+    expect(queries.getCallVoice).not.toHaveBeenCalled();
     expect(captureException).toHaveBeenCalledExactlyOnceWith(
       'Invalid saved character voice configuration',
       {
@@ -741,10 +740,98 @@ describe('Generation route claims authentication', () => {
         voice: character.voice_id,
       });
       expect(mocks.referenceEq).not.toHaveBeenCalled();
-      expect(queries.getVoiceIdByName).not.toHaveBeenCalled();
+      expect(queries.getCallVoice).toHaveBeenCalledExactlyOnceWith(
+        { id: character.voice_id },
+        'xai',
+      );
       expect(queries.hasUserPaid).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    { voiceId: 'voice-ashley-id', status: 200 },
+    // A Grok voice under the Inworld model.
+    { voiceId: 'voice-eve-id', status: 404 },
+  ])(
+    'lets a free account call a public Inworld character with $voiceId: $status',
+    async ({ voiceId, status }) => {
+      vi.mocked(queries.hasUserPaid).mockResolvedValue(false);
+      vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+        ...character,
+        is_public: true,
+        session_config: { model: 'inworld-tts' },
+        user_id: 'preset-owner',
+        voice_id: voiceId,
+      });
+
+      const response = await callToken(
+        jsonRequest('call-token', { ...callBody, selectedPresetId: presetId }),
+      );
+
+      expect(response.status).toBe(status);
+      expect(mocks.referenceEq).not.toHaveBeenCalled();
+      if (status === 200) {
+        expect(JSON.parse(mocks.token.mock.calls[0][2].metadata)).toMatchObject(
+          {
+            character_id: presetId,
+            instructions: 'Server-only prompt',
+            model: 'inworld-tts',
+            user_id: subject,
+            voice: voiceId,
+          },
+        );
+      } else {
+        expect(mocks.token).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it('lets a free account link a call to a public Inworld character', async () => {
+    const conversationId = '56d661f9-13e3-45ea-8c88-9d15c82c4622';
+    const voiceId = '7b0f3c1e-5a2d-4c8b-9e6f-1d2c3b4a5f60';
+    // Dispatch metadata requires a UUID caller.
+    const userId = '48691368-7fb6-4c34-87eb-47a73a0b8bf2';
+    mocks.getClaims.mockResolvedValue({
+      data: { claims: { sub: userId } },
+      error: null,
+    });
+    vi.mocked(queries.hasUserPaid).mockResolvedValue(false);
+    mocks.thread.mockResolvedValue({
+      data: {
+        character_id: presetId,
+        language: 'en',
+        scene_instructions: null,
+      },
+      error: null,
+    });
+    vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+      ...character,
+      is_public: true,
+      session_config: { model: 'inworld-tts' },
+      user_id: 'preset-owner',
+      voice_id: voiceId,
+    });
+    vi.mocked(queries.getCallVoice).mockResolvedValueOnce({
+      id: voiceId,
+      name: 'Ashley',
+    });
+
+    const response = await callToken(
+      jsonRequest('call-token', {
+        ...callBody,
+        conversationId,
+        selectedPresetId: presetId,
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    const dispatch = mocks.roomConfig.mock.lastCall?.[0]?.agents[0];
+    expect(JSON.parse(dispatch?.metadata ?? '{}')).toMatchObject({
+      conversationId,
+      userId,
+      audioReferenceId: voiceId,
+    });
+  });
 
   it.each([
     {
@@ -760,7 +847,7 @@ describe('Generation route claims authentication', () => {
     },
     {
       label: 'a nonpublic built-in voice',
-      savedVoice: { voices: { is_public: false } },
+      savedVoice: { voice_id: 'voice-private-id' },
     },
   ])('rejects a character saved with $label', async ({ savedVoice }) => {
     vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
@@ -775,7 +862,27 @@ describe('Generation route claims authentication', () => {
 
     expect(response.status).toBe(404);
     expect(mocks.token).not.toHaveBeenCalled();
-    expect(queries.getVoiceIdByName).not.toHaveBeenCalled();
+  });
+
+  it("lets a paid account's custom character use a built-in Inworld voice", async () => {
+    vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
+    vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+      ...character,
+      session_config: { model: 'inworld-tts' },
+      voice_id: 'voice-ashley-id',
+    });
+
+    const response = await callToken(
+      jsonRequest('call-token', { ...callBody, selectedPresetId: presetId }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.referenceEq).not.toHaveBeenCalled();
+    expect(JSON.parse(mocks.token.mock.calls[0][2].metadata)).toMatchObject({
+      character_id: presetId,
+      model: 'inworld-tts',
+      voice: 'voice-ashley-id',
+    });
   });
 
   it.each([
@@ -792,7 +899,6 @@ describe('Generation route claims authentication', () => {
         ...character,
         session_config: { audioReferenceId: id, model },
         voice_id: CLONED_VOICE_ID,
-        voices: { is_public: false },
       });
       if (available) {
         mocks.reference.mockResolvedValue({
@@ -811,7 +917,7 @@ describe('Generation route claims authentication', () => {
         ['user_id', subject],
         ['provider', provider],
       ]);
-      expect(queries.getVoiceIdByName).not.toHaveBeenCalled();
+      expect(queries.getCallVoice).not.toHaveBeenCalled();
       if (available) {
         expect(JSON.parse(mocks.token.mock.calls[0][2].metadata)).toMatchObject(
           {

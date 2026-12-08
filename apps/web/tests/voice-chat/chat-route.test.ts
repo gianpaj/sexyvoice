@@ -2,12 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET, POST } from '@/app/api/voice-chat/chat/route';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
-import { hasUserPaid } from '@/lib/supabase/queries';
 import { listVoiceChatCharacters } from '@/lib/voice-chat/characters';
 import { chatRunId, createChatDb } from '@/lib/voice-chat/chat';
 
 vi.mock('@/lib/supabase/auth', () => ({ getVerifiedClaims: vi.fn() }));
-vi.mock('@/lib/supabase/queries', () => ({ hasUserPaid: vi.fn() }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
 vi.mock('@/lib/voice-chat/characters', () => ({
   listVoiceChatCharacters: vi.fn(),
@@ -74,9 +72,8 @@ describe('voice chat admission', () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', undefined);
     vi.mocked(getVerifiedClaims).mockResolvedValue({
-      sub: 'paid-user',
+      sub: 'free-user',
     } as never);
-    vi.mocked(hasUserPaid).mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -86,7 +83,7 @@ describe('voice chat admission', () => {
   });
 
   it.each(['production', 'preview', 'development'])(
-    'admits paid accounts in %s without an allowlist',
+    'admits any signed-in account in %s without an allowlist',
     async (environment) => {
       vi.stubEnv('VERCEL_ENV', environment);
       if (environment === 'development') vi.stubEnv('NODE_ENV', 'development');
@@ -102,8 +99,6 @@ describe('voice chat admission', () => {
       // Reaching validation proves admission without invoking a model or writing.
       expect((await send()).status).toBe(400);
       expect((await read()).status).toBe(400);
-      expect(hasUserPaid).toHaveBeenNthCalledWith(1, 'paid-user');
-      expect(hasUserPaid).toHaveBeenNthCalledWith(2, 'paid-user');
     },
   );
 
@@ -116,13 +111,13 @@ describe('voice chat admission', () => {
 
     expect((await newTurn()).status).toBe(303);
     expect(from).toHaveBeenCalledExactlyOnceWith('conversations');
-    expect(query.eq).toHaveBeenNthCalledWith(1, 'user_id', 'paid-user');
+    expect(query.eq).toHaveBeenNthCalledWith(1, 'user_id', 'free-user');
     expect(query.eq).toHaveBeenNthCalledWith(2, 'id', threadId);
     expect(listVoiceChatCharacters).toHaveBeenCalledExactlyOnceWith(
-      'paid-user',
+      'free-user',
     );
     expect(rpc).toHaveBeenCalledExactlyOnceWith('start_voice_chat', {
-      p_user_id: 'paid-user',
+      p_user_id: 'free-user',
       p_conversation_id: threadId,
       p_run_id: chatRunId(runId),
       p_text: 'Hello',
@@ -163,23 +158,21 @@ describe('voice chat admission', () => {
     expect(rpc).toHaveBeenCalledOnce();
   });
 
-  it('rejects free accounts', async () => {
-    vi.mocked(hasUserPaid).mockResolvedValue(false);
-    expect((await send()).status).toBe(404);
-    expect((await read()).status).toBe(404);
-  });
-
   it('rejects unauthenticated accounts', async () => {
     vi.mocked(getVerifiedClaims).mockResolvedValue(null);
     expect((await send()).status).toBe(401);
     expect((await read()).status).toBe(401);
-    expect(hasUserPaid).not.toHaveBeenCalled();
   });
 
-  it('fails closed when the paid status lookup fails', async () => {
-    vi.mocked(hasUserPaid).mockRejectedValue(new Error('Unavailable'));
-    expect((await send()).status).toBe(503);
-    expect((await read()).status).toBe(503);
+  it('fails closed when the character lookup fails', async () => {
+    vi.stubEnv('XAI_API_KEY', 'test-key');
+    const { rpc } = stubThread(characterThread);
+    vi.mocked(listVoiceChatCharacters).mockRejectedValueOnce(
+      new Error('Unavailable'),
+    );
+
+    expect((await newTurn()).status).toBe(503);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it('rejects cross-origin sends', async () => {
