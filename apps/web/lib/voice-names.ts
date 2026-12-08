@@ -22,8 +22,11 @@ const GEMINI_38_DISPLAY_NAMES: Record<string, string> = {
 /** Workspace clones of Grok voices; Inworld derives their IDs. */
 const INWORLD_DISPLAY_NAMES: Record<string, string> = {
   'default-g16raugwkppmeeuex7qjla__sexyvoice_ara': 'Ara',
+  'default-g16raugwkppmeeuex7qjla__sexyvoice_carina_b': 'Carina',
   'default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d': 'Eve',
+  'default-g16raugwkppmeeuex7qjla__sexyvoice_leo_b': 'Leo',
   'default-g16raugwkppmeeuex7qjla__sexyvoice_rex': 'Rex',
+  'default-g16raugwkppmeeuex7qjla__sexyvoice_sal_b': 'Sal',
 };
 
 const DISPLAY_NAMES: Record<string, Record<string, string>> = {

@@ -466,11 +466,14 @@ for custom characters, add a public `voices` row as described in
 `add-inworld-call-voices.sql` adds the rows below, with samples uploaded by
 `upload-r2-files`.
 
-| Grok voice | Inworld voice ID                                  |
-| ---------- | ------------------------------------------------- |
-| Eve        | `default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d` |
-| Ara        | `default-g16raugwkppmeeuex7qjla__sexyvoice_ara`   |
-| Rex        | `default-g16raugwkppmeeuex7qjla__sexyvoice_rex`   |
+| Grok voice | Inworld voice ID                                     |
+| ---------- | ---------------------------------------------------- |
+| Ara        | `default-g16raugwkppmeeuex7qjla__sexyvoice_ara`      |
+| Carina     | `default-g16raugwkppmeeuex7qjla__sexyvoice_carina_b` |
+| Rex        | `default-g16raugwkppmeeuex7qjla__sexyvoice_rex`      |
+| Sal        | `default-g16raugwkppmeeuex7qjla__sexyvoice_sal_b`    |
+| Eve        | `default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d`    |
+| Leo        | `default-g16raugwkppmeeuex7qjla__sexyvoice_leo_b`    |
 
 ## Audio cleanup comparison
 
