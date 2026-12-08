@@ -15,8 +15,9 @@ import { createClient } from '@/lib/supabase/server';
  *
  * Uses the cookie-authenticated client and relies on the agent_memories
  * owner-only RLS DELETE policy; the explicit user_id filter is belt-and-braces.
- * It first cancels the user's queued memory saves with the admin client, so
- * a call that ended before the request cannot save its memories afterwards.
+ * It first cancels the user's queued memory saves with the admin client. A
+ * call still in progress, or one that queues its save after the cancel, can
+ * still save its memories afterwards.
  */
 export async function DELETE() {
   const supabase = await createClient();

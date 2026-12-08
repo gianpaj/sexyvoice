@@ -553,7 +553,9 @@ page. Account deletion also erases every memory row and its embedding across
 all character scopes. Both deletion paths use `lib/supabase/memories.ts` to
 filter by the authenticated user, and both first cancel the user's queued
 saves with `cancel_memory_saves`; the processor checks its lease before each
-write, so a running save stops too. A failed memory erasure blocks the
+write, so a running save stops too. "Delete all memories" records no erasure
+time, so a call still in progress, or one that queues its save just after
+the cancel, can still save memories afterwards. A failed memory erasure blocks the
 account-deletion success response and is reported to Sentry. A call that was
 running at an account erasure cannot restore its memories or transcript: the
 processor checks `call_session_erased` before each extraction and write, and
