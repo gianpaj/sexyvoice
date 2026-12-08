@@ -1,5 +1,4 @@
-import type { Event, EventHint } from '@sentry/nextjs';
-import * as Sentry from '@sentry/nextjs';
+import { captureMessage, type Event, type EventHint } from '@sentry/nextjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -9,17 +8,15 @@ import {
 
 // The events Sentry builds from each captureMessage call.
 function reportedEvents(): Event[] {
-  return vi
-    .mocked(Sentry.captureMessage)
-    .mock.calls.map(([message, context]) => ({
-      ...(context as Event),
-      message,
-    }));
+  return vi.mocked(captureMessage).mock.calls.map(([message, context]) => ({
+    ...(context as Event),
+    message,
+  }));
 }
 
 describe('reportAgentUnavailable', () => {
   it('reports each failed attempt as its own event in one issue', async () => {
-    vi.mocked(Sentry.captureMessage).mockClear();
+    vi.mocked(captureMessage).mockClear();
 
     reportAgentUnavailable({
       roomName: 'ro-1',

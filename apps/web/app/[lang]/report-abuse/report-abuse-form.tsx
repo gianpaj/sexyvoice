@@ -19,11 +19,11 @@ const PENDING_REPORT_KEY = 'report-abuse:pending:v1';
 // Resend keeps idempotency keys for 24 hours.
 const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-type ReportAttempt = {
+interface ReportAttempt {
+  expiresAt: number;
   fingerprint: string;
   reference: string;
-  expiresAt: number;
-};
+}
 
 function readPendingReport(): ReportAttempt | null {
   try {
