@@ -76,7 +76,7 @@ describe('OAuth callback route', () => {
       expect(response.headers.get('cache-control')).toBe('private, no-store');
       expect(response.headers.get('location')).toBe(
         error
-          ? 'https://sexyvoice.ai/en/login'
+          ? 'https://sexyvoice.ai/en/login?error=link_failed'
           : 'https://sexyvoice.ai/en/dashboard',
       );
     },
@@ -92,7 +92,7 @@ describe('OAuth callback route', () => {
     vi.unstubAllEnvs();
   });
 
-  it('handles missing PKCE verifier errors without Sentry telemetry', async () => {
+  it('reports missing PKCE verifier errors as Sentry warnings', async () => {
     const exchangeError = new Error('PKCE code verifier not found in storage.');
     exchangeError.name = 'AuthPKCECodeVerifierMissingError';
     const exchangeCodeForSession = vi.fn().mockResolvedValue({
@@ -118,16 +118,14 @@ describe('OAuth callback route', () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe(
-      'https://sexyvoice.ai/en/login',
+      'https://sexyvoice.ai/en/login?error=link_failed',
     );
     expect(exchangeCodeForSession).toHaveBeenCalledWith('abc123');
     expect(captureException).not.toHaveBeenCalled();
-    expect(captureMessage).not.toHaveBeenCalled();
-    expect(console.warn).toHaveBeenCalledWith(
+    expect(console.warn).not.toHaveBeenCalled();
+    expect(captureMessage).toHaveBeenCalledWith(
       'OAuth callback missing PKCE code verifier.',
       {
-        area: 'auth',
-        errorType: 'pkce-code-verifier-missing',
         extra: expect.objectContaining({
           codeLength: 6,
           cookieCount: 2,
@@ -138,10 +136,15 @@ describe('OAuth callback route', () => {
           hasSupabaseAuthCookie: true,
           hasSupabaseCodeVerifierCookie: false,
           locale: 'en',
-          redirectTo: '/en/dashboard',
+          redirectPath: '/en/dashboard',
           supabaseCookieCount: 1,
         }),
-        flow: 'oauth-callback',
+        level: 'warning',
+        tags: {
+          area: 'auth',
+          errorType: 'pkce-code-verifier-missing',
+          flow: 'oauth-callback',
+        },
       },
     );
     expect(responseCookieSetMock).toHaveBeenCalledWith(
@@ -152,7 +155,7 @@ describe('OAuth callback route', () => {
     );
   });
 
-  it('does not emit production console warnings for expected PKCE verifier misses', async () => {
+  it('reports production PKCE verifier misses to Sentry, not the console', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     const exchangeError = new Error('PKCE code verifier not found in storage.');
     exchangeError.name = 'AuthPKCECodeVerifierMissingError';
@@ -178,12 +181,15 @@ describe('OAuth callback route', () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe(
-      'https://sexyvoice.ai/en/login',
+      'https://sexyvoice.ai/en/login?error=link_failed',
     );
     expect(exchangeCodeForSession).toHaveBeenCalledWith('abc123');
     expect(console.warn).not.toHaveBeenCalled();
     expect(captureException).not.toHaveBeenCalled();
-    expect(captureMessage).not.toHaveBeenCalled();
+    expect(captureMessage).toHaveBeenCalledWith(
+      'OAuth callback missing PKCE code verifier.',
+      expect.objectContaining({ level: 'warning' }),
+    );
     expect(responseCookieSetMock).toHaveBeenCalledWith(
       expect.objectContaining({
         maxAge: 0,
@@ -279,7 +285,7 @@ describe('OAuth callback route', () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe(
-      'https://sexyvoice.ai/en/login',
+      'https://sexyvoice.ai/en/login?error=link_failed',
     );
     expect(captureMessage).not.toHaveBeenCalledWith(
       'OAuth callback missing PKCE code verifier.',
@@ -301,7 +307,7 @@ describe('OAuth callback route', () => {
     );
   });
 
-  it('handles expired auth flow state errors without Sentry telemetry', async () => {
+  it('reports expired auth flow state errors as Sentry warnings', async () => {
     const exchangeError = new Error(
       'invalid flow state, flow state has expired',
     );
@@ -329,27 +335,29 @@ describe('OAuth callback route', () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe(
-      'https://sexyvoice.ai/es/login',
+      'https://sexyvoice.ai/es/login?error=link_failed',
     );
     expect(captureException).not.toHaveBeenCalled();
-    expect(captureMessage).not.toHaveBeenCalled();
-    expect(console.warn).toHaveBeenCalledWith(
+    expect(captureMessage).toHaveBeenCalledWith(
       'OAuth callback flow state expired.',
       {
-        area: 'auth',
-        errorType: 'flow-state-expired',
         extra: expect.objectContaining({
           errorMessage: 'invalid flow state, flow state has expired',
           hasSupabaseCodeVerifierCookie: true,
           locale: 'es',
-          redirectTo: '/es/dashboard',
+          redirectPath: '/es/dashboard',
         }),
-        flow: 'oauth-callback',
+        level: 'warning',
+        tags: {
+          area: 'auth',
+          errorType: 'flow-state-expired',
+          flow: 'oauth-callback',
+        },
       },
     );
   });
 
-  it('handles typed expired auth flow state errors without Sentry telemetry', async () => {
+  it('tags typed expired auth flow state errors with their code', async () => {
     const exchangeError = Object.assign(
       new Error('OAuth flow is no longer valid'),
       {
@@ -377,21 +385,25 @@ describe('OAuth callback route', () => {
 
     expect(response.status).toBe(307);
     expect(captureException).not.toHaveBeenCalled();
-    expect(captureMessage).not.toHaveBeenCalled();
-    expect(console.warn).toHaveBeenCalledWith(
+    expect(captureMessage).toHaveBeenCalledWith(
       'OAuth callback flow state expired.',
       {
-        area: 'auth',
-        errorType: 'flow-state-expired',
         extra: expect.objectContaining({
+          errorCode: 'flow_state_expired',
           errorName: 'AuthApiError',
         }),
-        flow: 'oauth-callback',
+        level: 'warning',
+        tags: {
+          area: 'auth',
+          errorCode: 'flow_state_expired',
+          errorType: 'flow-state-expired',
+          flow: 'oauth-callback',
+        },
       },
     );
   });
 
-  it('handles code challenge mismatch errors without Sentry telemetry', async () => {
+  it('reports code challenge mismatch errors as Sentry warnings', async () => {
     const exchangeError = Object.assign(
       new Error('code challenge does not match previously saved code verifier'),
       { name: 'AuthApiError' },
@@ -419,22 +431,257 @@ describe('OAuth callback route', () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe(
-      'https://sexyvoice.ai/en/login',
+      'https://sexyvoice.ai/en/login?error=link_failed',
     );
     expect(captureException).not.toHaveBeenCalled();
-    expect(captureMessage).not.toHaveBeenCalled();
-    expect(console.warn).toHaveBeenCalledWith(
+    expect(captureMessage).toHaveBeenCalledWith(
       'OAuth callback code challenge mismatch.',
       {
-        area: 'auth',
-        errorType: 'code-challenge-mismatch',
         extra: expect.objectContaining({
           errorName: 'AuthApiError',
           hasSupabaseCodeVerifierCookie: true,
           locale: 'en',
         }),
-        flow: 'oauth-callback',
+        level: 'warning',
+        tags: {
+          area: 'auth',
+          errorType: 'code-challenge-mismatch',
+          flow: 'oauth-callback',
+        },
       },
     );
+  });
+
+  it('sends a failed reset link back to reset-password without logging the email', async () => {
+    const exchangeError = new Error('PKCE code verifier not found in storage.');
+    exchangeError.name = 'AuthPKCECodeVerifierMissingError';
+    vi.mocked(createClient).mockResolvedValueOnce({
+      auth: {
+        exchangeCodeForSession: vi.fn().mockResolvedValue({
+          data: { user: null },
+          error: exchangeError,
+        }),
+      },
+    } as unknown as Awaited<ReturnType<typeof createClient>>);
+
+    const response = await GET(
+      new Request(
+        'https://sexyvoice.ai/auth/callback?code=abc123&redirect_to=/it/protected/update-password&email=reset-user%40example.com',
+      ),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'https://sexyvoice.ai/it/reset-password?error=link_failed',
+    );
+    expect(captureMessage).toHaveBeenCalledWith(
+      'OAuth callback missing PKCE code verifier.',
+      expect.objectContaining({
+        extra: expect.objectContaining({
+          locale: 'it',
+          redirectPath: '/it/protected/update-password',
+        }),
+        level: 'warning',
+        tags: expect.objectContaining({
+          errorType: 'pkce-code-verifier-missing',
+        }),
+      }),
+    );
+    expect(JSON.stringify(vi.mocked(captureMessage).mock.calls)).not.toContain(
+      'reset-user',
+    );
+  });
+
+  it('sends a failed signup link to login with the link error', async () => {
+    const exchangeError = Object.assign(
+      new Error('invalid flow state, no valid flow state found'),
+      { code: 'flow_state_not_found', name: 'AuthApiError' },
+    );
+    vi.mocked(createClient).mockResolvedValueOnce({
+      auth: {
+        exchangeCodeForSession: vi.fn().mockResolvedValue({
+          data: { user: null },
+          error: exchangeError,
+        }),
+      },
+    } as unknown as Awaited<ReturnType<typeof createClient>>);
+
+    const response = await GET(
+      new Request('https://sexyvoice.ai/auth/callback?code=abc123'),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'https://sexyvoice.ai/en/login?error=link_failed',
+    );
+    expect(captureMessage).toHaveBeenCalledWith(
+      'OAuth callback flow state expired.',
+      expect.objectContaining({ level: 'warning' }),
+    );
+  });
+
+  it('logs the Supabase error code when the link arrives without a code', async () => {
+    const response = await GET(
+      new Request(
+        'https://sexyvoice.ai/auth/callback?redirect_to=/de/protected/update-password&email=reset-user%40example.com&error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+      ),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'https://sexyvoice.ai/de/reset-password?error=link_failed',
+    );
+    expect(createClient).not.toHaveBeenCalled();
+    expect(captureMessage).toHaveBeenCalledWith(
+      'Auth callback received no code.',
+      {
+        extra: expect.objectContaining({
+          hasCode: false,
+          locale: 'de',
+          redirectPath: '/de/protected/update-password',
+          supabaseError: 'access_denied',
+          supabaseErrorCode: 'otp_expired',
+          supabaseErrorDescription: 'Email link is invalid or has expired',
+        }),
+        level: 'warning',
+        tags: {
+          area: 'auth',
+          errorCode: 'otp_expired',
+          errorType: 'missing-code',
+          flow: 'oauth-callback',
+        },
+      },
+    );
+    expect(JSON.stringify(vi.mocked(captureMessage).mock.calls)).not.toContain(
+      'reset-user',
+    );
+  });
+
+  it('keeps a cancelled Google sign-in on plain login', async () => {
+    const response = await GET(
+      new Request(
+        'https://sexyvoice.ai/auth/callback?redirect_to=%2Ffr%2Fdashboard%2Fgenerate&error=access_denied&error_description=The+user+denied+access',
+      ),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'https://sexyvoice.ai/fr/login',
+    );
+    expect(captureMessage).toHaveBeenCalledWith(
+      'Auth callback received an OAuth provider error.',
+      expect.objectContaining({
+        extra: expect.objectContaining({
+          supabaseError: 'access_denied',
+          supabaseErrorCode: null,
+        }),
+        tags: {
+          area: 'auth',
+          errorType: 'oauth-provider-error',
+          flow: 'oauth-callback',
+        },
+      }),
+    );
+  });
+
+  it('keeps an unexpected error_code out of the Sentry tags', async () => {
+    await GET(
+      new Request(
+        'https://sexyvoice.ai/auth/callback?error=access_denied&error_code=%3Cscript%3E+not+a+code',
+      ),
+    );
+
+    expect(captureMessage).toHaveBeenCalledWith(
+      'Auth callback received no code.',
+      expect.objectContaining({
+        extra: expect.objectContaining({
+          supabaseErrorCode: '<script> not a code',
+        }),
+        tags: {
+          area: 'auth',
+          errorType: 'missing-code',
+          flow: 'oauth-callback',
+        },
+      }),
+    );
+  });
+
+  it('reports a bare callback without a code', async () => {
+    const response = await GET(
+      new Request('https://sexyvoice.ai/auth/callback'),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'https://sexyvoice.ai/en/login?error=link_failed',
+    );
+    expect(captureMessage).toHaveBeenCalledWith(
+      'Auth callback received no code.',
+      expect.objectContaining({
+        extra: expect.objectContaining({ supabaseErrorCode: null }),
+        tags: {
+          area: 'auth',
+          errorType: 'missing-code',
+          flow: 'oauth-callback',
+        },
+      }),
+    );
+  });
+
+  it('keeps the link message off failures after a successful exchange', async () => {
+    vi.mocked(createClient).mockResolvedValueOnce({
+      auth: {
+        exchangeCodeForSession: vi.fn().mockResolvedValue({
+          data: {
+            user: {
+              app_metadata: { provider: 'email' },
+              email: 'reset-user@example.com',
+              id: 'test-user',
+            },
+          },
+          error: null,
+        }),
+      },
+    } as unknown as Awaited<ReturnType<typeof createClient>>);
+    const { createOrRetrieveCustomer } = await import(
+      '@/lib/stripe/stripe-admin'
+    );
+    vi.mocked(createOrRetrieveCustomer).mockRejectedValueOnce(
+      new Error('Stripe is down'),
+    );
+
+    const response = await GET(
+      new Request(
+        'https://sexyvoice.ai/auth/callback?code=abc123&redirect_to=/it/protected/update-password',
+      ),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'https://sexyvoice.ai/it/login',
+    );
+    expect(captureException).toHaveBeenCalledOnce();
+  });
+
+  it('sends a successful reset link to update-password', async () => {
+    vi.mocked(createClient).mockResolvedValueOnce({
+      auth: {
+        exchangeCodeForSession: vi.fn().mockResolvedValue({
+          data: {
+            user: {
+              app_metadata: { provider: 'email' },
+              email: 'reset-user@example.com',
+              id: 'test-user',
+            },
+          },
+          error: null,
+        }),
+      },
+    } as unknown as Awaited<ReturnType<typeof createClient>>);
+
+    const response = await GET(
+      new Request(
+        'https://sexyvoice.ai/auth/callback?code=abc123&redirect_to=/it/protected/update-password&email=reset-user%40example.com',
+      ),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'https://sexyvoice.ai/it/protected/update-password',
+    );
+    expect(captureMessage).not.toHaveBeenCalled();
   });
 });

@@ -20,6 +20,7 @@ export function LoginForm({ lang }: { lang: Locale }) {
   const t = useTranslations('auth.login');
   const redirectTo = useSearchParam('redirect_to');
   const initialEmail = useSearchParam('email');
+  const linkFailed = useSearchParam('error') === 'link_failed';
   const [lastUsedAuth, setLastUsedAuth] = useLocalStorage('lastUsedAuth', '');
   const [lastUsedAuthFixed] = useState(lastUsedAuth);
 
@@ -115,7 +116,9 @@ export function LoginForm({ lang }: { lang: Locale }) {
         />
       </div>
 
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {(error || linkFailed) && (
+        <p className="text-red-500 text-sm">{error ?? t('linkFailed')}</p>
+      )}
 
       <div className="relative">
         {lastUsedAuthFixed === 'email' && <LastUsedBanner />}

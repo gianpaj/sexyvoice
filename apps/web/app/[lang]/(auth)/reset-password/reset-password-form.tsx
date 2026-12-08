@@ -46,7 +46,7 @@ export function ResetPasswordForm({
         <div className="border-destructive border-l-2 px-4 text-destructive-foreground text-sm">
           {t.has(`errors.${message.error}` as Parameters<typeof t>[0])
             ? t(`errors.${message.error}` as Parameters<typeof t>[0])
-            : message.error}
+            : t('errors.generic')}
         </div>
       )}
       {'success' in message && (

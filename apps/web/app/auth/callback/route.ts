@@ -3,6 +3,7 @@ import { captureException, captureMessage } from '@sentry/nextjs';
 import { NextResponse } from 'next/server';
 
 import PostHogClient from '@/lib/posthog';
+import { AUTH_CALLBACK_FLOW } from '@/lib/sentry/server-filters';
 import { createOrRetrieveCustomer } from '@/lib/stripe/stripe-admin';
 import { OAUTH_CALLBACK_COOKIE_NAME } from '@/lib/supabase/constants';
 import {
@@ -23,6 +24,25 @@ const getLocaleFromRedirectPath = (redirectPath: string | null) => {
     ? locale
     : routing.defaultLocale;
 };
+
+// Only this fixed key reaches the login and reset pages; they never render URL text.
+const LINK_FAILED_ERROR = 'link_failed';
+
+// Log only the path of `redirect_to`, which can carry its own query string.
+// The reset email arrives as a separate `email` param that the route never logs.
+const getRedirectPath = (redirectTo: string | null) =>
+  redirectTo?.split(/[?#]/)[0] ?? null;
+
+const SUPABASE_ERROR_CODE_PATTERN = /^[a-z0-9_]{1,64}$/;
+
+// Supabase Auth puts `error`, `error_code` and `error_description` in the query
+// of the redirect URL when it cannot verify a PKCE email link.
+const getSupabaseRedirectError = (searchParams: URLSearchParams) => ({
+  supabaseError: searchParams.get('error')?.slice(0, 100) ?? null,
+  supabaseErrorCode: searchParams.get('error_code')?.slice(0, 100) ?? null,
+  supabaseErrorDescription:
+    searchParams.get('error_description')?.slice(0, 300) ?? null,
+});
 
 const getOauthCodeFingerprint = (code: string | null) => {
   if (!code) {
@@ -221,9 +241,21 @@ export async function GET(request: Request) {
   const origin = requestUrl.origin;
   const redirectTo = requestUrl.searchParams.get('redirect_to');
   const locale = getLocaleFromRedirectPath(redirectTo);
-  const loginPath = `/${locale}/login`;
+  const redirectPath = getRedirectPath(redirectTo);
+  // Reset emails return to update-password; failures there need a new link.
+  const failurePath =
+    redirectPath === `/${locale}/protected/update-password`
+      ? `/${locale}/reset-password`
+      : `/${locale}/login`;
+  const failureUrl = `${origin}${failurePath}?error=${LINK_FAILED_ERROR}`;
   const oauthCodeContext = getOauthCodeFingerprint(code);
   const oauthCookieContext = getOauthCallbackCookieContext(request);
+  const callbackContext = {
+    locale,
+    redirectPath,
+    ...oauthCodeContext,
+    ...oauthCookieContext,
+  };
   const createSafePostAuthRedirectResponse = () =>
     createOauthRedirectResponse(
       isSafeRedirectPath(redirectTo)
@@ -231,38 +263,83 @@ export async function GET(request: Request) {
         : `${origin}/${routing.defaultLocale}/dashboard`,
       responseHeaders,
     );
+  // After a successful exchange the link worked, so a later failure must not
+  // show the link message.
+  let codeExchanged = false;
+  const createFailureResponse = () =>
+    createOauthFailureRedirectResponse(
+      codeExchanged ? `${origin}/${locale}/login` : failureUrl,
+      responseHeaders,
+    );
+  const reportCallbackFailure = (
+    message: string,
+    errorType: string,
+    extra: Record<string, unknown>,
+    errorCode?: string | null,
+    redirectUrl = failureUrl,
+  ) => {
+    captureMessage(message, {
+      extra: { ...callbackContext, ...extra },
+      level: 'warning',
+      tags: {
+        area: 'auth',
+        errorType,
+        flow: AUTH_CALLBACK_FLOW,
+        // The no-code path reads `error_code` from the URL; only tag values
+        // shaped like Supabase codes so tags stay low-cardinality.
+        ...(errorCode && SUPABASE_ERROR_CODE_PATTERN.test(errorCode)
+          ? { errorCode }
+          : {}),
+      },
+    });
+
+    return createOauthFailureRedirectResponse(redirectUrl, responseHeaders);
+  };
   const reportKnownOauthCallbackFailure = (
     message: string,
     errorType: string,
     error: unknown,
   ) => {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(message, {
-        area: 'auth',
-        errorType,
-        extra: {
-          locale,
-          redirectTo,
-          ...oauthCodeContext,
-          ...oauthCookieContext,
-          errorCode: getErrorStringProperty(error, 'code') || null,
-          errorMessage: getErrorMessage(error),
-          errorName: getErrorStringProperty(error, 'name') || null,
-        },
-        flow: 'oauth-callback',
-      });
-    }
+    const errorCode = getErrorStringProperty(error, 'code') || null;
 
-    return createOauthFailureRedirectResponse(
-      `${origin}${loginPath}`,
-      responseHeaders,
+    return reportCallbackFailure(
+      message,
+      errorType,
+      {
+        errorCode,
+        errorMessage: getErrorMessage(error),
+        errorName: getErrorStringProperty(error, 'name') || null,
+      },
+      errorCode,
     );
   };
   try {
     if (!code) {
-      return createOauthFailureRedirectResponse(
-        `${origin}${loginPath}`,
-        responseHeaders,
+      const supabaseRedirectError = getSupabaseRedirectError(
+        requestUrl.searchParams,
+      );
+
+      // An OAuth provider error, such as a cancelled Google consent, has
+      // `error` but no `error_code`. It is not an email link, so the login
+      // page shows no link message.
+      if (
+        supabaseRedirectError.supabaseError &&
+        !supabaseRedirectError.supabaseErrorCode
+      ) {
+        return reportCallbackFailure(
+          'Auth callback received an OAuth provider error.',
+          'oauth-provider-error',
+          supabaseRedirectError,
+          null,
+          `${origin}/${locale}/login`,
+        );
+      }
+
+      return reportCallbackFailure(
+        'Auth callback received no code.',
+        'missing-code',
+        supabaseRedirectError,
+        supabaseRedirectError.supabaseErrorCode,
       );
     }
 
@@ -295,43 +372,33 @@ export async function GET(request: Request) {
       }
 
       captureException(exchangeError, {
-        extra: {
-          locale,
-          redirectTo,
-          ...oauthCodeContext,
-          ...oauthCookieContext,
-        },
+        extra: callbackContext,
         tags: {
           area: 'auth',
-          flow: 'oauth-callback',
+          flow: AUTH_CALLBACK_FLOW,
         },
       });
 
-      return createOauthFailureRedirectResponse(
-        `${origin}${loginPath}`,
-        responseHeaders,
-      );
+      return createFailureResponse();
     }
 
+    codeExchanged = true;
     const email = user?.email;
     if (!email) {
       captureMessage('OAuth callback completed without a user email.', {
         extra: {
           locale,
-          redirectTo,
+          redirectPath,
           userId: user?.id ?? null,
         },
         level: 'error',
         tags: {
           area: 'auth',
-          flow: 'oauth-callback',
+          flow: AUTH_CALLBACK_FLOW,
         },
       });
 
-      return createOauthFailureRedirectResponse(
-        `${origin}${loginPath}`,
-        responseHeaders,
-      );
+      return createFailureResponse();
     }
 
     // Add Stripe customer creation
@@ -384,21 +451,13 @@ export async function GET(request: Request) {
     }
 
     captureException(error, {
-      extra: {
-        locale,
-        redirectTo,
-        ...oauthCodeContext,
-        ...oauthCookieContext,
-      },
+      extra: callbackContext,
       tags: {
         area: 'auth',
-        flow: 'oauth-callback',
+        flow: AUTH_CALLBACK_FLOW,
       },
     });
 
-    return createOauthFailureRedirectResponse(
-      `${origin}${loginPath}`,
-      responseHeaders,
-    );
+    return createFailureResponse();
   }
 }
