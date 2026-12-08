@@ -26,17 +26,18 @@ const sdk = vi.hoisted(() => ({
 }));
 const reportAgentUnavailable = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/call-agent-unavailable', () => ({ reportAgentUnavailable }));
+const attempt = vi.hoisted(() => ({
+  abandon: vi.fn(),
+  fail: vi.fn(),
+  mark: vi.fn(),
+  watch: vi.fn(),
+}));
 // Call attempts post to Axiom with fetch, which these tests count.
 vi.mock('@/lib/call-attempt', () => ({
   abandonCallAttempt: vi.fn(),
   callErrorReason: vi.fn(),
   failCallAttempt: vi.fn(),
-  startCallAttempt: () => ({
-    abandon: vi.fn(),
-    fail: vi.fn(),
-    mark: vi.fn(),
-    watch: vi.fn(),
-  }),
+  startCallAttempt: () => attempt,
   watchCallAttempt: vi.fn(),
 }));
 vi.mock('@/lib/i18n/navigation', async (importOriginal) => ({
@@ -301,8 +302,10 @@ describe('JS browser call', () => {
       room.emit('participant', { identity: 'python', attributes: {} }),
     );
     expect(room.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
+    attempt.mark.mockClear();
     await act(async () => room.emit('participant', jsAgent));
     await screen.findByText('In call');
+    expect(attempt.mark).toHaveBeenCalledWith('micReady');
     expect(room.localParticipant.performRpc).toHaveBeenCalledWith(
       expect.objectContaining({
         destinationIdentity: 'agent-js',
