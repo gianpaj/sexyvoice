@@ -40,7 +40,7 @@ import { reportAgentUnavailable } from '@/lib/call-agent-unavailable';
 import { getCallerTime } from '@/lib/caller-time';
 import { useRouter } from '@/lib/i18n/navigation';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
-import { CHAT_ROUTE } from '@/lib/voice-chat/protocol';
+import { CHAT_ROUTE, conversationCallHref } from '@/lib/voice-chat/protocol';
 import { VoiceChatComposer } from './voice-chat-composer';
 import {
   audioCaptureDefaults,
@@ -713,9 +713,7 @@ export function LiveKitVoiceChat({
         return;
       }
       prepared.handOff(id);
-      router.push(
-        `/dashboard/call?conversation=${id}${pythonCall.recordingEnabled ? '&record=1' : ''}`,
-      );
+      router.push(conversationCallHref(id, pythonCall.recordingEnabled));
     } catch {
       prepared?.discard();
       if (mounted.current) {

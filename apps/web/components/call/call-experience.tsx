@@ -37,6 +37,7 @@ import {
 import { MAX_CUSTOM_CHARACTERS } from '@/lib/characters';
 import type { CallCloneProvider } from '@/lib/clone/call-voice-config';
 import { useRouter } from '@/lib/i18n/navigation';
+import { conversationCallHref } from '@/lib/voice-chat/protocol';
 import { CallEndedView } from './call-ended-view';
 import { CallPanel } from './call-panel';
 import { CharacterCreator, type CreatorIntent } from './character-creator';
@@ -257,9 +258,7 @@ function CallExperienceScreens({
       if (!id) throw new Error('Conversation unavailable');
       prepared.handOff(id);
       linkedDial.current = null;
-      router.push(
-        `/dashboard/call?conversation=${id}${recordingEnabled ? '&record=1' : ''}`,
-      );
+      router.push(conversationCallHref(id, recordingEnabled));
     } catch {
       if (linkedDial.current === prepared) toast.error(chat('chatError'));
     } finally {
