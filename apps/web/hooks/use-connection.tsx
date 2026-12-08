@@ -14,7 +14,11 @@ import {
 import { toast } from 'sonner';
 
 import type { PlaygroundState } from '@/data/playground-state';
-import { callErrorReason, startCallAttempt } from '@/lib/call-attempt';
+import {
+  abandonCallAttempt,
+  callErrorReason,
+  startCallAttempt,
+} from '@/lib/call-attempt';
 import {
   acquireCallMicrophone,
   isUsableMicrophone,
@@ -181,6 +185,8 @@ export const ConnectionProvider = ({
   };
 
   const disconnect = useCallback(async () => {
+    // Callers that end the call on a failure report it first.
+    abandonCallAttempt('hangup');
     releaseMicrophone();
     setConnectionDetails((prev) => ({
       ...prev,

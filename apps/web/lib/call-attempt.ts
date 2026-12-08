@@ -150,8 +150,7 @@ function watch(attempt: ActiveAttempt, room: Room) {
     if (reason === DisconnectReason.CLIENT_INITIATED) {
       endAttempt(attempt, 'abandoned', 'hangup');
     } else if (attempt.elapsedMs.connected !== undefined) {
-      const name = DisconnectReason[reason ?? DisconnectReason.UNKNOWN_REASON];
-      endAttempt(attempt, 'failed', `disconnected_${name}`);
+      endAttempt(attempt, 'failed', callDisconnectReason(reason));
     }
   };
 
@@ -181,6 +180,11 @@ export function failCallAttempt(reason: string) {
 /** Ends the current attempt before the character spoke. */
 export function abandonCallAttempt(reason: string) {
   if (current) endAttempt(current, 'abandoned', reason);
+}
+
+/** Names why LiveKit dropped a connected room. */
+export function callDisconnectReason(reason?: DisconnectReason) {
+  return `disconnected_${DisconnectReason[reason ?? DisconnectReason.UNKNOWN_REASON]}`;
 }
 
 /**

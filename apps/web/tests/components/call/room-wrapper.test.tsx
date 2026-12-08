@@ -21,6 +21,7 @@ import { RoomWrapper } from '@/components/call/room-wrapper';
 import { ConnectionProvider, useConnection } from '@/hooks/use-connection';
 import { savePreferredAudioInput } from '@/lib/audio-input-preference';
 import {
+  abandonCallAttempt,
   failCallAttempt,
   startCallAttempt,
   watchCallAttempt,
@@ -763,5 +764,32 @@ describe('call attempt reporting', () => {
       mocks.roomProps?.onError?.(ConnectionError.serverUnreachable('down'));
     });
     expect(failCallAttempt).toHaveBeenLastCalledWith('ServerUnreachable');
+  });
+
+  it('reports a hangup before the room connects', async () => {
+    render(<TestCall />);
+    await startCall();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'End call' }));
+    });
+
+    expect(abandonCallAttempt).toHaveBeenCalledExactlyOnceWith('hangup');
+    expect(failCallAttempt).not.toHaveBeenCalled();
+  });
+
+  it('reports a dropped room before ending the call', async () => {
+    render(<TestCall />);
+    await startCall();
+    await act(async () => mocks.roomProps?.onConnected?.());
+    await act(async () => {
+      mocks.roomProps?.onDisconnected?.(DisconnectReason.SERVER_SHUTDOWN);
+    });
+
+    expect(failCallAttempt).toHaveBeenCalledExactlyOnceWith(
+      'disconnected_SERVER_SHUTDOWN',
+    );
+    expect(vi.mocked(failCallAttempt).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(abandonCallAttempt).mock.invocationCallOrder[0],
+    );
   });
 });

@@ -6,6 +6,7 @@ import {
   StartAudio,
 } from '@livekit/components-react';
 import {
+  type DisconnectReason,
   LocalAudioTrack,
   MediaDeviceFailure,
   Room,
@@ -24,6 +25,7 @@ import { toast } from 'sonner';
 import { AgentProvider } from '@/hooks/use-agent';
 import { useConnection } from '@/hooks/use-connection';
 import {
+  callDisconnectReason,
   callErrorReason,
   failCallAttempt,
   watchCallAttempt,
@@ -85,12 +87,13 @@ export function RoomWrapper({ children }: { children: ReactNode }) {
     };
   }, [handleError, room, shouldConnect, token]);
 
-  const handleDisconnected = () => {
+  const handleDisconnected = (reason?: DisconnectReason) => {
     const wasConnected = hasConnected.current;
     hasConnected.current = false;
 
     // Initial failures emit disconnect before the final onError callback.
     if (wasConnected && shouldConnect) {
+      failCallAttempt(callDisconnectReason(reason));
       toast.info(t('disconnected'));
       disconnect().catch(() => undefined);
     }
