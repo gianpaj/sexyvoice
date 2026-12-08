@@ -335,8 +335,8 @@ importers:
         specifier: 1.53.0
         version: 1.53.0
       '@lobehub/streamdown':
-        specifier: 1.4.6
-        version: 1.4.6(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
+        specifier: 1.4.7
+        version: 1.4.7(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
       '@mistralai/mistralai':
         specifier: ^2.7.0
         version: 2.7.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-http@0.218.0(@opentelemetry/api@1.9.1))(@opentelemetry/resources@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))
@@ -2468,8 +2468,8 @@ packages:
   '@livekit/typed-emitter@3.0.0':
     resolution: {integrity: sha512-9bl0k4MgBPZu3Qu3R3xy12rmbW17e3bE9yf4YY85gJIQ3ezLEj/uzpKHWBsLaDoL5Mozz8QCgggwIBudYQWeQg==}
 
-  '@lobehub/streamdown@1.4.6':
-    resolution: {integrity: sha512-rgggd4wHMJ0l7Bjz+p7OwOTRUNKw62pxrtiozIw6ugA30UgSg+rIZhlEGhoiVl17RkC15cH6aNjpDvmJyTgiww==}
+  '@lobehub/streamdown@1.4.7':
+    resolution: {integrity: sha512-CUsz3EBU/JjOLhXuWsEbWRRutdRFQL8CGUpQV/8obFB+QUkXWCdh1iJ+/O/CH8/ZqOJA+ww6dv2nYJql8ZkZmQ==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       react: ^19.0.0
@@ -12152,10 +12152,10 @@ snapshots:
 
   '@livekit/typed-emitter@3.0.0': {}
 
-  '@lobehub/streamdown@1.4.6(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)':
+  '@lobehub/streamdown@1.4.7(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)':
     dependencies:
       '@types/hast': 3.0.5
-      hast-util-to-jsx-runtime: 2.3.6(supports-color@8.1.1)
+      hast-util-to-jsx-runtime: 2.3.7(supports-color@8.1.1)
       html-url-attributes: 3.0.1
       katex: 0.18.10
       marked: 18.2.1
@@ -12166,7 +12166,7 @@ snapshots:
       remark-rehype: 11.1.2
       remend: 1.5.0
       unified: 11.0.5
-      unist-util-visit: 5.1.0
+      unist-util-visit: 5.2.0
       vfile: 6.0.3
     transitivePeerDependencies:
       - '@types/react'
@@ -17253,7 +17253,7 @@ snapshots:
       mdast-util-to-hast: 13.2.1
       parse5: 7.3.0
       unist-util-position: 5.0.0
-      unist-util-visit: 5.1.0
+      unist-util-visit: 5.2.0
       vfile: 6.0.3
       web-namespaces: 2.0.1
       zwitch: 2.0.4
@@ -17944,7 +17944,7 @@ snapshots:
       '@types/mdast': 4.0.4
       escape-string-regexp: 5.0.0
       unist-util-is: 6.0.1
-      unist-util-visit-parents: 6.0.2
+      unist-util-visit-parents: 6.1.0
 
   mdast-util-from-markdown@2.0.2(supports-color@8.1.1):
     dependencies:
