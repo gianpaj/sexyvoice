@@ -51,7 +51,6 @@ function ArtworkPicture({
   return (
     <picture>
       <source media="(width < 40rem)" srcSet={artwork.mobile.src} />
-      {/* biome-ignore lint/performance/noImgElement: next/image cannot swap art-directed sources */}
       <img
         alt=""
         className={className}
