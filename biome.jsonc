@@ -98,9 +98,6 @@
       },
       "correctness": {
         "useUniqueElementIds": "off",
-        // Flags the `contentlayer/generated` tsconfig alias and Next's
-        // bundled `server-only`.
-        "noUndeclaredDependencies": "off",
         "noNextAsyncClientComponent": "error"
       },
       "nursery": {

@@ -72,7 +72,9 @@ jobs:
           REDISMS_DISABLE_POSTINSTALL: 1
 
       - name: Check lint and formatting
+        # Generated content resolves the `contentlayer/generated` imports.
         run: |
+          pnpm --filter @sexyvoice/web build:content
           pnpm --filter @sexyvoice/web --filter @sexyvoice/docs exec biome ci
           pnpm --filter @sexyvoice/voice-agent exec biome ci src tests
 
