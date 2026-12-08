@@ -71,7 +71,7 @@ overrides:
   "undici@>=4.5.0 <5.28.5": ">=5.28.5"
   # Keep the OpenAI SDK peer and jsdom on the patched undici 7 release line.
   "undici@>=7.0.0 <7.30.2": "7.30.5"
-  "ultracite>zod": "4.6.6"
+  "ultracite>zod": "4.6.7"
   "unbash>zod": "4.6.6"
   "vite@>=7.0.0 <7.3.2": "7.3.7"
   "whatwg-url": "^14.0.0"
