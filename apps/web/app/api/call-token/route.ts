@@ -1,11 +1,14 @@
-import { RoomAgentDispatch, RoomConfiguration } from '@livekit/protocol';
 import { captureException, logger } from '@sentry/nextjs';
 import { callerIdentity } from '@sexyvoice/voice-chat';
 import {
   createPythonCallDispatchMetadata,
   PYTHON_CALL_RUNTIME,
 } from '@sexyvoice/voice-chat/dispatch';
-import { AccessToken } from 'livekit-server-sdk';
+import {
+  AccessToken,
+  RoomAgentDispatch,
+  RoomConfiguration,
+} from 'livekit-server-sdk';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 

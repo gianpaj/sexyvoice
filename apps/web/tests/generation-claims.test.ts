@@ -1,5 +1,5 @@
-import type { RoomConfiguration } from '@livekit/protocol';
 import { captureException, logger } from '@sentry/nextjs';
+import type { RoomConfiguration } from 'livekit-server-sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST as callToken } from '@/app/api/call-token/route';
@@ -48,7 +48,8 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 
 vi.mock('ai', () => ({ streamText: mocks.streamText }));
-vi.mock('livekit-server-sdk', () => ({
+vi.mock('livekit-server-sdk', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('livekit-server-sdk')>()),
   AccessToken: class {
     roomConfig?: RoomConfiguration;
     constructor(...args: unknown[]) {

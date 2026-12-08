@@ -1,8 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { RoomAgentDispatch, RoomConfiguration } from '@livekit/protocol';
 import { AGENT_NAME, callerIdentity, RUNTIME } from '@sexyvoice/voice-chat';
 import { loadThreadCharacter } from '@sexyvoice/voice-chat/history';
-import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
+import {
+  AccessToken,
+  RoomAgentDispatch,
+  RoomConfiguration,
+  RoomServiceClient,
+} from 'livekit-server-sdk';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 

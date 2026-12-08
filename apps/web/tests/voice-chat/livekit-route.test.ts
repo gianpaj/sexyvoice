@@ -1,6 +1,5 @@
-import { Room } from '@livekit/protocol';
 import { loadThreadCharacter } from '@sexyvoice/voice-chat/history';
-import { RoomServiceClient, TokenVerifier } from 'livekit-server-sdk';
+import { Room, RoomServiceClient, TokenVerifier } from 'livekit-server-sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/supabase/server', () => ({
