@@ -38,7 +38,7 @@ import type { CallRecordingFiles } from '@/hooks/use-call-recording';
 import { formatTime } from '@/hooks/use-call-timer';
 import { reportAgentUnavailable } from '@/lib/call-agent-unavailable';
 import {
-  abandonCallAttempt,
+  type CallAttemptHandle,
   callErrorReason,
   startCallAttempt,
 } from '@/lib/call-attempt';
@@ -104,6 +104,7 @@ export function LiveKitVoiceChat({
   const runtime = isPythonCall ? PYTHON_CALL_RUNTIME : RUNTIME;
   const [room, setRoom] = useState<Room | null>(null);
   const active = useRef<Room | null>(null);
+  const activeAttempt = useRef<CallAttemptHandle | null>(null);
   const pendingMicrophone = useRef<LocalAudioTrack | null>(null);
   const releasePendingMicrophone = useCallback(() => {
     pendingMicrophone.current?.stop();
@@ -158,7 +159,8 @@ export function LiveKitVoiceChat({
       active.current = null;
       releasePendingMicrophone();
       // A room that has not connected yet emits no disconnect to record.
-      if (current) abandonCallAttempt('left');
+      activeAttempt.current?.abandon('left');
+      activeAttempt.current = null;
       current?.disconnect().catch(() => undefined);
     };
   }, [releasePendingMicrophone]);
@@ -205,7 +207,8 @@ export function LiveKitVoiceChat({
     const current = active.current;
     active.current = null;
     // Failures report their reason first; otherwise the caller hung up.
-    if (current) abandonCallAttempt('hangup');
+    activeAttempt.current?.abandon('hangup');
+    activeAttempt.current = null;
     releasePendingMicrophone();
     agent.current = null;
     if (deadline.current) clearTimeout(deadline.current);
@@ -247,6 +250,7 @@ export function LiveKitVoiceChat({
     const current = preflight?.room ?? createVoiceChatRoom();
     active.current = current;
     const attempt = preflight?.attempt ?? startCallAttempt(context);
+    activeAttempt.current = attempt;
     attempt.watch(current);
     current.registerTextStreamHandler(
       'lk.transcription',

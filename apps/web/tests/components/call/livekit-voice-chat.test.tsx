@@ -34,7 +34,6 @@ const attempt = vi.hoisted(() => ({
 }));
 // Call attempts post to Axiom with fetch, which these tests count.
 vi.mock('@/lib/call-attempt', () => ({
-  abandonCallAttempt: vi.fn(),
   callErrorReason: vi.fn(),
   failCallAttempt: vi.fn(),
   startCallAttempt: () => attempt,
@@ -504,13 +503,17 @@ describe('JS browser call', () => {
   it('disconnects when the page unmounts or the user cancels connection', async () => {
     const first = view();
     const room = await start();
+    attempt.abandon.mockClear();
     first.unmount();
     expect(room.disconnect).toHaveBeenCalled();
+    expect(attempt.abandon).toHaveBeenCalledExactlyOnceWith('left');
     sdk.rooms = [];
     view();
     const second = await start();
+    attempt.abandon.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'End call' }));
     await waitFor(() => expect(second.disconnect).toHaveBeenCalled());
+    expect(attempt.abandon).toHaveBeenCalledExactlyOnceWith('hangup');
     await act(async () => second.emit('participant', jsAgent));
     expect(second.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
   });
