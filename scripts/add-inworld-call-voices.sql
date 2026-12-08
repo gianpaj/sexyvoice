@@ -31,7 +31,8 @@ JOIN public.voices AS grok
  AND grok.is_public
 WHERE NOT EXISTS (
   SELECT 1 FROM public.voices
-  WHERE model = 'inworld' AND feature = 'call' AND name = clone.inworld_id
+  WHERE model = 'inworld' AND feature = 'call' AND is_public
+    AND name = clone.inworld_id
 );
 
 -- A missing Grok row would silently skip its clone, so abort instead.
