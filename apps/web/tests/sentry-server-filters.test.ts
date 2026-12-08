@@ -115,6 +115,14 @@ describe('filterServerTransaction', () => {
         ),
       ),
     ).toBeNull();
+    expect(
+      filterServerTransaction(
+        transaction(
+          'GET /auth/callback/',
+          'https://sexyvoice.ai/auth/callback/?code=abc&email=private%40example.com',
+        ),
+      ),
+    ).toBeNull();
   });
 
   it('keeps other transactions', () => {

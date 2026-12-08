@@ -25,7 +25,7 @@ export function filterServerLog(log: Log): Log | null {
   return VERCEL_RUNTIME_VM_WARNING.test(String(log.message)) ? null : log;
 }
 
-const AUTH_CALLBACK_PATH = /\/auth\/callback(?:[?#]|$)/;
+const AUTH_CALLBACK_PATH = /\/auth\/callback\/?(?:[?#]|$)/;
 
 // Reset-link callback URLs carry the user's email and a one-time auth code,
 // and server transactions record the full request URL.
