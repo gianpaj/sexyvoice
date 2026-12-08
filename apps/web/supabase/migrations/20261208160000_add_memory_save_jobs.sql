@@ -28,7 +28,9 @@ create table public.memory_save_jobs (
   -- Error class name only; never transcript or memory text.
   last_error text,
   created_at timestamptz not null default pg_catalog.now(),
-  updated_at timestamptz not null default pg_catalog.now()
+  updated_at timestamptz not null default pg_catalog.now(),
+  -- A running job without a lease could never be claimed again.
+  check (status <> 'running' or (lease_id is not null and leased_until is not null))
 );
 
 comment on table public.memory_save_jobs is
@@ -57,11 +59,19 @@ returns table (
   created_at timestamptz,
   messages jsonb
 )
-language sql
+language plpgsql
 volatile
 security invoker
 set search_path = ''
 as $$
+#variable_conflict use_column
+begin
+  -- No lease would strand the job; a lease of zero would let a second
+  -- processor take it at once.
+  if p_lease_seconds is null or p_lease_seconds <= 0 then
+    raise exception 'p_lease_seconds must be positive' using errcode = '22023';
+  end if;
+  return query
   with next_job as (
     select j.call_session_id
       from public.memory_save_jobs j
@@ -87,6 +97,7 @@ as $$
          coalesce(s.transcript -> 'messages', '[]'::jsonb)
     from claimed c
     join public.call_sessions s on s.id = c.call_session_id;
+end;
 $$;
 
 revoke all on function public.claim_memory_save_job(integer) from public, anon, authenticated;

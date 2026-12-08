@@ -30,6 +30,17 @@ insert into public.memory_save_jobs (call_session_id, segments) values
   ('33333333-3333-4333-8333-333333333333',
    '[{"character_id": "__shared__", "language": "en", "start": 0, "end": 1}]');
 
+select throws_ok(
+  $$ select * from public.claim_memory_save_job(null) $$,
+  '22023', 'p_lease_seconds must be positive',
+  'a claim without a lease is rejected'
+);
+select throws_ok(
+  $$ select * from public.claim_memory_save_job(0) $$,
+  '22023', 'p_lease_seconds must be positive',
+  'a claim whose lease expires at once is rejected'
+);
+
 select results_eq(
   $$ select user_id, attempts, messages from public.claim_memory_save_job(600) $$,
   $$ values ('11111111-1111-4111-8111-111111111111'::uuid, 1,
@@ -39,6 +50,12 @@ select results_eq(
 select is_empty(
   $$ select * from public.claim_memory_save_job(600) $$,
   'a leased job cannot be claimed again'
+);
+select throws_ok(
+  $$ update public.memory_save_jobs set leased_until = null
+       where call_session_id = '33333333-3333-4333-8333-333333333333' $$,
+  '23514', null,
+  'a running job always has a lease'
 );
 
 update public.memory_save_jobs set leased_until = pg_catalog.now() - interval '1 second';
