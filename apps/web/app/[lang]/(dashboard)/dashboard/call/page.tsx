@@ -42,11 +42,13 @@ export default async function Call(props: {
   searchParams: Promise<{
     conversation?: string | string[];
     custom?: string | string[];
+    record?: string | string[];
     voice?: string | string[];
   }>;
 }) {
   const { lang } = await props.params;
-  const { conversation, custom, voice } = await props.searchParams;
+  const { conversation, custom, record, voice } = await props.searchParams;
+  const recordingEnabled = record === '1';
   const returnFromClone =
     custom === '1'
       ? { voiceId: typeof voice === 'string' ? voice : null }
@@ -138,6 +140,7 @@ export default async function Call(props: {
             language: data.language,
             scene: data.scene_instructions,
           }),
+          recordingEnabled,
         }}
       />
     );
@@ -171,6 +174,7 @@ export default async function Call(props: {
                 </div>
               }
               openConversation={isPaidUser ? openCallConversation : undefined}
+              recordingEnabled={recordingEnabled}
               returnFromClone={returnFromClone}
               savedVoices={savedVoices}
             >

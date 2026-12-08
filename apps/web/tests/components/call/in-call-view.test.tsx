@@ -76,7 +76,7 @@ const preset: Preset = {
   voiceSampleUrl: 'https://cdn.example.com/ara.mp3',
 };
 
-function renderView(mode: CallRecordingMode | null) {
+function renderView(mode: CallRecordingMode | null, recordingEnabled = false) {
   const recording: CallRecording = {
     files: {},
     mode,
@@ -85,7 +85,11 @@ function renderView(mode: CallRecordingMode | null) {
   };
   const view = () => (
     <NextIntlClientProvider locale="en" messages={messages}>
-      <InCallView elapsed="00:12" preset={preset} recording={recording} />
+      <InCallView
+        elapsed="00:12"
+        preset={preset}
+        recording={recordingEnabled ? recording : undefined}
+      />
     </NextIntlClientProvider>
   );
   const { rerender } = render(view());
@@ -196,12 +200,20 @@ describe('InCallView microphone', () => {
 });
 
 describe('InCallView recording', () => {
+  it('hides the recording button by default', () => {
+    renderView(null);
+
+    expect(
+      screen.queryByRole('button', { name: 'Record' }),
+    ).not.toBeInTheDocument();
+  });
+
   it.each([
     ['Voice only', 'audio'],
     ['Voice and video', 'video'],
   ] as const)('starts a %s recording from the menu', async (label, mode) => {
     const user = userEvent.setup();
-    const recording = renderView(null);
+    const recording = renderView(null, true);
 
     await user.click(screen.getByRole('button', { name: 'Record' }));
     await user.click(await screen.findByRole('menuitem', { name: label }));
@@ -211,7 +223,7 @@ describe('InCallView recording', () => {
 
   it('stops a running recording', async () => {
     const user = userEvent.setup();
-    const recording = renderView('video');
+    const recording = renderView('video', true);
 
     expect(
       screen.queryByRole('button', { name: 'Record' }),

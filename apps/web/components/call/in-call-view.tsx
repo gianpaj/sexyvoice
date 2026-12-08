@@ -258,7 +258,7 @@ export function InCallView({
   /** Formatted call duration. */
   elapsed: string;
   preset: Preset;
-  recording: CallRecording;
+  recording?: CallRecording;
 }) {
   const t = useTranslations('call.inCall');
   const connectionState = useConnectionState();
@@ -331,7 +331,7 @@ export function InCallView({
             <Mic aria-hidden="true" className="size-6" />
           )}
         </button>
-        {canRecordCalls() && (
+        {recording && canRecordCalls() && (
           <RecordButton disabled={!connected} recording={recording} />
         )}
         <button

@@ -150,12 +150,14 @@ function renderExperience({
   customCharacters = [own],
   isPaidUser = true,
   openConversation,
+  recordingEnabled,
   returnFromClone = null,
   savedVoices = [savedVoice],
 }: {
   customCharacters?: Preset[];
   isPaidUser?: boolean;
   openConversation?: ComponentProps<typeof CallExperience>['openConversation'];
+  recordingEnabled?: boolean;
   savedVoices?: SavedCallVoice[];
   returnFromClone?: { voiceId: string | null } | null;
 } = {}) {
@@ -170,6 +172,7 @@ function renderExperience({
           callVoices={callVoices}
           isPaidUser={isPaidUser}
           openConversation={openConversation}
+          recordingEnabled={recordingEnabled}
           returnFromClone={returnFromClone}
           savedVoices={savedVoices}
         >
@@ -252,9 +255,12 @@ describe('CallExperience picker', () => {
     expect(screen.getByText('Footer')).toBeInTheDocument();
   });
 
-  it.each(['card', 'panel'])(
-    'starts a conversation call from an eligible Inworld %s',
-    async (entry) => {
+  it.each([
+    { entry: 'card', recordingEnabled: false, recordQuery: '' },
+    { entry: 'panel', recordingEnabled: true, recordQuery: '&record=1' },
+  ])(
+    'starts a conversation call from an eligible Inworld $entry',
+    async ({ entry, recordingEnabled, recordQuery }) => {
       const openConversation = vi.fn().mockResolvedValue('linked-thread');
       const permission = Promise.withResolvers<object>();
       prepareCall.mockReturnValue({
@@ -274,6 +280,7 @@ describe('CallExperience picker', () => {
       renderExperience({
         customCharacters: [clonedCharacter],
         openConversation,
+        recordingEnabled,
         savedVoices: [{ ...savedVoice, provider: 'inworld' }],
       });
       const featuredCall = screen.getByRole('button', { name: 'Call Lily' });
@@ -304,7 +311,7 @@ describe('CallExperience picker', () => {
       permission.resolve({});
       await waitFor(() =>
         expect(routerPush).toHaveBeenCalledWith(
-          '/dashboard/call?conversation=linked-thread',
+          `/dashboard/call?conversation=linked-thread${recordQuery}`,
         ),
       );
       expect(openConversation).toHaveBeenCalledWith(
