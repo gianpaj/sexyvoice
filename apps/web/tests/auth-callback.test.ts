@@ -623,6 +623,40 @@ describe('OAuth callback route', () => {
     );
   });
 
+  it('keeps the link message off failures after a successful exchange', async () => {
+    vi.mocked(createClient).mockResolvedValueOnce({
+      auth: {
+        exchangeCodeForSession: vi.fn().mockResolvedValue({
+          data: {
+            user: {
+              app_metadata: { provider: 'email' },
+              email: 'reset-user@example.com',
+              id: 'test-user',
+            },
+          },
+          error: null,
+        }),
+      },
+    } as unknown as Awaited<ReturnType<typeof createClient>>);
+    const { createOrRetrieveCustomer } = await import(
+      '@/lib/stripe/stripe-admin'
+    );
+    vi.mocked(createOrRetrieveCustomer).mockRejectedValueOnce(
+      new Error('Stripe is down'),
+    );
+
+    const response = await GET(
+      new Request(
+        'https://sexyvoice.ai/auth/callback?code=abc123&redirect_to=/it/protected/update-password',
+      ),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'https://sexyvoice.ai/it/login',
+    );
+    expect(captureException).toHaveBeenCalledOnce();
+  });
+
   it('sends a successful reset link to update-password', async () => {
     vi.mocked(createClient).mockResolvedValueOnce({
       auth: {

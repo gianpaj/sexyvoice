@@ -263,8 +263,14 @@ export async function GET(request: Request) {
         : `${origin}/${routing.defaultLocale}/dashboard`,
       responseHeaders,
     );
+  // After a successful exchange the link worked, so a later failure must not
+  // show the link message.
+  let codeExchanged = false;
   const createFailureResponse = () =>
-    createOauthFailureRedirectResponse(failureUrl, responseHeaders);
+    createOauthFailureRedirectResponse(
+      codeExchanged ? `${origin}/${locale}/login` : failureUrl,
+      responseHeaders,
+    );
   const reportCallbackFailure = (
     message: string,
     errorType: string,
@@ -376,6 +382,7 @@ export async function GET(request: Request) {
       return createFailureResponse();
     }
 
+    codeExchanged = true;
     const email = user?.email;
     if (!email) {
       captureMessage('OAuth callback completed without a user email.', {
