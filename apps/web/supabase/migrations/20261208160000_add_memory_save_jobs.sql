@@ -48,6 +48,10 @@ grant select, insert, update, delete on public.memory_save_jobs to service_role;
 -- Lease the oldest due job: a pending job whose retry time has come, or a
 -- running job whose processor's lease expired. SKIP LOCKED keeps two
 -- processors from claiming the same job.
+--
+-- One user's saves run one at a time, in call order: a call waits while an
+-- older call's save is queued, retrying or running. Otherwise a retried
+-- save would apply an older call over a newer one's memories.
 create function public.claim_memory_save_job(p_lease_seconds integer)
 returns table (
   call_session_id uuid,
@@ -75,11 +79,18 @@ begin
   with next_job as (
     select j.call_session_id
       from public.memory_save_jobs j
-      where (j.status = 'pending' and j.run_after <= pg_catalog.now())
-         or (j.status = 'running' and j.leased_until <= pg_catalog.now())
+      join public.call_sessions s on s.id = j.call_session_id
+      where ((j.status = 'pending' and j.run_after <= pg_catalog.now())
+          or (j.status = 'running' and j.leased_until <= pg_catalog.now()))
+        and not exists (
+          select from public.memory_save_jobs o
+            join public.call_sessions os on os.id = o.call_session_id
+            where os.user_id = s.user_id
+              and o.status in ('pending', 'running')
+              and (o.created_at, o.call_session_id) < (j.created_at, j.call_session_id))
       order by j.run_after
       limit 1
-      for update skip locked
+      for update of j skip locked
   ), claimed as (
     update public.memory_save_jobs j
       set status = 'running',
