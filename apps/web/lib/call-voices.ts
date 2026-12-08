@@ -2,6 +2,7 @@ import { DEFAULT_MODEL_ID, ModelId, type ModelIdValue } from '@/data/models';
 import type { Preset } from '@/data/presets';
 import type { SessionConfig } from '@/data/session-config';
 import type { CallCloneProvider } from '@/lib/clone/call-voice-config';
+import { getVoiceDisplayName } from '@/lib/voice-names';
 
 export type SavedCallVoice = Pick<
   Tables<'audio_references'>,
@@ -123,11 +124,77 @@ export function withCallVoice(
   };
 }
 
-/** Whether a session config uses this voice. */
-export function usesCallVoice(
-  config: Pick<SessionConfig, 'audioReferenceId' | 'model' | 'voice'>,
-  voice: CallVoiceChoice,
+type VoiceConfig = Pick<SessionConfig, 'audioReferenceId' | 'model' | 'voice'>;
+type BuiltInVoice = Pick<Tables<'voices'>, 'model' | 'name'>;
+
+/** The built-in voice a session config uses, if any. */
+export function findCallVoice<Voice extends BuiltInVoice>(
+  config: VoiceConfig,
+  callVoices: Voice[],
 ) {
+  return callVoices.find((voice) =>
+    usesCallVoice(config, { name: voice.name, provider: voice.model }),
+  );
+}
+
+/**
+ * The name people see for a config's voice. A built-in voice's stored name
+ * is the provider's voice ID; a saved voice's is the name its owner chose.
+ */
+export function callVoiceLabel(
+  config: VoiceConfig,
+  builtInVoice?: BuiltInVoice,
+) {
+  return builtInVoice ? getVoiceDisplayName(builtInVoice) : config.voice;
+}
+
+const hasInworldVoice = (callVoices: BuiltInVoice[]) =>
+  callVoices.some((voice) => voice.model === 'inworld');
+
+/**
+ * Built-in voices a character can pick. Characters get Inworld voices, which
+ * can chat; `keep` is a saved character's voice, so editing it keeps the
+ * voice it has. Until an Inworld voice exists, every voice stays.
+ */
+export function offeredCallVoices<Voice extends BuiltInVoice>(
+  callVoices: Voice[],
+  keep?: VoiceConfig,
+) {
+  if (!hasInworldVoice(callVoices)) return callVoices;
+  return callVoices.filter(
+    (voice) =>
+      voice.model === 'inworld' ||
+      (keep !== undefined &&
+        usesCallVoice(keep, { name: voice.name, provider: voice.model })),
+  );
+}
+
+/**
+ * Moves a new character off a voice the picker does not offer: to the
+ * offered voice with the same name, such as Inworld Ara for Grok Ara, or
+ * else the first one. Saved voices stay.
+ */
+export function withOfferedCallVoice(
+  config: SessionConfig,
+  callVoices: BuiltInVoice[],
+): SessionConfig {
+  const offered = offeredCallVoices(callVoices);
+  if (
+    config.audioReferenceId ||
+    !hasInworldVoice(callVoices) ||
+    findCallVoice(config, offered)
+  ) {
+    return config;
+  }
+  const label = callVoiceLabel(config, findCallVoice(config, callVoices));
+  const voice =
+    offered.find((option) => getVoiceDisplayName(option) === label) ??
+    offered[0];
+  return withCallVoice(config, { name: voice.name, provider: voice.model });
+}
+
+/** Whether a session config uses this voice. */
+export function usesCallVoice(config: VoiceConfig, voice: CallVoiceChoice) {
   return voice.savedId
     ? config.audioReferenceId === voice.savedId
     : !config.audioReferenceId &&

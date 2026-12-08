@@ -18,10 +18,14 @@ import { defaultSessionConfig } from '@/data/default-config';
 import { ModelId } from '@/data/models';
 import {
   callReadiness,
+  callVoiceLabel,
   canChat,
+  findCallVoice,
+  offeredCallVoices,
   savedVoiceUsers,
   usesCallVoice,
   withCallVoice,
+  withOfferedCallVoice,
 } from '@/lib/call-voices';
 import { resolveCallVoice } from '@/lib/supabase/call-voices';
 
@@ -171,6 +175,101 @@ describe('built-in call voices', () => {
     const config = withCallVoice(defaultSessionConfig, ashley);
     expect(usesCallVoice(config, ashley)).toBe(true);
     expect(usesCallVoice(config, { ...ashley, provider: 'xai' })).toBe(false);
+  });
+
+  it('labels a cloned Inworld voice by name, not by its voice ID', () => {
+    const eve = {
+      model: 'inworld',
+      name: 'default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d',
+    };
+    const config = withCallVoice(defaultSessionConfig, {
+      name: eve.name,
+      provider: eve.model,
+    });
+    const builtInVoice = findCallVoice(config, [
+      { model: 'xai', name: eve.name },
+      eve,
+    ]);
+
+    expect(builtInVoice).toBe(eve);
+    expect(callVoiceLabel(config, builtInVoice)).toBe('Eve');
+  });
+
+  it('labels a saved voice with the name its owner chose', () => {
+    const config = withCallVoice(defaultSessionConfig, {
+      name: 'my voice',
+      provider: 'inworld',
+      savedId: 'saved-1',
+    });
+
+    expect(
+      findCallVoice(config, [{ model: 'inworld', name: 'my voice' }]),
+    ).toBe(undefined);
+    expect(callVoiceLabel(config)).toBe('my voice');
+  });
+});
+
+describe('offered call voices', () => {
+  const grokAra = { model: 'xai', name: 'Ara' };
+  const grokRex = { model: 'xai', name: 'Rex' };
+  const inworldEve = {
+    model: 'inworld',
+    name: 'default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d',
+  };
+  const inworldAra = {
+    model: 'inworld',
+    name: 'default-g16raugwkppmeeuex7qjla__sexyvoice_ara',
+  };
+  const voices = [grokAra, grokRex, inworldEve, inworldAra];
+  const grokConfig = (name: string) =>
+    withCallVoice(defaultSessionConfig, { name, provider: 'xai' });
+
+  it('offers only Inworld voices', () => {
+    expect(offeredCallVoices(voices)).toEqual([inworldEve, inworldAra]);
+  });
+
+  it("keeps an edited character's Grok voice", () => {
+    expect(offeredCallVoices(voices, grokConfig('Rex'))).toEqual([
+      grokRex,
+      inworldEve,
+      inworldAra,
+    ]);
+  });
+
+  it('offers every voice until an Inworld voice exists', () => {
+    expect(offeredCallVoices([grokAra, grokRex])).toEqual([grokAra, grokRex]);
+  });
+
+  it('starts a new character on the Inworld voice with the same name', () => {
+    expect(withOfferedCallVoice(defaultSessionConfig, voices)).toMatchObject({
+      model: ModelId.INWORLD_TTS,
+      voice: inworldAra.name,
+    });
+  });
+
+  it('starts on the first Inworld voice when none shares the name', () => {
+    expect(withOfferedCallVoice(grokConfig('Rex'), voices)).toMatchObject({
+      model: ModelId.INWORLD_TTS,
+      voice: inworldEve.name,
+    });
+  });
+
+  it('keeps offered and saved voices, and every voice without Inworld', () => {
+    const inworld = withCallVoice(defaultSessionConfig, {
+      name: inworldEve.name,
+      provider: 'inworld',
+    });
+    const saved = withCallVoice(defaultSessionConfig, {
+      name: 'my voice',
+      provider: 'inworld',
+      savedId: 'saved-1',
+    });
+
+    expect(withOfferedCallVoice(inworld, voices)).toBe(inworld);
+    expect(withOfferedCallVoice(saved, voices)).toBe(saved);
+    expect(withOfferedCallVoice(defaultSessionConfig, [grokAra])).toBe(
+      defaultSessionConfig,
+    );
   });
 });
 

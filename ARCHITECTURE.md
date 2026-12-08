@@ -73,7 +73,7 @@ The repository has three main workspaces:
 | Dashboard and API TTS    | `xai`                                                     | xAI TTS API                                                              | Supports MP3/WAV and a `0.7`–`1.5` speed setting                          |
 | Dashboard and API TTS    | `orpheus`                                                 | Replicate Orpheus                                                        | External API aliases supported Orpheus model paths to `orpheus`           |
 | Voice cloning            | Locale-dependent                                          | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual      | See the cloning locale table below                                        |
-| Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts`, `mistral-tts` | Grok realtime, or STT + LLM + Inworld/Mistral TTS                        | Built-in voices use Grok; saved voices select their provider              |
+| Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts`, `mistral-tts` | Grok realtime, or STT + LLM + Inworld/Mistral TTS                        | Each voice's provider selects the model                                   |
 | Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                         | xAI Batch API (JSON-schema prompt)                                       | Webhook enqueues analysis for the scheduled batch drain                   |
 
 ## External REST API
@@ -592,7 +592,13 @@ as `returnFromClone`. `PlaygroundStateProvider` rewrites the URL on mount,
 before `LiveKitRoom` renders its children. Prompt text never enters the URL;
 only `?preset=<id>` is written.
 
-Built-in voices use the Grok model. Saved voices set
+A built-in voice's `model` picks the call model: Grok Realtime for `xai`,
+`inworld-tts` for `inworld`. The creator offers Inworld built-in voices, which
+can chat, plus the voice an edited character already has; a new character
+starts on the Inworld voice with the same display name. Without an Inworld
+row it offers every voice. Grok rows stay public, because existing characters
+resolve them. An Inworld clone's `name` is its voice ID, so
+`getVoiceDisplayName` supplies the label people see. Saved voices set
 `sessionConfig.model=inworld-tts|mistral-tts` according to their saved provider,
 and `sessionConfig.audioReferenceId` to an
 owned `audio_references` row. The token route rechecks ownership and provider,

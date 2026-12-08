@@ -191,8 +191,9 @@ Reason:
 
 The call page and layout use server-side fixtures from `lib/e2e-mocks.ts`
 when `isE2E()` is true. These fix public character order and descriptions,
-call voices, saved Mistral and Inworld voices for paid users, and credit
-transactions.
+call voices (Grok and built-in Inworld), saved Mistral and Inworld voices for
+paid users, and credit transactions. The creator offers only the built-in
+Inworld voices, so its screenshot shows their display names.
 Custom characters start empty. Authentication still runs.
 
 The character scenarios intercept `/api/characters` with a per-test in-memory

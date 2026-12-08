@@ -90,6 +90,41 @@ export const E2E_CALL_VOICES = [
     sort_order: 4,
     type: 'Male',
   },
+  // Inworld clones of Eve, Ara and Rex, as scripts/add-inworld-call-voices.sql
+  // adds them. The IDs are fixtures.
+  {
+    description: 'Engaging and upbeat',
+    feature: 'call',
+    id: '00000000-0000-4000-a000-000000000501',
+    language: 'multiple',
+    model: 'inworld',
+    name: 'default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d',
+    sample_url: 'https://files.sexyvoice.ai/inworld-eve.mp3',
+    sort_order: 5,
+    type: 'Female',
+  },
+  {
+    description: 'Warm and friendly',
+    feature: 'call',
+    id: '00000000-0000-4000-a000-000000000502',
+    language: 'multiple',
+    model: 'inworld',
+    name: 'default-g16raugwkppmeeuex7qjla__sexyvoice_ara',
+    sample_url: 'https://files.sexyvoice.ai/inworld-ara.mp3',
+    sort_order: 6,
+    type: 'Female',
+  },
+  {
+    description: 'Confident and clear',
+    feature: 'call',
+    id: '00000000-0000-4000-a000-000000000503',
+    language: 'multiple',
+    model: 'inworld',
+    name: 'default-g16raugwkppmeeuex7qjla__sexyvoice_rex',
+    sample_url: 'https://files.sexyvoice.ai/inworld-rex.mp3',
+    sort_order: 7,
+    type: 'Male',
+  },
 ] satisfies NonNullable<Awaited<ReturnType<typeof getCallVoices>>>;
 
 export const E2E_SAVED_CALL_VOICES = [
