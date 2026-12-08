@@ -210,22 +210,43 @@ describe('built-in call voices', () => {
 });
 
 describe('offered call voices', () => {
-  const grokAra = { model: 'xai', name: 'Ara' };
-  const grokRex = { model: 'xai', name: 'Rex' };
+  const grokAra = { model: 'xai', name: 'Ara', type: 'Female' };
+  const grokRex = { model: 'xai', name: 'Rex', type: 'Male' };
+  const grokLeo = { model: 'xai', name: 'Leo', type: 'Male' };
+  const grokSal = { model: 'xai', name: 'Sal', type: 'Neutral' };
   const inworldEve = {
     model: 'inworld',
     name: 'default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d',
+    type: 'Female',
   };
   const inworldAra = {
     model: 'inworld',
     name: 'default-g16raugwkppmeeuex7qjla__sexyvoice_ara',
+    type: 'Female',
   };
-  const voices = [grokAra, grokRex, inworldEve, inworldAra];
+  const inworldRex = {
+    model: 'inworld',
+    name: 'default-g16raugwkppmeeuex7qjla__sexyvoice_rex',
+    type: 'Male',
+  };
+  const voices = [
+    grokAra,
+    grokRex,
+    grokLeo,
+    grokSal,
+    inworldEve,
+    inworldAra,
+    inworldRex,
+  ];
   const grokConfig = (name: string) =>
     withCallVoice(defaultSessionConfig, { name, provider: 'xai' });
 
   it('offers only Inworld voices', () => {
-    expect(offeredCallVoices(voices)).toEqual([inworldEve, inworldAra]);
+    expect(offeredCallVoices(voices)).toEqual([
+      inworldEve,
+      inworldAra,
+      inworldRex,
+    ]);
   });
 
   it("keeps an edited character's Grok voice", () => {
@@ -233,6 +254,7 @@ describe('offered call voices', () => {
       grokRex,
       inworldEve,
       inworldAra,
+      inworldRex,
     ]);
   });
 
@@ -247,8 +269,15 @@ describe('offered call voices', () => {
     });
   });
 
-  it('starts on the first Inworld voice when none shares the name', () => {
-    expect(withOfferedCallVoice(grokConfig('Rex'), voices)).toMatchObject({
+  it('starts on an Inworld voice of the same type when none shares the name', () => {
+    expect(withOfferedCallVoice(grokConfig('Leo'), voices)).toMatchObject({
+      model: ModelId.INWORLD_TTS,
+      voice: inworldRex.name,
+    });
+  });
+
+  it('starts on the first Inworld voice when none shares the name or type', () => {
+    expect(withOfferedCallVoice(grokConfig('Sal'), voices)).toMatchObject({
       model: ModelId.INWORLD_TTS,
       voice: inworldEve.name,
     });

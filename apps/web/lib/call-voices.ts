@@ -171,12 +171,13 @@ export function offeredCallVoices<Voice extends BuiltInVoice>(
 
 /**
  * Moves a new character off a voice the picker does not offer: to the
- * offered voice with the same name, such as Inworld Ara for Grok Ara, or
- * else the first one. Saved voices stay.
+ * offered voice with the same name, such as Inworld Ara for Grok Ara, else
+ * one of the same type, so a male voice stays male, else the first one.
+ * Saved voices stay.
  */
 export function withOfferedCallVoice(
   config: SessionConfig,
-  callVoices: BuiltInVoice[],
+  callVoices: (BuiltInVoice & Pick<Tables<'voices'>, 'type'>)[],
 ): SessionConfig {
   const offered = offeredCallVoices(callVoices);
   if (
@@ -186,9 +187,11 @@ export function withOfferedCallVoice(
   ) {
     return config;
   }
-  const label = callVoiceLabel(config, findCallVoice(config, callVoices));
+  const current = findCallVoice(config, callVoices);
+  const label = callVoiceLabel(config, current);
   const voice =
     offered.find((option) => getVoiceDisplayName(option) === label) ??
+    offered.find((option) => current?.type && option.type === current.type) ??
     offered[0];
   return withCallVoice(config, { name: voice.name, provider: voice.model });
 }
