@@ -612,7 +612,13 @@ describe('Python Inworld call on the chat page', () => {
 
   function renderPythonCall(
     fromCard = false,
-    openConversation: () => Promise<string | null> = async () => null,
+    {
+      openConversation = async () => null,
+      recordingEnabled,
+    }: {
+      openConversation?: () => Promise<string | null>;
+      recordingEnabled?: boolean;
+    } = {},
   ) {
     const conversationId = '60606060-6060-4060-8060-606060606061';
     const preset = {
@@ -648,7 +654,12 @@ describe('Python Inworld call on the chat page', () => {
           characterName={preset.name}
           chatThreadId={conversationId}
           conversationId={conversationId}
-          pythonCall={{ preset, language: 'en', openConversation }}
+          pythonCall={{
+            preset,
+            language: 'en',
+            openConversation,
+            recordingEnabled,
+          }}
         />
       </NextIntlClientProvider>,
     );
@@ -657,9 +668,9 @@ describe('Python Inworld call on the chat page', () => {
 
   async function startPythonCall(
     fromCard = false,
-    openConversation?: () => Promise<string | null>,
+    options?: Parameters<typeof renderPythonCall>[1],
   ) {
-    const conversationId = renderPythonCall(fromCard, openConversation);
+    const conversationId = renderPythonCall(fromCard, options);
     if (!fromCard) {
       await screen.findByText('Earlier text');
       const room = await start();
@@ -791,10 +802,10 @@ describe('Python Inworld call on the chat page', () => {
   it('opens a fresh conversation when calling again from the summary', async () => {
     const freshId = '60606060-6060-4060-8060-606060606062';
     const openConversation = vi.fn().mockResolvedValue(freshId);
-    const { room, conversationId } = await startPythonCall(
-      true,
+    const { room, conversationId } = await startPythonCall(true, {
       openConversation,
-    );
+      recordingEnabled: true,
+    });
     await admitPythonAgent(room);
     fireEvent.click(screen.getByRole('button', { name: 'End call' }));
     const callAgain = await screen.findByRole('button', { name: 'Call again' });
@@ -803,7 +814,7 @@ describe('Python Inworld call on the chat page', () => {
 
     await waitFor(() =>
       expect(sdk.push).toHaveBeenCalledWith(
-        `/dashboard/call?conversation=${freshId}`,
+        `/dashboard/call?conversation=${freshId}&record=1`,
       ),
     );
     expect(openConversation).toHaveBeenCalledOnce();
@@ -885,27 +896,35 @@ describe('Python Inworld call on the chat page', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('keeps the same call controls mounted until they are ready', async () => {
-    vi.stubGlobal('MediaRecorder', vi.fn());
-    vi.stubGlobal('AudioContext', vi.fn());
-    const { room } = await startPythonCall();
-    const controls = await Promise.all(
-      [
-        'Mute microphone',
-        'Type instead of speaking',
-        'Switch to chat',
-        'Record call',
-        'Audio settings',
-      ].map((name) => screen.findByRole('button', { name })),
-    );
-    for (const control of controls) expect(control).toBeDisabled();
-    const hangUp = screen.getByRole('button', { name: 'End call' });
-    expect(hangUp).toBeEnabled();
-    expect(hangUp.parentElement?.closest('header')).toBeInTheDocument();
-    await admitPythonAgent(room);
-    for (const control of controls) expect(control).toBeEnabled();
-    window.history.replaceState(null, '', '/');
-  });
+  it.each([false, true])(
+    'keeps call controls mounted with recording=%s',
+    async (recordingEnabled) => {
+      vi.stubGlobal('MediaRecorder', vi.fn());
+      vi.stubGlobal('AudioContext', vi.fn());
+      const { room } = await startPythonCall(false, { recordingEnabled });
+      const controls = await Promise.all(
+        [
+          'Mute microphone',
+          'Type instead of speaking',
+          'Switch to chat',
+          ...(recordingEnabled ? ['Record call'] : []),
+          'Audio settings',
+        ].map((name) => screen.findByRole('button', { name })),
+      );
+      for (const control of controls) expect(control).toBeDisabled();
+      const hangUp = screen.getByRole('button', { name: 'End call' });
+      expect(hangUp).toBeEnabled();
+      expect(hangUp.parentElement?.closest('header')).toBeInTheDocument();
+      await admitPythonAgent(room);
+      for (const control of controls) expect(control).toBeEnabled();
+      if (!recordingEnabled) {
+        expect(
+          screen.queryByRole('button', { name: 'Record call' }),
+        ).not.toBeInTheDocument();
+      }
+      window.history.replaceState(null, '', '/');
+    },
+  );
 
   it('uses the linked token and preserves history while typing with the microphone off', async () => {
     const { room, conversationId } = await startPythonCall();

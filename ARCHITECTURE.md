@@ -562,7 +562,8 @@ offers Call again and editing. The in-call timer starts when the agent first
 reports `listening`, `thinking` or `speaking`, which is when the SexyCall agent
 starts billing.
 
-The in-call Record button offers Voice only or Voice and video.
+Add `?record=1` to the call page URL to show the Record button on supported
+browsers. The button offers Voice only or Voice and video.
 `hooks/use-call-recording.ts` records in the browser: a stereo audio file (the
 user on the left, the character on the right) and, for video, a square video of
 the avatar, name and timer. A recording stops when the user stops it or the

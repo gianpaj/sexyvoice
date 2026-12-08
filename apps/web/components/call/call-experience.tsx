@@ -65,6 +65,7 @@ interface CallExperienceProps {
     language: PlaygroundState['language'];
     scene: string | null;
   }) => Promise<string | null>;
+  recordingEnabled?: boolean;
   /**
    * Set when the Clone page links back with `?custom=1&voice=<id>`: open the
    * creator with that saved voice. The page reads the query on the server
@@ -112,6 +113,7 @@ function CallExperienceScreens({
   e2eFixtures,
   isPaidUser,
   mobileCredits,
+  recordingEnabled,
   returnFromClone,
   savedVoices: initialSavedVoices,
 }: CallExperienceProps) {
@@ -255,7 +257,9 @@ function CallExperienceScreens({
       if (!id) throw new Error('Conversation unavailable');
       prepared.handOff(id);
       linkedDial.current = null;
-      router.push(`/dashboard/call?conversation=${id}`);
+      router.push(
+        `/dashboard/call?conversation=${id}${recordingEnabled ? '&record=1' : ''}`,
+      );
     } catch {
       if (linkedDial.current === prepared) toast.error(chat('chatError'));
     } finally {
@@ -350,7 +354,7 @@ function CallExperienceScreens({
       <InCallView
         elapsed={formattedTime}
         preset={callPreset}
-        recording={recording}
+        recording={recordingEnabled ? recording : undefined}
       />
     );
   } else if (ended && endedPreset) {

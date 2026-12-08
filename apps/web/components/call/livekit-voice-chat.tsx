@@ -88,6 +88,7 @@ export function LiveKitVoiceChat({
     language: string;
     openConversation: () => Promise<string | null>;
     preset: Preset;
+    recordingEnabled?: boolean;
   };
 }) {
   const router = useRouter();
@@ -712,7 +713,9 @@ export function LiveKitVoiceChat({
         return;
       }
       prepared.handOff(id);
-      router.push(`/dashboard/call?conversation=${id}`);
+      router.push(
+        `/dashboard/call?conversation=${id}${pythonCall.recordingEnabled ? '&record=1' : ''}`,
+      );
     } catch {
       prepared?.discard();
       if (mounted.current) {
@@ -795,6 +798,7 @@ export function LiveKitVoiceChat({
           }}
           preset={pythonCall.preset}
           ready={ready}
+          recordingEnabled={pythonCall.recordingEnabled}
           renderIdle={idleChat}
           sendDisabled={sendDisabled}
           sendWithMic={sendWithMic}
