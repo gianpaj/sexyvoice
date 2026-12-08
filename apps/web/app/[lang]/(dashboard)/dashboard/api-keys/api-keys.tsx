@@ -197,9 +197,9 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
         <CardContent className="space-y-4">
           {newApiKeyValue ? (
             <div className="rounded-md border p-4">
-              <p className="mb-2 font-medium text-sm">{t('newKeyBanner')}</p>
+              <p className="mb-2 text-sm font-medium">{t('newKeyBanner')}</p>
               <div className="flex gap-2">
-                <code className="block flex-1 overflow-auto rounded bg-muted px-3 py-2 text-xs">
+                <code className="bg-muted block flex-1 overflow-auto rounded px-3 py-2 text-xs">
                   {newApiKeyValue}
                 </code>
                 <Button
@@ -223,7 +223,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
 
           <Table>
             <TableHeader>
-              <TableRow className="[&>th]:px-4 [&>th]:text-muted-foreground">
+              <TableRow className="[&>th]:text-muted-foreground [&>th]:px-4">
                 <TableHead>{t('table.name')}</TableHead>
                 <TableHead>{t('table.prefix')}</TableHead>
                 <TableHead>{t('table.created')}</TableHead>
@@ -247,7 +247,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
                     <TableCell>{key.name}</TableCell>
                     <TableCell>
                       <span className="inline-flex items-center gap-2">
-                        <KeyRound className="h-4 w-4 text-muted-foreground" />
+                        <KeyRound className="text-muted-foreground h-4 w-4" />
                         <code>{key.key_prefix}...</code>
                       </span>
                     </TableCell>
@@ -308,7 +308,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
       </Card>
       <Card>
         <CardContent className="mt-4 text-sm">
-          <h2 className="mb-1 font-semibold text-base text-white leading-8">
+          <h2 className="mb-1 text-base leading-8 font-semibold text-white">
             {t('infoCard.title')}
           </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -331,10 +331,10 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
               <span className="text-sm">{t('infoCard.cliDescription')}</span>
             </FeatureCard>
           </div>
-          <p className="mt-4 flex items-center gap-1.5 text-muted-foreground">
+          <p className="text-muted-foreground mt-4 flex items-center gap-1.5">
             {t('infoCard.moreInfo')}
             <Link
-              className="inline-flex items-center gap-1 text-primary hover:underline"
+              className="text-primary inline-flex items-center gap-1 hover:underline"
               href="https://docs.sexyvoice.ai"
               target="_blank"
             >

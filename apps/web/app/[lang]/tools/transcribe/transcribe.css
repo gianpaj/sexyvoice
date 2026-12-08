@@ -22,13 +22,13 @@
 @keyframes waveform-pulse {
   0%,
   100% {
-    transform: scaleY(0.25);
     opacity: 0.5;
+    transform: scaleY(0.25);
   }
 
   50% {
-    transform: scaleY(1);
     opacity: 1;
+    transform: scaleY(1);
   }
 }
 

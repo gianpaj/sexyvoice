@@ -43,14 +43,14 @@ export function ResetPasswordForm({
       </div>
 
       {'error' in message && (
-        <div className="border-destructive border-l-2 px-4 text-destructive-foreground text-sm">
+        <div className="border-destructive text-destructive-foreground border-l-2 px-4 text-sm">
           {t.has(`errors.${message.error}` as Parameters<typeof t>[0])
             ? t(`errors.${message.error}` as Parameters<typeof t>[0])
             : t('errors.generic')}
         </div>
       )}
       {'success' in message && (
-        <div className="flex items-center border-green-400 text-foreground text-sm">
+        <div className="text-foreground flex items-center border-green-400 text-sm">
           <CheckCircle className="mr-2 inline-block h-4 w-4 text-green-400" />
           {t('success')}
         </div>

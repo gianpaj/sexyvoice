@@ -27,16 +27,16 @@ export function FileInfo({ file, onRemove, disabled }: Props) {
   const t = useTranslations('audioConverter.fileInfo');
 
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border bg-muted/50 p-4">
+    <div className="bg-muted/50 flex items-center justify-between gap-4 rounded-lg border p-4">
       <div className="flex h-12 w-12 shrink-0 items-center justify-center">
-        <FileAudio className="h-6 w-6 text-primary-foreground" />
+        <FileAudio className="text-primary-foreground h-6 w-6" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-foreground" title={file.name}>
+        <p className="text-foreground truncate font-semibold" title={file.name}>
           {file.name}
         </p>
-        <div className="flex items-center gap-2 text-muted-foreground text-sm">
-          <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-brand-purple text-xs">
+        <div className="text-muted-foreground flex items-center gap-2 text-sm">
+          <span className="bg-primary/10 text-brand-purple rounded-full px-2 py-0.5 text-xs font-medium">
             {getFileExtension(file.name)}
           </span>
           <span className="text-nowrap">{formatFileSize(file.size)}</span>
@@ -44,7 +44,7 @@ export function FileInfo({ file, onRemove, disabled }: Props) {
       </div>
       <Button
         aria-label={t('remove')}
-        className="shrink-0 hover:bg-destructive/10 hover:text-destructive"
+        className="hover:bg-destructive/10 hover:text-destructive shrink-0"
         disabled={disabled}
         onClick={onRemove}
         size="icon"

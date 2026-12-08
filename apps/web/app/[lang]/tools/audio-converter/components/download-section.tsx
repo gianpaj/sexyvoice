@@ -29,7 +29,7 @@ export function DownloadSection({
       </div>
 
       <div>
-        <h2 className="mb-2 font-bold text-2xl">{t('title')}</h2>
+        <h2 className="mb-2 text-2xl font-bold">{t('title')}</h2>
         <p className="text-muted-foreground">{t('description')}</p>
       </div>
 
@@ -46,7 +46,7 @@ export function DownloadSection({
           {t('download')}
         </Button>
         <Button
-          className="h-14 flex-1 font-semibold transition-colors hover:bg-muted"
+          className="hover:bg-muted h-14 flex-1 font-semibold transition-colors"
           onClick={onConvertAnother}
           variant="outline"
         >

@@ -140,7 +140,7 @@ export function CallFeedbackMenu({ roomName }: { roomName: string }) {
                     type="radio"
                     value={reason}
                   />
-                  <span className="flex min-h-11 cursor-pointer items-center rounded-md border border-transparent bg-muted/60 px-3 hover:bg-muted peer-checked:border-primary/50 peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                  <span className="bg-muted/60 hover:bg-muted peer-checked:border-primary/50 peer-checked:bg-primary/10 peer-focus-visible:ring-ring flex min-h-11 cursor-pointer items-center rounded-md border border-transparent px-3 peer-focus-visible:ring-2">
                     {t(`reasons.${reason}`)}
                   </span>
                 </label>

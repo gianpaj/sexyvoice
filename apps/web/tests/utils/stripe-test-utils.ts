@@ -36,7 +36,6 @@ export function createWebhookRequest(event: Stripe.Event): Request {
       if (name === 'Stripe-Signature') return signature;
       return null;
     },
-    // biome-ignore lint/suspicious/noExplicitAny: Test mock data
   } as any);
 
   vi.mocked(stripe.webhooks.constructEvent).mockReturnValue(event);
@@ -52,7 +51,6 @@ export function createWebhookRequest(event: Stripe.Event): Request {
  */
 export function createMockEvent<T extends Stripe.Event.Type>(
   type: T,
-  // biome-ignore lint/suspicious/noExplicitAny: Test mock data
   data: any,
 ): Stripe.Event {
   return {
@@ -187,7 +185,6 @@ export function createMockInvoice(
 
 export function createMockRequest<T extends Stripe.Event.Type>(
   type: T,
-  // biome-ignore lint/suspicious/noExplicitAny: Test mock data
   session: any,
 ): Request {
   const event = createMockEvent<T>(type, session);

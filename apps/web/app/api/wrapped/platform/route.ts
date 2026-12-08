@@ -201,7 +201,7 @@ function calculateMonthlyStats(
     ...monthlyUsers.keys(),
     ...monthlyRevenue.keys(),
   ]);
-  const sortedMonths = [...allMonths].sort();
+  const sortedMonths = [...allMonths].sort((a, b) => a.localeCompare(b));
 
   // Take last 12 months
   const last12Months = sortedMonths.slice(-12);

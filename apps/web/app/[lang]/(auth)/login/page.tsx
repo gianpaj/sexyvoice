@@ -20,11 +20,11 @@ export default async function LoginPage(props: {
         id="main-content"
       >
         <div className="w-full max-w-md">
-          <div className="rounded-2xl bg-background p-8 shadow-xl">
-            <h1 className="mb-2 text-center font-bold text-3xl">
+          <div className="bg-background rounded-2xl p-8 shadow-xl">
+            <h1 className="mb-2 text-center text-3xl font-bold">
               {t('login.title')}
             </h1>
-            <p className="mb-8 text-center text-muted-foreground">
+            <p className="text-muted-foreground mb-8 text-center">
               {t('login.subtitle')}
             </p>
             <LoginForm lang={lang} />

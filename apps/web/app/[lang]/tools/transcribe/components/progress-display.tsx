@@ -31,7 +31,7 @@ export function ProgressDisplay({ progress, isTranscribing }: Props) {
   if (!(isDownloading || isTranscribing)) return null;
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+    <div className="border-border bg-muted/20 space-y-3 rounded-xl border p-4">
       <div className="flex items-center gap-3">
         <div
           className="flex shrink-0 items-end gap-[3px]"
@@ -54,7 +54,7 @@ export function ProgressDisplay({ progress, isTranscribing }: Props) {
             />
           ))}
         </div>
-        <span className="font-medium text-foreground text-sm">
+        <span className="text-foreground text-sm font-medium">
           {isTranscribing ? t('transcribing') : t('downloading')}
         </span>
       </div>

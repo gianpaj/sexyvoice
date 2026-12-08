@@ -323,7 +323,7 @@ export function CloneVoiceDialog({
     <div className="flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-950/70 py-3 pr-2 pl-4">
       <PlayingBars className="shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-semibold text-slate-50 text-sm">
+        <span className="truncate text-sm font-semibold text-slate-50">
           {file.name}
         </span>
         <span className="text-[13px] text-slate-400">
@@ -340,9 +340,9 @@ export function CloneVoiceDialog({
       </button>
     </div>
   ) : (
-    <label className="relative flex min-h-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-slate-600 border-dashed bg-slate-950/70 p-5 text-center hover:border-violet-400">
+    <label className="relative flex min-h-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-slate-600 bg-slate-950/70 p-5 text-center hover:border-violet-400">
       <Upload aria-hidden="true" className="size-7 text-violet-300" />
-      <span className="font-semibold text-[15px] text-slate-200">
+      <span className="text-[15px] font-semibold text-slate-200">
         {t.rich('dropFile', {
           browse: (chunks) => (
             <span className="text-violet-300 underline">{chunks}</span>
@@ -365,7 +365,7 @@ export function CloneVoiceDialog({
 
   const segment = (active: boolean) =>
     cn(
-      'flex h-11 items-center justify-center gap-2 rounded-[10px] border font-semibold text-sm',
+      'flex h-11 items-center justify-center gap-2 rounded-[10px] border text-sm font-semibold',
       active
         ? 'border-violet-400 bg-violet-950 text-slate-50'
         : 'border-slate-700/70 text-slate-400 hover:text-slate-200',
@@ -382,7 +382,7 @@ export function CloneVoiceDialog({
         showCloseButton={false}
       >
         <div className="flex items-center justify-between gap-3 pt-4 pr-3 pl-6">
-          <DialogTitle className="font-bold text-xl">{t('title')}</DialogTitle>
+          <DialogTitle className="text-xl font-bold">{t('title')}</DialogTitle>
           <button
             aria-label={t('close')}
             className="flex size-11 items-center justify-center rounded-[10px] text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
@@ -410,7 +410,7 @@ export function CloneVoiceDialog({
               >
                 <span
                   className={cn(
-                    'flex size-6 items-center justify-center rounded-full border-[1.5px] font-bold text-xs',
+                    'flex size-6 items-center justify-center rounded-full border-[1.5px] text-xs font-bold',
                     done && 'border-violet-400 bg-violet-400 text-slate-950',
                     current &&
                       'border-violet-400 bg-violet-950 text-violet-100',
@@ -473,10 +473,10 @@ export function CloneVoiceDialog({
               {source === 'record' ? (
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-2">
-                    <span className="text-slate-300 text-sm">
+                    <span className="text-sm text-slate-300">
                       {t('readAloud')}
                     </span>
-                    <blockquote className="rounded-xl border border-slate-800 bg-slate-800/40 px-[18px] py-4 text-base text-slate-200 leading-relaxed">
+                    <blockquote className="rounded-xl border border-slate-800 bg-slate-800/40 px-[18px] py-4 text-base leading-relaxed text-slate-200">
                       {t('script')}
                     </blockquote>
                   </div>
@@ -532,7 +532,7 @@ export function CloneVoiceDialog({
                     )}
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-slate-200 text-sm">
+                        <span className="text-sm font-semibold text-slate-200">
                           {recordLabel}
                         </span>
                         <span
@@ -562,7 +562,7 @@ export function CloneVoiceDialog({
                   </div>
                   {!isRecording && recording && (
                     <button
-                      className="-ml-3 h-10 self-start rounded-lg px-3 font-semibold text-sm text-violet-300 hover:bg-violet-950/40"
+                      className="-ml-3 h-10 self-start rounded-lg px-3 text-sm font-semibold text-violet-300 hover:bg-violet-950/40"
                       onClick={() => {
                         player.stop();
                         setRecording(null);
@@ -584,7 +584,7 @@ export function CloneVoiceDialog({
             <>
               <div className="flex flex-col gap-1.5">
                 <label
-                  className="font-semibold text-slate-200 text-sm"
+                  className="text-sm font-semibold text-slate-200"
                   htmlFor="clone-voice-name"
                 >
                   {t('nameLabel')}
@@ -625,12 +625,12 @@ export function CloneVoiceDialog({
                   onChange={(event) => setConsent(event.target.checked)}
                   type="checkbox"
                 />
-                <span className="text-slate-200 text-sm leading-normal">
+                <span className="text-sm leading-normal text-slate-200">
                   {tClone('legalConsentCheckbox')}
                 </span>
               </label>
               {triedCreate && !consent && (
-                <p className="-mt-1.5 text-red-300 text-sm">
+                <p className="-mt-1.5 text-sm text-red-300">
                   {t('consentError')}
                 </p>
               )}
@@ -639,7 +639,7 @@ export function CloneVoiceDialog({
 
           {step === 'processing' && (
             <div className="flex flex-col gap-3 py-2" role="status">
-              <span className="font-semibold text-[15px] text-slate-50">
+              <span className="text-[15px] font-semibold text-slate-50">
                 {t('creating', { name: name.trim() })}
               </span>
               <div className="h-2 overflow-hidden rounded-full bg-slate-800">
@@ -662,13 +662,13 @@ export function CloneVoiceDialog({
               >
                 <Check className="size-[26px]" />
               </span>
-              <h3 className="font-bold text-lg">
+              <h3 className="text-lg font-bold">
                 {t('ready', { name: created.name })}
               </h3>
-              <p className="text-slate-400 text-sm">{t('readyHelp')}</p>
+              <p className="text-sm text-slate-400">{t('readyHelp')}</p>
               <button
                 aria-pressed={createdPlaying}
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-700/70 bg-slate-800/60 pr-[18px] pl-4 font-medium text-slate-200 text-sm hover:bg-slate-800"
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-700/70 bg-slate-800/60 pr-[18px] pl-4 text-sm font-medium text-slate-200 hover:bg-slate-800"
                 onClick={() =>
                   player.toggle(
                     'clone-created',
@@ -691,13 +691,13 @@ export function CloneVoiceDialog({
           )}
 
           {problem && (
-            <p className="text-red-300 text-sm" role="alert">
+            <p className="text-sm text-red-300" role="alert">
               {problem}
             </p>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2.5 border-slate-800 border-t px-6 pt-4 pb-5">
+        <div className="flex items-center justify-between gap-2.5 border-t border-slate-800 px-6 pt-4 pb-5">
           {step === 'record' && (
             <>
               <button className={secondaryButton} onClick={close} type="button">

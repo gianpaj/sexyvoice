@@ -11,20 +11,18 @@ const MESSAGES_PATH = join(__dirname, '../messages');
 function getAllKeys(obj, parentKey = '') {
   let keys = [];
 
-  for (const key in obj) {
-    if (Object.hasOwn(obj, key)) {
-      const currentKey = parentKey ? `${parentKey}.${key}` : key;
+  for (const key of Object.keys(obj)) {
+    const currentKey = parentKey ? `${parentKey}.${key}` : key;
 
-      if (
-        typeof obj[key] === 'object' &&
-        obj[key] !== null &&
-        !Array.isArray(obj[key])
-      ) {
-        // Recursive call for nested objects
-        keys = [...keys, ...getAllKeys(obj[key], currentKey)];
-      } else {
-        keys.push(currentKey);
-      }
+    if (
+      typeof obj[key] === 'object' &&
+      obj[key] !== null &&
+      !Array.isArray(obj[key])
+    ) {
+      // Recursive call for nested objects
+      keys = [...keys, ...getAllKeys(obj[key], currentKey)];
+    } else {
+      keys.push(currentKey);
     }
   }
 
@@ -99,21 +97,17 @@ function loadTranslations(files) {
 
 function extractAllKeysMap(translations) {
   const allKeysMap = {};
-  for (const file in translations) {
-    if (Object.hasOwn(translations, file)) {
-      allKeysMap[file] = getAllKeys(translations[file]);
-    }
+  for (const file of Object.keys(translations)) {
+    allKeysMap[file] = getAllKeys(translations[file]);
   }
   return allKeysMap;
 }
 
 function createUnifiedKeySet(allKeysMap) {
   const allKeys = new Set();
-  for (const file in allKeysMap) {
-    if (Object.hasOwn(allKeysMap, file)) {
-      for (const key of allKeysMap[file]) {
-        allKeys.add(key);
-      }
+  for (const file of Object.keys(allKeysMap)) {
+    for (const key of allKeysMap[file]) {
+      allKeys.add(key);
     }
   }
   return allKeys;
@@ -122,19 +116,17 @@ function createUnifiedKeySet(allKeysMap) {
 function findMissingKeys(translations, allKeys) {
   const missingKeysByFile = {};
 
-  for (const file in translations) {
-    if (Object.hasOwn(translations, file)) {
-      const missingKeys = [];
+  for (const file of Object.keys(translations)) {
+    const missingKeys = [];
 
-      for (const key of allKeys) {
-        if (!keyExists(translations[file], key)) {
-          missingKeys.push(key);
-        }
+    for (const key of allKeys) {
+      if (!keyExists(translations[file], key)) {
+        missingKeys.push(key);
       }
+    }
 
-      if (missingKeys.length > 0) {
-        missingKeysByFile[file] = missingKeys;
-      }
+    if (missingKeys.length > 0) {
+      missingKeysByFile[file] = missingKeys;
     }
   }
 
@@ -146,12 +138,10 @@ function reportMissingKeys(missingKeysByFile) {
     '\n❌ Found missing translations. Please fix the issues above.',
   );
 
-  for (const file in missingKeysByFile) {
-    if (Object.hasOwn(missingKeysByFile, file)) {
-      console.error(`\n🚨 Missing keys in ${file}:`);
-      for (const key of missingKeysByFile[file]) {
-        console.error(`  - ${key}`);
-      }
+  for (const file of Object.keys(missingKeysByFile)) {
+    console.error(`\n🚨 Missing keys in ${file}:`);
+    for (const key of missingKeysByFile[file]) {
+      console.error(`  - ${key}`);
     }
   }
 }

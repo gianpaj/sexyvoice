@@ -129,11 +129,11 @@ export default async function AudioJoinerPage({ params }: Props) {
       </div>
 
       {/* Attribution bar — preserves FFmpeg credit and privacy note */}
-      <div className="border-white/5 border-t bg-[hsl(222,84%,3.5%)] py-5 text-center text-muted-foreground text-sm">
+      <div className="text-muted-foreground border-t border-white/5 bg-[hsl(222,84%,3.5%)] py-5 text-center text-sm">
         <p>
           {t('footer.poweredBy')}{' '}
           <a
-            className="font-semibold text-foreground transition-colors hover:text-primary"
+            className="text-foreground hover:text-primary font-semibold transition-colors"
             href="https://ffmpeg.org"
             rel="noopener noreferrer"
             target="_blank"

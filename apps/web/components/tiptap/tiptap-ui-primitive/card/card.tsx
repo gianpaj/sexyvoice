@@ -6,7 +6,7 @@ const Card = forwardRef<HTMLDivElement, React.ComponentProps<'div'>>(
   ({ className, ...props }, ref) => (
     <div
       className={cn(
-        'wrap-break-word relative flex min-w-0 flex-col rounded-lg border border-gray-800 bg-gray-950 bg-clip-border shadow-sm outline-none',
+        'relative flex min-w-0 flex-col rounded-lg border border-gray-800 bg-gray-950 bg-clip-border wrap-break-word shadow-sm outline-none',
         className,
       )}
       ref={ref}
@@ -52,7 +52,7 @@ const CardGroupLabel = forwardRef<HTMLDivElement, React.ComponentProps<'div'>>(
   ({ className, ...props }, ref) => (
     <div
       className={cn(
-        'pt-3 pr-2 pb-1 pl-2 font-semibold text-gray-200 text-xs capitalize leading-normal',
+        'pt-3 pr-2 pb-1 pl-2 text-xs leading-normal font-semibold text-gray-200 capitalize',
         className,
       )}
       ref={ref}

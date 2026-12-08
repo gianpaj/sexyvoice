@@ -19,7 +19,7 @@ export function HeaderStatic({
   const { isMobile375 } = useIsMobileSizes();
 
   return (
-    <header className="border-gray-800/20 border-b bg-gray-900">
+    <header className="border-b border-gray-800/20 bg-gray-900">
       <nav className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link
           aria-label="SexyVoice.ai"
@@ -28,7 +28,7 @@ export function HeaderStatic({
           href={'/'}
         >
           <Image alt="" height={292 / 8} src={logoSmall} width={221 / 8} />
-          <span className="font-semibold text-white text-xl">exyVoice.ai</span>
+          <span className="text-xl font-semibold text-white">exyVoice.ai</span>
         </Link>
 
         <div className="hidden items-center justify-center gap-4 md:flex">

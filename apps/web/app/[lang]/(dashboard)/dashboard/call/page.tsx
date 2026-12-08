@@ -180,7 +180,7 @@ export default async function Call(props: {
             >
               <div className="flex flex-col gap-5">
                 <p
-                  className="text-center text-foreground text-xs leading-7"
+                  className="text-foreground text-center text-xs leading-7"
                   data-testid="call-notice-text"
                 >
                   {t('notice1')}

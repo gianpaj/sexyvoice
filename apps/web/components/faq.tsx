@@ -94,7 +94,7 @@ export const FAQComponent = async ({
   return (
     <>
       <div className="mb-12 text-left">
-        <h2 className="mb-2 font-bold text-3xl text-white">{dict.title}</h2>
+        <h2 className="mb-2 text-3xl font-bold text-white">{dict.title}</h2>
         <p className="text-gray-200">{dict.subtitle}</p>
       </div>
 
@@ -109,7 +109,7 @@ export const FAQComponent = async ({
 
           return (
             <AccordionItem
-              className="border-gray-500 outline-none first:rounded-t-md last:rounded-b-md has-focus-visible:z-10 has-focus-visible:border-ring has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+              className="has-focus-visible:border-ring has-focus-visible:ring-ring/50 border-gray-500 outline-none first:rounded-t-md last:rounded-b-md has-focus-visible:z-10 has-focus-visible:ring-[3px]"
               key={group.id}
               value={`item-${group.id}`}
             >
@@ -125,7 +125,7 @@ export const FAQComponent = async ({
               <AccordionContent className="pb-0">
                 {group.questions.map((faq, i) => (
                   <Collapsible
-                    className="border-gray-500 border-t bg-accent px-5 text-muted-foreground"
+                    className="bg-accent text-muted-foreground border-t border-gray-500 px-5"
                     defaultOpen={i === 0}
                     key={i}
                   >
@@ -133,7 +133,7 @@ export const FAQComponent = async ({
                       <ChevronRightIcon className="size-4 shrink-0 transition-transform duration-200" />
                       {faq.question}
                     </CollapsibleTrigger>
-                    <CollapsibleContent className="whitespace-pre-wrap pb-4 text-sm">
+                    <CollapsibleContent className="pb-4 text-sm whitespace-pre-wrap">
                       {renderAnswer(
                         faq.answer,
                         (faq as { link?: FaqLink }).link,

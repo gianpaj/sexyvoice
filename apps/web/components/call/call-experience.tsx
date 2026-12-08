@@ -400,7 +400,7 @@ function CallExperienceScreens({
     screen = (
       <div className="flex flex-col gap-9">
         <div className="flex flex-col gap-1.5">
-          <h1 className="font-bold text-[28px] leading-tight tracking-tight sm:text-4xl">
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight sm:text-4xl">
             {t('title')}
           </h1>
           <p className="text-base text-slate-400">{t('picker.subtitle')}</p>

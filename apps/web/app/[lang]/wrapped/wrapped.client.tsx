@@ -62,62 +62,62 @@ function StatCard({
   icon: React.ElementType;
 }) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-6 transition-all duration-300 hover:border-primary/50 hover:bg-secondary">
+    <div className="group border-border bg-card hover:border-primary/50 hover:bg-secondary relative overflow-hidden rounded-2xl border p-6 transition-all duration-300">
       <div className="flex items-start justify-between">
         <div>
-          <p className="mb-1 flex items-center gap-2 text-muted-foreground text-sm">
+          <p className="text-muted-foreground mb-1 flex items-center gap-2 text-sm">
             <Icon className="size-4" />
             {title}
           </p>
-          <div className="font-bold text-4xl text-foreground tracking-tight">
+          <div className="text-foreground text-4xl font-bold tracking-tight">
             {value}
           </div>
           {subtitle && (
-            <p className="mt-2 text-muted-foreground text-xs">{subtitle}</p>
+            <p className="text-muted-foreground mt-2 text-xs">{subtitle}</p>
           )}
         </div>
       </div>
-      <div className="pointer-events-none absolute -top-4 -right-4 size-24 rounded-full bg-primary/5 transition-transform duration-500 group-hover:scale-150" />
+      <div className="bg-primary/5 pointer-events-none absolute -top-4 -right-4 size-24 rounded-full transition-transform duration-500 group-hover:scale-150" />
     </div>
   );
 }
 
 function HeroSection({ stats }: { stats: PlatformWrappedStats }) {
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-border bg-card">
-      <div className="absolute inset-0 bg-radial-tr-via from-brand-purple/20 via-transparent to-brand-red/20" />
-      <div className="absolute inset-0 bg-radial-bl-via from-chart-2/10 via-transparent to-transparent" />
+    <section className="border-border bg-card relative overflow-hidden rounded-3xl border">
+      <div className="bg-radial-tr-via from-brand-purple/20 to-brand-red/20 absolute inset-0 via-transparent" />
+      <div className="bg-radial-bl-via from-chart-2/10 absolute inset-0 via-transparent to-transparent" />
 
       <div className="relative px-8 py-16 md:px-16 md:py-24">
         <div className="mx-auto max-w-4xl text-center">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 font-semibold text-primary text-sm">
+          <div className="border-primary/30 bg-primary/10 text-primary mb-6 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold">
             <Mic2 className="size-4" />
             Platform Year in Review
           </div>
 
-          <h1 className="mb-4 font-bold text-5xl text-foreground tracking-tight md:text-7xl">
+          <h1 className="text-foreground mb-4 text-5xl font-bold tracking-tight md:text-7xl">
             2025 Wrapped
           </h1>
 
-          <p className="mb-2 text-muted-foreground text-xl">SexyVoice.ai</p>
-          <p className="mb-12 text-muted-foreground">
+          <p className="text-muted-foreground mb-2 text-xl">SexyVoice.ai</p>
+          <p className="text-muted-foreground mb-12">
             A year of expressive voices
           </p>
 
           <div className="grid grid-cols-2 gap-8 md:gap-16">
             <div className="text-center">
-              <div className="font-bold text-4xl text-foreground md:text-6xl">
+              <div className="text-foreground text-4xl font-bold md:text-6xl">
                 {formatNumber(stats.totalAudioFiles)}
               </div>
-              <div className="mt-2 text-muted-foreground text-sm uppercase tracking-wider">
+              <div className="text-muted-foreground mt-2 text-sm tracking-wider uppercase">
                 Audio Files
               </div>
             </div>
             <div className="text-center">
-              <div className="font-bold text-4xl text-foreground md:text-6xl">
+              <div className="text-foreground text-4xl font-bold md:text-6xl">
                 {formatNumber(stats.totalUsers)}
               </div>
-              <div className="mt-2 text-muted-foreground text-sm uppercase tracking-wider">
+              <div className="text-muted-foreground mt-2 text-sm tracking-wider uppercase">
                 Users
               </div>
             </div>
@@ -134,12 +134,12 @@ function TopVoicesSection({ stats }: { stats: PlatformWrappedStats }) {
   const maxCount = Math.max(...stats.topVoices.map((v) => v.count));
 
   return (
-    <section className="rounded-3xl border border-border bg-card p-8">
+    <section className="border-border bg-card rounded-3xl border p-8">
       <div className="mb-6 flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-xl bg-brand-purple/10">
-          <Trophy className="size-5 text-brand-purple" />
+        <div className="bg-brand-purple/10 flex size-10 items-center justify-center rounded-xl">
+          <Trophy className="text-brand-purple size-5" />
         </div>
-        <h2 className="font-semibold text-foreground text-xl">Top Voices</h2>
+        <h2 className="text-foreground text-xl font-semibold">Top Voices</h2>
       </div>
 
       <div className="space-y-4">
@@ -148,7 +148,7 @@ function TopVoicesSection({ stats }: { stats: PlatformWrappedStats }) {
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <span
-                  className={`flex size-8 items-center justify-center rounded-lg font-bold text-sm ${
+                  className={`flex size-8 items-center justify-center rounded-lg text-sm font-bold ${
                     index === 0
                       ? 'bg-brand-purple/90 text-primary-foreground'
                       : 'bg-secondary text-foreground'
@@ -156,7 +156,7 @@ function TopVoicesSection({ stats }: { stats: PlatformWrappedStats }) {
                 >
                   {index + 1}
                 </span>
-                <span className="font-medium text-foreground capitalize">
+                <span className="text-foreground font-medium capitalize">
                   {voice.name}
                 </span>
               </div>
@@ -164,9 +164,9 @@ function TopVoicesSection({ stats }: { stats: PlatformWrappedStats }) {
                 {formatNumber(voice.count)} uses
               </span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-secondary">
+            <div className="bg-secondary h-2 overflow-hidden rounded-full">
               <div
-                className="h-full rounded-full bg-brand-purple/80 transition-all duration-700"
+                className="bg-brand-purple/80 h-full rounded-full transition-all duration-700"
                 style={{ width: `${(voice.count / maxCount) * 100}%` }}
               />
             </div>
@@ -183,12 +183,12 @@ function MonthlyGrowthSection({ stats }: { stats: PlatformWrappedStats }) {
   const maxAudio = Math.max(...stats.monthlyStats.map((m) => m.audioCount));
 
   return (
-    <section className="rounded-3xl border border-border bg-card p-8">
+    <section className="border-border bg-card rounded-3xl border p-8">
       <div className="mb-6 flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-xl bg-chart-2/10">
-          <TrendingUp className="size-5 text-chart-2/80" />
+        <div className="bg-chart-2/10 flex size-10 items-center justify-center rounded-xl">
+          <TrendingUp className="text-chart-2/80 size-5" />
         </div>
-        <h2 className="font-semibold text-foreground text-xl">
+        <h2 className="text-foreground text-xl font-semibold">
           Monthly Growth
         </h2>
       </div>
@@ -199,18 +199,18 @@ function MonthlyGrowthSection({ stats }: { stats: PlatformWrappedStats }) {
             className="group flex items-center gap-1 md:gap-4"
             key={month.month}
           >
-            <span className="w-18 shrink-0 text-muted-foreground text-xs">
+            <span className="text-muted-foreground w-18 shrink-0 text-xs">
               {month.month}
             </span>
-            <div className="h-3 flex-1 overflow-hidden rounded-full bg-secondary">
+            <div className="bg-secondary h-3 flex-1 overflow-hidden rounded-full">
               <div
-                className="h-full rounded-full bg-chart-2/70 transition-all duration-500"
+                className="bg-chart-2/70 h-full rounded-full transition-all duration-500"
                 style={{
                   width: `${maxAudio > 0 ? (month.audioCount / maxAudio) * 100 : 0}%`,
                 }}
               />
             </div>
-            <span className="w-12 text-right font-medium text-foreground text-xs">
+            <span className="text-foreground w-12 text-right text-xs font-medium">
               {formatNumber(month.audioCount)}
             </span>
           </div>
@@ -222,19 +222,19 @@ function MonthlyGrowthSection({ stats }: { stats: PlatformWrappedStats }) {
 
 function CTASection() {
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-primary p-8 md:p-12">
-      <div className="absolute inset-0 bg-radial-tr-via from-brand-purple via-transparent to-transparent" />
+    <section className="bg-primary relative overflow-hidden rounded-3xl p-8 md:p-12">
+      <div className="bg-radial-tr-via from-brand-purple absolute inset-0 via-transparent to-transparent" />
 
       <div className="relative text-center">
-        <h2 className="mb-3 font-bold text-2xl text-primary-foreground md:text-3xl">
+        <h2 className="text-primary-foreground mb-3 text-2xl font-bold md:text-3xl">
           Ready to create your own voice?
         </h2>
-        <p className="mb-6 text-primary-foreground/80">
+        <p className="text-primary-foreground/80 mb-6">
           Join thousands of creators using SexyVoice.ai
         </p>
         <Button
           asChild
-          className="bg-background font-semibold text-foreground hover:bg-background/90"
+          className="bg-background text-foreground hover:bg-background/90 font-semibold"
           size="lg"
         >
           <Link href="/en/signup" prefetch={false}>
@@ -290,7 +290,7 @@ const stats = {
 
 export function PlatformWrappedClient() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background min-h-screen">
       <HeaderStatic />
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 md:py-16">
         {/* Hero Section */}

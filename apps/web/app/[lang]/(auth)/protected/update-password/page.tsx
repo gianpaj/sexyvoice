@@ -23,11 +23,11 @@ export default async function UpdatePasswordPage(props: {
       <Header lang={lang} />
       <div className="flex min-h-[calc(100vh-65px)] flex-col justify-center bg-linear-to-br from-gray-900 to-gray-800 p-4 pt-11 sm:min-h-screen sm:items-center sm:pt-0">
         <div className="w-full max-w-md">
-          <div className="rounded-2xl bg-background p-8 shadow-xl">
-            <h1 className="mb-2 text-center font-bold text-3xl">
+          <div className="bg-background rounded-2xl p-8 shadow-xl">
+            <h1 className="mb-2 text-center text-3xl font-bold">
               {t('title')}
             </h1>
-            <p className="mb-8 text-muted-foreground text-sm">
+            <p className="text-muted-foreground mb-8 text-sm">
               {t('subtitle')}
             </p>
             <UpdatePasswordForm lang={lang} message={searchParams} />

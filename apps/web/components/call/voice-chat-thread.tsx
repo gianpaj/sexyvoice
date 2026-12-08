@@ -209,7 +209,7 @@ export function VoiceChatThread({
   const errors = (
     <>
       {error && (
-        <p className="px-4 py-2 text-destructive text-sm" role="alert">
+        <p className="text-destructive px-4 py-2 text-sm" role="alert">
           {error}
         </p>
       )}
@@ -247,7 +247,7 @@ export function VoiceChatThread({
         recording={linked.recording}
       >
         {callActive && (
-          <p className="text-slate-400 text-sm" role="status">
+          <p className="text-sm text-slate-400" role="status">
             {t('endingCall')}
           </p>
         )}
@@ -261,7 +261,7 @@ export function VoiceChatThread({
       <header
         className={cn(
           'flex shrink-0 items-center justify-between gap-3',
-          linked && 'border-[#242c52] border-b px-4 py-3',
+          linked && 'border-b border-[#242c52] px-4 py-3',
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -280,7 +280,7 @@ export function VoiceChatThread({
               />
             </>
           )}
-          <h1 className="truncate font-semibold text-xl">
+          <h1 className="truncate text-xl font-semibold">
             {characterName ?? t('title')}
           </h1>
         </div>
@@ -355,7 +355,7 @@ function CharacterPicker({
       >
         <select
           aria-label={t('character')}
-          className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm"
+          className="bg-background h-9 min-w-0 flex-1 rounded-md border px-2 text-sm"
           defaultValue=""
           name="character"
           required

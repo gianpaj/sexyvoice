@@ -62,7 +62,7 @@ export default async function HistoryPage(props: {
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <div className="container mx-auto pb-10">
-        <h2 className="mb-4 font-bold text-2xl">{t('header')}</h2>
+        <h2 className="mb-4 text-2xl font-bold">{t('header')}</h2>
         <DataTable showApiColumns={(apiKeysCount ?? 0) > 0} userId={userId} />
       </div>
     </HydrationBoundary>

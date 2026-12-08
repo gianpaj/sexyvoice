@@ -95,20 +95,20 @@ export default function AudioConverterClient() {
 
   return (
     <>
-      <header className="mb-12 animate-fade-in text-center">
+      <header className="animate-fade-in mb-12 text-center">
         <div className="mb-6 flex flex-col items-center justify-center gap-3 md:flex-row md:gap-8">
-          <div className="gradient-bg flex h-14 w-14 items-center justify-center rounded-2xl shadow-glow">
-            <Music className="h-8 w-8 text-primary-foreground" />
+          <div className="gradient-bg shadow-glow flex h-14 w-14 items-center justify-center rounded-2xl">
+            <Music className="text-primary-foreground h-8 w-8" />
           </div>
-          <h1 className="gradient-text font-extrabold text-2xl md:text-4xl">
+          <h1 className="gradient-text text-2xl font-extrabold md:text-4xl">
             {t('title')}
           </h1>
         </div>
 
         {/* Tagline */}
-        <p className="mb-4 text-muted-foreground text-sm sm:text-md">
+        <p className="text-muted-foreground sm:text-md mb-4 text-sm">
           {t('subtitle')}
-          <span className="font-semibold text-foreground">{t('tagline')}</span>
+          <span className="text-foreground font-semibold">{t('tagline')}</span>
         </p>
       </header>
 
@@ -135,7 +135,7 @@ export default function AudioConverterClient() {
             {selectedFile && (
               <div className="animate-fade-in space-y-4">
                 <div className="flex justify-center">
-                  <ArrowDown className="h-6 w-6 animate-bounce-subtle text-muted-foreground" />
+                  <ArrowDown className="animate-bounce-subtle text-muted-foreground h-6 w-6" />
                 </div>
 
                 <FormatSelector
@@ -152,7 +152,7 @@ export default function AudioConverterClient() {
                 />
 
                 {ffmpegError && (
-                  <p className="text-center text-destructive text-sm">
+                  <p className="text-destructive text-center text-sm">
                     {t('errors.converterFailedToLoad')}
                   </p>
                 )}

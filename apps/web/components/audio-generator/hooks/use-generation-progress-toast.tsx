@@ -28,13 +28,13 @@ export function useGenerationProgressToast(voiceName?: string) {
 
       const toastId = toast.loading(
         <div className="w-[280px] space-y-2">
-          <div className="flex items-center gap-2 font-semibold text-sm">
+          <div className="flex items-center gap-2 text-sm font-semibold">
             <span>{title}</span>
           </div>
           <p className="text-sm">{segmentLabel}</p>
-          <div className="h-2 w-full rounded bg-muted">
+          <div className="bg-muted h-2 w-full rounded">
             <div
-              className="h-2 rounded bg-primary transition-all"
+              className="bg-primary h-2 rounded transition-all"
               style={{ width: `${progressPercent}%` }}
             />
           </div>

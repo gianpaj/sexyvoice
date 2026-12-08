@@ -46,7 +46,7 @@ export function SceneSelector({
   // Renders as cells of the call panel's two-column settings grid.
   return (
     <>
-      <label className="text-slate-300 text-sm" htmlFor="call-scene">
+      <label className="text-sm text-slate-300" htmlFor="call-scene">
         {t('sceneLabel')}
       </label>
       <div className="flex flex-col gap-1" data-testid="call-scene-selector">
@@ -76,7 +76,7 @@ export function SceneSelector({
           </SelectContent>
         </Select>
         {!isPaidUser && (
-          <span className="text-slate-500 text-xs">
+          <span className="text-xs text-slate-500">
             {t('sceneUpgradeRequired')}
           </span>
         )}
@@ -84,7 +84,7 @@ export function SceneSelector({
 
       {hasEditableScene && (
         <div className="col-span-2 flex flex-col gap-2">
-          <label className="text-slate-300 text-sm" htmlFor="call-scene-text">
+          <label className="text-sm text-slate-300" htmlFor="call-scene-text">
             {t('sceneTextLabel')}
           </label>
           <Textarea

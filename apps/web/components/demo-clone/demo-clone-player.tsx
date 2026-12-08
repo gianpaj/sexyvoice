@@ -192,16 +192,16 @@ export function DemoClonePlayer({
   }[playback];
 
   return (
-    <div className="rounded-2xl border border-input bg-background/95 p-5 text-left shadow-lg sm:p-7">
+    <div className="border-input bg-background/95 rounded-2xl border p-5 text-left shadow-lg sm:p-7">
       <div className="space-y-2">
-        <h2 className="font-semibold text-2xl tracking-tight">
+        <h2 className="text-2xl font-semibold tracking-tight">
           {labels.title}
         </h2>
         <p className="text-muted-foreground text-sm">{labels.subtitle}</p>
       </div>
 
       <fieldset className="mt-6 border-0 p-0" disabled={applying}>
-        <legend className="mb-3 text-muted-foreground text-xs">
+        <legend className="text-muted-foreground mb-3 text-xs">
           {labels.pickLanguage}
         </legend>
         <div className="flex items-center gap-3">
@@ -217,7 +217,7 @@ export function DemoClonePlayer({
           )}
           <select
             aria-label={labels.pickLanguage}
-            className="min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-foreground text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="border-input bg-background text-foreground focus-visible:ring-ring min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2 disabled:opacity-50"
             data-testid="demo-clone-language"
             disabled={!isHydrated}
             onChange={(event) => switchLanguage(event.target.value)}
@@ -235,13 +235,13 @@ export function DemoClonePlayer({
 
       {speaker && take ? (
         <fieldset className="mt-5 border-0 p-0" disabled={applying}>
-          <legend className="mb-3 text-muted-foreground text-xs">
+          <legend className="text-muted-foreground mb-3 text-xs">
             {labels.deliveryLabel}
           </legend>
           <div className="flex flex-wrap gap-2">
             {speaker.takes.map((option) => (
               <label
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-input px-4 py-2.5 text-sm has-checked:border-primary has-checked:bg-accent has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                className="border-input has-checked:border-primary has-checked:bg-accent has-checked:text-foreground has-focus-visible:ring-ring inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-2.5 text-sm has-focus-visible:ring-2"
                 key={option.id}
               >
                 <input
@@ -259,7 +259,7 @@ export function DemoClonePlayer({
         </fieldset>
       ) : (
         <p
-          className="mt-6 rounded-lg border border-input border-dashed bg-muted/20 p-4 text-muted-foreground text-sm leading-6"
+          className="border-input bg-muted/20 text-muted-foreground mt-6 rounded-lg border border-dashed p-4 text-sm leading-6"
           data-testid="demo-clone-pending"
           role="status"
         >
@@ -268,7 +268,7 @@ export function DemoClonePlayer({
       )}
 
       <blockquote
-        className="my-6 text-pretty text-xl leading-8 tracking-tight"
+        className="my-6 text-xl leading-8 tracking-tight text-pretty"
         data-testid="demo-clone-script"
         dir={languageCode === 'ar' ? 'rtl' : 'ltr'}
         lang={languageCode}
@@ -278,7 +278,7 @@ export function DemoClonePlayer({
         </span>
         <span className="select-all" data-testid="demo-clone-prompt-text">
           <GrokTaggedText
-            className="mx-0.5 inline-flex rounded bg-primary/20 px-1 py-0.5 align-baseline text-blue-300"
+            className="bg-primary/20 mx-0.5 inline-flex rounded px-1 py-0.5 align-baseline text-blue-300"
             provider="voxtral"
             text={take?.prompt ?? language.prompt}
           />
@@ -291,7 +291,7 @@ export function DemoClonePlayer({
       {speaker && take && clip && (
         <>
           <div
-            className="space-y-4 border-input border-y py-5"
+            className="border-input space-y-4 border-y py-5"
             data-speaker-id={speaker.id}
             data-take-id={take.id}
             data-testid="demo-clone-result"
@@ -322,19 +322,19 @@ export function DemoClonePlayer({
             />
             <div className="flex items-center gap-4">
               <div aria-live="polite" className="min-w-0 flex-1">
-                <p className="font-medium text-sm">
+                <p className="text-sm font-medium">
                   {source === 'reference'
                     ? labels.originalVoice
                     : labels[take.id]}
                 </p>
-                <p className="mt-0.5 text-muted-foreground text-xs">
+                <p className="text-muted-foreground mt-0.5 text-xs">
                   {speaker.name} · {languageLabels[speaker.languageCode]} ·{' '}
                   {source === 'reference'
                     ? labels.originalVoice
                     : labels.clonedVoice}
                 </p>
               </div>
-              <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                 {formatTime(currentTime)} / {formatTime(clip.durationSeconds)}
               </span>
             </div>
@@ -360,7 +360,7 @@ export function DemoClonePlayer({
                   }
                 />
               </Button>
-              <div className="relative h-12 min-w-0 flex-1 rounded-md has-focus-visible:ring-2 has-focus-visible:ring-ring">
+              <div className="has-focus-visible:ring-ring relative h-12 min-w-0 flex-1 rounded-md has-focus-visible:ring-2">
                 {audioElement && waveformUrl && (
                   <NativeAudioWaveform
                     duration={clip.durationSeconds}
@@ -393,7 +393,7 @@ export function DemoClonePlayer({
 
           {playback === 'error' && (
             <div
-              className="mt-4 flex flex-wrap items-center gap-2 text-destructive text-sm"
+              className="text-destructive mt-4 flex flex-wrap items-center gap-2 text-sm"
               role="alert"
             >
               <AlertCircle className="size-4 shrink-0" />
@@ -416,7 +416,7 @@ export function DemoClonePlayer({
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <Button
-              className="min-h-11 px-0 text-muted-foreground"
+              className="text-muted-foreground min-h-11 px-0"
               onClick={switchReference}
               type="button"
               variant="link"
@@ -456,7 +456,7 @@ export function DemoClonePlayer({
               </Button>
             )}
           </div>
-          <p className="mt-4 text-pretty text-muted-foreground text-xs">
+          <p className="text-muted-foreground mt-4 text-xs text-pretty">
             {labels.preparedExamplesCaption}
           </p>
         </>

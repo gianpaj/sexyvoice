@@ -91,7 +91,7 @@ function SettingRow({
   return (
     <div className="space-y-2">
       <div>
-        <p className="font-medium text-sm">{title}</p>
+        <p className="text-sm font-medium">{title}</p>
         <p className="text-muted-foreground text-xs">{description}</p>
       </div>
       {children}
@@ -148,7 +148,7 @@ function DraftSlider({
         step={step}
         value={[position]}
       />
-      <span className="w-16 text-right text-muted-foreground text-xs tabular-nums">
+      <span className="text-muted-foreground w-16 text-right text-xs tabular-nums">
         {readout}
       </span>
     </div>
@@ -204,7 +204,7 @@ export function GenerationSettingsPanel({
             <>
               <span
                 aria-hidden="true"
-                className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-medium text-[10px] text-primary-foreground tabular-nums shadow-sm"
+                className="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-medium tabular-nums shadow-sm"
               >
                 {activeCount}
               </span>

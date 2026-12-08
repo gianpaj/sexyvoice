@@ -12,7 +12,7 @@ export async function CreditsFaq({ lang }: { lang: Locale }) {
 
   return (
     <section aria-labelledby="credits-faq-title">
-      <h3 className="mb-4 font-semibold text-lg" id="credits-faq-title">
+      <h3 className="mb-4 text-lg font-semibold" id="credits-faq-title">
         {group.category}
       </h3>
       <FaqGroupAccordion questions={group.questions} />

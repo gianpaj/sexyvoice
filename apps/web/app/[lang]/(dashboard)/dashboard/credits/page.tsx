@@ -69,7 +69,7 @@ export default async function CreditsPage(props: {
       </Suspense>
       <div className="flex flex-col justify-between gap-4 lg:flex-row">
         <div className="w-full lg:w-3/4">
-          <h3 className="mb-4 font-semibold text-lg">{t('topup.title')}</h3>
+          <h3 className="mb-4 text-lg font-semibold">{t('topup.title')}</h3>
           <p className="text-muted-foreground">{t('topup.description')}</p>
         </div>
         <Button asChild icon={ExternalLink} iconPlacement="right">

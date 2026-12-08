@@ -85,8 +85,8 @@ export function VoiceChatTranscript({
         aria-label={t('messages')}
         aria-relevant="additions"
         className={cn(
-          'h-full overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-ring',
-          !inCall && 'rounded-2xl border bg-muted/25',
+          'focus-visible:outline-ring h-full overflow-y-auto overscroll-contain focus-visible:outline-2',
+          !inCall && 'bg-muted/25 rounded-2xl border',
         )}
         onScroll={({ currentTarget }) => {
           const distance =
@@ -119,10 +119,10 @@ export function VoiceChatTranscript({
               >
                 <div
                   className={cn(
-                    'wrap-anywhere max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed',
+                    'max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed wrap-anywhere',
                     user
-                      ? 'whitespace-pre-wrap rounded-ee-md'
-                      : 'rounded-es-md [&_ol]:list-decimal [&_ol]:ps-5 [&_p+p]:mt-2 [&_p]:whitespace-pre-wrap [&_ul]:list-disc [&_ul]:ps-5',
+                      ? 'rounded-ee-md whitespace-pre-wrap'
+                      : 'rounded-es-md [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:whitespace-pre-wrap [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:ps-5',
                     user &&
                       (inCall
                         ? 'bg-[#4c41a0] text-white'
@@ -145,7 +145,7 @@ export function VoiceChatTranscript({
                   )}
                 </div>
                 {deliveryFailed && onRetrySend && (
-                  <div className="flex items-center gap-1 text-red-300 text-xs">
+                  <div className="flex items-center gap-1 text-xs text-red-300">
                     <span role="alert">{t('deliveryUnconfirmed')}</span>
                     <Button
                       className="min-h-11 px-2 text-inherit underline"
@@ -163,7 +163,7 @@ export function VoiceChatTranscript({
             ))}
             {status && (
               <p
-                className="self-start px-3.5 py-2 text-muted-foreground text-sm"
+                className="text-muted-foreground self-start px-3.5 py-2 text-sm"
                 role="status"
               >
                 {inCall ? (

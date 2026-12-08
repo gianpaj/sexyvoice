@@ -813,7 +813,7 @@ export function LiveKitVoiceChat({
     <section className="mx-auto flex h-[calc(100dvh-10rem)] min-h-96 w-full max-w-2xl flex-col gap-4">
       <header className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-semibold text-xl">
+          <h1 className="text-xl font-semibold">
             {characterName ?? t('title')}
           </h1>
           <p className="text-muted-foreground text-sm">{t(state)}</p>

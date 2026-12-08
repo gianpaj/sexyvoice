@@ -127,7 +127,7 @@ export function AudioSettingsMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" className="w-[320px]">
-        <DropdownMenuLabel className="text-xs uppercase tracking-widest">
+        <DropdownMenuLabel className="text-xs tracking-widest uppercase">
           {t('availableInputs')}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -144,7 +144,7 @@ export function AudioSettingsMenu({
           </DropdownMenuCheckboxItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs uppercase tracking-widest">
+        <DropdownMenuLabel className="text-xs tracking-widest uppercase">
           {t('audioSettings')}
         </DropdownMenuLabel>
         <DropdownMenuCheckboxItem
@@ -309,7 +309,7 @@ export function InCallView({
           size="3xl"
         />
       </div>
-      <h1 className="mt-[18px] font-bold text-[32px] leading-tight">
+      <h1 className="mt-[18px] text-[32px] leading-tight font-bold">
         {preset.name}
       </h1>
       <p aria-live="polite" className="text-base text-violet-300">

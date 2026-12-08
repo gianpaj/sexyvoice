@@ -126,7 +126,7 @@ function VoiceGrid({
         <button
           aria-controls={gridId}
           aria-expanded={expanded}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-800 px-4 font-semibold text-sm text-violet-300 transition-colors hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-violet-400 md:w-auto md:self-start"
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-800 px-4 text-sm font-semibold text-violet-300 transition-colors hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-violet-400 md:w-auto md:self-start"
           onClick={toggle}
           type="button"
         >
@@ -169,10 +169,10 @@ function VoiceTile({
   const playing = player.playingKey === key;
   const content = (
     <span className="flex min-w-0 flex-col">
-      <span className="flex items-center gap-1.5 font-semibold text-[15px] text-slate-50">
+      <span className="flex items-center gap-1.5 text-[15px] font-semibold text-slate-50">
         <span className="truncate">{voice.name}</span>
         {isNew && (
-          <span className="rounded-full bg-violet-400 px-1.5 font-bold text-[11px] text-slate-950">
+          <span className="rounded-full bg-violet-400 px-1.5 text-[11px] font-bold text-slate-950">
             {t('new')}
           </span>
         )}
@@ -386,7 +386,7 @@ export function VoicePicker({
           leading={
             onCloneVoice && (
               <button
-                className="flex min-h-[68px] items-center gap-3 rounded-xl border border-violet-800/80 border-dashed bg-slate-950/40 px-3.5 py-3 text-left transition-colors hover:bg-violet-950/40 disabled:pointer-events-none disabled:opacity-50"
+                className="flex min-h-[68px] items-center gap-3 rounded-xl border border-dashed border-violet-800/80 bg-slate-950/40 px-3.5 py-3 text-left transition-colors hover:bg-violet-950/40 disabled:pointer-events-none disabled:opacity-50"
                 disabled={disabled || atVoiceLimit}
                 onClick={onCloneVoice}
                 type="button"
@@ -400,7 +400,7 @@ export function VoicePicker({
                   </span>
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="font-semibold text-[15px]">
+                  <span className="text-[15px] font-semibold">
                     {t('cloneTitle')}
                   </span>
                   <span className="text-[13px] text-slate-400">

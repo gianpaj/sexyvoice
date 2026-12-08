@@ -98,10 +98,10 @@ function DeviceSelectDropdown({
       <DropdownMenuTrigger asChild>
         <Button
           aria-label="Choose microphone"
-          className="rounded-l-none border-gray-700 border-l px-2.5 font-semibold text-sm shadow-none hover:bg-neutral-700"
+          className="rounded-l-none border-l border-gray-700 px-2.5 text-sm font-semibold shadow-none hover:bg-neutral-700"
           variant="secondary"
         >
-          <ChevronDown className="h-4 w-4 text-secondary-foreground" />
+          <ChevronDown className="text-secondary-foreground h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -110,7 +110,7 @@ function DeviceSelectDropdown({
         className="w-[320px]"
         forceMount
       >
-        <DropdownMenuLabel className="text-xs uppercase tracking-widest">
+        <DropdownMenuLabel className="text-xs tracking-widest uppercase">
           Available inputs
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -159,16 +159,16 @@ export function MicrophoneMain(props: Props) {
   }, []);
 
   return (
-    <div className="mx-auto flex w-4/5 flex-col items-center rounded-md text-secondary-foreground sm:w-72">
+    <div className="text-secondary-foreground mx-auto flex w-4/5 flex-col items-center rounded-md sm:w-72">
       <div className="flex w-full">
         <div
           className={cn(
-            'flex w-full gap-1 bg-secondary/60 pr-4',
-            hasPermission ? 'rounded-l-md' : 'rounded-r-md rounded-l-md',
+            'bg-secondary/60 flex w-full gap-1 pr-4',
+            hasPermission ? 'rounded-l-md' : 'rounded-l-md rounded-r-md',
           )}
         >
           <Button
-            className="gap-1.5 rounded-r-none rounded-l-md px-3 py-2"
+            className="gap-1.5 rounded-l-md rounded-r-none px-3 py-2"
             disabled={status === 'acquiring_media'}
             onClick={onToggleMicrophone}
             variant={recording ? 'destructive' : 'secondary'}

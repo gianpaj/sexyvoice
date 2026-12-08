@@ -66,7 +66,7 @@ export default async function UsagePage(props: {
 
   return (
     <div className="container mx-auto pb-10">
-      <h2 className="mb-6 font-bold text-2xl">{t('header')}</h2>
+      <h2 className="mb-6 text-2xl font-bold">{t('header')}</h2>
 
       {/* Summary Cards */}
       <div className="mb-8 grid gap-4 md:grid-cols-2">
