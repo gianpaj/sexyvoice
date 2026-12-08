@@ -435,6 +435,43 @@ before it expires; a new ID needs a new `voices` row and display label.
 Generate a custom voice sample from its own one-voice catalog and output
 directory, so the 28-voice batch stays unchanged.
 
+## Clone Grok call voices into Inworld
+
+A built-in Inworld call voice can be a clone of a Grok voice. Generate the
+reference with xAI TTS (`XAI_API_KEY`), then clone it in the Inworld workspace
+the SexyCall agent uses (`INWORLD_API_KEY` from Vercel production).
+
+1. Generate a 20–25 second reference with `POST https://api.x.ai/v1/tts`,
+   using `voice_id` (such as `eve`), `language: 'en'`, and
+   `output_format: { codec: 'wav', sample_rate: 44100 }`. Inworld accepts up
+   to 30 seconds, and similarity improves with length.
+2. Write the text as a call: short lines with Grok tags such as `[pause]`,
+   `[sigh]`, `[inhale]`, `[chuckle]`, `<soft>`, `<whisper>`, and `<emphasis>`.
+   Grok has no `<gasp>`; use `[inhale]`. Flat narration loses the character's
+   delivery in the clone.
+3. Clone with `POST https://api.inworld.ai/voices/v1/voices:clone`. Set
+   `languageCode: 'en-US'`, since a bare `en` gave Eve an English accent. Send
+   the spoken words, with the tags removed, as the sample's `transcription`.
+   Set `removeBackgroundNoise: false` for clean TTS audio.
+4. Listen to a preview from `POST /tts/v1/voice` (`modelId: 'inworld-tts-2'`)
+   beside the Grok reference. Delete rejected clones with
+   `DELETE /voices/v1/voices/<id>`.
+
+Inworld allows two clones per minute. The voice ID comes from the display
+name: `SexyVoice Eve d` becomes `default-<workspace>__sexyvoice_eve_d`. The
+call voice picker would show that ID, so map it to a name in
+`INWORLD_DISPLAY_NAMES` in `apps/web/lib/voice-names.ts`. To offer a clone
+for custom characters, add a public `voices` row as described in
+[public Inworld voices](../docs/devops.md#python-calls-and-nextjs-chat).
+`add-inworld-call-voices.sql` adds the rows below, with samples uploaded by
+`upload-r2-files`.
+
+| Grok voice | Inworld voice ID                                  |
+| ---------- | ------------------------------------------------- |
+| Eve        | `default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d` |
+| Ara        | `default-g16raugwkppmeeuex7qjla__sexyvoice_ara`   |
+| Rex        | `default-g16raugwkppmeeuex7qjla__sexyvoice_rex`   |
+
 ## Audio cleanup comparison
 
 `compare-audio-cleanup.mts` runs local audio through fal cleanup models and
