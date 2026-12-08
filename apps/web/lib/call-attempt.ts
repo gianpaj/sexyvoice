@@ -8,6 +8,7 @@ import {
 } from 'livekit-client';
 
 import {
+  CALL_ATTEMPT_MAX_MS,
   CALL_ATTEMPT_MILESTONES,
   CALL_ATTEMPT_ROUTE,
   type CallAttempt,
@@ -205,9 +206,7 @@ export function callErrorReason(error: unknown) {
 }
 
 function mark(attempt: ActiveAttempt, milestone: CallAttemptMilestone) {
-  attempt.elapsedMs[milestone] ??= Math.round(
-    performance.now() - attempt.startedAt,
-  );
+  attempt.elapsedMs[milestone] ??= sinceStart(attempt);
 }
 
 function endAttempt(
@@ -259,7 +258,7 @@ function buildRecord(
   };
   return {
     characterId: label(attempt.context.characterId),
-    durationMs: Math.round(performance.now() - attempt.startedAt),
+    durationMs: sinceStart(attempt),
     elapsedMs: attempt.elapsedMs,
     model: label(attempt.context.model),
     network: {
@@ -277,6 +276,14 @@ function buildRecord(
     room: label(attempt.room),
     view: attempt.context.view,
   };
+}
+
+// The server rejects the whole record over one out-of-range time.
+function sinceStart(attempt: ActiveAttempt) {
+  return Math.min(
+    Math.round(performance.now() - attempt.startedAt),
+    CALL_ATTEMPT_MAX_MS,
+  );
 }
 
 // The server rejects the whole record over one oversized or empty label.

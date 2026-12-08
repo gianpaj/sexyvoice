@@ -15,7 +15,10 @@ export const CALL_ATTEMPT_MILESTONES = [
 
 export type CallAttemptMilestone = (typeof CALL_ATTEMPT_MILESTONES)[number];
 
-const elapsedMs = z.number().int().min(0).max(3_600_000);
+/** Longest time the server accepts; the browser clamps to it. */
+export const CALL_ATTEMPT_MAX_MS = 3_600_000;
+
+const elapsedMs = z.number().int().min(0).max(CALL_ATTEMPT_MAX_MS);
 const label = z.string().min(1).max(80);
 
 /**

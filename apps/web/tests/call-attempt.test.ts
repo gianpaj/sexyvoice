@@ -323,6 +323,22 @@ describe('call attempts', () => {
     });
   });
 
+  it('clamps times past the server’s limit', () => {
+    const attempt = startCallAttempt({
+      characterId: null,
+      model: null,
+      view: 'call',
+    });
+    at(5_000_000);
+    attempt.mark('micReady');
+    attempt.abandon('hangup');
+
+    expect(sent()[0]).toMatchObject({
+      durationMs: 3_600_000,
+      elapsedMs: { micReady: 3_600_000 },
+    });
+  });
+
   it('sends at once when the page closes', () => {
     startCallAttempt({ characterId: null, model: null, view: 'call' }).mark(
       'micReady',
