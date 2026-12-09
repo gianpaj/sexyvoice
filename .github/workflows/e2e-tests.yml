@@ -56,7 +56,7 @@ jobs:
           # excludes it. The e2e filter has no exclusions.
           predicate-quantifier: some-with-excludes
           filters: |
-            e2e:
+            app: &app
               - "apps/web/**"
               - "packages/**"
               - "patches/**"
@@ -64,15 +64,11 @@ jobs:
               - "pnpm-lock.yaml"
               - "pnpm-workspace.yaml"
               - "turbo.json"
+            e2e:
+              - *app
               - ".github/workflows/e2e-tests.yml"
             ui:
-              - "apps/web/**"
-              - "packages/**"
-              - "patches/**"
-              - "package.json"
-              - "pnpm-lock.yaml"
-              - "pnpm-workspace.yaml"
-              - "turbo.json"
+              - *app
               - "!apps/web/app/api/**"
               - "!apps/web/lib/api/**"
               - "!apps/web/lib/inngest/**"
