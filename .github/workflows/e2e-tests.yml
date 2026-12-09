@@ -26,8 +26,9 @@ jobs:
   # changed code re-runs it on every push. A push to main compares with the
   # previous main commit. Manual runs always test.
   #
-  # Argos bills per uploaded screenshot, so a PR that changes only API routes,
-  # migrations, server jobs, tests, or Markdown runs E2E without uploading.
+  # Argos bills per uploaded screenshot, so a PR whose web app changes are only
+  # API routes, migrations, server jobs, tests, or Markdown runs E2E without
+  # uploading.
   # Those paths can still affect what a page shows; the quota saving is worth
   # that gap. Pushes to main and manual runs always upload, so the Argos
   # baseline stays current.

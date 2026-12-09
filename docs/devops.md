@@ -25,9 +25,9 @@ before merging to `main` and after deploying.
   compares with the previous commit and never cancels another `main` run. Run
   the workflow manually to test regardless of changes.
 - Argos screenshot uploads count against the plan's monthly quota. A PR
-  uploads only when the `ui` filter in the same workflow matches, so a PR that
-  touches only API routes, migrations, server jobs, tests, or Markdown runs E2E
-  without an Argos build. Pushes to `main` and manual runs always upload.
+  uploads only when the `ui` filter in the same workflow matches, so a PR whose
+  web app changes are only API routes, migrations, server jobs, tests, or
+  Markdown runs E2E without an Argos build. Pushes to `main` and manual runs always upload.
 - For deployable changes, verify the affected app's build and exercise the changed
   flow on its preview deployment. Check authentication, billing, generation, and
   storage when the change touches those integrations. For call dashboard
