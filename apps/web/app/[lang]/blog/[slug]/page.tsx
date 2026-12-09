@@ -178,38 +178,6 @@ const PostLayout = async (props: {
 
       <HeaderStatic />
 
-      {/* Semantic content structure for AI extraction */}
-      <div
-        className="sr-only"
-        itemScope
-        itemType="https://schema.org/TechArticle"
-      >
-        <p itemProp="name">{post.title}</p>
-        <div itemProp="abstract">{post.description}</div>
-        <p>
-          Target audience:
-          <span
-            itemProp="audience"
-            itemScope
-            itemType="https://schema.org/EducationalAudience"
-          >
-            <span itemProp="educationalRole">storytellers</span>,
-            <span itemProp="educationalRole">content creators</span>
-          </span>
-        </p>
-        <p
-          itemProp="educationalLevel"
-          itemScope
-          itemType="https://schema.org/DefinedTerm"
-        >
-          <span itemProp="name">Beginner to Intermediate</span>
-        </p>
-        <p>
-          Resource type:
-          <span itemProp="learningResourceType">tutorial</span>
-        </p>
-      </div>
-
       <main itemScope itemType="https://schema.org/WebPage">
         <article
           className="prose prose-invert max-w-2xl px-4 py-8 md:mx-auto md:px-0"
