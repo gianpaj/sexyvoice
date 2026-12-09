@@ -1,6 +1,8 @@
 interface SentryStackFrame {
+  colno?: number;
   filename?: string;
   function?: string;
+  lineno?: number;
   module?: string;
 }
 
@@ -20,6 +22,9 @@ interface SentryClientEvent {
     values?: SentryException[];
   };
   message?: string;
+  request?: {
+    headers?: Record<string, string>;
+  };
 }
 
 const reactRemoveChildNotFoundPattern =
@@ -73,6 +78,12 @@ const nullTagNamePattern =
 const prosemirrorSelectionCollapsePattern =
   /Failed to execute 'collapse' on 'Selection': The offset \d+ is larger than the node's length \(\d+\)\./i;
 const prosemirrorFramePattern = /prosemirror-view/i;
+const googleTranslateRecursionFrames = [
+  ['Ak', 70],
+  ['Ck', 427],
+  ['Ak', 70],
+  ['Ck', 427],
+] as const;
 
 function getExceptionText(exception: SentryException): string {
   return [exception.type, exception.value].filter(Boolean).join(' ');
@@ -224,8 +235,50 @@ function isProsemirrorSelectionNoiseException(
   );
 }
 
+function isGoogleTranslateRecursionEvent(event: SentryClientEvent): boolean {
+  const [exception, ...otherExceptions] = event.exception?.values ?? [];
+  if (
+    exception?.type !== 'RangeError' ||
+    exception.value !== 'Maximum call stack size exceeded.' ||
+    exception.mechanism?.handled !== false ||
+    otherExceptions.length > 0
+  ) {
+    return false;
+  }
+
+  const headers = event.request?.headers;
+  const userAgent = headers?.['User-Agent'] ?? headers?.['user-agent'] ?? '';
+  if (!/\bCriOS\/\d/.test(userAgent)) {
+    return false;
+  }
+
+  const frames = exception.stacktrace?.frames ?? [];
+  if (
+    frames.some(frameMatchesLocalApp) ||
+    frames.some(frameMatchesNextSharedChunk)
+  ) {
+    return false;
+  }
+
+  // Chromium issue 546919943. The injected Translate script reports page URLs.
+  return frames.some((_, index) =>
+    googleTranslateRecursionFrames.every(([name, column], offset) => {
+      const frame = frames[index + offset];
+      return (
+        frame?.function === name &&
+        frame.lineno === 235 &&
+        frame.colno === column
+      );
+    }),
+  );
+}
+
 export function shouldDropClientSentryEvent(event: SentryClientEvent): boolean {
   const exceptions = event.exception?.values ?? [];
+
+  if (isGoogleTranslateRecursionEvent(event)) {
+    return true;
+  }
 
   if (exceptions.some(isReactDomNoiseException)) {
     return true;
