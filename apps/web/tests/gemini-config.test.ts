@@ -34,6 +34,16 @@ describe('buildGeminiTtsConfig', () => {
     ).toBe(644);
   });
 
+  it('sends one billed request per generation', () => {
+    expect(
+      buildGeminiTtsConfig({
+        model: 'gpro38',
+        text: 'Hola.',
+        voiceName: 'kore',
+      }).automaticContinuation,
+    ).toBe(false);
+  });
+
   it('leaves other Gemini models uncapped', () => {
     expect(
       buildGeminiTtsConfig({ model: 'gpro', text: 'Hola.', voiceName: 'kore' }),

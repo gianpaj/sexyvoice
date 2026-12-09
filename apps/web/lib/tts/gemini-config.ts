@@ -53,6 +53,9 @@ export function buildGeminiTtsConfig({
 
   return {
     ...(abortSignal === undefined ? {} : { abortSignal }),
+    // The SDK resends the request on a CONTINUATION finish by default, and
+    // Google bills each resend. Credits are reserved for one request.
+    automaticContinuation: false,
     ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
     responseModalities: ['AUDIO'],
     ...(seed === undefined ? {} : { seed }),
