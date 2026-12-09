@@ -79,7 +79,6 @@ jobs:
               - "!apps/web/supabase/**"
               - "!apps/web/scripts/**"
               - "!apps/web/tests/**"
-              - "!apps/web/posts/**"
               - "!**/*.test.ts"
               - "!**/*.test.tsx"
               - "!**/*.md"
