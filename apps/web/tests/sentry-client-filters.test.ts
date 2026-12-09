@@ -52,11 +52,27 @@ describe('Google Translate stack overflow', () => {
       'an application chunk',
       [{ ...ak, filename: 'app:///_next/static/chunks/1234.js' }, ...loop],
     ],
+    [
+      'an unrecognized page frame',
+      [
+        ...loop,
+        { colno: 312, filename: 'app:///en/dashboard/call', lineno: 207 },
+      ],
+    ],
   ])('keeps a stack overflow with %s', (_, frames) => {
     expect(
       shouldDropClientSentryEvent({
         ...event,
         exception: { values: [{ ...exception, stacktrace: { frames } }] },
+      }),
+    ).toBe(false);
+  });
+
+  it('keeps a handled exception with the known stack', () => {
+    expect(
+      shouldDropClientSentryEvent({
+        ...event,
+        exception: { values: [{ ...exception, mechanism: { handled: true } }] },
       }),
     ).toBe(false);
   });
