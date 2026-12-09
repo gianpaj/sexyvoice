@@ -263,7 +263,11 @@ function isGoogleTranslateRecursionEvent(event: SentryClientEvent): boolean {
   }
 
   const headers = event.request?.headers;
-  const userAgent = headers?.['User-Agent'] ?? headers?.['user-agent'] ?? '';
+  const userAgent =
+    headers?.['User-Agent'] ||
+    headers?.['user-agent'] ||
+    globalThis.navigator?.userAgent ||
+    '';
   if (!/\bCriOS\/\d/.test(userAgent)) {
     return false;
   }

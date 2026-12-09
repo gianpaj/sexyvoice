@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { shouldDropClientSentryEvent } from '@/lib/sentry/client-filters';
 
@@ -32,6 +32,26 @@ describe('Google Translate stack overflow', () => {
 
   it('drops the known recursion after client navigation in Chrome on iOS', () => {
     expect(shouldDropClientSentryEvent(event)).toBe(true);
+  });
+
+  it('accepts a lowercase user-agent header', () => {
+    expect(
+      shouldDropClientSentryEvent({
+        ...event,
+        request: { headers: { 'user-agent': chromeIos } },
+      }),
+    ).toBe(true);
+  });
+
+  it('uses the browser user agent when Sentry omits the header', () => {
+    vi.stubGlobal('navigator', { userAgent: chromeIos });
+    try {
+      expect(shouldDropClientSentryEvent({ exception: event.exception })).toBe(
+        true,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('keeps the same stack from a different browser', () => {
