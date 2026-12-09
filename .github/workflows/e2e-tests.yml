@@ -25,6 +25,11 @@ jobs:
   # with its base branch, so a docs-only PR skips E2E and a PR that also
   # changed code re-runs it on every push. A push to main compares with the
   # previous main commit. Manual runs always test.
+  #
+  # Argos bills per uploaded screenshot, so a PR uploads only when a file the
+  # pages can render changed. API routes, migrations, server jobs, tests, and
+  # Markdown still run E2E without uploading. Pushes to main and manual runs
+  # always upload, so the Argos baseline stays current.
   changes:
     runs-on: ubuntu-latest
     permissions:
@@ -33,6 +38,7 @@ jobs:
       pull-requests: read
     outputs:
       e2e: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.e2e }}
+      argos: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.ui }}
     steps:
       # Push events diff with git; PR events need no checkout.
       - name: Checkout code
@@ -46,6 +52,9 @@ jobs:
         id: filter
         if: github.event_name != 'workflow_dispatch'
         with:
+          # A file matches when a pattern includes it and no "!" pattern
+          # excludes it. The e2e filter has no exclusions.
+          predicate-quantifier: some-with-excludes
           filters: |
             e2e:
               - "apps/web/**"
@@ -56,6 +65,24 @@ jobs:
               - "pnpm-workspace.yaml"
               - "turbo.json"
               - ".github/workflows/e2e-tests.yml"
+            ui:
+              - "apps/web/**"
+              - "packages/**"
+              - "patches/**"
+              - "package.json"
+              - "pnpm-lock.yaml"
+              - "pnpm-workspace.yaml"
+              - "turbo.json"
+              - "!apps/web/app/api/**"
+              - "!apps/web/lib/api/**"
+              - "!apps/web/lib/inngest/**"
+              - "!apps/web/supabase/**"
+              - "!apps/web/scripts/**"
+              - "!apps/web/tests/**"
+              - "!apps/web/posts/**"
+              - "!**/*.test.ts"
+              - "!**/*.test.tsx"
+              - "!**/*.md"
 
   e2e:
     needs: changes
@@ -137,6 +164,7 @@ jobs:
         run: pnpm run test:e2e
         env:
           CI: true
+          ARGOS_UPLOAD: ${{ needs.changes.outputs.argos }}
           PLAYWRIGHT_BROWSER_CHANNEL: chrome
           PLAYWRIGHT_TEST_USER_EMAIL: ${{ secrets.PLAYWRIGHT_TEST_USER_EMAIL }}
           PLAYWRIGHT_TEST_USER_PASSWORD: ${{ secrets.PLAYWRIGHT_TEST_USER_PASSWORD }}
