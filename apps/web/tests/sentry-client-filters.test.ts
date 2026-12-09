@@ -1,6 +1,113 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { shouldDropClientSentryEvent } from '@/lib/sentry/client-filters';
+
+describe('Google Translate stack overflow', () => {
+  const chromeIos =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/158.0.8127.86 Mobile/15E148 Safari/604.1';
+  const ak = {
+    colno: 70,
+    filename: 'app:///en/dashboard/generate',
+    function: 'Ak',
+    lineno: 235,
+  };
+  const ck = { ...ak, colno: 427, function: 'Ck' };
+  const loop = [ck, ak, ck, ak, ck];
+  const exception = {
+    mechanism: { handled: false },
+    stacktrace: {
+      frames: [
+        ...loop,
+        { ...ak, colno: 26 },
+        { colno: 312, filename: 'app:///en/dashboard/call', lineno: 205 },
+      ],
+    },
+    type: 'RangeError',
+    value: 'Maximum call stack size exceeded.',
+  };
+  const event = {
+    exception: { values: [exception] },
+    request: { headers: { 'User-Agent': chromeIos } },
+  };
+
+  it('drops the known recursion after client navigation in Chrome on iOS', () => {
+    expect(shouldDropClientSentryEvent(event)).toBe(true);
+  });
+
+  it('accepts a lowercase user-agent header', () => {
+    expect(
+      shouldDropClientSentryEvent({
+        ...event,
+        request: { headers: { 'user-agent': chromeIos } },
+      }),
+    ).toBe(true);
+  });
+
+  it('uses the browser user agent when Sentry omits the header', () => {
+    vi.stubGlobal('navigator', { userAgent: chromeIos });
+    try {
+      expect(shouldDropClientSentryEvent({ exception: event.exception })).toBe(
+        true,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps the same stack from a different browser', () => {
+    expect(
+      shouldDropClientSentryEvent({
+        ...event,
+        request: {
+          headers: { 'User-Agent': chromeIos.replace('CriOS', 'Version') },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it.each([
+    ['a single pair', [ak, ck]],
+    ['different columns', [ak, { ...ck, colno: 428 }, ak, ck]],
+    [
+      'an application chunk',
+      [{ ...ak, filename: 'app:///_next/static/chunks/1234.js' }, ...loop],
+    ],
+    [
+      'an unrecognized page frame',
+      [
+        ...loop,
+        { colno: 312, filename: 'app:///en/dashboard/call', lineno: 207 },
+      ],
+    ],
+  ])('keeps a stack overflow with %s', (_, frames) => {
+    expect(
+      shouldDropClientSentryEvent({
+        ...event,
+        exception: { values: [{ ...exception, stacktrace: { frames } }] },
+      }),
+    ).toBe(false);
+  });
+
+  it('keeps a handled exception with the known stack', () => {
+    expect(
+      shouldDropClientSentryEvent({
+        ...event,
+        exception: { values: [{ ...exception, mechanism: { handled: true } }] },
+      }),
+    ).toBe(false);
+  });
+
+  it('keeps a chained exception that contains the known stack', () => {
+    expect(
+      shouldDropClientSentryEvent({
+        ...event,
+        exception: {
+          values: [exception, { type: 'Error', value: 'Call failed' }],
+        },
+      }),
+    ).toBe(false);
+  });
+});
 
 describe('shouldDropClientSentryEvent', () => {
   it('drops known React DOM mutation noise with React internals frames', () => {

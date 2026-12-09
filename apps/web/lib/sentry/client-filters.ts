@@ -1,6 +1,8 @@
 interface SentryStackFrame {
+  colno?: number;
   filename?: string;
   function?: string;
+  lineno?: number;
   module?: string;
 }
 
@@ -20,6 +22,9 @@ interface SentryClientEvent {
     values?: SentryException[];
   };
   message?: string;
+  request?: {
+    headers?: Record<string, string>;
+  };
 }
 
 const reactRemoveChildNotFoundPattern =
@@ -73,6 +78,28 @@ const nullTagNamePattern =
 const prosemirrorSelectionCollapsePattern =
   /Failed to execute 'collapse' on 'Selection': The offset \d+ is larger than the node's length \(\d+\)\./i;
 const prosemirrorFramePattern = /prosemirror-view/i;
+
+const googleTranslateAkFrame = ['Ak', 235, 70] as const;
+const googleTranslateCkFrame = ['Ck', 235, 427] as const;
+const googleTranslateRecursionFrames = [
+  googleTranslateAkFrame,
+  googleTranslateCkFrame,
+  googleTranslateAkFrame,
+  googleTranslateCkFrame,
+] as const;
+// Chromium issue 546919943. The injected Translate script reports page URLs,
+// so require its known frame positions even outside the recursion loop.
+const googleTranslateStackFrames = [
+  googleTranslateAkFrame,
+  googleTranslateCkFrame,
+  ['Ak', 235, 26],
+  ['Ck', 235, 401],
+  ['?', 195, 249],
+  ['?', 198, 39],
+  ['?', 198, 68],
+  ['?', 205, 51],
+  ['?', 205, 312],
+] as const;
 
 function getExceptionText(exception: SentryException): string {
   return [exception.type, exception.value].filter(Boolean).join(' ');
@@ -224,8 +251,65 @@ function isProsemirrorSelectionNoiseException(
   );
 }
 
+function isGoogleTranslateRecursionEvent(event: SentryClientEvent): boolean {
+  const [exception, ...otherExceptions] = event.exception?.values ?? [];
+  if (
+    exception?.type !== 'RangeError' ||
+    exception.value !== 'Maximum call stack size exceeded.' ||
+    exception.mechanism?.handled !== false ||
+    otherExceptions.length > 0
+  ) {
+    return false;
+  }
+
+  const headers = event.request?.headers;
+  const userAgent =
+    headers?.['User-Agent'] ||
+    headers?.['user-agent'] ||
+    globalThis.navigator?.userAgent ||
+    '';
+  if (!/\bCriOS\/\d/.test(userAgent)) {
+    return false;
+  }
+
+  const frames = exception.stacktrace?.frames ?? [];
+  if (
+    frames.some(frameMatchesLocalApp) ||
+    frames.some(frameMatchesNextSharedChunk) ||
+    !frames.every((frame) =>
+      googleTranslateStackFrames.some((position) =>
+        frameMatchesPosition(frame, position),
+      ),
+    )
+  ) {
+    return false;
+  }
+
+  return frames.some((_, index) =>
+    googleTranslateRecursionFrames.every((position, offset) =>
+      frameMatchesPosition(frames[index + offset], position),
+    ),
+  );
+}
+
+function frameMatchesPosition(
+  frame: SentryStackFrame | undefined,
+  [name, line, column]: readonly [string, number, number],
+): boolean {
+  return (
+    !!frame &&
+    (frame.function ?? '?') === name &&
+    frame.lineno === line &&
+    frame.colno === column
+  );
+}
+
 export function shouldDropClientSentryEvent(event: SentryClientEvent): boolean {
   const exceptions = event.exception?.values ?? [];
+
+  if (isGoogleTranslateRecursionEvent(event)) {
+    return true;
+  }
 
   if (exceptions.some(isReactDomNoiseException)) {
     return true;
