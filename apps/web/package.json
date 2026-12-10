@@ -129,7 +129,7 @@
     "tailwindcss": "catalog:",
     "tailwindcss-animate": "^1.0.7",
     "wavesurfer.js": "7.12.12",
-    "ws": "8.23.0",
+    "ws": "8.23.1",
     "zod": "catalog:",
     "zod-openapi": "^5.4.6"
   },
@@ -143,7 +143,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@types/ws": "8.18.1",
+    "@types/ws": "8.18.2",
     "@vitest/coverage-v8": "4.1.11",
     "dotenv": "16.6.1",
     "ioredis": "5.10.1",
