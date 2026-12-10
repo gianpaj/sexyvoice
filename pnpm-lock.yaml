@@ -61,8 +61,8 @@ catalogs:
       specifier: 7.0.2
       version: 7.0.2
     zod:
-      specifier: 4.6.6
-      version: 4.6.6
+      specifier: 4.6.7
+      version: 4.6.7
 
 overrides:
   '@babel/runtime@<7.26.10': '>=7.26.10'
@@ -121,10 +121,10 @@ importers:
     dependencies:
       '@ai-sdk/react':
         specifier: 'catalog:'
-        version: 3.0.292(react@19.3.1)(zod@4.6.6)
+        version: 3.0.292(react@19.3.1)(zod@4.6.7)
       '@openrouter/ai-sdk-provider':
         specifier: ^2.5.1
-        version: 2.5.1(ai@6.0.289(zod@4.6.6))(zod@4.6.6)
+        version: 2.5.1(ai@6.0.289(zod@4.6.7))(zod@4.6.7)
       '@radix-ui/react-presence':
         specifier: ^1.1.6
         version: 1.1.10(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -133,7 +133,7 @@ importers:
         version: 2.5.8(csstype@3.2.3)(preact@10.28.2)(react@19.3.1)
       ai:
         specifier: 'catalog:'
-        version: 6.0.289(zod@4.6.6)
+        version: 6.0.289(zod@4.6.7)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -145,16 +145,16 @@ importers:
         version: 0.8.212
       fumadocs-core:
         specifier: 16.14.0
-        version: 16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6)
+        version: 16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
       fumadocs-mdx:
         specifier: 15.2.2
-        version: 15.2.2(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(vite@7.3.8(@types/node@24.10.4)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.86.3)(terser@5.48.0)(tsx@4.19.3)(yaml@2.9.1))
+        version: 15.2.2(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(vite@7.3.8(@types/node@24.10.4)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.86.3)(terser@5.48.0)(tsx@4.19.3)(yaml@2.9.1))
       fumadocs-openapi:
         specifier: 11.2.3
-        version: 11.2.3(f4087bee9164e567d10587a1ee58c99c)
+        version: 11.2.3(6e69291cea2f77ecbe415173dff3f78f)
       fumadocs-ui:
         specifier: 16.14.0
-        version: 16.14.0(@types/mdx@2.0.14)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(takumi-js@2.5.8(csstype@3.2.3)(preact@10.28.2)(react@19.3.1))
+        version: 16.14.0(@types/mdx@2.0.14)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(takumi-js@2.5.8(csstype@3.2.3)(preact@10.28.2)(react@19.3.1))
       hast-util-to-jsx-runtime:
         specifier: ^2.3.6
         version: 2.3.7(supports-color@8.1.1)
@@ -193,7 +193,7 @@ importers:
         version: 5.1.0
       zod:
         specifier: 'catalog:'
-        version: 4.6.6
+        version: 4.6.7
     devDependencies:
       '@biomejs/biome':
         specifier: 'catalog:'
@@ -233,19 +233,19 @@ importers:
     dependencies:
       '@livekit/agents':
         specifier: 1.10.0
-        version: 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+        version: 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7)
       '@livekit/agents-plugin-inworld':
         specifier: 1.10.0
-        version: 1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)
+        version: 1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)
       '@livekit/agents-plugin-openai':
         specifier: 1.10.0
-        version: 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6)
+        version: 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.7)
       '@livekit/agents-plugin-silero':
         specifier: 1.10.0
-        version: 1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)
+        version: 1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)
       '@livekit/agents-plugin-xai':
         specifier: 1.10.0
-        version: 1.10.0(patch_hash=bee45195bd100a95e2c2fe5d21fdc36fe419ca19d0d31dd8433194bfbc4aabd9)(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6))(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6)
+        version: 1.10.0(patch_hash=bee45195bd100a95e2c2fe5d21fdc36fe419ca19d0d31dd8433194bfbc4aabd9)(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.7))(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.7)
       '@livekit/rtc-node':
         specifier: 1.2.3
         version: 1.2.3
@@ -257,7 +257,7 @@ importers:
         version: 2.116.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: 'catalog:'
-        version: 4.6.6
+        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -276,13 +276,13 @@ importers:
     dependencies:
       '@ai-sdk/google':
         specifier: 3.0.126
-        version: 3.0.126(zod@4.6.6)
+        version: 3.0.126(zod@4.6.7)
       '@ai-sdk/react':
         specifier: 'catalog:'
-        version: 3.0.292(react@19.3.1)(zod@4.6.6)
+        version: 3.0.292(react@19.3.1)(zod@4.6.7)
       '@ai-sdk/xai':
         specifier: 3.0.135
-        version: 3.0.135(zod@4.6.6)
+        version: 3.0.135(zod@4.6.7)
       '@argos-ci/playwright':
         specifier: ^6.6.4
         version: 6.6.4(supports-color@8.1.1)
@@ -363,10 +363,10 @@ importers:
         version: 0.5.20(tailwindcss@4.2.2)
       '@tanstack/ai':
         specifier: 1.8.0
-        version: 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6)
+        version: 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7)
       '@tanstack/ai-react':
         specifier: 1.1.1
-        version: 1.1.1(@opentelemetry/api@1.9.1)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6))(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6)
+        version: 1.1.1(@opentelemetry/api@1.9.1)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7))(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
       '@tanstack/react-query':
         specifier: 5.91.0
         version: 5.91.0(react@19.3.1)
@@ -414,7 +414,7 @@ importers:
         version: 1.0.14(react@19.3.1)(wavesurfer.js@7.12.12)
       ai:
         specifier: 'catalog:'
-        version: 6.0.289(zod@4.6.6)
+        version: 6.0.289(zod@4.6.7)
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
@@ -447,7 +447,7 @@ importers:
         version: 1.14.2
       inngest:
         specifier: 4.4.0
-        version: 4.4.0(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+        version: 4.4.0(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7)
       livekit-client:
         specifier: 2.24.1
         version: 2.24.1(@types/dom-mediacapture-record@1.0.22)
@@ -549,14 +549,14 @@ importers:
         version: 8.23.0
       zod:
         specifier: 'catalog:'
-        version: 4.6.6
+        version: 4.6.7
       zod-openapi:
         specifier: ^5.4.6
-        version: 5.4.6(zod@4.6.6)
+        version: 5.4.6(zod@4.6.7)
     devDependencies:
       '@inngest/test':
         specifier: 1.0.0
-        version: 1.0.0(inngest@4.4.0(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))
+        version: 1.0.0(inngest@4.4.0(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))
       '@playwright/test':
         specifier: 1.62.1
         version: 1.62.1
@@ -619,13 +619,13 @@ importers:
         version: 2.116.0(@opentelemetry/api@1.9.1)
       '@tanstack/ai':
         specifier: 1.8.0
-        version: 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6)
+        version: 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7)
       '@tanstack/ai-grok':
         specifier: 1.1.1
-        version: 1.1.1(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6))(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.6)
+        version: 1.1.1(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7))(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.7)
       zod:
         specifier: 'catalog:'
-        version: 4.6.6
+        version: 4.6.7
 
   scripts:
     dependencies:
@@ -7320,6 +7320,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   global-agent@3.0.0:
     resolution: {integrity: sha512-PT6XReJ+D07JvGoxQMkT6qji/jVNfX/h364XHZOWeRzy64sSFr+xJ5OX7LI3b4MPQzdL4H8Y8M0xzPpsVMwA8Q==}
@@ -10318,9 +10319,9 @@ snapshots:
 
   '@adobe/css-tools@4.4.4': {}
 
-  '@ag-ui/core@1.0.0(zod@4.6.6)':
+  '@ag-ui/core@1.0.0(zod@4.6.7)':
     optionalDependencies:
-      zod: 4.6.6
+      zod: 4.6.7
 
   '@ai-sdk/gateway@3.0.199(zod@4.6.6)':
     dependencies:
@@ -10329,17 +10330,30 @@ snapshots:
       '@vercel/oidc': 3.2.0
       zod: 4.6.6
 
-  '@ai-sdk/google@3.0.126(zod@4.6.6)':
+  '@ai-sdk/gateway@3.0.199(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 3.0.17
-      '@ai-sdk/provider-utils': 4.0.53(zod@4.6.6)
-      zod: 4.6.6
+      '@ai-sdk/provider-utils': 4.0.53(zod@4.6.7)
+      '@vercel/oidc': 3.2.0
+      zod: 4.6.7
+
+  '@ai-sdk/google@3.0.126(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 3.0.17
+      '@ai-sdk/provider-utils': 4.0.53(zod@4.6.7)
+      zod: 4.6.7
 
   '@ai-sdk/openai-compatible@2.0.77(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 3.0.17
       '@ai-sdk/provider-utils': 4.0.53(zod@4.6.6)
       zod: 4.6.6
+
+  '@ai-sdk/openai-compatible@2.0.77(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 3.0.17
+      '@ai-sdk/provider-utils': 4.0.53(zod@4.6.7)
+      zod: 4.6.7
 
   '@ai-sdk/provider-utils@4.0.53(zod@4.6.6)':
     dependencies:
@@ -10349,14 +10363,22 @@ snapshots:
       undici: 6.28.0
       zod: 4.6.6
 
+  '@ai-sdk/provider-utils@4.0.53(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 3.0.17
+      '@standard-schema/spec': 1.1.0
+      eventsource-parser: 3.1.0
+      undici: 6.28.0
+      zod: 4.6.7
+
   '@ai-sdk/provider@3.0.17':
     dependencies:
       json-schema: 0.4.0
 
-  '@ai-sdk/react@3.0.292(react@19.3.1)(zod@4.6.6)':
+  '@ai-sdk/react@3.0.292(react@19.3.1)(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider-utils': 4.0.53(zod@4.6.6)
-      ai: 6.0.289(zod@4.6.6)
+      '@ai-sdk/provider-utils': 4.0.53(zod@4.6.7)
+      ai: 6.0.289(zod@4.6.7)
       react: 19.3.1
       swr: 2.4.1(react@19.3.1)
       throttleit: 2.1.0
@@ -10369,6 +10391,13 @@ snapshots:
       '@ai-sdk/provider': 3.0.17
       '@ai-sdk/provider-utils': 4.0.53(zod@4.6.6)
       zod: 4.6.6
+
+  '@ai-sdk/xai@3.0.135(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/openai-compatible': 2.0.77(zod@4.6.7)
+      '@ai-sdk/provider': 3.0.17
+      '@ai-sdk/provider-utils': 4.0.53(zod@4.6.7)
+      zod: 4.6.7
 
   '@alcalzone/ansi-tokenize@0.3.0':
     dependencies:
@@ -11207,7 +11236,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.18
 
-  '@fumadocs/api-docs@0.2.2(eabc4a8b724c94a644b87d6fb9e499cc)':
+  '@fumadocs/api-docs@0.2.2(931027c33859e2ca15ead22c3b4818f6)':
     dependencies:
       '@base-ui/react': 1.7.0(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fuma-translate/react': 1.0.2(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -11215,8 +11244,8 @@ snapshots:
       '@scalar/json-magic': 0.12.19
       class-variance-authority: 0.7.1
       cnfast: 0.1.0
-      fumadocs-core: 16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6)
-      fumadocs-ui: 16.14.0(@types/mdx@2.0.14)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(takumi-js@2.5.8(csstype@3.2.3)(preact@10.28.2)(react@19.3.1))
+      fumadocs-core: 16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
+      fumadocs-ui: 16.14.0(@types/mdx@2.0.14)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(takumi-js@2.5.8(csstype@3.2.3)(preact@10.28.2)(react@19.3.1))
       github-slugger: 2.0.0
       lucide-react: 1.31.0(react@19.3.1)
       react: 19.3.1
@@ -11610,9 +11639,9 @@ snapshots:
       '@types/node': 22.19.0
       typescript: 5.9.3
 
-  '@inngest/test@1.0.0(inngest@4.4.0(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))':
+  '@inngest/test@1.0.0(inngest@4.4.0(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))':
     dependencies:
-      inngest: 4.4.0(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+      inngest: 4.4.0(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7)
       tinyspy: 3.0.2
       ulid: 2.4.0
 
@@ -11707,22 +11736,22 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@livekit/agents-plugin-inworld@1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)':
+  '@livekit/agents-plugin-inworld@1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)':
     dependencies:
-      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7)
       '@livekit/rtc-node': 1.2.3
       ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6)':
+  '@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.7)':
     dependencies:
-      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7)
       '@livekit/rtc-node': 1.2.3
-      openai: 6.49.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(ws@8.23.0)(zod@4.6.6)
+      openai: 6.49.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(ws@8.23.0)(zod@4.6.7)
       ws: 8.23.0
-      zod: 4.6.6
+      zod: 4.6.7
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@smithy/hash-node'
@@ -11730,9 +11759,9 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@livekit/agents-plugin-silero@1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)':
+  '@livekit/agents-plugin-silero@1.10.0(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)':
     dependencies:
-      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
+      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7)
       '@livekit/rtc-node': 1.2.3
       onnxruntime-node: 1.24.3
       ws: 8.23.0
@@ -11740,12 +11769,12 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@livekit/agents-plugin-xai@1.10.0(patch_hash=bee45195bd100a95e2c2fe5d21fdc36fe419ca19d0d31dd8433194bfbc4aabd9)(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6))(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6)':
+  '@livekit/agents-plugin-xai@1.10.0(patch_hash=bee45195bd100a95e2c2fe5d21fdc36fe419ca19d0d31dd8433194bfbc4aabd9)(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents-plugin-openai@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.7))(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.7)':
     dependencies:
-      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)
-      '@livekit/agents-plugin-openai': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.6)
+      '@livekit/agents': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7)
+      '@livekit/agents-plugin-openai': 1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7))(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(zod@4.6.7)
       '@livekit/rtc-node': 1.2.3
-      openai: 6.49.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(ws@8.23.0)(zod@4.6.6)
+      openai: 6.49.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(ws@8.23.0)(zod@4.6.7)
       ws: 8.23.0
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -11755,7 +11784,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6)':
+  '@livekit/agents@1.10.0(@aws-sdk/credential-provider-node@3.972.84)(@livekit/rtc-node@1.2.3)(@smithy/signature-v4@5.7.4)(@types/node@24.10.4)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7)':
     dependencies:
       '@bufbuild/protobuf': 1.10.1
       '@livekit/av': 10.1.0
@@ -11789,14 +11818,14 @@ snapshots:
       jsonrepair: 3.15.0
       livekit-server-sdk: 2.19.2
       ofetch: 1.5.1
-      openai: 6.49.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(ws@8.23.0)(zod@4.6.6)
+      openai: 6.49.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(ws@8.23.0)(zod@4.6.7)
       pidusage: 4.1.0
       pino: 8.21.0
       pino-pretty: 11.3.0
       sharp: 0.35.5(@types/node@24.10.4)
       ws: 8.23.0
-      zod: 4.6.6
-      zod-to-json-schema: 3.25.2(zod@4.6.6)
+      zod: 4.6.7
+      zod-to-json-schema: 3.25.2(zod@4.6.7)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@smithy/hash-node'
@@ -12038,8 +12067,8 @@ snapshots:
     dependencies:
       '@opentelemetry/semantic-conventions': 1.45.0
       ws: 8.23.0
-      zod: 4.6.6
-      zod-to-json-schema: 3.25.2(zod@4.6.6)
+      zod: 4.6.7
+      zod-to-json-schema: 3.25.2(zod@4.6.7)
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/exporter-trace-otlp-http': 0.218.0(@opentelemetry/api@1.9.1)
@@ -12170,10 +12199,10 @@ snapshots:
 
   '@open-draft/until@2.1.0': {}
 
-  '@openrouter/ai-sdk-provider@2.5.1(ai@6.0.289(zod@4.6.6))(zod@4.6.6)':
+  '@openrouter/ai-sdk-provider@2.5.1(ai@6.0.289(zod@4.6.7))(zod@4.6.7)':
     dependencies:
-      ai: 6.0.289(zod@4.6.6)
-      zod: 4.6.6
+      ai: 6.0.289(zod@4.6.7)
+      zod: 4.6.7
 
   '@opentelemetry/api-logs@0.203.0':
     dependencies:
@@ -14847,9 +14876,9 @@ snapshots:
       - preact
       - react
 
-  '@tanstack/ai-client@1.2.1(@opentelemetry/api@1.9.1)(zod@4.6.6)':
+  '@tanstack/ai-client@1.2.1(@opentelemetry/api@1.9.1)(zod@4.6.7)':
     dependencies:
-      '@tanstack/ai': 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6)
+      '@tanstack/ai': 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7)
       '@tanstack/ai-event-client': 1.1.0
       '@tanstack/ai-utils': 1.1.0
       '@tanstack/store': 0.11.2
@@ -14861,12 +14890,12 @@ snapshots:
     dependencies:
       '@tanstack/devtools-event-client': 0.4.4
 
-  '@tanstack/ai-grok@1.1.1(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6))(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.6)':
+  '@tanstack/ai-grok@1.1.1(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7))(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.7)':
     dependencies:
-      '@tanstack/ai': 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6)
+      '@tanstack/ai': 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7)
       '@tanstack/ai-utils': 1.1.0
-      '@tanstack/openai-base': 1.0.4(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6))(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.6)
-      openai: 7.57.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.6)
+      '@tanstack/openai-base': 1.0.4(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7))(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.7)
+      openai: 7.57.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.7)
     optionalDependencies:
       google-auth-library: 10.9.1(supports-color@8.1.1)
     transitivePeerDependencies:
@@ -14877,10 +14906,10 @@ snapshots:
       - ws
       - zod
 
-  '@tanstack/ai-react@1.1.1(@opentelemetry/api@1.9.1)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6))(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6)':
+  '@tanstack/ai-react@1.1.1(@opentelemetry/api@1.9.1)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7))(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
     dependencies:
-      '@tanstack/ai': 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6)
-      '@tanstack/ai-client': 1.2.1(@opentelemetry/api@1.9.1)(zod@4.6.6)
+      '@tanstack/ai': 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7)
+      '@tanstack/ai-client': 1.2.1(@opentelemetry/api@1.9.1)(zod@4.6.7)
       '@tanstack/markdown': 1.2.1(react@19.3.1)
       '@types/react': 19.2.18
       react: 19.3.1
@@ -14893,9 +14922,9 @@ snapshots:
 
   '@tanstack/ai-utils@1.1.0': {}
 
-  '@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6)':
+  '@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7)':
     dependencies:
-      '@ag-ui/core': 1.0.0(zod@4.6.6)
+      '@ag-ui/core': 1.0.0(zod@4.6.7)
       '@cfworker/json-schema': 4.1.6
       '@standard-schema/spec': 1.1.0
       '@tanstack/ai-event-client': 1.1.0
@@ -14913,11 +14942,11 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@tanstack/openai-base@1.0.4(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6))(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.6)':
+  '@tanstack/openai-base@1.0.4(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(@tanstack/ai@1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7))(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.7)':
     dependencies:
-      '@tanstack/ai': 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.6)
+      '@tanstack/ai': 1.8.0(@opentelemetry/api@1.9.1)(zod@4.6.7)
       '@tanstack/ai-utils': 1.1.0
-      openai: 7.57.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.6)
+      openai: 7.57.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.7)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@smithy/hash-node'
@@ -15449,7 +15478,7 @@ snapshots:
   '@vercel/cli-config@0.4.0':
     dependencies:
       xdg-app-paths: 5.1.0
-      zod: 4.6.6
+      zod: 4.6.7
 
   '@vercel/cli-exec@1.0.1':
     dependencies:
@@ -15703,6 +15732,14 @@ snapshots:
       '@ai-sdk/provider-utils': 4.0.53(zod@4.6.6)
       '@opentelemetry/api': 1.9.1
       zod: 4.6.6
+
+  ai@6.0.289(zod@4.6.7):
+    dependencies:
+      '@ai-sdk/gateway': 3.0.199(zod@4.6.7)
+      '@ai-sdk/provider': 3.0.17
+      '@ai-sdk/provider-utils': 4.0.53(zod@4.6.7)
+      '@opentelemetry/api': 1.9.1
+      zod: 4.6.7
 
   ajv-formats@2.1.1(ajv@8.20.0):
     optionalDependencies:
@@ -16638,7 +16675,7 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6):
+  fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7):
     dependencies:
       estree-util-value-to-estree: 3.5.0
       github-slugger: 2.0.0
@@ -16669,18 +16706,18 @@ snapshots:
       next: 16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      zod: 4.6.6
+      zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
 
-  fumadocs-mdx@15.2.2(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(vite@7.3.8(@types/node@24.10.4)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.86.3)(terser@5.48.0)(tsx@4.19.3)(yaml@2.9.1)):
+  fumadocs-mdx@15.2.2(@types/mdast@4.0.4)(@types/mdx@2.0.14)(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(vite@7.3.8(@types/node@24.10.4)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.86.3)(terser@5.48.0)(tsx@4.19.3)(yaml@2.9.1)):
     dependencies:
       '@mdx-js/mdx': 3.1.1(supports-color@8.1.1)
       '@standard-schema/spec': 1.1.0
       chokidar: 5.0.0
       esbuild: 0.28.1
       estree-util-value-to-estree: 3.5.0
-      fumadocs-core: 16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6)
+      fumadocs-core: 16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
       github-slugger: 2.0.0
       magic-string: 1.1.0
       mdast-util-mdx: 3.0.0(supports-color@8.1.1)
@@ -16694,7 +16731,7 @@ snapshots:
       vfile: 6.0.3
       yaml: 2.9.0
       yuku-analyzer: 0.8.3
-      zod: 4.6.6
+      zod: 4.6.7
     optionalDependencies:
       '@types/mdast': 4.0.4
       '@types/mdx': 2.0.14
@@ -16705,18 +16742,18 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  fumadocs-openapi@11.2.3(f4087bee9164e567d10587a1ee58c99c):
+  fumadocs-openapi@11.2.3(6e69291cea2f77ecbe415173dff3f78f):
     dependencies:
       '@fuma-translate/react': 1.0.2(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@fumadocs/api-docs': 0.2.2(eabc4a8b724c94a644b87d6fb9e499cc)
+      '@fumadocs/api-docs': 0.2.2(931027c33859e2ca15ead22c3b4818f6)
       '@fumari/json-schema-ts': 1.0.2
       '@fumari/stf': 1.1.0(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@scalar/json-magic': 0.12.19
       chokidar: 5.0.0
       class-variance-authority: 0.7.1
       cnfast: 0.1.0
-      fumadocs-core: 16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6)
-      fumadocs-ui: 16.14.0(@types/mdx@2.0.14)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(takumi-js@2.5.8(csstype@3.2.3)(preact@10.28.2)(react@19.3.1))
+      fumadocs-core: 16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
+      fumadocs-ui: 16.14.0(@types/mdx@2.0.14)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(takumi-js@2.5.8(csstype@3.2.3)(preact@10.28.2)(react@19.3.1))
       github-slugger: 2.0.0
       hast-util-to-jsx-runtime: 2.3.7(supports-color@8.1.1)
       lucide-react: 1.31.0(react@19.3.1)
@@ -16733,7 +16770,7 @@ snapshots:
       - date-fns
       - supports-color
 
-  fumadocs-ui@16.14.0(@types/mdx@2.0.14)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(takumi-js@2.5.8(csstype@3.2.3)(preact@10.28.2)(react@19.3.1)):
+  fumadocs-ui@16.14.0(@types/mdx@2.0.14)(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(fumadocs-core@16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.2.2)(takumi-js@2.5.8(csstype@3.2.3)(preact@10.28.2)(react@19.3.1)):
     dependencies:
       '@fuma-translate/react': 1.0.2(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fumadocs/tailwind': 0.1.1(tailwindcss@4.2.2)
@@ -16749,7 +16786,7 @@ snapshots:
       '@radix-ui/react-tabs': 1.1.21(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
       cnfast: 0.1.0
-      fumadocs-core: 16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.6)
+      fumadocs-core: 16.14.0(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(flexsearch@0.8.212)(lucide-react@1.28.0(react@19.3.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
       lucide-react: 1.31.0(react@19.3.1)
       motion: 12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-themes: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -17207,7 +17244,7 @@ snapshots:
 
   inline-style-parser@0.2.9: {}
 
-  inngest@4.4.0(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.6):
+  inngest@4.4.0(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7):
     dependencies:
       '@bufbuild/protobuf': 2.10.0
       '@inngest/ai': 0.1.7
@@ -17232,7 +17269,7 @@ snapshots:
       serialize-error-cjs: 0.1.4
       temporal-polyfill: 0.2.5
       ulid: 2.4.0
-      zod: 4.6.6
+      zod: 4.6.7
     optionalDependencies:
       next: 16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.10.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.86.3)
       react: 19.3.1
@@ -18555,21 +18592,21 @@ snapshots:
 
   oo-ascii-tree@1.112.0: {}
 
-  openai@6.49.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(ws@8.23.0)(zod@4.6.6):
+  openai@6.49.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(ws@8.23.0)(zod@4.6.7):
     optionalDependencies:
       '@aws-sdk/credential-provider-node': 3.972.84
       '@smithy/signature-v4': 5.7.4
       ws: 8.23.0
-      zod: 4.6.6
+      zod: 4.6.7
 
-  openai@7.57.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.6):
+  openai@7.57.0(@aws-sdk/credential-provider-node@3.972.84)(@smithy/signature-v4@5.7.4)(google-auth-library@10.9.1)(undici@7.30.5)(ws@8.23.0)(zod@4.6.7):
     optionalDependencies:
       '@aws-sdk/credential-provider-node': 3.972.84
       '@smithy/signature-v4': 5.7.4
       google-auth-library: 10.9.1(supports-color@8.1.1)
       undici: 7.30.5
       ws: 8.23.0
-      zod: 4.6.6
+      zod: 4.6.7
 
   openapi-fetch@0.17.0:
     dependencies:
@@ -20543,13 +20580,13 @@ snapshots:
 
   zbsearch@3.3.4: {}
 
-  zod-openapi@5.4.6(zod@4.6.6):
+  zod-openapi@5.4.6(zod@4.6.7):
     dependencies:
-      zod: 4.6.6
+      zod: 4.6.7
 
-  zod-to-json-schema@3.25.2(zod@4.6.6):
+  zod-to-json-schema@3.25.2(zod@4.6.7):
     dependencies:
-      zod: 4.6.6
+      zod: 4.6.7
 
   zod@3.25.76: {}
 
