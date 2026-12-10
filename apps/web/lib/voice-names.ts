@@ -19,16 +19,27 @@ const GEMINI_38_DISPLAY_NAMES: Record<string, string> = {
   voice_1n3ne2q96iaf: 'Vivienne',
 };
 
+/** Workspace clones of Grok voices; Inworld derives their IDs. */
+const INWORLD_DISPLAY_NAMES: Record<string, string> = {
+  'default-g16raugwkppmeeuex7qjla__sexyvoice_ara': 'Ara',
+  'default-g16raugwkppmeeuex7qjla__sexyvoice_carina_b': 'Carina',
+  'default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d': 'Eve',
+  'default-g16raugwkppmeeuex7qjla__sexyvoice_leo_b': 'Leo',
+  'default-g16raugwkppmeeuex7qjla__sexyvoice_rex': 'Rex',
+  'default-g16raugwkppmeeuex7qjla__sexyvoice_sal_b': 'Sal',
+};
+
+const DISPLAY_NAMES: Record<string, Record<string, string>> = {
+  gpro38: GEMINI_38_DISPLAY_NAMES,
+  inworld: INWORLD_DISPLAY_NAMES,
+};
+
 /** Display labels only. Keep the stored name for provider requests and API identifiers. */
 export function getVoiceDisplayName(voice: {
   model: string;
   name: string;
 }): string {
-  if (
-    voice.model === 'gpro38' &&
-    Object.hasOwn(GEMINI_38_DISPLAY_NAMES, voice.name)
-  ) {
-    return GEMINI_38_DISPLAY_NAMES[voice.name];
-  }
+  const names = DISPLAY_NAMES[voice.model];
+  if (names && Object.hasOwn(names, voice.name)) return names[voice.name];
   return voice.name.charAt(0).toUpperCase() + voice.name.slice(1);
 }

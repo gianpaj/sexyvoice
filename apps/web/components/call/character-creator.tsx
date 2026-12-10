@@ -24,10 +24,13 @@ import type { DBVoice } from '@/data/voices';
 import { usePlaygroundState } from '@/hooks/use-playground-state';
 import { useSamplePlayer } from '@/hooks/use-sample-player';
 import {
+  callVoiceLabel,
+  findCallVoice,
+  offeredCallVoices,
   type SavedCallVoice,
   savedVoiceSampleUrl,
-  usesCallVoice,
   withCallVoice,
+  withOfferedCallVoice,
 } from '@/lib/call-voices';
 import {
   buildSaveCharacterPayload,
@@ -121,7 +124,7 @@ export function CharacterCreator({
           .find((preset) => preset.id === intent.presetId);
   const editing = intent.kind === 'edit' ? source : undefined;
 
-  const [form, setForm] = useState<CustomCallDraft>(() => {
+  const startingDraft = (): CustomCallDraft => {
     if (intent.kind === 'create') {
       return (
         intent.draft ?? {
@@ -153,6 +156,16 @@ export function CharacterCreator({
       name: names[intent.kind].slice(0, MAX_NAME_LENGTH),
       sessionConfig: { ...source.sessionConfig },
     };
+  };
+  const [form, setForm] = useState<CustomCallDraft>(() => {
+    const draft = startingDraft();
+    // Edits keep their voice; new characters start on one the picker offers.
+    return intent.kind === 'edit'
+      ? draft
+      : {
+          ...draft,
+          sessionConfig: withOfferedCallVoice(draft.sessionConfig, callVoices),
+        };
   });
   // Copies start dirty: leaving one discards a character the user has not
   // saved yet.
@@ -179,9 +192,8 @@ export function CharacterCreator({
   const savedVoice = sessionConfig.audioReferenceId
     ? savedVoices.find((v) => v.id === sessionConfig.audioReferenceId)
     : undefined;
-  const builtInVoice = callVoices.find((v) =>
-    usesCallVoice(sessionConfig, { name: v.name, provider: v.model }),
-  );
+  const builtInVoice = findCallVoice(sessionConfig, callVoices);
+  const voiceLabel = callVoiceLabel(sessionConfig, builtInVoice);
   const voiceValid = Boolean(savedVoice ?? builtInVoice);
   const complete = !(nameMissing || personalityMissing) && voiceValid;
   // Only a saved character without edits can call; the panel uses what is
@@ -338,7 +350,7 @@ export function CharacterCreator({
                   {name || t('previewName')}
                 </span>
                 <span className="truncate text-[13px] text-slate-400">
-                  {t('previewVoice', { voice: sessionConfig.voice })}
+                  {t('previewVoice', { voice: voiceLabel })}
                 </span>
               </div>
               <ListenButton
@@ -504,7 +516,10 @@ export function CharacterCreator({
                 </h2>
               </div>
               <VoicePicker
-                callVoices={callVoices}
+                callVoices={offeredCallVoices(
+                  callVoices,
+                  editing?.sessionConfig,
+                )}
                 config={sessionConfig}
                 disabled={saving}
                 labelledBy="creator-voice"
@@ -538,9 +553,9 @@ export function CharacterCreator({
               {voiceDescription
                 ? t('previewVoiceWithDescription', {
                     description: voiceDescription,
-                    voice: sessionConfig.voice,
+                    voice: voiceLabel,
                   })
-                : t('previewVoice', { voice: sessionConfig.voice })}
+                : t('previewVoice', { voice: voiceLabel })}
             </p>
           </aside>
         </div>
