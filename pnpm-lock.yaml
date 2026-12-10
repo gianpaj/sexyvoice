@@ -512,8 +512,8 @@ importers:
         specifier: ^4.0.1
         version: 4.0.1(supports-color@8.1.1)
       remend:
-        specifier: 1.5.0
-        version: 1.5.0
+        specifier: 1.5.1
+        version: 1.5.1
       replicate:
         specifier: 1.4.0
         version: 1.4.0
@@ -9153,8 +9153,8 @@ packages:
   remark@15.0.1:
     resolution: {integrity: sha512-Eht5w30ruCXgFmxVUSlNWQ9iiimq07URKeFS3hNc8cUWy1llX4KDWfyEDZRycMc+znsN9Ux5/tJ/BFdgdOwA3A==}
 
-  remend@1.5.0:
-    resolution: {integrity: sha512-A65+1l1jPGiZZsLD6QqL7foG8KBK2xMIjlr5Vm8R3kGAnVinjxFhdhHf3/zU5wPHrrsC87KqHztG7p1TD5i1HQ==}
+  remend@1.5.1:
+    resolution: {integrity: sha512-Mvum2BFoAlLukpqIb5bCzzvjdNQk4w9OasdKEUuVkXTEPlWpiN3pRCbbSgOXWZIxbQFB16YL/s4D7PMnQ3oU5Q==}
 
   repeat-string@1.6.1:
     resolution: {integrity: sha512-PV0dzCYDNfRi1jCDbJzpW7jNNDRuCOG/jI5ctQcGKt/clZD+YcPS3yIlWuTJMmESC8aevCFmWJy5wjAFgNqN6w==}
@@ -12014,7 +12014,7 @@ snapshots:
       react-markdown: 10.1.0(@types/react@19.2.18)(react@19.3.1)(supports-color@8.1.1)
       remark-parse: 11.0.0(supports-color@8.1.1)
       remark-rehype: 11.1.2
-      remend: 1.5.0
+      remend: 1.5.1
       unified: 11.0.5
       unist-util-visit: 5.2.0
       vfile: 6.0.3
@@ -19419,7 +19419,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  remend@1.5.0: {}
+  remend@1.5.1: {}
 
   repeat-string@1.6.1: {}
 

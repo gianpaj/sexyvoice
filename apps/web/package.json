@@ -118,7 +118,7 @@
     "rehype-highlight": "^7.0.2",
     "rehype-highlight-code-lines": "^1.2.2",
     "remark-gfm": "^4.0.1",
-    "remend": "1.5.0",
+    "remend": "1.5.1",
     "replicate": "1.4.0",
     "require-in-the-middle": "7.5.2",
     "sass": "^1.86.3",
