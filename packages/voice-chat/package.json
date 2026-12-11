@@ -12,7 +12,7 @@
   "dependencies": {
     "@supabase/supabase-js": "catalog:",
     "@tanstack/ai": "1.8.0",
-    "@tanstack/ai-grok": "1.1.1",
+    "@tanstack/ai-grok": "1.2.1",
     "zod": "catalog:"
   }
 }
