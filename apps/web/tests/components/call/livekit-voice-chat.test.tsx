@@ -706,7 +706,6 @@ describe('Python Inworld call on the chat page', () => {
 
   async function admitPythonAgent(
     room: Awaited<ReturnType<typeof start>>,
-    confirmsTurns = true,
     supportsLiveMic = false,
   ) {
     room.localParticipant.performRpc.mockResolvedValue('{"ok":true}');
@@ -715,7 +714,6 @@ describe('Python Inworld call on the chat page', () => {
         identity: 'agent-python',
         attributes: {
           'sv.voice-chat.runtime': 'voice-chat-python',
-          ...(confirmsTurns && { 'sv.voice-chat.send-ack': '1' }),
           ...(supportsLiveMic && { 'sv.voice-chat.send-with-mic': '1' }),
           'lk.agent.state': 'listening',
         },
@@ -1067,41 +1065,9 @@ describe('Python Inworld call on the chat page', () => {
     expect(screen.queryByText('Thinking…')).toBeNull();
   });
 
-  it('can send during a call with an older Python worker', async () => {
+  it('sends typed turns to the Python worker only by RPC', async () => {
     const { room } = await startPythonCall();
-    await admitPythonAgent(room, false);
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), {
-      target: { value: 'Older worker' },
-    });
-    const send = screen.getByRole('button', { name: 'Send' });
-    await waitFor(() => expect(send).toBeEnabled());
-    fireEvent.click(send);
-    await screen.findByText('Older worker', {
-      selector: '[data-slot="voice-chat-bubble"]',
-    });
-    expect(room.localParticipant.sendText).toHaveBeenCalledWith(
-      'Older worker',
-      { topic: 'lk.chat', destinationIdentities: ['agent-python'] },
-    );
-  });
-
-  it('uses acknowledgments when the joined worker advertises them later', async () => {
-    const { room } = await startPythonCall();
-    await admitPythonAgent(room, false);
-    await act(async () =>
-      room.emit(
-        'attributes',
-        { 'sv.voice-chat.send-ack': '1' },
-        {
-          identity: 'agent-python',
-          attributes: {
-            'sv.voice-chat.runtime': 'voice-chat-python',
-            'sv.voice-chat.send-ack': '1',
-          },
-        },
-      ),
-    );
+    await admitPythonAgent(room);
     fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), {
       target: { value: 'Use the acknowledgment' },
@@ -1181,7 +1147,7 @@ describe('Python Inworld call on the chat page', () => {
 
   it('restores the mic two seconds after the last edit and can send while live', async () => {
     const { room } = await startPythonCall();
-    await admitPythonAgent(room, true, true);
+    await admitPythonAgent(room, true);
     fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
     await screen.findByText('Mic off while you type');
     const composer = screen.getByRole('textbox', { name: 'Message' });
@@ -1209,7 +1175,7 @@ describe('Python Inworld call on the chat page', () => {
 
   it('keeps the mic muted through clearing and retyping until edits pause', async () => {
     const { room } = await startPythonCall();
-    await admitPythonAgent(room, true, true);
+    await admitPythonAgent(room, true);
     fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
     await screen.findByText('Mic off while you type');
     const composer = screen.getByRole('textbox', { name: 'Message' });
@@ -1236,7 +1202,7 @@ describe('Python Inworld call on the chat page', () => {
 
   it('keeps the local mic off if typing resumes during an unmute request', async () => {
     const { room } = await startPythonCall();
-    await admitPythonAgent(room, true, true);
+    await admitPythonAgent(room, true);
     fireEvent.click(screen.getByRole('button', { name: 'Switch to chat' }));
     await screen.findByText('Mic off while you type');
     const composer = screen.getByRole('textbox', { name: 'Message' });
@@ -1262,7 +1228,7 @@ describe('Python Inworld call on the chat page', () => {
 
   it('keeps an explicitly muted mic off after typing, clearing, and closing chat', async () => {
     const { room } = await startPythonCall();
-    await admitPythonAgent(room, true, true);
+    await admitPythonAgent(room, true);
     fireEvent.click(screen.getByRole('button', { name: 'Mute microphone' }));
     const unmute = await screen.findByRole('button', {
       name: 'Unmute microphone',

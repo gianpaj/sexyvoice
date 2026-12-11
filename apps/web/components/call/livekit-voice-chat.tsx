@@ -6,7 +6,6 @@ import {
   MUTE_RPC,
   RUNTIME,
   RUNTIME_ATTRIBUTE,
-  SEND_TURN_ACK_ATTRIBUTE,
   SEND_TURN_RPC,
   SEND_WITH_MIC_ATTRIBUTE,
 } from '@sexyvoice/voice-chat';
@@ -141,7 +140,6 @@ export function LiveKitVoiceChat({
   );
   const [sending, setSending] = useState(false);
   const unconfirmedTurns = useRef(new Set<string>());
-  const confirmsTurns = useRef(false);
   const [sendWithMic, setSendWithMic] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [priorMessages, setPriorMessages] = useState<VoiceChatMessage[]>([]);
@@ -345,12 +343,7 @@ export function LiveKitVoiceChat({
       }
       const nextAgentState = participant.attributes['lk.agent.state'] ?? '';
       setAgentState(nextAgentState);
-      confirmsTurns.current =
-        participant.attributes[SEND_TURN_ACK_ATTRIBUTE] === '1';
-      setSendWithMic(
-        confirmsTurns.current &&
-          participant.attributes[SEND_WITH_MIC_ATTRIBUTE] === '1',
-      );
+      setSendWithMic(participant.attributes[SEND_WITH_MIC_ATTRIBUTE] === '1');
       if (accepting) return;
       accepting = true;
       agent.current = participant.identity;
@@ -665,7 +658,7 @@ export function LiveKitVoiceChat({
     transcript.current?.scrollToLatest();
     let turn: LiveMessage | undefined;
     try {
-      if (pythonCall && confirmsTurns.current) {
+      if (pythonCall) {
         const prefix = `${linkedCall.current?.roomName ?? current.name}:typed:`;
         turn = retry || {
           id: `${prefix}${crypto.randomUUID()}`,
@@ -694,7 +687,6 @@ export function LiveKitVoiceChat({
       }
       const sent = await current.localParticipant.sendText(text, {
         topic: 'lk.chat',
-        ...(pythonCall && { destinationIdentities: [destinationIdentity] }),
       });
       if (active.current !== current) return;
       appendMessage({
