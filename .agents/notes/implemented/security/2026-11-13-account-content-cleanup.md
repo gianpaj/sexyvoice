@@ -32,6 +32,9 @@ profile, credit balance and internal cost history remain intact.
   fails. Keep the existing billing reservation cleanup in `finally`.
 - Retain transcript-derived analysis and aggregate reports as internal analytics,
   including topics, requests and summaries.
+- Keep `call_sessions.typed_turns` and `typed_turns_version`. Usage stats
+  count calls with and without typing over time, including deleted accounts.
+  See [typed call turn counts](../reporting/2026-12-11-typed-call-turn-counts.md).
 - Record `erased_at` with each erasure. A call that started at or before it
   cannot write its content back, however long it runs. A trigger keeps that
   call's transcript empty while its billing updates still land, and the

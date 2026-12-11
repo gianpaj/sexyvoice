@@ -406,6 +406,8 @@ declare type Database = {
           started_at: string;
           status: string;
           transcript: Json | null;
+          typed_turns: number | null;
+          typed_turns_version: number | null;
           updated_at: string | null;
           user_id: string;
           voice_id: string;
@@ -428,6 +430,8 @@ declare type Database = {
           started_at?: string;
           status?: string;
           transcript?: Json | null;
+          typed_turns?: number | null;
+          typed_turns_version?: number | null;
           updated_at?: string | null;
           user_id: string;
           voice_id: string;
@@ -450,6 +454,8 @@ declare type Database = {
           started_at?: string;
           status?: string;
           transcript?: Json | null;
+          typed_turns?: number | null;
+          typed_turns_version?: number | null;
           updated_at?: string | null;
           user_id?: string;
           voice_id?: string;

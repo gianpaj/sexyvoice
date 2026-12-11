@@ -40,11 +40,10 @@ requires a named Python worker and runtime selection in the call page.
 
 ## Typed turns during a call
 
-The Python worker advertises `sv.voice-chat.send-ack=1` after registering
-`sv.voice-chat.send`. The caller sends `{"id":"<client UUID>","text":"…"}`
-over LiveKit RPC. A worker that also advertises
-`sv.voice-chat.send-with-mic=1` accepts typed RPC turns with audio input on.
-The session handles both inputs with LiveKit's speech scheduling and
+The Python worker registers `sv.voice-chat.send`. The caller sends
+`{"id":"<client UUID>","text":"…"}` over LiveKit RPC. A worker that
+advertises `sv.voice-chat.send-with-mic=1` accepts typed turns with audio
+input on. The session handles both inputs with LiveKit's speech scheduling and
 interruption rules. The worker saves the user turn and queues the spoken
 reply before returning
 `{"ok":true}`. Repeating the same ID and text in the same room confirms the
@@ -57,7 +56,11 @@ The worker saves the typed turn before interrupting playback. It uses
 before the typed turn. Follow the [migration order](../../../docs/devops.md#conversation-and-account-deletion-migration-order)
 before deploying a worker that calls the function.
 
+`append_voice_call_message` adds one to the call's `call_sessions.typed_turns`
+when it saves a new user turn whose item ID starts with `typed:`. A replayed
+save inserts nothing and counts nothing. The count stays on the billing row
+when the thread or the account's conversations are deleted. See
+[Inworld call typing stats](../../../scripts/README.md#inworld-call-typing-stats)
+for the graph queries.
+
 Browsers require a muted mic when the worker omits `send-with-mic`.
-They use `lk.chat` when the worker omits `send-ack`. Deploy the worker
-before verifying acknowledgment, reconnect, or sending with the mic on in
-Preview.

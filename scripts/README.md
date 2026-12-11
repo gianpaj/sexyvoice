@@ -1671,3 +1671,80 @@ python analyze-credit-transactions.py path/to/credit_transactions.csv
 ```bash
 python visualize-transactions.py path/to/credit_transactions.csv
 ```
+
+## Inworld call typing stats
+
+`call_sessions.typed_turns` counts the typed turns
+`append_voice_call_message` saved during a call (see the
+[typed-turn contract](../packages/voice-chat/contracts/README.md#typed-turns-during-a-call)).
+`typed_turns_version` says how the count was made:
+
+- `1`: counted as each typed turn was saved. A count of 0 means no typed
+  turn was saved.
+- NULL with a positive count: backfilled from saved messages. It proves the
+  caller typed; it cannot prove they did not.
+- NULL with no count: unknown. The call started before counting existed.
+
+Each completed call with a saved (cloned) Inworld voice lands in one class.
+A call without `livekit_room_name` was not linked to a thread, and its call
+screen has no message box. Run the query with `supabase db query --linked`
+from `apps/web` (read-only). Replace `day` with `week` for ISO weeks starting
+Monday, and set the `[from, to)` window in UTC. Coverage is the share of
+linked calls with a version-1 count; compare typing rates only across
+periods with full coverage.
+
+```sql
+with calls as (
+  select cs.started_at, cs.duration_seconds,
+    case
+      when cs.livekit_room_name is null then 'not_offered'
+      when cs.typed_turns_version is not null and cs.typed_turns > 0 then 'typed'
+      when cs.typed_turns_version is not null then 'no_recorded_typing'
+      when cs.typed_turns > 0 then 'typed_backfilled'
+      else 'unknown'
+    end as input
+  from public.call_sessions cs
+  where cs.status = 'completed'
+    and cs.model = 'inworld-tts'
+    and cs.voice_id = '420c4014-7d6d-44ef-b87d-962a3124a170' -- CLONED_VOICE_ID
+    and cs.started_at >= '2026-11-29' and cs.started_at < '2026-12-31'
+)
+select date_trunc('day', started_at at time zone 'UTC')::date as bucket,
+  count(*) as calls,
+  count(*) filter (where input = 'typed') as typed,
+  count(*) filter (where input = 'no_recorded_typing') as no_recorded_typing,
+  count(*) filter (where input = 'typed_backfilled') as typed_backfilled,
+  count(*) filter (where input = 'unknown') as unknown,
+  count(*) filter (where input = 'not_offered') as not_offered,
+  round(100.0 * count(*) filter (where input in ('typed', 'no_recorded_typing'))
+    / nullif(count(*) filter (where input <> 'not_offered'), 0), 1) as coverage_pct,
+  round(100.0 * count(*) filter (where input = 'typed')
+    / nullif(count(*) filter (where input in ('typed', 'no_recorded_typing')), 0), 1)
+    as typed_pct,
+  sum(duration_seconds) filter (where input = 'typed') as typed_seconds,
+  sum(duration_seconds) filter (where input = 'no_recorded_typing') as no_typing_seconds
+from calls
+group by 1
+order by 1;
+```
+
+Calls that started before the count existed can be backfilled from saved
+typed messages. This is optional and changes production data, so only the
+project owner runs it, after review. It writes only positive counts and
+leaves `typed_turns_version` NULL. Account erasure has already deleted the
+messages of erased accounts, so their calls stay unknown.
+
+```sql
+update public.call_sessions cs
+set typed_turns = t.turns
+from (
+  select call_session_id, count(*)::integer as turns
+  from public.conversation_messages
+  where role = 'user' and source = 'voice'
+    and source_item_id like 'typed:%' and call_session_id is not null
+  group by call_session_id
+) t
+where cs.id = t.call_session_id
+  and cs.typed_turns is null
+  and cs.typed_turns_version is null;
+```
