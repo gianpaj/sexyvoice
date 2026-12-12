@@ -1,5 +1,3 @@
-// 'use client';
-
 import {
   Calendar,
   FileAudio,
@@ -12,37 +10,12 @@ import {
   Zap,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { HeaderStatic } from '@/components/header-static';
 import { Button } from '@/components/ui/button';
 
-interface PlatformWrappedStats {
-  averageTextLength: number;
-  daysSinceLaunch: number;
-  longestTextCharacters: number;
-  monthlyStats: Array<{
-    month: string;
-    audioCount: number;
-    userCount: number;
-    revenue: number;
-  }>;
-  netRevenue: number;
-  platformLaunchDate: string;
-  topVoices: Array<{
-    name: string;
-    count: number;
-  }>;
-  totalAudioFiles: number;
-  totalCharactersGenerated: number;
-  totalClonedAudioFiles: number;
-  totalDurationSeconds: number;
-  totalPaidUsers: number;
-  totalRefunds: number;
-  totalRevenue: number;
-  totalUniqueVoicesUsed: number;
-  totalUsers: number;
-  totalVoiceClones: number;
-}
+type PlatformWrappedStats = typeof stats;
 
 function formatNumber(num: number): string {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
@@ -83,6 +56,14 @@ function StatCard({
 }
 
 function HeroSection({ stats }: { stats: PlatformWrappedStats }) {
+  const t = useTranslations('wrapped');
+  const dateFormat = new Intl.DateTimeFormat(useLocale(), {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+    year: 'numeric',
+  });
+
   return (
     <section className="border-border bg-card relative overflow-hidden rounded-3xl border">
       <div className="bg-radial-tr-via from-brand-purple/20 to-brand-red/20 absolute inset-0 via-transparent" />
@@ -96,12 +77,12 @@ function HeroSection({ stats }: { stats: PlatformWrappedStats }) {
           </div>
 
           <h1 className="text-foreground mb-4 text-5xl font-bold tracking-tight md:text-7xl">
-            2025 Wrapped
+            {t('title', { year: WRAPPED_YEAR })}
           </h1>
 
           <p className="text-muted-foreground mb-2 text-xl">SexyVoice.ai</p>
           <p className="text-muted-foreground mb-12">
-            A year of expressive voices
+            {dateFormat.formatRange(periodStart, periodEnd)} UTC
           </p>
 
           <div className="grid grid-cols-2 gap-8 md:gap-16">
@@ -118,7 +99,7 @@ function HeroSection({ stats }: { stats: PlatformWrappedStats }) {
                 {formatNumber(stats.totalUsers)}
               </div>
               <div className="text-muted-foreground mt-2 text-sm tracking-wider uppercase">
-                Users
+                {t('newUsers')}
               </div>
             </div>
           </div>
@@ -178,6 +159,12 @@ function TopVoicesSection({ stats }: { stats: PlatformWrappedStats }) {
 }
 
 function MonthlyGrowthSection({ stats }: { stats: PlatformWrappedStats }) {
+  const monthFormat = new Intl.DateTimeFormat(useLocale(), {
+    month: 'short',
+    timeZone: 'UTC',
+    year: 'numeric',
+  });
+
   if (stats.monthlyStats.length === 0) return null;
 
   const maxAudio = Math.max(...stats.monthlyStats.map((m) => m.audioCount));
@@ -200,7 +187,7 @@ function MonthlyGrowthSection({ stats }: { stats: PlatformWrappedStats }) {
             key={month.month}
           >
             <span className="text-muted-foreground w-18 shrink-0 text-xs">
-              {month.month}
+              {monthFormat.format(new Date(`${month.month}-01T00:00:00Z`))}
             </span>
             <div className="bg-secondary h-3 flex-1 overflow-hidden rounded-full">
               <div
@@ -246,49 +233,50 @@ function CTASection() {
   );
 }
 
-const launchDate = new Date('2025-04-25');
-const daysSinceLaunch = Math.floor(
-  (Date.now() - launchDate.getTime()) / (1000 * 60 * 60 * 24),
-);
+export const WRAPPED_YEAR = 2026;
+const periodStart = new Date(Date.UTC(WRAPPED_YEAR, 0, 1));
+const periodEnd = new Date(Date.UTC(WRAPPED_YEAR, 11, 10));
+const launchDate = new Date('2025-04-25T00:00:00Z');
+const daysSinceLaunch =
+  (periodEnd.getTime() - launchDate.getTime()) / (1000 * 60 * 60 * 24);
 const PLATFORM_LAUNCH_MONTH_LABEL = 'Apr 2025';
 
+// Production snapshot through Dec 10 UTC. Usage events fill in audio rows
+// removed by retention. The voice ranking includes only public voices.
 const stats = {
-  averageTextLength: 615,
-  daysSinceLaunch,
-  longestTextCharacters: 8206,
+  averageTextLength: 470,
+  longestTextCharacters: 15_922,
   monthlyStats: [
-    { audioCount: 150, month: 'Apr 2025', revenue: 0, userCount: 39 },
-    { audioCount: 372, month: 'May 2025', revenue: 0, userCount: 205 },
-    { audioCount: 1182, month: 'Jun 2025', revenue: 5, userCount: 609 },
-    { audioCount: 4587, month: 'Jul 2025', revenue: 50, userCount: 1226 },
-    { audioCount: 3614, month: 'Aug 2025', revenue: 494, userCount: 936 },
-    { audioCount: 3625, month: 'Sep 2025', revenue: 399, userCount: 1099 },
-    { audioCount: 7062, month: 'Oct 2025', revenue: 868, userCount: 2000 },
-    { audioCount: 10_844, month: 'Nov 2025', revenue: 1584.6, userCount: 2288 },
-    { audioCount: 7317, month: 'Dec 2025', revenue: 1419, userCount: 2754 },
+    { audioCount: 3966, month: '2026-01' },
+    { audioCount: 2065, month: '2026-02' },
+    { audioCount: 4475, month: '2026-03' },
+    { audioCount: 8594, month: '2026-04' },
+    { audioCount: 6255, month: '2026-05' },
+    { audioCount: 9411, month: '2026-06' },
+    { audioCount: 13_761, month: '2026-07' },
+    { audioCount: 11_294, month: '2026-08' },
+    { audioCount: 11_173, month: '2026-09' },
+    { audioCount: 11_218, month: '2026-10' },
+    { audioCount: 11_718, month: '2026-11' },
+    { audioCount: 3587, month: '2026-12' },
   ],
-  netRevenue: 4819.6,
-  platformLaunchDate: '2025-04-25',
   topVoices: [
-    { count: 14_999, name: 'zephyr' },
-    { count: 6870, name: 'tara' },
-    { count: 4867, name: 'kore' },
-    { count: 2908, name: 'sulafat' },
-    { count: 2391, name: 'gacrux' },
+    { count: 24_397, name: 'achernar' },
+    { count: 10_104, name: 'aoede' },
+    { count: 5898, name: 'zephyr' },
+    { count: 5612, name: 'eve' },
+    { count: 4762, name: 'callirrhoe' },
   ],
-  totalAudioFiles: 38_765,
-  totalCharactersGenerated: 23_848_157,
-  totalClonedAudioFiles: 368,
-  totalDurationSeconds: 54_323.691_367_347_41,
-  totalPaidUsers: 185,
-  totalRefunds: 97.4,
-  totalRevenue: 4917,
-  totalUniqueVoicesUsed: 18,
-  totalUsers: 11_171,
-  totalVoiceClones: 2,
+  totalAudioFiles: 97_517,
+  totalCharactersGenerated: 45_881_134,
+  totalClonedAudioFiles: 11_773,
+  totalPaidUsers: 544,
+  totalUsers: 33_886,
 };
 
 export function PlatformWrappedClient() {
+  const t = useTranslations('wrapped');
+
   return (
     <div className="bg-background min-h-screen">
       <HeaderStatic />
@@ -313,7 +301,7 @@ export function PlatformWrappedClient() {
           <StatCard
             icon={Users}
             subtitle="Creators on the platform"
-            title="Total Users"
+            title={t('newUsers')}
             value={formatNumber(stats.totalUsers)}
           />
           <StatCard
@@ -352,7 +340,7 @@ export function PlatformWrappedClient() {
           />
           <StatCard
             icon={Calendar}
-            subtitle={`${stats.daysSinceLaunch} days ago`}
+            subtitle={t('sinceLaunch', { days: daysSinceLaunch })}
             title="Platform Launch"
             value={PLATFORM_LAUNCH_MONTH_LABEL}
           />

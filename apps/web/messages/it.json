@@ -1275,6 +1275,12 @@
     "voiceCalling": "Chiamate Vocali IA",
     "voiceCloning": "Clonazione vocale"
   },
+  "wrapped": {
+    "title": "Wrapped {year, number, ::group-off}",
+    "description": "Audio generati, nuovi utenti e voci più usate su SexyVoice.ai nel {year, number, ::group-off}.",
+    "newUsers": "Nuovi utenti",
+    "sinceLaunch": "{days, plural, one {# giorno dal lancio} other {# giorni dal lancio}}"
+  },
   "reportAbuse": {
     "title": "Segnala l'uso improprio di una voce",
     "description": "Usa questo modulo se ritieni che una voce creata con SexyVoice.ai imiti qualcuno, sia stata clonata senza il consenso della persona interessata o venga usata per ingannare o truffare. Chiunque può fare una segnalazione, anche senza un account.",

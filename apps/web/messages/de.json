@@ -1275,6 +1275,12 @@
     "voiceCalling": "KI-Sprachanrufe",
     "voiceCloning": "Stimmklonen"
   },
+  "wrapped": {
+    "title": "Wrapped {year, number, ::group-off}",
+    "description": "Generierte Audios, neue Nutzer und die meistgenutzten Stimmen auf SexyVoice.ai im Jahr {year, number, ::group-off}.",
+    "newUsers": "Neue Nutzer",
+    "sinceLaunch": "{days, plural, one {# Tag seit dem Start} other {# Tage seit dem Start}}"
+  },
   "reportAbuse": {
     "title": "Stimmenmissbrauch melden",
     "description": "Nutze dieses Formular, wenn du glaubst, dass mit einer Stimme aus SexyVoice.ai jemand nachgeahmt oder getäuscht werden soll, dass sie ohne Zustimmung der betroffenen Person geklont wurde oder dass sie für Betrug verwendet wird. Du kannst auch ohne Konto eine Meldung senden.",

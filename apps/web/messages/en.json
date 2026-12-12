@@ -1275,6 +1275,12 @@
     "voiceCalling": "AI Voice Calling",
     "voiceCloning": "Voice cloning"
   },
+  "wrapped": {
+    "title": "{year, number, ::group-off} Wrapped",
+    "description": "Audio generated, new users, and the most-used voices on SexyVoice.ai in {year, number, ::group-off}.",
+    "newUsers": "New users",
+    "sinceLaunch": "{days, plural, one {# day since launch} other {# days since launch}}"
+  },
   "reportAbuse": {
     "title": "Report voice misuse",
     "description": "Use this form if you believe a voice made with SexyVoice.ai impersonates someone, was cloned without the speaker's permission, or is being used to deceive or defraud someone. Anyone can report, with or without an account.",
