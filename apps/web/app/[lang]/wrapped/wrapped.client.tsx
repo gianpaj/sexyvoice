@@ -1,8 +1,8 @@
 import {
   Calendar,
   FileAudio,
-  Flame,
   Mic2,
+  Phone,
   TrendingUp,
   Trophy,
   Type,
@@ -16,6 +16,13 @@ import { HeaderStatic } from '@/components/header-static';
 import { Button } from '@/components/ui/button';
 
 type PlatformWrappedStats = typeof stats;
+
+interface MonthlyBar {
+  breakdown?: string;
+  label: string;
+  secondaryValue?: number;
+  value: number;
+}
 
 function formatNumber(num: number): string {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
@@ -158,50 +165,122 @@ function TopVoicesSection({ stats }: { stats: PlatformWrappedStats }) {
   );
 }
 
-function MonthlyGrowthSection({ stats }: { stats: PlatformWrappedStats }) {
-  const monthFormat = new Intl.DateTimeFormat(useLocale(), {
-    month: 'short',
-    timeZone: 'UTC',
-    year: 'numeric',
-  });
+function MonthlyBars({
+  rows,
+  formatValue,
+}: {
+  rows: MonthlyBar[];
+  formatValue: (value: number) => string;
+}) {
+  const max = Math.max(1, ...rows.map((row) => row.value));
 
-  if (stats.monthlyStats.length === 0) return null;
+  return (
+    <ol className="space-y-3">
+      {rows.map(({ label, value, secondaryValue = 0, breakdown }) => (
+        <li className="flex items-center gap-2 sm:gap-4" key={label}>
+          <span className="text-muted-foreground w-20 shrink-0 text-xs">
+            {label}
+          </span>
+          <div
+            aria-hidden="true"
+            className="bg-secondary flex h-3 min-w-0 flex-1 overflow-hidden rounded-full"
+            title={breakdown}
+          >
+            <div
+              className="bg-chart-2/80 h-full"
+              style={{ width: `${((value - secondaryValue) / max) * 100}%` }}
+            />
+            {secondaryValue > 0 && (
+              <div
+                className="bg-chart-3 h-full"
+                style={{ width: `${(secondaryValue / max) * 100}%` }}
+              />
+            )}
+          </div>
+          <span className="text-foreground w-12 text-right text-xs font-medium tabular-nums">
+            {formatValue(value)}
+          </span>
+          {breakdown && <span className="sr-only">{breakdown}</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
-  const maxAudio = Math.max(...stats.monthlyStats.map((m) => m.audioCount));
+function MonthlyAudioSection({ rows }: { rows: MonthlyBar[] }) {
+  const t = useTranslations('wrapped');
 
   return (
     <section className="border-border bg-card rounded-3xl border p-8">
-      <div className="mb-6 flex items-center gap-3">
+      <div className="mb-4 flex items-center gap-3">
         <div className="bg-chart-2/10 flex size-10 items-center justify-center rounded-xl">
           <TrendingUp className="text-chart-2/80 size-5" />
         </div>
         <h2 className="text-foreground text-xl font-semibold">
-          Monthly Growth
+          {t('monthlyAudio')}
         </h2>
       </div>
+      <div className="text-muted-foreground mb-4 flex flex-wrap gap-x-4 gap-y-2 text-xs">
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="bg-chart-2/80 size-2 rounded-full"
+          />
+          {t('catalogVoices')}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="bg-chart-3 size-2 rounded-full" />
+          {t('clonedVoices')}
+        </span>
+      </div>
+      <MonthlyBars formatValue={formatNumber} rows={rows} />
+    </section>
+  );
+}
 
-      <div className="space-y-3">
-        {stats.monthlyStats.map((month) => (
-          <div
-            className="group flex items-center gap-1 md:gap-4"
-            key={month.month}
-          >
-            <span className="text-muted-foreground w-18 shrink-0 text-xs">
-              {monthFormat.format(new Date(`${month.month}-01T00:00:00Z`))}
-            </span>
-            <div className="bg-secondary h-3 flex-1 overflow-hidden rounded-full">
-              <div
-                className="bg-chart-2/70 h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${maxAudio > 0 ? (month.audioCount / maxAudio) * 100 : 0}%`,
-                }}
-              />
-            </div>
-            <span className="text-foreground w-12 text-right text-xs font-medium">
-              {formatNumber(month.audioCount)}
-            </span>
+function VoiceCallsSection({ rows }: { rows: MonthlyBar[] }) {
+  const t = useTranslations('wrapped');
+  const hourFormat = new Intl.NumberFormat(useLocale(), {
+    maximumFractionDigits: 1,
+  });
+  const formatHours = (seconds: number) => hourFormat.format(seconds / 3600);
+  const totalSeconds = rows.reduce((sum, row) => sum + row.value, 0);
+
+  return (
+    <section className="border-border bg-card rounded-3xl border p-8">
+      <div className="mb-6 flex items-center gap-3">
+        <div className="bg-brand-purple/10 flex size-10 items-center justify-center rounded-xl">
+          <Phone className="text-brand-purple size-5" />
+        </div>
+        <h2 className="text-foreground text-xl font-semibold">
+          {t('voiceCalls')}
+        </h2>
+      </div>
+      <div className="grid gap-6 md:grid-cols-2 md:gap-12">
+        <dl className="grid content-start gap-5 sm:grid-cols-2 md:grid-cols-1">
+          <div className="flex flex-col-reverse gap-1">
+            <dt className="text-muted-foreground text-sm">
+              {t('hoursInConversation')}
+            </dt>
+            <dd className="text-foreground text-4xl font-bold tracking-tight tabular-nums">
+              {formatHours(totalSeconds)}
+            </dd>
           </div>
-        ))}
+          <div className="flex flex-col-reverse gap-1">
+            <dt className="text-muted-foreground text-sm">
+              {t('completedCalls')}
+            </dt>
+            <dd className="text-foreground text-4xl font-bold tracking-tight tabular-nums">
+              {hourFormat.format(stats.totalCompletedCalls)}
+            </dd>
+          </div>
+        </dl>
+        <div>
+          <h3 className="text-foreground mb-4 text-sm font-medium">
+            {t('monthlyCallHours')}
+          </h3>
+          <MonthlyBars formatValue={formatHours} rows={rows} />
+        </div>
       </div>
     </section>
   );
@@ -243,22 +322,82 @@ const PLATFORM_LAUNCH_MONTH_LABEL = 'Apr 2025';
 
 // Production snapshot through Dec 10 UTC. Usage events fill in audio rows
 // removed by retention. The voice ranking includes only public voices.
+// Call totals use completed sessions over 10 seconds, grouped by start month.
 const stats = {
   averageTextLength: 470,
-  longestTextCharacters: 15_922,
   monthlyStats: [
-    { audioCount: 3966, month: '2026-01' },
-    { audioCount: 2065, month: '2026-02' },
-    { audioCount: 4475, month: '2026-03' },
-    { audioCount: 8594, month: '2026-04' },
-    { audioCount: 6255, month: '2026-05' },
-    { audioCount: 9411, month: '2026-06' },
-    { audioCount: 13_761, month: '2026-07' },
-    { audioCount: 11_294, month: '2026-08' },
-    { audioCount: 11_173, month: '2026-09' },
-    { audioCount: 11_218, month: '2026-10' },
-    { audioCount: 11_718, month: '2026-11' },
-    { audioCount: 3587, month: '2026-12' },
+    {
+      audioCount: 3966,
+      callSeconds: 58_252,
+      clonedCount: 219,
+      month: '2026-01',
+    },
+    {
+      audioCount: 2065,
+      callSeconds: 259_860,
+      clonedCount: 677,
+      month: '2026-02',
+    },
+    {
+      audioCount: 4475,
+      callSeconds: 59_204,
+      clonedCount: 1342,
+      month: '2026-03',
+    },
+    {
+      audioCount: 8594,
+      callSeconds: 35_223,
+      clonedCount: 2445,
+      month: '2026-04',
+    },
+    {
+      audioCount: 6255,
+      callSeconds: 39_969,
+      clonedCount: 2120,
+      month: '2026-05',
+    },
+    {
+      audioCount: 9411,
+      callSeconds: 95_092,
+      clonedCount: 807,
+      month: '2026-06',
+    },
+    {
+      audioCount: 13_761,
+      callSeconds: 97_346,
+      clonedCount: 1120,
+      month: '2026-07',
+    },
+    {
+      audioCount: 11_294,
+      callSeconds: 88_879,
+      clonedCount: 951,
+      month: '2026-08',
+    },
+    {
+      audioCount: 11_173,
+      callSeconds: 135_340,
+      clonedCount: 541,
+      month: '2026-09',
+    },
+    {
+      audioCount: 11_218,
+      callSeconds: 141_333,
+      clonedCount: 632,
+      month: '2026-10',
+    },
+    {
+      audioCount: 11_718,
+      callSeconds: 136_253,
+      clonedCount: 773,
+      month: '2026-11',
+    },
+    {
+      audioCount: 3587,
+      callSeconds: 47_308,
+      clonedCount: 146,
+      month: '2026-12',
+    },
   ],
   topVoices: [
     { count: 24_397, name: 'achernar' },
@@ -268,14 +407,34 @@ const stats = {
     { count: 4762, name: 'callirrhoe' },
   ],
   totalAudioFiles: 97_517,
+  totalCatalogVoicesUsed: 38,
   totalCharactersGenerated: 45_881_134,
   totalClonedAudioFiles: 11_773,
+  totalCompletedCalls: 6669,
   totalPaidUsers: 544,
   totalUsers: 33_886,
 };
 
 export function PlatformWrappedClient() {
+  const locale = useLocale();
   const t = useTranslations('wrapped');
+  const monthFormat = new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const dayFormat = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const months = stats.monthlyStats.map((row) => {
+    const monthStart = new Date(`${row.month}-01T00:00:00Z`);
+    const label =
+      monthStart.getUTCMonth() === periodEnd.getUTCMonth()
+        ? dayFormat.formatRange(monthStart, periodEnd)
+        : monthFormat.format(monthStart);
+    return { ...row, label };
+  });
 
   return (
     <div className="bg-background min-h-screen">
@@ -287,8 +446,25 @@ export function PlatformWrappedClient() {
         {/* Featured Cards */}
         <div className="grid gap-6 md:grid-cols-2">
           <TopVoicesSection stats={stats} />
-          <MonthlyGrowthSection stats={stats} />
+          <MonthlyAudioSection
+            rows={months.map(({ audioCount, clonedCount, label }) => ({
+              breakdown: t('audioBreakdown', {
+                catalog: audioCount - clonedCount,
+                cloned: clonedCount,
+              }),
+              label,
+              secondaryValue: clonedCount,
+              value: audioCount,
+            }))}
+          />
         </div>
+
+        <VoiceCallsSection
+          rows={months.map(({ callSeconds, label }) => ({
+            label,
+            value: callSeconds,
+          }))}
+        />
 
         {/* Core Stats Grid */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -321,10 +497,9 @@ export function PlatformWrappedClient() {
         {/* Fun Stats */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <StatCard
-            icon={Flame}
-            subtitle="Characters in one generation"
-            title="Longest Text"
-            value={formatNumber(stats.longestTextCharacters)}
+            icon={Mic2}
+            title={t('catalogVoicesUsed')}
+            value={formatNumber(stats.totalCatalogVoicesUsed)}
           />
           <StatCard
             icon={Type}

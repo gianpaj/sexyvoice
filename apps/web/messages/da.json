@@ -1277,7 +1277,16 @@
   },
   "wrapped": {
     "title": "Wrapped {year, number, ::group-off}",
-    "description": "Genererede lydfiler, nye brugere og de mest brugte stemmer på SexyVoice.ai i {year, number, ::group-off}.",
+    "audioBreakdown": "{catalog, number} med katalogstemmer, {cloned, number} med klonede stemmer",
+    "catalogVoices": "Katalogstemmer",
+    "catalogVoicesUsed": "Brugte katalogstemmer",
+    "clonedVoices": "Klonede stemmer",
+    "completedCalls": "Gennemførte opkald",
+    "description": "Genererede lydfiler, nye brugere og stemmeopkald på SexyVoice.ai i {year, number, ::group-off}.",
+    "hoursInConversation": "Timers samtale",
+    "monthlyAudio": "Lydfiler pr. måned",
+    "monthlyCallHours": "Samtaletimer pr. måned",
+    "voiceCalls": "Stemmeopkald",
     "newUsers": "Nye brugere",
     "sinceLaunch": "{days, plural, one {# dag siden lanceringen} other {# dage siden lanceringen}}"
   },

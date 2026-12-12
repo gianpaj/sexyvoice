@@ -1277,7 +1277,16 @@
   },
   "wrapped": {
     "title": "Wrapped {year, number, ::group-off}",
-    "description": "Audio generati, nuovi utenti e voci più usate su SexyVoice.ai nel {year, number, ::group-off}.",
+    "audioBreakdown": "{catalog, number} con voci del catalogo, {cloned, number} con voci clonate",
+    "catalogVoices": "Voci del catalogo",
+    "catalogVoicesUsed": "Voci del catalogo utilizzate",
+    "clonedVoices": "Voci clonate",
+    "completedCalls": "Chiamate completate",
+    "description": "Audio generati, nuovi utenti e chiamate vocali su SexyVoice.ai nel {year, number, ::group-off}.",
+    "hoursInConversation": "Ore di conversazione",
+    "monthlyAudio": "File audio per mese",
+    "monthlyCallHours": "Ore di chiamata per mese",
+    "voiceCalls": "Chiamate vocali",
     "newUsers": "Nuovi utenti",
     "sinceLaunch": "{days, plural, one {# giorno dal lancio} other {# giorni dal lancio}}"
   },
