@@ -24,6 +24,10 @@ before merging to `main` and after deploying.
   PR shows `e2e` as skipped. A PR compares with `main`; a push to `main`
   compares with the previous commit and never cancels another `main` run. Run
   the workflow manually to test regardless of changes.
+- Argos screenshot uploads count against the plan's monthly quota. A PR
+  uploads only when the `ui` filter in the same workflow matches, so a PR whose
+  web app changes are only API routes, migrations, server jobs, tests, or
+  Markdown runs E2E without an Argos build. Pushes to `main` and manual runs always upload.
 - For deployable changes, verify the affected app's build and exercise the changed
   flow on its preview deployment. Check authentication, billing, generation, and
   storage when the change touches those integrations. For call dashboard
@@ -274,12 +278,25 @@ project, and Supabase project. Follow the [migration order](#conversation-and-ac
 Vercel uses `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `XAI_API_KEY`,
 and the existing LiveKit credentials.
 
-Sign in as a paid account and select a custom character with an owned Inworld
-voice. Test typed replies in a call, hangup, and resuming an existing thread.
-Confirm that a Grok Realtime character starts a regular call. Calls and text
-replies use the account's normal credit balance.
+Chat works with characters whose `session_config.model` is `inworld-tts`.
+Every account can use public ones; custom ones need a paid account and an
+Inworld voice, saved or built-in. Calls and text replies use the account's normal credit
+balance, and free accounts keep their call time limit.
 
-For local testing, use an account with a `purchase` or `topup` credit transaction.
+Test both cases. As a free account with credits, select a public Inworld
+character. As a paid account, select a custom character with an owned Inworld
+voice. Test typed replies in a call, hangup, and resuming an existing thread.
+Confirm that a Grok Realtime character starts a regular call. For local paid
+testing, use an account with a `purchase` or `topup` credit transaction.
+
+A public Inworld character's `voice_id` names a public `voices` row with
+`feature = 'call'` and `model = 'inworld'`, whose `name` is the Inworld voice
+ID. Leave `audioReferenceId` out of its `session_config`. Any caller can
+resolve that row, and the call voice picker offers it for custom characters.
+Deploy SexyCall before adding one: older workers look up Inworld voices only
+among the caller's saved voices. Apply
+`20261204193000_drop_voice_owner_updates.sql` before deploying SexyCall, so
+the owner of a `voices` row cannot turn it into a public Inworld voice.
 
 ### LiveKit and call analysis
 
@@ -296,12 +313,73 @@ For local testing, use an account with a `purchase` or `topup` credit transactio
 ### Authentication
 
 - `API_KEY_HMAC_SECRET`: hashes external API keys.
-- `OAUTH_CALLBACK_MARKER_SECRET`: dedicated OAuth callback marker signing secret.
+- `OAUTH_CALLBACK_MARKER_SECRET`: dedicated signing secret for the auth callback marker and pending email confirmations.
   The code can fall back to `API_KEY_HMAC_SECRET`, but separate secrets avoid
-  coupling their rotation.
+  coupling their rotation. Email confirmation requires one of these two secrets.
+  Pending confirmation signatures use a separate purpose from callback markers.
 
 Generate secrets with `openssl rand -hex 32`. Verify Supabase and OAuth provider
 redirect URLs for each deployment environment.
+
+### Supabase Auth email templates
+
+SSR auth uses `/auth/callback` for OAuth code exchanges. Email confirmation and
+password recovery links should use `/auth/confirm` with `token_hash`, so users
+can open links from email clients, webviews, or another browser without needing
+the original PKCE code verifier in local browser storage.
+
+Opening an email link prepares a ten-minute browser-bound confirmation and
+redirects to a URL without the token. The user enters the intended email address
+and consents to switching accounts if needed. A same-origin, CSRF-protected POST
+verifies the token in a nonpersistent client and checks the verified email before
+installing its session. Email-change confirmations that return no session leave
+the browser session intact. Tokens and sessions stay out of the rendered form.
+
+Configure the Supabase dashboard email templates like this:
+
+Confirm signup:
+
+```html
+<a
+  href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&redirect_to={{ .RedirectTo }}"
+>
+  Confirm your email
+</a>
+```
+
+Reset password:
+
+```html
+<a
+  href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&redirect_to={{ .RedirectTo }}"
+>
+  Reset your password
+</a>
+```
+
+Do not route email templates through `/auth/callback` and do not rely on
+`{{ .ConfirmationURL }}` for SSR email auth links. The app passes final
+same-origin destinations through Supabase `emailRedirectTo` / `redirectTo`, and
+`/auth/confirm` validates the destination before redirecting.
+
+Deployment order matters for these template changes:
+
+1. Pause signup and password-reset email generation for the rollout window.
+2. Deploy and verify the app version that serves `/auth/confirm`.
+3. Update the Supabase dashboard Confirm signup and Reset password templates,
+   then resume email generation.
+4. Before rollback, pause email generation and revert the templates. Keep
+   `/auth/confirm` available while issued confirmation and recovery links remain
+   valid. Resume email generation after verifying the rolled-back auth flow.
+
+Avoid generating production auth links while the dashboard templates and
+deployed app route support are intentionally out of sync.
+
+Before testing signup or recovery links, verify the Supabase Auth URL
+configuration allows every destination the app sends through
+`emailRedirectTo` / `redirectTo`, including localized dashboard URLs for `en`,
+`es`, `de`, `da`, `it`, and `fr`. If Supabase rejects the provided redirect, it
+can fall back to the Site URL and drop the intended `redirect_to` destination.
 
 ### Stripe
 

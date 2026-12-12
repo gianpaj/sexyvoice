@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { normalizeModelId } from '@/data/models';
-import { CLONED_VOICE_ID, callVoiceProvider } from '@/lib/call-voices';
+import { CLONED_VOICE_ID } from '@/lib/call-voices';
 import { MAX_CUSTOM_CHARACTERS } from '@/lib/characters';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
@@ -114,8 +114,9 @@ export async function POST(request: Request) {
     );
     if (!resolvedVoice)
       return APIErrorResponse('Voice no longer available', 400);
+    // A saved voice is an audio reference, not a voices row.
     const voiceObj = {
-      id: callVoiceProvider(body.sessionConfig.model)
+      id: body.sessionConfig.audioReferenceId
         ? CLONED_VOICE_ID
         : resolvedVoice.id,
     };

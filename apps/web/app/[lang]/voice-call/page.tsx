@@ -173,17 +173,17 @@ export default async function LandingPage(props: Props) {
       <Banner banners={activeBanners} />
       <HeaderStatic authRedirectTo={callPath} />
       <main id="main-content">
-        <div className="min-h-screen bg-linear-to-br from-background to-zinc-800">
+        <div className="from-background min-h-screen bg-linear-to-br to-zinc-800">
           <div className="container mx-auto px-4">
             {/* Hero Section */}
             <div className="z-10 space-y-6 py-20 text-center md:pb-32">
               <HeroWaveform />
-              <h1 className="text-balance font-bold text-5xl leading-14 md:text-6xl">
+              <h1 className="text-5xl leading-14 font-bold text-balance md:text-6xl">
                 <span className="text-white/90">{firstPart}</span>
                 <br />
                 {titleRestParts && (
                   <span
-                    className="whitespace-break-spaces bg-linear-to-r bg-clip-text text-transparent"
+                    className="bg-linear-to-r bg-clip-text whitespace-break-spaces text-transparent"
                     style={{
                       backgroundImage:
                         'linear-gradient(146deg, hsl(var(--brand-purple)) 0%, hsl(var(--brand-red)) 80%)',
@@ -193,7 +193,7 @@ export default async function LandingPage(props: Props) {
                   </span>
                 )}
               </h1>
-              <p className="mx-auto max-w-2xl whitespace-break-spaces text-pretty py-12 text-gray-300 text-xl leading-8 sm:leading-10">
+              <p className="mx-auto max-w-2xl py-12 text-xl leading-8 text-pretty whitespace-break-spaces text-gray-300 sm:leading-10">
                 {dictLanding.voiceCall.hero.subtitle}
               </p>
 
@@ -202,10 +202,10 @@ export default async function LandingPage(props: Props) {
 
             {/* Privacy Section */}
             <section className="mx-auto max-w-4xl space-y-6 py-16 text-center">
-              <h2 className="text-balance font-bold text-3xl text-white md:text-4xl">
+              <h2 className="text-3xl font-bold text-balance text-white md:text-4xl">
                 {dictPrivacy.title}
               </h2>
-              <p className="mx-auto max-w-2xl text-pretty text-gray-300 text-xl leading-8">
+              <p className="mx-auto max-w-2xl text-xl leading-8 text-pretty text-gray-300">
                 {dictPrivacy.subtitle}
               </p>
               <div className="grid gap-6 pt-4 md:grid-cols-3">
@@ -219,7 +219,7 @@ export default async function LandingPage(props: Props) {
                         <Icon aria-hidden className="size-6 text-gray-200" />
                       </CardDecorator>
 
-                      <h3 className="mt-6 text-balance text-center font-medium text-pink-200">
+                      <h3 className="mt-6 text-center font-medium text-balance text-pink-200">
                         {title}
                       </h3>
                     </CardHeader>
@@ -237,10 +237,10 @@ export default async function LandingPage(props: Props) {
                 <div className="inline-flex items-center rounded-full bg-fuchsia-600/20 p-3 text-fuchsia-300">
                   <Wand2 aria-hidden className="size-6" />
                 </div>
-                <h2 className="text-balance font-bold text-3xl text-white md:text-4xl">
+                <h2 className="text-3xl font-bold text-balance text-white md:text-4xl">
                   {dictCustomCharacter.title}
                 </h2>
-                <p className="mx-auto max-w-2xl text-pretty text-gray-300 text-lg leading-8">
+                <p className="mx-auto max-w-2xl text-lg leading-8 text-pretty text-gray-300">
                   {dictCustomCharacter.subtitle}
                 </p>
                 <div className="flex flex-col items-center gap-2">
@@ -260,11 +260,11 @@ export default async function LandingPage(props: Props) {
                       {dictCustomCharacter.action}
                     </Link>
                   </Button>
-                  <p className="text-pretty text-gray-400 text-xs">
+                  <p className="text-xs text-pretty text-gray-400">
                     {dictCustomCharacter.note}
                   </p>
                   <Link
-                    className="hit-area-y-2 mt-2 font-medium text-fuchsia-300 text-sm underline-offset-4 hover:underline"
+                    className="hit-area-y-2 mt-2 text-sm font-medium text-fuchsia-300 underline-offset-4 hover:underline"
                     href="/voice-cloning"
                   >
                     {dictCustomCharacter.cloningLink} →
@@ -284,10 +284,10 @@ export default async function LandingPage(props: Props) {
                 <Sparkles className="mr-2 size-4" />
                 <span>{dictLanding.voiceCall.cta.freeCredits}</span>
               </div>
-              <h2 className="text-balance font-bold text-3xl text-white md:text-4xl">
+              <h2 className="text-3xl font-bold text-balance text-white md:text-4xl">
                 {dictLanding.voiceCall.cta.title}
               </h2>
-              <p className="mx-auto max-w-2xl text-pretty text-gray-300 text-xl">
+              <p className="mx-auto max-w-2xl text-xl text-pretty text-gray-300">
                 {dictLanding.voiceCall.cta.subtitle}
               </p>
               <Button

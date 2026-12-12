@@ -199,7 +199,7 @@ export async function CreditsBilling({
       <CreditsFaq lang={lang} />
 
       <div className="my-8">
-        <h3 className="mb-4 font-semibold text-lg">{t('history.title')}</h3>
+        <h3 className="mb-4 text-lg font-semibold">{t('history.title')}</h3>
         <CreditHistory transactions={existingTransactions} />
       </div>
     </>

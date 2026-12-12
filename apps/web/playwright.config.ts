@@ -60,8 +60,9 @@ export default defineConfig({
     [
       '@argos-ci/playwright/reporter',
       createArgosReporterOptions({
-        // Upload to Argos on CI only.
-        uploadToArgos: !!process.env.CI,
+        // Upload to Argos on CI only. The E2E workflow sets ARGOS_UPLOAD=false
+        // for PRs that change no rendered code.
+        uploadToArgos: !!process.env.CI && process.env.ARGOS_UPLOAD !== 'false',
 
         // Set your Argos token (required if not using GitHub Actions).
         token: process.env.ARGOS_TOKEN,
@@ -141,6 +142,12 @@ export default defineConfig({
     timeout: 300 * 1000,
     // Pin Node process TZ so RSC date formatting (date-fns runs in the
     // server process) matches the browser timezoneId pinned above.
-    env: { TZ: 'UTC' },
+    env: {
+      TZ: 'UTC',
+      OAUTH_CALLBACK_MARKER_SECRET:
+        process.env.OAUTH_CALLBACK_MARKER_SECRET ??
+        process.env.API_KEY_HMAC_SECRET ??
+        'test-secret',
+    },
   },
 });

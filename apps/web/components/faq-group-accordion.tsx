@@ -33,7 +33,7 @@ export function FaqGroupAccordion({
           <AccordionTrigger className="text-foreground">
             {faq.question}
           </AccordionTrigger>
-          <AccordionContent className="whitespace-pre-wrap text-muted-foreground">
+          <AccordionContent className="text-muted-foreground whitespace-pre-wrap">
             {faqAnswerText(faq.answer)}
           </AccordionContent>
         </AccordionItem>

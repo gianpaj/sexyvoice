@@ -24,9 +24,9 @@ export default async function CliLoginPage(props: {
       <>
         <HeaderStatic />
         <main className="mx-auto flex min-h-[calc(100vh-65px)] w-full max-w-3xl items-center px-4 py-12">
-          <div className="rounded-2xl border bg-background p-8 shadow-sm">
-            <h1 className="font-bold text-2xl">{t('invalidRequest.title')}</h1>
-            <p className="mt-3 text-muted-foreground">
+          <div className="bg-background rounded-2xl border p-8 shadow-sm">
+            <h1 className="text-2xl font-bold">{t('invalidRequest.title')}</h1>
+            <p className="text-muted-foreground mt-3">
               {t('invalidRequest.description')}
             </p>
           </div>

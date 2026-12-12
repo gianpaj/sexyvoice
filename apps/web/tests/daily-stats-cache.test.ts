@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GET } from '@/app/api/daily-stats/route';
 import { ModelId } from '@/data/models';
+import { CLONED_VOICE_ID } from '@/lib/call-voices';
 
 const mocks = vi.hoisted(() => ({
   captureCheckIn: vi.fn(() => 'test-check-in'),
@@ -24,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   queries: {
     getAllCreditTransactions: vi.fn().mockResolvedValue([]),
     getAudioFilesInRange: vi.fn().mockResolvedValue([]),
+    getCallFeedbackInRange: vi.fn().mockResolvedValue([]),
     getCallSessionDurationsBefore: vi.fn().mockResolvedValue([]),
     getCallSessionsInRange: vi.fn().mockResolvedValue([]),
     getCharactersInRange: vi.fn().mockResolvedValue([]),
@@ -116,6 +118,7 @@ function validCache() {
     callSessionsResult: emptyResult,
     callSessionsAllTimeDurationResult: emptyResult,
     callSessionsTotalCountResult: emptyResult,
+    callFeedback14d: [],
     clonesResult: emptyResult,
     characters14dResult: emptyResult,
     contributionData: {
@@ -131,7 +134,7 @@ function validCache() {
     reportDate: REPORT_DATE,
     subscriptionsMrr: null,
     usageEvents14dResult: emptyResult,
-    version: 9,
+    version: 11,
   };
 }
 
@@ -302,12 +305,14 @@ describe('GET /api/daily-stats cache', () => {
         {
           character_id: 'mine',
           model: ModelId.INWORLD_TTS,
+          voice_id: CLONED_VOICE_ID,
           started_at: '2026-09-10T23:59:59.999Z',
           status: 'completed',
         },
         {
           character_id: 'mine',
           model: ModelId.MISTRAL_TTS,
+          voice_id: CLONED_VOICE_ID,
           started_at: '2026-09-11T00:00:00Z',
           status: 'completed',
         },
@@ -315,18 +320,21 @@ describe('GET /api/daily-stats cache', () => {
         {
           character_id: null,
           model: ModelId.INWORLD_TTS,
+          voice_id: CLONED_VOICE_ID,
           started_at: '2026-09-11T12:00:00Z',
           status: 'failed',
         },
         {
           character_id: 'public-1',
           model: 'grok-voice-think-fast-1.0',
+          voice_id: 'voice-ara-id',
           started_at: '2026-09-11T13:00:00Z',
           status: 'completed',
         },
         {
           character_id: 'mine',
           model: ModelId.GROK_VOICE_THINK_FAST_2_0,
+          voice_id: 'voice-ara-id',
           started_at: '2026-09-11T14:00:00Z',
           status: 'completed',
         },
@@ -361,7 +369,7 @@ describe('GET /api/daily-stats cache', () => {
       const report = await response.text();
       expect(report).toContain('📞 Calls: 4 · 0m · avg 0s\n');
       expect(report).toContain('  - Predefined characters: 1 · 0m · avg 0s\n');
-      expect(report).toContain('  - Custom, Grok voice: 1 · 0m · avg 0s\n');
+      expect(report).toContain('  - Custom, built-in voice: 1 · 0m · avg 0s\n');
       // The cloned call on the prior day stays out of yesterday's count.
       expect(report).toContain('  - Custom, cloned voice: 2 · 0m · avg 0s\n');
       expect(mocks.fetch).not.toHaveBeenCalled();
@@ -425,7 +433,7 @@ describe('GET /api/daily-stats cache', () => {
   it('refreshes activity caches from an older version', async () => {
     mocks.existsSync.mockReturnValue(true);
     mocks.readFileSync.mockReturnValue(
-      JSON.stringify({ ...validCache(), version: 8 }),
+      JSON.stringify({ ...validCache(), version: 10 }),
     );
 
     const response = await GET(request());
@@ -435,6 +443,7 @@ describe('GET /api/daily-stats cache', () => {
     expect(mocks.queries.getCharactersInRange).toHaveBeenCalledOnce();
     expect(mocks.queries.getCallSessionsInRange).toHaveBeenCalledOnce();
     expect(mocks.queries.getPublicCharacterIds).toHaveBeenCalledOnce();
+    expect(mocks.queries.getCallFeedbackInRange).toHaveBeenCalledOnce();
     expect(mocks.writeFileSync).toHaveBeenCalledOnce();
   });
 
@@ -496,7 +505,7 @@ describe('GET /api/daily-stats cache', () => {
       publicCharacterIds: [],
       reportDate: REPORT_DATE,
       usageEvents14dResult: { data: [], error: null },
-      version: 9,
+      version: 11,
     });
     expect(cached.contributionData).toEqual(callUsageContribution());
     expect(mocks.fetch).not.toHaveBeenCalled();

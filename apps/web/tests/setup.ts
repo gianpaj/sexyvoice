@@ -434,6 +434,25 @@ async function lookupVoiceFixtureByName(
   return row && models && !models.includes(row.model) ? null : row;
 }
 
+// Public call voices, as getCallVoice finds them.
+const callVoiceFixtures = [
+  { id: 'voice-eve-id', model: 'xai', name: 'eve' },
+  { id: 'voice-sal-id', model: 'xai', name: 'sal' },
+  { id: 'voice-ashley-id', model: 'inworld', name: 'Ashley' },
+];
+
+function lookupCallVoiceFixture(
+  voice: string | { id: string },
+  provider: string,
+) {
+  const row = callVoiceFixtures.find(
+    ({ id, model, name }) =>
+      model === provider &&
+      (typeof voice === 'string' ? name === voice : id === voice.id),
+  );
+  return Promise.resolve(row ? { id: row.id, name: row.name } : null);
+}
+
 vi.mock('@/lib/supabase/queries', async () => {
   const actual = await vi.importActual<typeof import('@/lib/supabase/queries')>(
     '@/lib/supabase/queries',
@@ -534,7 +553,7 @@ vi.mock('@/lib/supabase/queries', async () => {
       }
       return Promise.resolve(null);
     }),
-    getVoiceIdByName: vi.fn(lookupVoiceFixtureByName),
+    getCallVoice: vi.fn(lookupCallVoiceFixture),
     getVoiceIdByNameAdmin: vi.fn(lookupVoiceFixtureByName),
     hasUserPaid: vi.fn().mockResolvedValue(false),
     hasUserPaidAdmin: vi.fn().mockResolvedValue(false),

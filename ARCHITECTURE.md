@@ -549,16 +549,26 @@ request; the agent makes one hybrid RPC call per search. Deploy the dual-scope
 agent before enabling the web metadata, with the RPC migration applied first.
 
 The setting applies when a call starts, across characters and devices. When
-off, the agent neither loads nor saves memories for that call. Stored memories
-remain until erased with the Profile page's delete action, which calls
-`DELETE /api/memories`. Memory controls live only on the Profile page.
-Account deletion also erases every memory row and its embedding across all
-character scopes. Both deletion paths use `lib/supabase/memories.ts` to filter
-by the authenticated user. A failed memory erasure blocks the account-deletion
-success response and is reported to Sentry. A call that was running at the
-erasure cannot restore its memories or transcript: the agent checks
-`call_session_erased` before saving memories, and a `call_sessions` trigger
-keeps that call's transcript empty.
+off, the agent neither loads nor saves memories for that call.
+
+At hang-up the agent queues the call's memory save in `memory_save_jobs`. The
+sexycall memory processor claims saves with `claim_memory_save_job`, one per
+user at a time in call order, and writes the memories after the call. A
+redialing caller can start before the last call's memories are saved.
+
+Stored memories remain until erased with the Profile page's delete action,
+which calls `DELETE /api/memories`. Memory controls live only on the Profile
+page. Account deletion also erases every memory row and its embedding across
+all character scopes. Both deletion paths use `lib/supabase/memories.ts` to
+filter by the authenticated user, and both first cancel the user's queued
+saves with `cancel_memory_saves`; the processor checks its lease before each
+write, so a running save stops too. "Delete all memories" records no erasure
+time, so a call still in progress, or one that queues its save just after
+the cancel, can still save memories afterwards. A failed memory erasure blocks the
+account-deletion success response and is reported to Sentry. A call that was
+running at an account erasure cannot restore its memories or transcript: the
+processor checks `call_session_erased` before each extraction and write, and
+a `call_sessions` trigger keeps that call's transcript empty.
 
 ### Call Setup
 
@@ -622,6 +632,36 @@ call-session metadata. Selecting a built-in voice clears the saved reference.
 | Instructions      | Server-resolved database prompt for the selected character                          |
 | Language          | 20 supported call languages; English fallback                                       |
 | Memory            | On by default for all accounts; saved Profile opt-out                               |
+
+### Call attempt diagnostics
+
+Every call, from the call page or a chat, sends one record to
+`POST /api/call-attempt`. `lib/call-attempt.ts` times the attempt from the
+caller's click and ends it once: when the character first speaks (the agent's
+`lk.agent.state` turns `speaking`), when a step fails, or when the caller hangs
+up or closes the page. The route adds the user ID, the browser, and the city,
+region, and country from Vercel's IP headers, then writes the record to the
+Axiom `vercel` dataset with `event == 'call_attempt'`. Without `AXIOM_TOKEN` it
+stores nothing.
+
+- `elapsedMs` holds milliseconds from the click to each step reached:
+  `micReady`, `token`, `signalConnected`, `connected`, `micPublished`,
+  `agentJoined`, and `firstSpeech`. Chat calls publish the microphone after
+  the agent joins.
+- `outcome` is `spoke`, `failed`, or `abandoned`; `reached` is the last step,
+  and `reason` says why it stopped, such as `mic_denied`, `http_402`,
+  `timeout`, a LiveKit connection reason like `ServerUnreachable`,
+  `agent_left`, or `disconnected_<DisconnectReason>`.
+- `network` holds the LiveKit region, the ICE route (`udp`, `tcp`, or
+  `relay-<protocol>` through TURN) and its round trip, reconnects, and the
+  browser's network estimate where Chromium provides one. The route comes
+  from the published microphone's stats, so an attempt that fails before the
+  microphone publishes has none. Chat calls publish it only after the agent
+  accepts, so a missing worker leaves no route.
+
+`room` matches the token route's Sentry log, the "Call agent did not join"
+warning, and the agent's records in the Axiom `livekit-agent` dataset. See
+[call attempt queries](./scripts/README.md#investigate-call-attempts).
 
 ### Call transcript analysis
 
@@ -706,7 +746,8 @@ scripts import the same modules, so every path writes identical rows.
   `call_session_analytics` stores aggregate analysis runs;
   `call_analysis_queue` tracks pending and in-flight xAI batch analyses.
 - `agent_memories` stores pgvector-backed, per-user call memories with hybrid
-  semantic and keyword retrieval.
+  semantic and keyword retrieval; `memory_save_jobs` queues each call's
+  memory save for the sexycall memory processor.
 
 See `apps/web/supabase/migrations/` and
 `apps/web/lib/supabase/types.d.ts` for the complete schema.

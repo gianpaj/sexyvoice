@@ -29,6 +29,34 @@ export async function getCallVoices() {
   return data;
 }
 
+/**
+ * A built-in call voice of one provider, by name or ID. Names repeat across
+ * providers and features, and the cloned-voice placeholder is not a call
+ * voice, so both filters apply.
+ */
+export async function getCallVoice(
+  voice: string | { id: string },
+  provider: string,
+) {
+  const supabase = await createClient();
+  const query = supabase
+    .from('voices')
+    .select('id, name')
+    .eq('feature', 'call')
+    .eq('is_public', true)
+    .eq('model', provider);
+  const { data, error } = await (typeof voice === 'string'
+    ? query.eq('name', voice)
+    : query.eq('id', voice.id)
+  )
+    .order('created_at')
+    .order('id')
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 // ─── Characters ───
 
 /**
@@ -107,7 +135,6 @@ export async function resolveCharacterPrompt(characterId: string) {
     .select(
       `
       id, is_public, user_id, voice_id, session_config,
-      voices ( is_public ),
       prompts ( prompt, localized_prompts )
     `,
     )
@@ -190,34 +217,6 @@ function toCreditDebitError(error: unknown): unknown {
   return new Error('Insufficient credits', {
     cause: INSUFFICIENT_CREDITS_ERROR_CODE,
   });
-}
-
-/** Scope name lookups by model; equal timestamps are ordered by ID. */
-export async function getVoiceIdByName(
-  voiceName: string,
-  isPublic = true,
-  models?: readonly string[],
-): Promise<Pick<
-  Tables<'voices'>,
-  'id' | 'name' | 'language' | 'model'
-> | null> {
-  const supabase = await createClient();
-  let query = supabase
-    .from('voices')
-    .select('id, name, language, model')
-    .not('model', 'in', RETIRED_TTS_MODELS_FILTER)
-    .eq('name', voiceName)
-    .eq('is_public', isPublic);
-  if (models) query = query.in('model', [...models]);
-  const { data, error } = await query
-    .order('created_at', { ascending: true })
-    .order('id', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) throw error;
-
-  return data;
 }
 
 export async function getVoiceById(
@@ -750,7 +749,13 @@ export async function getCreditsAdmin(userId: string): Promise<number> {
   return data?.amount ?? 0;
 }
 
-/** Admin variant of {@link getVoiceIdByName}; same model scoping rules. */
+/**
+ * Voice names repeat across models (the same Gemini identity exists as
+ * `gpro`, `gpro31`, and `gpro38` rows), so pass `models` whenever the caller
+ * knows the model. Without it the oldest matching row wins, which keeps
+ * existing name-only callers on the voice they resolved before newer rows
+ * were added. Equal timestamps are ordered by ID for a stable result.
+ */
 export async function getVoiceIdByNameAdmin(
   voiceName: string,
   isPublic = true,

@@ -156,7 +156,7 @@ export function SignUpForm({ lang }: { lang: Locale }) {
         />
       </div>
 
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {error && <p className="text-sm text-red-500">{error}</p>}
 
       <Button className="w-full" disabled={isLoading} type="submit">
         {isLoading ? t('loading') : t('submit')}
@@ -172,7 +172,7 @@ export function SignUpForm({ lang }: { lang: Locale }) {
         Sign up with Google
       </Button>
 
-      <p className="text-center text-gray-500 text-sm">
+      <p className="text-center text-sm text-gray-500">
         {t('hasAccount')}{' '}
         <Link
           className="text-blue-600 hover:text-blue-500"

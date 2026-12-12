@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { startCharacterConversation } from '@/app/[lang]/(dashboard)/dashboard/voice-spike/actions';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
-import { hasUserPaid } from '@/lib/supabase/queries';
 import { listVoiceChatCharacters } from '@/lib/voice-chat/characters';
 import { createChatDb } from '@/lib/voice-chat/chat';
 
@@ -12,7 +11,6 @@ vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
 vi.mock('@/lib/supabase/auth', () => ({ getVerifiedClaims: vi.fn() }));
-vi.mock('@/lib/supabase/queries', () => ({ hasUserPaid: vi.fn() }));
 vi.mock('@/lib/voice-chat/characters', () => ({
   listVoiceChatCharacters: vi.fn(),
 }));
@@ -30,7 +28,6 @@ beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'development');
   vi.stubEnv('VERCEL_ENV', undefined);
   vi.mocked(getVerifiedClaims).mockResolvedValue({ sub: 'owner' } as never);
-  vi.mocked(hasUserPaid).mockResolvedValue(true);
   vi.mocked(listVoiceChatCharacters).mockResolvedValue([{ id, name: 'Mira' }]);
 });
 
@@ -63,10 +60,7 @@ it('opens a language-bound thread for the owned character', async () => {
   );
 });
 
-it('does not create threads for free accounts, unavailable characters, or production', async () => {
-  vi.mocked(hasUserPaid).mockResolvedValueOnce(false);
-  expect(await submit(id)).toBe(false);
-  expect(listVoiceChatCharacters).not.toHaveBeenCalled();
+it('does not create threads for unavailable characters or in production', async () => {
   vi.mocked(listVoiceChatCharacters).mockResolvedValueOnce([]);
   expect(await submit(id)).toBe(false);
   vi.stubEnv('NODE_ENV', 'production');

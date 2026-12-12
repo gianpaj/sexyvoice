@@ -3,7 +3,7 @@ import {
   CALL_CLONE_PROVIDERS,
   type CallCloneProvider,
 } from '@/lib/clone/call-voice-config';
-import { getVoiceIdByName } from './queries';
+import { getCallVoice } from './queries';
 import { createClient } from './server';
 
 export async function getSavedCallVoices(userId: string) {
@@ -48,32 +48,26 @@ export async function getOwnedCallVoice(
   return data;
 }
 
+/**
+ * The voice a call config names, or null when this caller cannot use it:
+ * the caller's saved voice by reference ID, or else a built-in voice of the
+ * model's provider. Characters name their built-in voice by ID.
+ */
 export async function resolveCallVoice(
   config: {
     model: string;
-    // Character calls can supply an already verified built-in voice ID.
-    voice: string | { id: string } | null;
+    voice: string | { id: string };
     audioReferenceId?: string | null;
   },
   userId: string,
 ) {
   const provider = callVoiceProvider(config.model);
-  if (provider) {
-    if (!config.audioReferenceId) return null;
-    const reference = await getOwnedCallVoice(
-      config.audioReferenceId,
-      userId,
-      provider,
-    );
-    return reference?.provider === provider
-      ? { id: reference.id, name: reference.name }
-      : null;
-  }
-  if (config.audioReferenceId) return null;
-  if (typeof config.voice !== 'string') return config.voice;
-  try {
-    return await getVoiceIdByName(config.voice);
-  } catch {
-    return null;
-  }
+  if (!config.audioReferenceId) return getCallVoice(config.voice, provider);
+  if (provider === 'xai') return null;
+  const reference = await getOwnedCallVoice(
+    config.audioReferenceId,
+    userId,
+    provider,
+  );
+  return reference && { id: reference.id, name: reference.name };
 }

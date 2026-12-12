@@ -27,9 +27,9 @@ minimumReleaseAgeExclude:
 
 catalog:
   "@ai-sdk/react": "3.0.292"
-  "@biomejs/biome": "2.5.14"
+  "@biomejs/biome": "2.6.10"
   "@supabase/supabase-js": "2.116.0"
-  "@tailwindcss/postcss": "4.3.4"
+  "@tailwindcss/postcss": "4.3.5"
   "@types/node": "24.10.4"
   "@types/react": "19.2.18"
   "@types/react-dom": "19.2.4"
@@ -38,13 +38,13 @@ catalog:
   "effective-progress": "0.12.0"
   "effect": "4.0.0"
   "next": "16.5.0"
-  "postcss": "8.5.28"
+  "postcss": "8.5.34"
   "react": "19.3.1"
   "react-dom": "19.3.1"
-  "tailwindcss": "4.2.2"
+  "tailwindcss": "4.3.5"
   "typescript": "7.0.2"
   "tsx": "4.19.3"
-  "zod": "4.6.6"
+  "zod": "4.6.7"
 
 overrides:
   "@babel/runtime@<7.26.10": ">=7.26.10"
@@ -70,10 +70,10 @@ overrides:
   "undici@<=5.28.2": ">=5.28.3"
   "undici@>=4.5.0 <5.28.5": ">=5.28.5"
   # Keep the OpenAI SDK peer and jsdom on the patched undici 7 release line.
-  "undici@>=7.0.0 <7.30.2": "7.30.2"
-  "ultracite>zod": "4.6.6"
-  "unbash>zod": "4.6.6"
-  "vite@>=7.0.0 <7.3.2": "7.3.7"
+  "undici@>=7.0.0 <7.30.2": "7.30.5"
+  "ultracite>zod": "4.6.7"
+  "unbash>zod": "4.6.7"
+  "vite@>=7.0.0 <7.3.2": "7.3.8"
   "whatwg-url": "^14.0.0"
 
 allowBuilds:

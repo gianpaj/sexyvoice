@@ -38,8 +38,8 @@ export function VoiceChatComposer({
       className={cn(
         'flex shrink-0 items-end gap-2',
         inCall
-          ? 'border-[#242c52] border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:bg-[#0d1430]'
-          : 'rounded-3xl border border-input bg-background p-1.5 focus-within:ring-2 focus-within:ring-ring',
+          ? 'border-t border-[#242c52] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:bg-[#0d1430]'
+          : 'border-input bg-background focus-within:ring-ring rounded-3xl border p-1.5 focus-within:ring-2',
       )}
       onSubmit={(event) => {
         event.preventDefault();

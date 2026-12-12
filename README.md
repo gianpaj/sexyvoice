@@ -172,8 +172,9 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `VOICE_CHAT_WORKER_ENABLED` - Worker only; set to `true` in `apps/voice-agent/.env.local` for the internal JS call. The worker also needs the LiveKit, xAI, and Inworld credentials from its `.env.example`; it runs separately from Next.js.
      - Configure the worker with isolated local Supabase credentials and an optional OpenAI key for [hybrid memory recall](apps/voice-agent/README.md#supabase-memory).
    - [Voice chat](docs/devops.md#python-calls-and-nextjs-chat)
-     - Paid accounts can use chat at `/dashboard/call` with a custom character
-       that uses a saved Inworld voice.
+     - Every account can use chat at `/dashboard/call` with a public Inworld
+       character. Paid accounts can also use custom characters with an
+       Inworld voice, saved or built-in.
        **Call** starts a linked call on the [shared SexyCall Python worker](https://github.com/gianpaj/sexycall#inworld-voices).
        After hang-up, **Chat** opens the same thread for text replies. For local testing,
        point Next.js and the worker at the same local Supabase and LiveKit project.
@@ -212,6 +213,7 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `AXIOM_TOKEN` - Your Axiom API token for structured request logging on `/api/v1/speech`
    - API key security
      - `API_KEY_HMAC_SECRET` - Secret used to HMAC-SHA256 hash API keys before storing them in the database. Generate with `openssl rand -hex 32`. Without this, keys fall back to plain SHA-256 (acceptable in development, **never** in production).
+     - `OAUTH_CALLBACK_MARKER_SECRET` - Signs auth callback markers and pending email confirmations. Email confirmation requires this or `API_KEY_HMAC_SECRET`.
    - Additional optional variables for analytics and monitoring (Crisp, Posthog)
    - E2E builds only
      - `E2E_TEST_MODE` - See the [deployment guide](./docs/devops.md#monitoring-analytics-and-support) for E2E build and server configuration.
@@ -525,7 +527,8 @@ Grok text-to-speech voices:
 AI voice calls use the Grok call voices `Ara`, `Carina`, `Eve`, `Leo`, `Rex`,
 and `Sal`.
 
-Custom characters can use owned saved Inworld or Mistral voices.
+Custom characters can use built-in Grok or Inworld call voices, or owned
+saved Inworld or Mistral voices.
 `CALL_CLONE_PROVIDER=inworld` selects the provider for new call clones; set it
 to `mistral` to create Mistral profiles. Existing profiles retain their provider.
 Set `INWORLD_API_KEY` to the Basic credential exactly as Inworld shows it

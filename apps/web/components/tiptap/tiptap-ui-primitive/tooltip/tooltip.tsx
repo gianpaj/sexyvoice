@@ -225,7 +225,7 @@ export const TooltipContent = forwardRef<HTMLDivElement, TooltipContentProps>(
         }}
         {...context.getFloatingProps(props)}
         className={cn(
-          'fade-in-0 zoom-in-95 z-50 animate-in overflow-hidden rounded-md bg-gray-900 px-3 py-1.5 text-white text-xs shadow-md dark:bg-gray-100 dark:text-gray-900',
+          'fade-in-0 zoom-in-95 animate-in z-50 overflow-hidden rounded-md bg-gray-900 px-3 py-1.5 text-xs text-white shadow-md dark:bg-gray-100 dark:text-gray-900',
           className,
         )}
       >

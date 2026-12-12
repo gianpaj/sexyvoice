@@ -26,6 +26,19 @@ const sdk = vi.hoisted(() => ({
 }));
 const reportAgentUnavailable = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/call-agent-unavailable', () => ({ reportAgentUnavailable }));
+const attempt = vi.hoisted(() => ({
+  abandon: vi.fn(),
+  fail: vi.fn(),
+  mark: vi.fn(),
+  watch: vi.fn(),
+}));
+// Call attempts post to Axiom with fetch, which these tests count.
+vi.mock('@/lib/call-attempt', () => ({
+  callErrorReason: vi.fn(),
+  failCallAttempt: vi.fn(),
+  startCallAttempt: () => attempt,
+  watchCallAttempt: vi.fn(),
+}));
 vi.mock('@/lib/i18n/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/i18n/navigation')>()),
   useRouter: () => ({ push: sdk.push }),
@@ -490,13 +503,17 @@ describe('JS browser call', () => {
   it('disconnects when the page unmounts or the user cancels connection', async () => {
     const first = view();
     const room = await start();
+    attempt.abandon.mockClear();
     first.unmount();
     expect(room.disconnect).toHaveBeenCalled();
+    expect(attempt.abandon).toHaveBeenCalledExactlyOnceWith('left');
     sdk.rooms = [];
     view();
     const second = await start();
+    attempt.abandon.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'End call' }));
     await waitFor(() => expect(second.disconnect).toHaveBeenCalled());
+    expect(attempt.abandon).toHaveBeenCalledExactlyOnceWith('hangup');
     await act(async () => second.emit('participant', jsAgent));
     expect(second.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
   });
@@ -647,7 +664,13 @@ describe('Python Inworld call on the chat page', () => {
             conversationId,
           }),
     );
-    if (fromCard) prepareCallFromCard().handOff(conversationId);
+    if (fromCard) {
+      prepareCallFromCard({
+        characterId: preset.id,
+        model: null,
+        view: 'chat',
+      }).handOff(conversationId);
+    }
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <LiveKitVoiceChat

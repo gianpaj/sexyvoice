@@ -117,7 +117,7 @@ export function LoginForm({ lang }: { lang: Locale }) {
       </div>
 
       {(error || linkFailed) && (
-        <p className="text-red-500 text-sm">{error ?? t('linkFailed')}</p>
+        <p className="text-sm text-red-500">{error ?? t('linkFailed')}</p>
       )}
 
       <div className="relative">
@@ -140,7 +140,7 @@ export function LoginForm({ lang }: { lang: Locale }) {
         </Button>
       </div>
 
-      <p className="text-center text-gray-500 text-sm">
+      <p className="text-center text-sm text-gray-500">
         {t('noAccount')}{' '}
         <Link
           className="text-blue-600 hover:text-blue-500"
@@ -164,7 +164,7 @@ function LastUsedBanner() {
       variant="outline"
     >
       {/* TODO: translate me */}
-      <span className="font-normal text-[11px] text-pink-200">Last used</span>
+      <span className="text-[11px] font-normal text-pink-200">Last used</span>
     </Badge>
   );
 }

@@ -48,7 +48,7 @@ export function InworldCallFrame({
   return (
     <section
       className={cn(
-        'relative mx-auto flex h-[var(--inworld-call-viewport,calc(100dvh-3rem))] min-h-0 w-full flex-col overflow-hidden bg-inworld-call text-slate-100 lg:h-[calc(100dvh-7rem)] lg:max-h-(--inworld-call-viewport) lg:max-w-md lg:rounded-3xl',
+        'bg-inworld-call relative mx-auto flex h-[var(--inworld-call-viewport,calc(100dvh-3rem))] min-h-0 w-full flex-col overflow-hidden text-slate-100 lg:h-[calc(100dvh-7rem)] lg:max-h-(--inworld-call-viewport) lg:max-w-md lg:rounded-3xl',
         className,
       )}
       data-inworld-call-frame

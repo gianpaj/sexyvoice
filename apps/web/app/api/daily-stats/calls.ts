@@ -1,5 +1,5 @@
-import { callVoiceProvider } from '@/lib/call-voices';
-import type { DailyStatsCallSession } from './queries';
+import { CLONED_VOICE_ID } from '@/lib/call-voices';
+import type { DailyStatsCallFeedback, DailyStatsCallSession } from './queries';
 import {
   filterByDateRange,
   formatDuration,
@@ -17,9 +17,9 @@ type Call = Pick<
   | 'character_id'
   | 'duration_seconds'
   | 'free_call'
-  | 'model'
   | 'started_at'
   | 'status'
+  | 'voice_id'
 >;
 
 interface CallTotals {
@@ -35,6 +35,8 @@ interface CallsSectionInput {
   baselineDays: number;
   /** Calls started yesterday and in the baseline days before it. */
   calls: Call[];
+  /** Post-call ratings; the line counts yesterday and `baselineDays` ending yesterday. */
+  feedback: Pick<DailyStatsCallFeedback, 'created_at' | 'rating'>[];
   inworldVoices: string;
   newCharactersYesterday: number;
   publicCharacterIds: ReadonlySet<string>;
@@ -50,6 +52,11 @@ const perDay = ({ count, seconds }: CallTotals, days: number): CallTotals => ({
   count: count / days,
   seconds: seconds / days,
 });
+
+const formatRatings = (ratings: Pick<DailyStatsCallFeedback, 'rating'>[]) => {
+  const up = ratings.filter(({ rating }) => rating === 'up').length;
+  return `👍 ${up} · 👎 ${ratings.length - up}`;
+};
 
 const averageSeconds = ({ count, seconds }: CallTotals) =>
   count > 0 ? Math.round(seconds / count) : 0;
@@ -94,6 +101,7 @@ export function formatCallsSection({
   allTime,
   baselineDays,
   calls,
+  feedback,
   inworldVoices,
   newCharactersYesterday,
   publicCharacterIds,
@@ -130,7 +138,8 @@ export function formatCallsSection({
 
   const isPublic = (call: Call) =>
     call.character_id !== null && publicCharacterIds.has(call.character_id);
-  const isCloned = (call: Call) => callVoiceProvider(call.model) !== null;
+  // SexyCall records a saved voice as the shared cloned-voice row.
+  const isCloned = (call: Call) => call.voice_id === CLONED_VOICE_ID;
   // Two independent splits: who called, and what they called. The user split
   // also compares average call length.
   const segments: [
@@ -142,7 +151,7 @@ export function formatCallsSection({
     ['Paying users', (call) => !isFreeUserCall(call), true],
     ['Predefined characters', isPublic, false],
     [
-      'Custom, Grok voice',
+      'Custom, built-in voice',
       (call) => !(isPublic(call) || isCloned(call)),
       false,
     ],
@@ -171,6 +180,7 @@ export function formatCallsSection({
       const baseline = perDay(totals(priorCalls.filter(matches)), baselineDays);
       return `  - ${label}: ${formatTotals(current, baseline, { averageTrend })}`;
     }),
+    `  - Feedback: ${formatRatings(filterByDateRange(feedback, yesterdayStart, today))} · ${baselineDays}d: ${formatRatings(filterByDateRange(feedback, subtractDays(today, baselineDays), today))}`,
     `  - New custom characters: ${newCharactersYesterday}`,
     `  - AI usage (est.): ${aiCostParts.join(' · ')}`,
     `  - All-time: ${allTime.count.toLocaleString()} calls (avg ${formatDuration(allTime.avgSeconds)}) · Inworld voices: ${inworldVoices}`,

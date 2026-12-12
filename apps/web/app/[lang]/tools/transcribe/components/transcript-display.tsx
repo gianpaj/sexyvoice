@@ -77,7 +77,7 @@ export function TranscriptDisplay({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-foreground text-sm">{t('title')}</h3>
+        <h3 className="text-foreground text-sm font-semibold">{t('title')}</h3>
         {allowCopy && (
           <Button
             className="gap-1.5"
@@ -100,7 +100,7 @@ export function TranscriptDisplay({
         )}
       </div>
 
-      <div className="max-h-96 overflow-y-auto rounded-xl border border-border bg-muted/20 p-3 md:p-5">
+      <div className="border-border bg-muted/20 max-h-96 overflow-y-auto rounded-xl border p-3 md:p-5">
         {transcript?.chunks?.length ? (
           <div className="space-y-[2px]">
             {transcript.chunks.map((chunk, index) => {
@@ -126,7 +126,7 @@ export function TranscriptDisplay({
                     className={cn(
                       'text-left text-sm leading-relaxed transition-colors duration-200',
                       isActive
-                        ? 'font-medium text-foreground'
+                        ? 'text-foreground font-medium'
                         : 'text-foreground/80',
                     )}
                   >
@@ -137,7 +137,7 @@ export function TranscriptDisplay({
             })}
           </div>
         ) : (
-          <p className="whitespace-pre-wrap text-foreground text-sm leading-relaxed">
+          <p className="text-foreground text-sm leading-relaxed whitespace-pre-wrap">
             {displayText}
           </p>
         )}

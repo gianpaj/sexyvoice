@@ -134,11 +134,11 @@ export function AudioInput({
 
   if (audioFile) {
     return (
-      <div className="flex items-center justify-between rounded-xl border border-border bg-muted/30 p-4">
+      <div className="border-border bg-muted/30 flex items-center justify-between rounded-xl border p-4">
         <div className="flex items-center gap-3">
-          <FileAudio className="h-5 w-5 text-primary" />
+          <FileAudio className="text-primary h-5 w-5" />
           <div>
-            <p className="font-medium text-foreground text-sm">
+            <p className="text-foreground text-sm font-medium">
               {audioFile.name}
             </p>
             <p className="text-muted-foreground text-xs">
@@ -168,7 +168,7 @@ export function AudioInput({
           'p-8 md:p-12',
           disabled && 'cursor-not-allowed opacity-50',
           isDragging
-            ? 'scale-[1.02] border-primary bg-primary/10 shadow-glow'
+            ? 'border-primary bg-primary/10 shadow-glow scale-[1.02]'
             : 'border-border hover:border-primary/50 hover:bg-muted/50',
         )}
         onClick={(e) => {
@@ -238,24 +238,24 @@ export function AudioInput({
             />
             <div
               className={cn(
-                'relative flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br from-primary/20 to-accent/20',
+                'from-primary/20 to-accent/20 relative flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br',
                 'transition-transform duration-300',
                 isDragging ? 'scale-110' : 'group-hover:scale-105',
               )}
             >
               {isDragging ? (
-                <FileAudio className="h-10 w-10 animate-bounce-subtle text-primary" />
+                <FileAudio className="animate-bounce-subtle text-primary h-10 w-10" />
               ) : (
-                <Upload className="h-10 w-10 text-primary group-hover:animate-bounce-subtle" />
+                <Upload className="text-primary group-hover:animate-bounce-subtle h-10 w-10" />
               )}
             </div>
           </div>
 
           <div className="space-y-2 text-center">
-            <p className="font-semibold text-foreground text-lg md:text-xl">
+            <p className="text-foreground text-lg font-semibold md:text-xl">
               {t('dropTitle')}
             </p>
-            <p className="font-medium text-primary text-sm hover:underline">
+            <p className="text-primary text-sm font-medium hover:underline">
               {t('dropDescription')}
             </p>
           </div>
@@ -263,7 +263,7 @@ export function AudioInput({
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             {['MP3', 'WAV', 'M4A', 'OGG', 'FLAC', 'WEBM'].map((format) => (
               <span
-                className="rounded-full bg-muted px-2 py-1 font-medium text-muted-foreground text-xs"
+                className="bg-muted text-muted-foreground rounded-full px-2 py-1 text-xs font-medium"
                 key={format}
               >
                 {format}
@@ -274,9 +274,9 @@ export function AudioInput({
       </div>
 
       <div className="flex items-center justify-center gap-3">
-        <div className="h-px flex-1 bg-border" />
+        <div className="bg-border h-px flex-1" />
         <span className="text-muted-foreground text-xs">{t('or')}</span>
-        <div className="h-px flex-1 bg-border" />
+        <div className="bg-border h-px flex-1" />
       </div>
 
       <div className="flex justify-center">

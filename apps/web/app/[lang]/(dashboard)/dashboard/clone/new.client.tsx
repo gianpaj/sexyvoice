@@ -94,10 +94,10 @@ function PreviewTabContent({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-center font-medium text-xl">{t('previewTitle')}</h3>
+      <h3 className="text-center text-xl font-medium">{t('previewTitle')}</h3>
 
       {generatedAudio && (
-        <div className="mx-auto flex w-fit flex-wrap items-start justify-center gap-2 rounded-lg border bg-muted/30 p-4">
+        <div className="bg-muted/30 mx-auto flex w-fit flex-wrap items-start justify-center gap-2 rounded-lg border p-4">
           <AudioPlayerWithContext
             autoPlay
             className="rounded-full"
@@ -813,7 +813,7 @@ function NewVoiceClientInner({
           }}
           value={activeTab}
         >
-          <TabsList className="grid w-full grid-cols-2 gap-1 rounded-xl bg-muted/40">
+          <TabsList className="bg-muted/40 grid w-full grid-cols-2 gap-1 rounded-xl">
             <TabsTrigger value="upload">{t('tabUpload')}</TabsTrigger>
             <TabsTrigger disabled={status !== 'complete'} value="preview">
               {t('tabPreview')}
@@ -992,7 +992,7 @@ function NewVoiceClientInner({
             )}
             {initialSaveForCalls && (
               <Link
-                className="inline-block text-muted-foreground text-sm underline underline-offset-4"
+                className="text-muted-foreground inline-block text-sm underline underline-offset-4"
                 href="/dashboard/call?custom=1"
               >
                 {t('savedVoice.backToCall')}

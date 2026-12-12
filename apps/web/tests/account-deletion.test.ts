@@ -490,6 +490,38 @@ describe('account deletion', () => {
     );
   });
 
+  it("cancels only the authenticated user's queued memory saves", async () => {
+    const { adminSupabase } = setupAccountDeletion();
+
+    await handleDeleteAccountAction({ lang: 'en' });
+
+    expect(adminSupabase.rpc).toHaveBeenCalledWith('cancel_memory_saves', {
+      p_user_id: 'user-1',
+    });
+  });
+
+  it('fails deletion when cancelling memory saves fails', async () => {
+    const cancelError = new Error('Queue unavailable');
+    const { adminSupabase, sessionSupabase } = setupAccountDeletion();
+    adminSupabase.rpc.mockImplementation((name: string) =>
+      Promise.resolve(
+        name === 'cancel_memory_saves'
+          ? { data: null, error: cancelError }
+          : { data: 2, error: null },
+      ),
+    );
+
+    await expect(handleDeleteAccountAction({ lang: 'en' })).rejects.toThrow(
+      'User deletion failed',
+    );
+
+    expect(captureException).toHaveBeenCalledWith(cancelError, {
+      extra: { context: 'call_memory_save_account_cleanup' },
+      user: { id: 'user-1' },
+    });
+    expect(sessionSupabase.auth.signOut).not.toHaveBeenCalled();
+  });
+
   it('allows deletion when the user has no memories', async () => {
     const { sessionSupabase } = setupAccountDeletion({
       memoryResult: { data: [], error: null },
@@ -528,7 +560,8 @@ describe('account deletion', () => {
 
     await handleDeleteAccountAction({ lang: 'en' });
 
-    expect(adminSupabase.rpc).toHaveBeenCalledExactlyOnceWith(
+    expect(adminSupabase.rpc).toHaveBeenNthCalledWith(
+      1,
       'erase_account_conversations',
       { p_user_id: 'user-1' },
     );

@@ -51,6 +51,8 @@ vi.mock('@/hooks/use-connection', () => ({
 }));
 const reportAgentUnavailable = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/call-agent-unavailable', () => ({ reportAgentUnavailable }));
+const failCallAttempt = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/call-attempt', () => ({ failCallAttempt }));
 vi.mock('@/hooks/use-persistent-media-device', () => ({
   usePersistentMediaDevice: () => ({
     activeDeviceId: '',
@@ -240,6 +242,7 @@ describe('InCallView agent watchdog', () => {
     mocks.agent = {};
     mocks.disconnect.mockClear();
     reportAgentUnavailable.mockClear();
+    failCallAttempt.mockClear();
   });
 
   it('reports a call whose agent never joins', () => {
@@ -256,6 +259,8 @@ describe('InCallView agent watchdog', () => {
       roomName: 'ro-test-room',
       view: 'call',
     });
+    expect(failCallAttempt).toHaveBeenCalledExactlyOnceWith('timeout');
+    expect(failCallAttempt).toHaveBeenCalledBefore(mocks.disconnect);
   });
 
   it('reports a lost agent once, as a disconnect', () => {
@@ -270,6 +275,7 @@ describe('InCallView agent watchdog', () => {
     act(() => vi.advanceTimersByTime(10_000));
     expect(mocks.disconnect).toHaveBeenCalledOnce();
     expect(reportAgentUnavailable).not.toHaveBeenCalled();
+    expect(failCallAttempt).toHaveBeenCalledExactlyOnceWith('agent_left');
   });
 
   it('does not report when the agent joins before the timeout', () => {

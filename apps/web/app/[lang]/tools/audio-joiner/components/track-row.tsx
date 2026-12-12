@@ -228,8 +228,8 @@ export function TrackRow({
   };
 
   return (
-    <div className="rounded-xl border border-border/60 bg-card/70 p-4">
-      <p className="mb-2 truncate text-muted-foreground text-sm">{name}</p>
+    <div className="border-border/60 bg-card/70 rounded-xl border p-4">
+      <p className="text-muted-foreground mb-2 truncate text-sm">{name}</p>
 
       <div className="flex gap-3">
         {/** biome-ignore lint/a11y/noNoninteractiveElementInteractions: needed */}
@@ -261,7 +261,7 @@ export function TrackRow({
           </div>
 
           <div
-            className="absolute top-0 z-10 h-full border-cyan-300 border-l-2"
+            className="absolute top-0 z-10 h-full border-l-2 border-cyan-300"
             style={{ left: `${startPct}%` }}
           />
           <div
@@ -286,7 +286,7 @@ export function TrackRow({
           </div>
 
           <div
-            className="absolute top-0 z-10 h-full border-cyan-300 border-l-2"
+            className="absolute top-0 z-10 h-full border-l-2 border-cyan-300"
             style={{ left: `${endPct}%` }}
           />
           <div
@@ -363,7 +363,7 @@ export function TrackRow({
         </div>
       </div>
 
-      <div className="mt-2 flex justify-between text-muted-foreground text-xs">
+      <div className="text-muted-foreground mt-2 flex justify-between text-xs">
         <span>{t('start', { time: formatTime(startSec) })}</span>
         <span>{t('end', { time: formatTime(endSec) })}</span>
         <span>{t('duration', { time: formatTime(endSec - startSec) })}</span>

@@ -305,7 +305,11 @@ describe('CallExperience picker', () => {
           screen.getByRole('button', { name: 'Call Inworld companion' }),
         );
       }
-      expect(prepareCall).toHaveBeenCalledOnce();
+      expect(prepareCall).toHaveBeenCalledExactlyOnceWith({
+        characterId: clonedCharacter.id,
+        model: ModelId.INWORLD_TTS,
+        view: 'chat',
+      });
       expect(openConversation).not.toHaveBeenCalled();
       expect(routerPush).not.toHaveBeenCalled();
       permission.resolve({});
@@ -321,6 +325,41 @@ describe('CallExperience picker', () => {
       expect(connection.connect).not.toHaveBeenCalled();
     },
   );
+
+  it('reports a conversation call that cannot open its conversation', async () => {
+    const attempt = { fail: vi.fn() };
+    const discard = vi.fn();
+    prepareCall.mockReturnValue({
+      attempt,
+      discard,
+      handOff,
+      microphoneReady: Promise.resolve({}),
+    });
+    renderExperience({
+      customCharacters: [
+        {
+          ...own,
+          name: 'Inworld companion',
+          sessionConfig: {
+            ...own.sessionConfig,
+            model: ModelId.INWORLD_TTS,
+            audioReferenceId: savedVoice.id,
+          },
+        },
+      ],
+      openConversation: vi.fn().mockRejectedValue(new Error('down')),
+      savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+    });
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Call Inworld companion' }));
+
+    await waitFor(() => expect(discard).toHaveBeenCalledOnce());
+    expect(attempt.fail).toHaveBeenCalledExactlyOnceWith(
+      'conversation_unavailable',
+    );
+    expect(routerPush).not.toHaveBeenCalled();
+  });
 
   it('offers an upgrade instead of the creator to free users', () => {
     renderExperience({ customCharacters: [], isPaidUser: false });

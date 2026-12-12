@@ -3,7 +3,9 @@ import z from 'zod';
 
 import { getSignupRedirect } from '@/lib/auth/signup-redirect';
 import { isDisposableEmail } from '@/lib/disposable-email';
-import { i18n } from '@/lib/i18n/i18n-config';
+import { isE2E } from '@/lib/e2e-mode';
+import { i18n, type Locale } from '@/lib/i18n/i18n-config';
+import { getRequestOrigin } from '@/lib/supabase/auth-redirect';
 import { createClient } from '@/lib/supabase/server';
 
 interface ParsedError {
@@ -50,9 +52,13 @@ function parseSignUpError(
   return { message: errorMessage };
 }
 
-export async function POST(request: Request) {
-  const supabase = await createClient();
+const getSignupEmailRedirectTo = (
+  origin: string,
+  lang: Locale,
+  redirectTo: string | null,
+) => new URL(redirectTo ?? `/${lang}/dashboard`, origin).toString();
 
+export async function POST(request: Request) {
   let body: unknown;
   try {
     body = await request.json();
@@ -81,13 +87,21 @@ export async function POST(request: Request) {
     );
   }
 
-  const { email, password } = result.data;
-  const { locale } = result.data;
-  // Without a path, /auth/callback sends the new user to the English dashboard.
-  const redirectTo =
-    getSignupRedirect(result.data.redirectTo) ??
-    (locale ? `/${locale}/dashboard` : null);
-  const emailRedirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback${redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : ''}`;
+  const { email, locale, password } = result.data;
+  const origin = getRequestOrigin(request);
+  if (!origin) {
+    return NextResponse.json(
+      { error: { message: 'Server configuration error' } },
+      { status: 500 },
+    );
+  }
+
+  const redirectTo = getSignupRedirect(result.data.redirectTo);
+  const emailRedirectTo = getSignupEmailRedirectTo(
+    origin,
+    locale ?? i18n.defaultLocale,
+    redirectTo,
+  );
 
   if (isDisposableEmail(email)) {
     return NextResponse.json(
@@ -95,6 +109,15 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+
+  if (isE2E()) {
+    return NextResponse.json(
+      { data: { message: 'User created', emailRedirectTo } },
+      { status: 201 },
+    );
+  }
+
+  const supabase = await createClient();
 
   const { error: signUpError, data } = await supabase.auth.signUp({
     email,
@@ -130,7 +153,7 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json(
-    { data: { message: 'User created' } },
+    { data: { message: 'User created', emailRedirectTo } },
     { status: 201 },
   );
 }

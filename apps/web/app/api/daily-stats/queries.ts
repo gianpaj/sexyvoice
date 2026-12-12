@@ -202,6 +202,35 @@ export function getCharactersInRange(
   });
 }
 
+export type DailyStatsCallFeedback = Pick<
+  Tables<'feedback'>,
+  'created_at' | 'id' | 'rating'
+>;
+
+/** Post-call ratings submitted in the range, by `created_at`. */
+export function getCallFeedbackInRange(
+  supabase: DailyStatsSupabaseClient,
+  start: Date,
+  end: Date,
+  excludeUserIds: readonly string[] = [],
+): Promise<DailyStatsCallFeedback[]> {
+  return fetchAllPages<DailyStatsCallFeedback>('created_at', (cursor) => {
+    let query = supabase
+      .from('feedback')
+      .select('id, created_at, rating')
+      .not('call_session_id', 'is', null)
+      .gte('created_at', start.toISOString())
+      .lt('created_at', end.toISOString());
+    if (excludeUserIds.length > 0) {
+      query = query.notIn('user_id', excludeUserIds);
+    }
+    return applyPageCursor(query, cursor)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(PAGE_SIZE);
+  });
+}
+
 // Predefined characters are a short curated list, so one unpaginated read covers it.
 export async function getPublicCharacterIds(
   supabase: DailyStatsSupabaseClient,
@@ -286,6 +315,7 @@ export type DailyStatsCallSession = Pick<
   | 'status'
   | 'free_call'
   | 'model'
+  | 'voice_id'
 > & { character_id: string | null };
 
 export function getCallSessionsInRange(
@@ -298,7 +328,7 @@ export function getCallSessionsInRange(
     let query = supabase
       .from('call_sessions')
       .select(
-        'id, started_at, duration_seconds, credits_used, status, free_call, model, character_id:metadata->>character_id',
+        'id, started_at, duration_seconds, credits_used, status, free_call, model, voice_id, character_id:metadata->>character_id',
       )
       .gte('started_at', start.toISOString())
       .lt('started_at', end.toISOString());

@@ -44,7 +44,7 @@ export function JoinControls({
   labels,
 }: JoinControlsProps) {
   return (
-    <div className="flex flex-col items-start justify-between gap-4 border-border/60 border-t pt-6 md:flex-row md:items-center">
+    <div className="border-border/60 flex flex-col items-start justify-between gap-4 border-t pt-6 md:flex-row md:items-center">
       <Button
         className="h-12 min-w-24 rounded-full"
         onClick={onTogglePlayPause}
@@ -62,7 +62,7 @@ export function JoinControls({
       <div className="flex w-full items-center justify-end gap-3 md:w-auto">
         <div className="w-full md:w-48">
           <Label
-            className="mb-1 block text-muted-foreground text-sm"
+            className="text-muted-foreground mb-1 block text-sm"
             htmlFor="joiner-format-select"
           >
             {labels.format}

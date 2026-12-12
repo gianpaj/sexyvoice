@@ -73,17 +73,17 @@ export function CharacterCard({
     >
       <button
         aria-label={t('open', { name })}
-        className="flex flex-col items-start gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-violet-400 focus-visible:outline-offset-4"
+        className="flex flex-col items-start gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400"
         onClick={onOpen}
         type="button"
       >
         <CharacterAvatar image={preset.image} name={name} seed={preset.id} />
         <span className="flex flex-col gap-0.5">
-          <span className="font-semibold text-[17px] text-slate-50">
+          <span className="text-[17px] font-semibold text-slate-50">
             {name}
           </span>
           {description && (
-            <span className="line-clamp-2 text-slate-400 text-sm">
+            <span className="line-clamp-2 text-sm text-slate-400">
               {description}
             </span>
           )}
@@ -92,7 +92,7 @@ export function CharacterCard({
       <div className="flex items-center justify-between gap-2">
         <button
           aria-label={t('callName', { name })}
-          className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-violet-700 px-[18px] font-semibold text-sm text-white transition-colors hover:bg-violet-600 focus-visible:outline-2 focus-visible:outline-violet-400 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-55"
+          className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-violet-700 px-[18px] text-sm font-semibold text-white transition-colors hover:bg-violet-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 disabled:pointer-events-none disabled:opacity-55"
           disabled={connecting || disabled}
           onClick={onCall}
           type="button"

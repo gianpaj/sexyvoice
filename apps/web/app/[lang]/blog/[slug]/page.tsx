@@ -141,7 +141,6 @@ const PostLayout = async (props: {
     notFound();
   }
 
-  // Generate structured data for better LLM understanding
   const articleSchema = createArticleSchema(
     post.title,
     post.description,
@@ -164,35 +163,9 @@ const PostLayout = async (props: {
 
   return (
     <>
-      {/* Enhanced Structured Data for LLM Understanding */}
       <JsonLd
         data={{
           ...articleSchema,
-          about: [
-            {
-              '@type': 'Thing',
-              description:
-                'Artificial intelligence technology for replicating human voices',
-              name: 'AI Voice Cloning',
-            },
-            {
-              '@type': 'Thing',
-              description: 'Computer generation of human-like speech from text',
-              name: 'Speech Synthesis',
-            },
-            {
-              '@type': 'Thing',
-              description: 'AI algorithms that learn patterns from data',
-              name: 'Machine Learning',
-            },
-          ],
-          mainEntity: {
-            '@type': 'TechArticle',
-            dependencies: 'Basic understanding of AI concepts',
-            description: post.description,
-            name: post.title,
-            proficiencyLevel: 'Beginner to Advanced',
-          },
           timeRequired: `PT${readingTime}M`,
           wordCount,
         }}
@@ -204,38 +177,6 @@ const PostLayout = async (props: {
       <Banner banners={activeBanners} />
 
       <HeaderStatic />
-
-      {/* Semantic content structure for AI extraction */}
-      <div
-        className="sr-only"
-        itemScope
-        itemType="https://schema.org/TechArticle"
-      >
-        <p itemProp="name">{post.title}</p>
-        <div itemProp="abstract">{post.description}</div>
-        <p>
-          Target audience:
-          <span
-            itemProp="audience"
-            itemScope
-            itemType="https://schema.org/EducationalAudience"
-          >
-            <span itemProp="educationalRole">storytellers</span>,
-            <span itemProp="educationalRole">content creators</span>
-          </span>
-        </p>
-        <p
-          itemProp="educationalLevel"
-          itemScope
-          itemType="https://schema.org/DefinedTerm"
-        >
-          <span itemProp="name">Beginner to Intermediate</span>
-        </p>
-        <p>
-          Resource type:
-          <span itemProp="learningResourceType">tutorial</span>
-        </p>
-      </div>
 
       <main itemScope itemType="https://schema.org/WebPage">
         <article
@@ -277,7 +218,7 @@ const PostLayout = async (props: {
               </ol>
             </nav> */}
 
-            <div className="mb-4 flex items-center justify-center space-x-4 text-gray-600 text-xs">
+            <div className="mb-4 flex items-center justify-center space-x-4 text-xs text-gray-600">
               <time
                 content={post.date}
                 dateTime={post.date}
@@ -298,14 +239,14 @@ const PostLayout = async (props: {
             </h1>
 
             <div
-              className="mt-8 mb-6 text-gray-400 text-lg"
+              className="mt-8 mb-6 text-lg text-gray-400"
               itemProp="description"
             >
               {post.description}
             </div>
 
             {/* Enhanced author and publisher information */}
-            <div className="flex items-center justify-center space-x-2 text-gray-500 text-sm">
+            <div className="flex items-center justify-center space-x-2 text-sm text-gray-500">
               <span>By</span>
               <div
                 itemProp="author"
@@ -376,7 +317,7 @@ const PostLayout = async (props: {
                 src={post.image}
                 width={800}
               />
-              <figcaption className="mt-2 text-center text-gray-500 text-sm">
+              <figcaption className="mt-2 text-center text-sm text-gray-500">
                 {post.title}
               </figcaption>
             </figure>
@@ -387,9 +328,9 @@ const PostLayout = async (props: {
           </div>
 
           {/* Article metadata for AI understanding */}
-          <div className="mt-12 border-gray-700 border-t pt-8">
+          <div className="mt-12 border-t border-gray-700 pt-8">
             <div className="mb-4 flex flex-wrap gap-2" itemProp="keywords">
-              <span className="font-medium text-gray-300 text-sm">Topics:</span>
+              <span className="text-sm font-medium text-gray-300">Topics:</span>
               <span className="inline-block rounded bg-blue-900 px-2 py-1 text-blue-200">
                 Voice AI
               </span>
@@ -401,7 +342,7 @@ const PostLayout = async (props: {
               </span>
             </div>
 
-            <div className="text-gray-400 text-sm">
+            <div className="text-sm text-gray-400">
               <p>
                 This article is part of our comprehensive guide to AI voice
                 technology.

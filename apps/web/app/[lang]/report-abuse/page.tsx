@@ -39,13 +39,13 @@ export default async function ReportAbusePage({ params }: Props) {
         className="mx-auto max-w-xl px-4 py-10 sm:px-6 sm:py-16"
         id="main-content"
       >
-        <h1 className="text-balance font-bold text-3xl tracking-tight sm:text-4xl">
+        <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
           {t('title')}
         </h1>
-        <p className="mt-4 text-pretty text-muted-foreground leading-relaxed">
+        <p className="text-muted-foreground mt-4 leading-relaxed text-pretty">
           {t('description')}
         </p>
-        <p className="mt-3 text-pretty text-muted-foreground text-sm">
+        <p className="text-muted-foreground mt-3 text-sm text-pretty">
           {t.rich('contact', {
             address: ABUSE_REPORT_EMAIL,
             email: (chunks) => (

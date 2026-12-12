@@ -100,7 +100,7 @@ export function InworldCallView({
   const disabled = !ready || changingMute;
   const unmutedStatus = sendWithMic ? 'micOn' : 'muteToType';
   const elapsed = (
-    <time className="text-slate-400 text-sm tabular-nums">{formattedTime}</time>
+    <time className="text-sm text-slate-400 tabular-nums">{formattedTime}</time>
   );
 
   return (
@@ -117,7 +117,7 @@ export function InworldCallView({
         className={cn(
           'flex shrink-0 items-center justify-end gap-2 px-4 max-lg:-mx-3 max-lg:border-b max-lg:py-3',
           typing
-            ? 'border-[#3c3270] border-b text-[#c3b6ff] lg:bg-[#1b1636]'
+            ? 'border-b border-[#3c3270] text-[#c3b6ff] lg:bg-[#1b1636]'
             : 'max-lg:border-transparent',
         )}
       >
@@ -171,11 +171,11 @@ export function InworldCallView({
             size="md"
           />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-bold text-lg">{preset.name}</h1>
+            <h1 className="truncate text-lg font-bold">{preset.name}</h1>
             {ready ? (
               elapsed
             ) : (
-              <p aria-live="polite" className="text-[#b9aeff] text-sm">
+              <p aria-live="polite" className="text-sm text-[#b9aeff]">
                 {status}
               </p>
             )}
@@ -190,14 +190,14 @@ export function InworldCallView({
             seed={preset.id}
             size="3xl"
           />
-          <h1 className="font-bold text-3xl">{preset.name}</h1>
-          <p aria-live="polite" className="text-[#b9aeff] text-sm">
+          <h1 className="text-3xl font-bold">{preset.name}</h1>
+          <p aria-live="polite" className="text-sm text-[#b9aeff]">
             {ready && thinking ? t('thinking') : status}
           </p>
         </div>
       )}
       {error && (
-        <p className="px-4 py-2 text-red-300 text-sm" role="alert">
+        <p className="px-4 py-2 text-sm text-red-300" role="alert">
           {error}
         </p>
       )}
@@ -223,7 +223,7 @@ export function InworldCallView({
           />
         </>
       ) : (
-        <div className="flex shrink-0 items-center justify-center gap-1.5 px-3 py-3 sm:gap-3 sm:px-5 min-[360px]:gap-2">
+        <div className="flex shrink-0 items-center justify-center gap-1.5 px-3 py-3 min-[360px]:gap-2 sm:gap-3 sm:px-5">
           <button
             aria-label={t(muted ? 'unmute' : 'mute')}
             aria-pressed={muted}

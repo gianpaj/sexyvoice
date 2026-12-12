@@ -16,7 +16,7 @@ export async function Header({ lang: _lang }: { lang: Locale }) {
   const dict = (await getMessages({ locale: _lang })) as IntlMessages;
 
   return (
-    <header className="border-gray-700 border-b bg-gray-900">
+    <header className="border-b border-gray-700 bg-gray-900">
       <nav className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link
           aria-label="SexyVoice.ai"
@@ -28,7 +28,7 @@ export async function Header({ lang: _lang }: { lang: Locale }) {
             <Image alt="" height={292 / 8} src={logoSmall} width={221 / 8} />
           </div>
           {/* <div className="flex h-16 items-center px-6"> */}
-          <span className="font-semibold text-white text-xl">exyVoice.ai</span>
+          <span className="text-xl font-semibold text-white">exyVoice.ai</span>
         </Link>
 
         {/* Desktop Navigation */}
