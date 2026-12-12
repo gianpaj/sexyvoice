@@ -35,9 +35,11 @@ import { getUserIdByStripeCustomerId } from '@/lib/supabase/queries';
 import type { UsageSourceType } from '@/lib/supabase/usage-queries';
 import { sendTelegramMessage, TELEGRAM_ADMIN_CHAT_ID } from '@/lib/telegram';
 import {
+  type DailyStatsCallFeedback,
   type DailyStatsCallSession,
   getAllCreditTransactions,
   getAudioFilesInRange,
+  getCallFeedbackInRange,
   getCallSessionDurationsBefore,
   getCallSessionsInRange,
   getCharactersInRange,
@@ -195,6 +197,7 @@ export async function GET(request: NextRequest) {
       }
     | undefined;
   let publicCharacterIds: string[] | undefined;
+  let callFeedback14d: DailyStatsCallFeedback[] | undefined;
   // Cached with the credit transactions it is paired with, so a cached report
   // never mixes fresh usage with stale collections.
   let contributionData: ContributionData | undefined;
@@ -202,7 +205,7 @@ export async function GET(request: NextRequest) {
 
   if (useCache) {
     const cached = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf-8'));
-    if (cached.version !== 10 || typeof cached.reportDate !== 'string') {
+    if (cached.version !== 11 || typeof cached.reportDate !== 'string') {
       console.log(
         '♻️ Ignoring incompatible activity cache:',
         CACHE_FILE,
@@ -220,6 +223,7 @@ export async function GET(request: NextRequest) {
       clonesResult = cached.clonesResult;
       characters14dResult = cached.characters14dResult;
       publicCharacterIds = cached.publicCharacterIds;
+      callFeedback14d = cached.callFeedback14d;
       profilesRecentResult = cached.profilesRecentResult;
       profilesTotalCountResult = cached.profilesTotalCountResult;
       apiKeysYesterdayResult = cached.apiKeysYesterdayResult;
@@ -378,6 +382,7 @@ export async function GET(request: NextRequest) {
       profilesRecentResult,
       characters14dResult,
       publicCharacterIds,
+      callFeedback14d,
     ] = await Promise.all([
       _timed(
         `usage_events:${ROLLING_WINDOW_LABEL} paginated ${fourteenDaysAgo.toISOString().slice(0, 10)}..${today.toISOString().slice(0, 10)}`,
@@ -434,6 +439,15 @@ export async function GET(request: NextRequest) {
         ).then((data) => ({ data, error: null })),
       ),
       _timed('characters:public_ids', getPublicCharacterIds(supabase)),
+      _timed(
+        `feedback:calls_${ROLLING_WINDOW_LABEL} paginated ${fourteenDaysAgo.toISOString().slice(0, 10)}..${today.toISOString().slice(0, 10)}`,
+        getCallFeedbackInRange(
+          supabase,
+          fourteenDaysAgo,
+          today,
+          internalUserIds,
+        ),
+      ),
     ]);
 
     // One all-time read feeds every reporting window below.
@@ -500,6 +514,7 @@ export async function GET(request: NextRequest) {
       audio14dResult,
       audioTotalCountResult,
       audioYesterdayResult,
+      callFeedback14d,
       callSessionsAllTimeDurationResult,
       callSessionsResult,
       callSessionsTotalCountResult,
@@ -513,7 +528,7 @@ export async function GET(request: NextRequest) {
       reportDate: cacheReportDate,
       subscriptionsMrr,
       usageEvents14dResult,
-      version: 10,
+      version: 11,
     };
     fs.writeFileSync(CACHE_FILE, JSON.stringify(cacheData, null, 2));
     console.log(
@@ -1405,6 +1420,7 @@ export async function GET(request: NextRequest) {
       },
       baselineDays: ROLLING_WINDOW_DAYS,
       calls: callSessionsData,
+      feedback: callFeedback14d ?? [],
       inworldVoices: inworldVoicesDisplay,
       newCharactersYesterday,
       publicCharacterIds: new Set(publicCharacterIds),

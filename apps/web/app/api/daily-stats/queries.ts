@@ -202,6 +202,35 @@ export function getCharactersInRange(
   });
 }
 
+export type DailyStatsCallFeedback = Pick<
+  Tables<'feedback'>,
+  'created_at' | 'id' | 'rating'
+>;
+
+/** Post-call ratings submitted in the range, by `created_at`. */
+export function getCallFeedbackInRange(
+  supabase: DailyStatsSupabaseClient,
+  start: Date,
+  end: Date,
+  excludeUserIds: readonly string[] = [],
+): Promise<DailyStatsCallFeedback[]> {
+  return fetchAllPages<DailyStatsCallFeedback>('created_at', (cursor) => {
+    let query = supabase
+      .from('feedback')
+      .select('id, created_at, rating')
+      .not('call_session_id', 'is', null)
+      .gte('created_at', start.toISOString())
+      .lt('created_at', end.toISOString());
+    if (excludeUserIds.length > 0) {
+      query = query.notIn('user_id', excludeUserIds);
+    }
+    return applyPageCursor(query, cursor)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(PAGE_SIZE);
+  });
+}
+
 // Predefined characters are a short curated list, so one unpaginated read covers it.
 export async function getPublicCharacterIds(
   supabase: DailyStatsSupabaseClient,

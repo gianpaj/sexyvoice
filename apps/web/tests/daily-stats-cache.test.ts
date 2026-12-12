@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   queries: {
     getAllCreditTransactions: vi.fn().mockResolvedValue([]),
     getAudioFilesInRange: vi.fn().mockResolvedValue([]),
+    getCallFeedbackInRange: vi.fn().mockResolvedValue([]),
     getCallSessionDurationsBefore: vi.fn().mockResolvedValue([]),
     getCallSessionsInRange: vi.fn().mockResolvedValue([]),
     getCharactersInRange: vi.fn().mockResolvedValue([]),
@@ -117,6 +118,7 @@ function validCache() {
     callSessionsResult: emptyResult,
     callSessionsAllTimeDurationResult: emptyResult,
     callSessionsTotalCountResult: emptyResult,
+    callFeedback14d: [],
     clonesResult: emptyResult,
     characters14dResult: emptyResult,
     contributionData: {
@@ -132,7 +134,7 @@ function validCache() {
     reportDate: REPORT_DATE,
     subscriptionsMrr: null,
     usageEvents14dResult: emptyResult,
-    version: 10,
+    version: 11,
   };
 }
 
@@ -431,7 +433,7 @@ describe('GET /api/daily-stats cache', () => {
   it('refreshes activity caches from an older version', async () => {
     mocks.existsSync.mockReturnValue(true);
     mocks.readFileSync.mockReturnValue(
-      JSON.stringify({ ...validCache(), version: 9 }),
+      JSON.stringify({ ...validCache(), version: 10 }),
     );
 
     const response = await GET(request());
@@ -441,6 +443,7 @@ describe('GET /api/daily-stats cache', () => {
     expect(mocks.queries.getCharactersInRange).toHaveBeenCalledOnce();
     expect(mocks.queries.getCallSessionsInRange).toHaveBeenCalledOnce();
     expect(mocks.queries.getPublicCharacterIds).toHaveBeenCalledOnce();
+    expect(mocks.queries.getCallFeedbackInRange).toHaveBeenCalledOnce();
     expect(mocks.writeFileSync).toHaveBeenCalledOnce();
   });
 
@@ -502,7 +505,7 @@ describe('GET /api/daily-stats cache', () => {
       publicCharacterIds: [],
       reportDate: REPORT_DATE,
       usageEvents14dResult: { data: [], error: null },
-      version: 10,
+      version: 11,
     });
     expect(cached.contributionData).toEqual(callUsageContribution());
     expect(mocks.fetch).not.toHaveBeenCalled();
