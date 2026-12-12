@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LiveKitVoiceChat } from '@/components/call/livekit-voice-chat';
 import { prepareCallFromCard } from '@/components/call/voice-chat-room';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { defaultSessionConfig } from '@/data/default-config';
 import { ModelId } from '@/data/models';
 import messages from '@/messages/en.json';
@@ -673,17 +674,19 @@ describe('Python Inworld call on the chat page', () => {
     }
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
-        <LiveKitVoiceChat
-          characterName={preset.name}
-          chatThreadId={conversationId}
-          conversationId={conversationId}
-          pythonCall={{
-            preset,
-            language: 'en',
-            openConversation,
-            recordingEnabled,
-          }}
-        />
+        <SidebarProvider>
+          <LiveKitVoiceChat
+            characterName={preset.name}
+            chatThreadId={conversationId}
+            conversationId={conversationId}
+            pythonCall={{
+              preset,
+              language: 'en',
+              openConversation,
+              recordingEnabled,
+            }}
+          />
+        </SidebarProvider>
       </NextIntlClientProvider>,
     );
     return conversationId;
@@ -980,6 +983,10 @@ describe('Python Inworld call on the chat page', () => {
     const modeSwitch = await screen.findByRole('button', {
       name: 'Switch to chat',
     });
+    const sidebarToggle = screen.getByRole('button', {
+      name: 'Toggle Sidebar',
+    });
+    expect(sidebarToggle.parentElement).toBe(modeSwitch.parentElement);
     await waitFor(() => expect(modeSwitch).toBeEnabled());
     expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
     expect(room.localParticipant.publishTrack).toHaveBeenCalledOnce();
@@ -988,6 +995,9 @@ describe('Python Inworld call on the chat page', () => {
     room.localParticipant.performRpc.mockReturnValueOnce(muted.promise);
     fireEvent.click(modeSwitch);
     expect(screen.getByRole('button', { name: 'Close chat' })).toBe(modeSwitch);
+    expect(screen.getByRole('button', { name: 'Toggle Sidebar' })).toBe(
+      sidebarToggle,
+    );
     expect(screen.getByRole('button', { name: 'End call' }).parentElement).toBe(
       modeSwitch.parentElement,
     );
