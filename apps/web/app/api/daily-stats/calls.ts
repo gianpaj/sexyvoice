@@ -7,7 +7,6 @@ import {
   formatTrend,
   isCompletedUserCall,
   isFreeUserCall,
-  ROLLING_WINDOW_DAYS,
   subtractDays,
 } from './utils';
 
@@ -36,7 +35,7 @@ interface CallsSectionInput {
   baselineDays: number;
   /** Calls started yesterday and in the baseline days before it. */
   calls: Call[];
-  /** Post-call ratings submitted in the rolling window ending yesterday. */
+  /** Post-call ratings; the line counts yesterday and `baselineDays` ending yesterday. */
   feedback: Pick<DailyStatsCallFeedback, 'created_at' | 'rating'>[];
   inworldVoices: string;
   newCharactersYesterday: number;
@@ -181,7 +180,7 @@ export function formatCallsSection({
       const baseline = perDay(totals(priorCalls.filter(matches)), baselineDays);
       return `  - ${label}: ${formatTotals(current, baseline, { averageTrend })}`;
     }),
-    `  - Feedback: ${formatRatings(filterByDateRange(feedback, yesterdayStart, today))} · ${ROLLING_WINDOW_DAYS}d: ${formatRatings(feedback)}`,
+    `  - Feedback: ${formatRatings(filterByDateRange(feedback, yesterdayStart, today))} · ${baselineDays}d: ${formatRatings(filterByDateRange(feedback, subtractDays(today, baselineDays), today))}`,
     `  - New custom characters: ${newCharactersYesterday}`,
     `  - AI usage (est.): ${aiCostParts.join(' · ')}`,
     `  - All-time: ${allTime.count.toLocaleString()} calls (avg ${formatDuration(allTime.avgSeconds)}) · Inworld voices: ${inworldVoices}`,

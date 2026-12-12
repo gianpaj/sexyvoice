@@ -88,6 +88,8 @@ describe('formatCallsSection', () => {
       allTime: { avgSeconds: 159, count: 6957 },
       calls: [...priorCalls, ...yesterdayCalls],
       feedback: [
+        // Before the 14-day window.
+        { created_at: '2026-08-28T12:00:00Z', rating: 'down' },
         { created_at: '2026-08-30T12:00:00Z', rating: 'up' },
         { created_at: '2026-09-10T12:00:00Z', rating: 'down' },
         { created_at: '2026-09-11T08:00:00Z', rating: 'up' },
