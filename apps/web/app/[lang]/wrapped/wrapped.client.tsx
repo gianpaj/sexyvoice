@@ -9,11 +9,11 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { HeaderStatic } from '@/components/header-static';
 import { Button } from '@/components/ui/button';
+import { Link } from '@/lib/i18n/navigation';
 
 type PlatformWrappedStats = typeof stats;
 
@@ -80,7 +80,7 @@ function HeroSection({ stats }: { stats: PlatformWrappedStats }) {
         <div className="mx-auto max-w-4xl text-center">
           <div className="border-primary/30 bg-primary/10 text-primary mb-6 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold">
             <Mic2 className="size-4" />
-            Platform Year in Review
+            {t('yearInReview')}
           </div>
 
           <h1 className="text-foreground mb-4 text-5xl font-bold tracking-tight md:text-7xl">
@@ -89,7 +89,9 @@ function HeroSection({ stats }: { stats: PlatformWrappedStats }) {
 
           <p className="text-muted-foreground mb-2 text-xl">SexyVoice.ai</p>
           <p className="text-muted-foreground mb-12">
-            {dateFormat.formatRange(periodStart, periodEnd)} UTC
+            {t('reportingPeriod', {
+              range: dateFormat.formatRange(periodStart, periodEnd),
+            })}
           </p>
 
           <div className="grid grid-cols-2 gap-8 md:gap-16">
@@ -98,12 +100,12 @@ function HeroSection({ stats }: { stats: PlatformWrappedStats }) {
                 {formatNumber(stats.totalAudioFiles)}
               </div>
               <div className="text-muted-foreground mt-2 text-sm tracking-wider uppercase">
-                Audio Files
+                {t('audioFiles')}
               </div>
             </div>
             <div className="text-center">
               <div className="text-foreground text-4xl font-bold md:text-6xl">
-                {formatNumber(stats.totalUsers)}
+                {formatNumber(stats.newUsers)}
               </div>
               <div className="text-muted-foreground mt-2 text-sm tracking-wider uppercase">
                 {t('newUsers')}
@@ -117,6 +119,7 @@ function HeroSection({ stats }: { stats: PlatformWrappedStats }) {
 }
 
 function TopVoicesSection({ stats }: { stats: PlatformWrappedStats }) {
+  const t = useTranslations('wrapped');
   if (stats.topVoices.length === 0) return null;
 
   const maxCount = Math.max(...stats.topVoices.map((v) => v.count));
@@ -127,7 +130,9 @@ function TopVoicesSection({ stats }: { stats: PlatformWrappedStats }) {
         <div className="bg-brand-purple/10 flex size-10 items-center justify-center rounded-xl">
           <Trophy className="text-brand-purple size-5" />
         </div>
-        <h2 className="text-foreground text-xl font-semibold">Top Voices</h2>
+        <h2 className="text-foreground text-xl font-semibold">
+          {t('topVoices')}
+        </h2>
       </div>
 
       <div className="space-y-4">
@@ -149,7 +154,7 @@ function TopVoicesSection({ stats }: { stats: PlatformWrappedStats }) {
                 </span>
               </div>
               <span className="text-muted-foreground text-sm">
-                {formatNumber(voice.count)} uses
+                {t('voiceUses', { count: formatNumber(voice.count) })}
               </span>
             </div>
             <div className="bg-secondary h-2 overflow-hidden rounded-full">
@@ -287,24 +292,24 @@ function VoiceCallsSection({ rows }: { rows: MonthlyBar[] }) {
 }
 
 function CTASection() {
+  const t = useTranslations('wrapped');
+
   return (
     <section className="bg-primary relative overflow-hidden rounded-3xl p-8 md:p-12">
       <div className="bg-radial-tr-via from-brand-purple absolute inset-0 via-transparent to-transparent" />
 
       <div className="relative text-center">
         <h2 className="text-primary-foreground mb-3 text-2xl font-bold md:text-3xl">
-          Ready to create your own voice?
+          {t('ctaTitle')}
         </h2>
-        <p className="text-primary-foreground/80 mb-6">
-          Join thousands of creators using SexyVoice.ai
-        </p>
+        <p className="text-primary-foreground/80 mb-6">{t('ctaDescription')}</p>
         <Button
           asChild
           className="bg-background text-foreground hover:bg-background/90 font-semibold"
           size="lg"
         >
-          <Link href="/en/signup" prefetch={false}>
-            Get Started Free
+          <Link href="/signup" prefetch={false}>
+            {t('ctaButton')}
           </Link>
         </Button>
       </div>
@@ -318,7 +323,6 @@ const periodEnd = new Date(Date.UTC(WRAPPED_YEAR, 11, 10));
 const launchDate = new Date('2025-04-25T00:00:00Z');
 const daysSinceLaunch =
   (periodEnd.getTime() - launchDate.getTime()) / (1000 * 60 * 60 * 24);
-const PLATFORM_LAUNCH_MONTH_LABEL = 'Apr 2025';
 
 // Production snapshot through Dec 10 UTC. Usage events fill in audio rows
 // removed by retention. The voice ranking includes only public voices.
@@ -399,6 +403,7 @@ const stats = {
       month: '2026-12',
     },
   ],
+  newUsers: 33_886,
   topVoices: [
     { count: 24_397, name: 'achernar' },
     { count: 10_104, name: 'aoede' },
@@ -412,7 +417,6 @@ const stats = {
   totalClonedAudioFiles: 11_773,
   totalCompletedCalls: 6669,
   totalPaidUsers: 544,
-  totalUsers: 33_886,
 };
 
 export function PlatformWrappedClient() {
@@ -422,6 +426,11 @@ export function PlatformWrappedClient() {
     month: 'short',
     timeZone: 'UTC',
   });
+  const launchMonth = new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    timeZone: 'UTC',
+    year: 'numeric',
+  }).format(launchDate);
   const dayFormat = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
@@ -470,26 +479,26 @@ export function PlatformWrappedClient() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <StatCard
             icon={FileAudio}
-            subtitle="Generated on the platform"
-            title="Total Audio Files"
+            subtitle={t('generatedThisYear', { year: WRAPPED_YEAR })}
+            title={t('audioFiles')}
             value={formatNumber(stats.totalAudioFiles)}
           />
           <StatCard
             icon={Users}
-            subtitle="Creators on the platform"
+            subtitle={t('joinedThisYear', { year: WRAPPED_YEAR })}
             title={t('newUsers')}
-            value={formatNumber(stats.totalUsers)}
+            value={formatNumber(stats.newUsers)}
           />
           <StatCard
             icon={Type}
-            subtitle="Total characters spoken"
-            title="Characters Generated"
+            subtitle={t('generatedThisYear', { year: WRAPPED_YEAR })}
+            title={t('charactersGenerated')}
             value={formatNumber(stats.totalCharactersGenerated)}
           />
           <StatCard
             icon={Zap}
-            subtitle="Generated with cloned voices"
-            title="Cloned Audio Files"
+            subtitle={t('generatedWithClones')}
+            title={t('clonedAudioFiles')}
             value={formatNumber(stats.totalClonedAudioFiles)}
           />
         </div>
@@ -503,21 +512,21 @@ export function PlatformWrappedClient() {
           />
           <StatCard
             icon={Type}
-            subtitle="Characters per generation"
-            title="Avg Text Length"
+            subtitle={t('charactersPerGeneration')}
+            title={t('averageTextLength')}
             value={formatNumber(stats.averageTextLength)}
           />
           <StatCard
             icon={Users}
-            subtitle="Customers who paid"
-            title="Paid Users"
+            subtitle={t('purchasedThisYear', { year: WRAPPED_YEAR })}
+            title={t('paidUsers')}
             value={formatNumber(stats.totalPaidUsers)}
           />
           <StatCard
             icon={Calendar}
             subtitle={t('sinceLaunch', { days: daysSinceLaunch })}
-            title="Platform Launch"
-            value={PLATFORM_LAUNCH_MONTH_LABEL}
+            title={t('platformLaunch')}
+            value={launchMonth}
           />
         </div>
 
@@ -526,9 +535,7 @@ export function PlatformWrappedClient() {
 
         {/* Footer */}
         <footer className="pt-8 text-center">
-          <p className="text-muted-foreground text-sm">
-            SexyVoice.ai — Expressive Voices, Limitless Possibilities
-          </p>
+          <p className="text-muted-foreground text-sm">{t('footer')}</p>
         </footer>
       </div>
     </div>
