@@ -291,9 +291,7 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   worker's registered agent name. See `docs/devops.md` for dispatch setup.
 - Deploy the SexyCall agent before
   merging a web change that depends on it.
-- `CALL_CLONE_PROVIDER=inworld|mistral` selects new saved call voice providers
-  and defaults to Inworld. Existing profiles retain their provider and matching
-  call model. `INWORLD_API_KEY` must access the same workspace as the SexyCall
+- Saved call voices use Inworld. The web app needs access to the same Inworld workspace as the SexyCall
   agent. See `ARCHITECTURE.md` for saved voices and `docs/devops.md` for setup.
 - Keep [call transcript analysis](./ARCHITECTURE.md#call-transcript-analysis)
   asynchronous. `scripts/` imports the shared modules in `apps/web/lib/ai/`

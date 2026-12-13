@@ -202,20 +202,12 @@ without the column, the call page fails to load.
   project returns `404 NOT_FOUND` for them. See
   [custom Gemini 3.8 voices](../scripts/README.md#custom-gemini-38-voices).
 - `MISTRAL_API_KEY`: required for the Voxtral cloning path.
-- `CALL_CLONE_PROVIDER`: `inworld` (default) or `mistral` for new saved call
-  voices. Existing profiles retain their provider. This is a server-side
-  variable; do not prefix it with `NEXT_PUBLIC_`.
 - `INWORLD_API_KEY`: the Basic credential exactly as Inworld shows it, with
   read and write access for call voice cloning and previews. It is already
   Base64; encoding it again makes Inworld reject the key as nonexistent. The Fly SexyCall agent must have access to
-  the same workspace. An unset `CALL_CLONE_PROVIDER` activates Inworld on web
-  deployment. Deploy agent support for `model=inworld-tts` and set its credentials
-  before releasing the web app. To stage the rollout, set
-  `CALL_CLONE_PROVIDER=mistral` in Vercel before deploying, then change it to
-  `inworld` and redeploy when both deployments are ready.
+  the same workspace.
   The agent uses `INWORLD_TTS_MODEL=inworld-tts-2`
-  by default; `inworld-tts-2-flash` is an optional agent override. Keep the
-  agent's `MISTRAL_API_KEY` configured while saved Mistral voices are in use.
+  by default. The agent also supports the optional override `inworld-tts-2-flash`.
 - `REPLICATE_API_TOKEN`
 - `XAI_API_KEY`: Grok TTS and call transcript analysis.
 - `XAI_SUMMARY_MODEL`: optional call-analysis model override; default `grok-4.3`.

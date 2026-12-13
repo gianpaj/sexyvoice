@@ -3,7 +3,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { deleteFileFromR2 } from '@/lib/storage/upload';
 import { getCallVoiceSampleKey } from './call-voice-sample';
 import { deleteInworldVoice } from './inworld';
-import { deleteMistralVoice } from './mistral';
 
 interface SavedVoiceReference {
   id: string;
@@ -24,8 +23,6 @@ export async function deleteSavedVoice(
   const deleteProviderVoice = async () => {
     if (reference.provider === 'inworld') {
       await deleteInworldVoice(reference.voice_id);
-    } else if (reference.provider === 'mistral') {
-      await deleteMistralVoice(reference.voice_id);
     } else {
       throw new Error('Unsupported saved voice provider');
     }

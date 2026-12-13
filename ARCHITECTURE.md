@@ -23,7 +23,7 @@ flowchart LR
     SessionRoutes --> Supabase["Supabase Auth + PostgreSQL"]
     V1 --> Supabase
     Token --> LiveKit["LiveKit room"]
-    LiveKit --> Agent["sexycall agent<br/>Grok realtime or Inworld/Mistral TTS"]
+    LiveKit --> Agent["sexycall agent<br/>Grok realtime or Inworld TTS"]
     Agent --> Supabase
     Supabase --> Analysis["Call-analysis webhook"]
     Analysis --> XAI["xAI structured analysis"]
@@ -65,16 +65,16 @@ The repository has three main workspaces:
 
 ## Provider and Model Map
 
-| Feature                  | Public or stored ID                                       | Runtime provider/model                                                   | Notes                                                                     |
-| ------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Dashboard TTS            | `gpro`                                                    | Paid: `gemini-2.5-pro-preview-tts`; free: `gemini-2.5-flash-preview-tts` | Paid Pro failures fall back to Gemini 2.5 Flash                           |
-| External API TTS         | `gpro`                                                    | `gemini-2.5-pro-preview-tts`                                             | Always generates fresh audio; falls back to Gemini 2.5 Flash              |
-| Dashboard and API TTS    | `gpro31`                                                  | `gemini-3.1-flash-tts-preview`                                           | Falls back to Gemini 2.5 Flash; dashboard streaming is currently disabled |
-| Dashboard and API TTS    | `xai`                                                     | xAI TTS API                                                              | Supports MP3/WAV and a `0.7`–`1.5` speed setting                          |
-| Dashboard and API TTS    | `orpheus`                                                 | Replicate Orpheus                                                        | External API aliases supported Orpheus model paths to `orpheus`           |
-| Voice cloning            | Locale-dependent                                          | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual      | See the cloning locale table below                                        |
-| Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts`, `mistral-tts` | Grok realtime, or STT + LLM + Inworld/Mistral TTS                        | Built-in voices use Grok; saved voices select their provider              |
-| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                         | xAI Batch API (JSON-schema prompt)                                       | Webhook enqueues analysis for the scheduled batch drain                   |
+| Feature                  | Public or stored ID                        | Runtime provider/model                                                   | Notes                                                                     |
+| ------------------------ | ------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Dashboard TTS            | `gpro`                                     | Paid: `gemini-2.5-pro-preview-tts`; free: `gemini-2.5-flash-preview-tts` | Paid Pro failures fall back to Gemini 2.5 Flash                           |
+| External API TTS         | `gpro`                                     | `gemini-2.5-pro-preview-tts`                                             | Always generates fresh audio; falls back to Gemini 2.5 Flash              |
+| Dashboard and API TTS    | `gpro31`                                   | `gemini-3.1-flash-tts-preview`                                           | Falls back to Gemini 2.5 Flash; dashboard streaming is currently disabled |
+| Dashboard and API TTS    | `xai`                                      | xAI TTS API                                                              | Supports MP3/WAV and a `0.7`–`1.5` speed setting                          |
+| Dashboard and API TTS    | `orpheus`                                  | Replicate Orpheus                                                        | External API aliases supported Orpheus model paths to `orpheus`           |
+| Voice cloning            | Locale-dependent                           | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual      | See the cloning locale table below                                        |
+| Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts` | Grok realtime, or STT + LLM + Inworld TTS                                | Built-in voices use Grok; saved voices select their provider              |
+| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`          | xAI Batch API (JSON-schema prompt)                                       | Webhook enqueues analysis for the scheduled batch drain                   |
 
 ## External REST API
 
@@ -271,22 +271,18 @@ The Clone page offers **Save a voice for calls** to paid users. Entering from
 `/dashboard/call` selects this mode. It requires a name, permission to save the
 reference, and a locale supported by the selected provider. The same upload validation, WAV
 normalization, trimming, and minimum duration checks apply. Inworld references
-are trimmed to 30 seconds and Mistral references to 25 seconds. The paid
+are trimmed to 30 seconds. The paid
 fal.ai cleanup (DeepFilterNet 3) applies only to speech generation. When saving an Inworld
 voice, the same checkbox (`enhanceReferenceAudio`) sets Inworld's free
 `audioProcessingConfig.removeBackgroundNoise` instead. It is off by default
-because Inworld warns it can degrade clean samples. Mistral saves hide it.
+because Inworld warns it can degrade clean samples.
 
 `POST /api/clone-voice` accepts `saveVoiceName` and `voiceConsent=true` for this
-mode; text is optional. `CALL_CLONE_PROVIDER` chooses `inworld` (default) or
-`mistral` for new profiles. `saveInworldVoice` and `saveMistralVoice` create the
-provider voice and synthesize the exact English text in `CALL_VOICE_SAMPLE_TEXT`
-using `inworld-tts-2` or `voxtral-mini-tts-3-0`. No language parameter is passed
-to Mistral speech synthesis. Inworld clones carry the owner's user ID as their
-description, so a voice in the shared workspace names its owner.
-`saveCallVoiceProfile` uploads the generated sample (MP3 for Inworld, WAV for
-Mistral) to the dashboard R2 bucket under
-`call-voice-samples/<profile-id>/<random-id>.<mp3|wav>`,
+mode. Text is optional. `saveInworldVoice` creates the voice and synthesizes
+`CALL_VOICE_SAMPLE_TEXT` with `inworld-tts-2`. The description identifies
+the owner in the shared workspace by user ID.
+`saveCallVoiceProfile` uploads the MP3 to the dashboard R2 bucket under
+`call-voice-samples/<profile-id>/<random-id>.mp3`,
 then inserts the provider ID, provider, owner, name, locale, and `sample_url`
 into `audio_references`. If sample generation, upload, or insertion fails, it
 attempts to clean up the provider voice and any attempted R2 upload. The response contains
@@ -303,22 +299,21 @@ Inworld failures map to clone error codes: 429 and 5xx return
 (try a different recording or text), and key or permission failures return
 `errors.internalError`.
 
-The Clone page lists the signed-in user's saved Inworld and Mistral profiles
+The Clone page lists the signed-in user's saved Inworld profiles
 above the upload and recording form. Previews use the private sample endpoint.
 Selecting a voice replaces the reference audio: the form posts `text`, `locale`,
 `savedVoiceId`, and `voiceConsent=true`. The consent checkbox stays on the form,
 and the route rejects a saved voice request without consent
 (`errors.voiceConsentRequired`). The route checks ownership, and generation
 charges credits and records an `audio_files` row like a one-off clone. Inworld
-speech is stored as MP3 and Mistral speech as WAV. Clicking the selected
+speech is stored as MP3. Clicking the selected
 voice again returns to the recording form. An Inworld voice speaks the chosen
 language, defaulting to its own, which the route checks with
 `supportsCallCloneLocale()` and sends as Inworld's `language` field. Inworld
 voices also offer the regional accents in `INWORLD_ACCENTS`
 (`lib/clone/call-voice-config.ts`), such as `pt-PT` and `es-419`, when saving
 and generating. A bare code speaks Inworld's default accent, so the dropdown
-names `pt` as Portuguese (Brazil). One-off clones keep the base languages. A
-Mistral voice always speaks its saved locale. Newly saved voices join the list
+names `pt` as Portuguese (Brazil). One-off clones keep the base languages. Saved voices join the list
 immediately. The dashboard form has no demo
 comparison card; the public voice-cloning page retains its examples.
 
@@ -329,15 +324,12 @@ non-cacheable headers. Provider IDs and sample URLs stay on the server.
 Profiles with `sample_url` return the stored R2 sample, typed by its
 extension, without provider calls.
 Reads accept only sample object keys under the owned profile's prefix, never
-arbitrary URLs. Profiles with a null URL use the provider fallback: Mistral
-reference WAV audio or Inworld's MP3 preview. Preview playback does not create
-or backfill R2 samples.
+arbitrary URLs. Profiles with a null URL use Inworld's MP3 preview without storing a sample.
 Account deletion removes saved voices at their provider and their R2 samples,
 then deletes each owned `audio_references` row. Cleanup failures retain the row
 for support to retry and are reported with the profile ID.
 Inworld requires `INWORLD_API_KEY` in the web app and agent, with access to
-the same workspace. Mistral profiles require `MISTRAL_API_KEY` in both.
-Changing the default does not convert existing profiles or voice IDs.
+the same workspace.
 
 ### Locale Routing
 
@@ -605,8 +597,7 @@ as `returnFromClone`. `PlaygroundStateProvider` rewrites the URL on mount,
 before `LiveKitRoom` renders its children. Prompt text never enters the URL;
 only `?preset=<id>` is written.
 
-Built-in voices use the Grok model. Saved voices set
-`sessionConfig.model=inworld-tts|mistral-tts` according to their saved provider,
+Built-in voices use Grok or Inworld. Saved voices set `sessionConfig.model=inworld-tts`
 and `sessionConfig.audioReferenceId` to an
 owned `audio_references` row. The token route rechecks ownership and provider,
 then sends the reference row ID as the LiveKit `voice` metadata value. The
@@ -617,15 +608,15 @@ call-session metadata. Selecting a built-in voice clears the saved reference.
 
 ### Call Configuration
 
-| Setting           | Current behavior                                                                    |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| Model             | `grok-voice-think-fast-2.0`, `inworld-tts`, or `mistral-tts`                        |
-| Voice             | Public call voice or an owned Inworld/Mistral profile; retained in saved characters |
-| Temperature       | Defaults to `0.8`; accepted range is `0`–`1.2`                                      |
-| Max output tokens | Nullable; defaults to the agent's model behavior                                    |
-| Instructions      | Server-resolved database prompt for the selected character                          |
-| Language          | 20 supported call languages; English fallback                                       |
-| Memory            | On by default for all accounts; saved Profile opt-out                               |
+| Setting           | Current behavior                                                            |
+| ----------------- | --------------------------------------------------------------------------- |
+| Model             | `grok-voice-think-fast-2.0` or `inworld-tts`                                |
+| Voice             | Public call voice or an owned Inworld profile; retained in saved characters |
+| Temperature       | Defaults to `0.8`; accepted range is `0`–`1.2`                              |
+| Max output tokens | Nullable; defaults to the agent's model behavior                            |
+| Instructions      | Server-resolved database prompt for the selected character                  |
+| Language          | 20 supported call languages; English fallback                               |
+| Memory            | On by default for all accounts; saved Profile opt-out                       |
 
 ### Call attempt diagnostics
 

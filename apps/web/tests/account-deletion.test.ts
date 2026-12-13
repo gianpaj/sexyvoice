@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { handleDeleteAccountAction } from '@/app/actions';
 import { deleteInworldVoice } from '@/lib/clone/inworld';
-import { deleteMistralVoice } from '@/lib/clone/mistral';
 import { evictAudioUrlCache } from '@/lib/redis/audio-url-cache';
 import { deleteFileFromR2 } from '@/lib/storage/upload';
 import {
@@ -28,7 +27,6 @@ vi.mock('@/lib/redis/audio-url-cache', () => ({
   evictAudioUrlCache: vi.fn(),
 }));
 vi.mock('@/lib/clone/inworld', () => ({ deleteInworldVoice: vi.fn() }));
-vi.mock('@/lib/clone/mistral', () => ({ deleteMistralVoice: vi.fn() }));
 
 vi.mock('@/lib/stripe/stripe-admin', () => ({
   expireOpenCheckoutSessions: vi.fn(),
@@ -200,7 +198,6 @@ describe('account deletion', () => {
     vi.mocked(expireOpenCheckoutSessions).mockResolvedValue(undefined);
     vi.mocked(deleteFileFromR2).mockResolvedValue(undefined);
     vi.mocked(deleteInworldVoice).mockResolvedValue(undefined);
-    vi.mocked(deleteMistralVoice).mockResolvedValue(undefined);
     vi.mocked(getUserByIdWithError).mockResolvedValue({
       data: { stripe_id: 'cus_123' },
       error: null,
@@ -741,7 +738,7 @@ describe('account deletion', () => {
         {
           id: 'legacy',
           sample_url: null,
-          provider: 'mistral',
+          provider: 'inworld',
           voice_id: 'mi-voice',
         },
       ],
@@ -750,7 +747,7 @@ describe('account deletion', () => {
     expect(referenceRead.eq).toHaveBeenCalledWith('user_id', 'user-1');
     expect(deleteFileFromR2).toHaveBeenCalledWith(key);
     expect(deleteInworldVoice).toHaveBeenCalledWith('iw-voice');
-    expect(deleteMistralVoice).toHaveBeenCalledWith('mi-voice');
+    expect(deleteInworldVoice).toHaveBeenCalledWith('mi-voice');
     expect(referenceRead.delete).toHaveBeenCalledTimes(2);
     expect(referenceUpdate.eq.mock.calls).toEqual([
       ['id', id],
@@ -799,12 +796,12 @@ describe('account deletion', () => {
         {
           id,
           sample_url: `https://files.sexyvoice.ai/${key}`,
-          provider: 'mistral',
+          provider: 'inworld',
           voice_id: 'mi-voice',
         },
       ],
     });
-    vi.mocked(deleteMistralVoice).mockRejectedValueOnce(
+    vi.mocked(deleteInworldVoice).mockRejectedValueOnce(
       new Error('Provider unavailable'),
     );
     await handleDeleteAccountAction({ lang: 'en' });

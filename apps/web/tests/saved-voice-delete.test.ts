@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   claims: vi.fn(),
   deleteInworld: vi.fn(),
-  deleteMistral: vi.fn(),
   owned: vi.fn(),
   rowDelete: vi.fn(),
 }));
@@ -30,9 +29,6 @@ vi.mock('@/lib/supabase/call-voices', () => ({
 }));
 vi.mock('@/lib/clone/inworld', () => ({
   deleteInworldVoice: mocks.deleteInworld,
-}));
-vi.mock('@/lib/clone/mistral', () => ({
-  deleteMistralVoice: mocks.deleteMistral,
 }));
 
 import { DELETE } from '@/app/api/audio-references/[id]/route';
@@ -80,16 +76,16 @@ describe('DELETE /api/audio-references/[id]', () => {
   it('keeps the row when the provider deletion fails', async () => {
     mocks.owned.mockResolvedValueOnce({
       id,
-      provider: 'mistral',
+      provider: 'inworld',
       sample_url: null,
-      voice_id: 'mistral-voice',
+      voice_id: 'inworld-voice',
     });
-    mocks.deleteMistral.mockRejectedValueOnce(new Error('Mistral is down'));
+    mocks.deleteInworld.mockRejectedValueOnce(new Error('Inworld is down'));
 
     const response = await request();
 
     expect(response.status).toBe(502);
-    expect(mocks.deleteMistral).toHaveBeenCalledWith('mistral-voice');
+    expect(mocks.deleteInworld).toHaveBeenCalledWith('inworld-voice');
     expect(mocks.rowDelete).not.toHaveBeenCalled();
   });
 });

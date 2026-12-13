@@ -487,8 +487,6 @@ describe('Generation route claims authentication', () => {
   );
 
   it.each([
-    { accessible: true, provider: 'mistral', model: 'mistral-tts' },
-    { accessible: false, provider: 'mistral', model: 'mistral-tts' },
     { accessible: true, provider: 'inworld', model: 'inworld-tts' },
     { accessible: false, provider: 'inworld', model: 'inworld-tts' },
     { accessible: false, provider: 'mistral', model: 'inworld-tts' },
@@ -519,7 +517,7 @@ describe('Generation route claims authentication', () => {
       expect(mocks.referenceEq.mock.calls).toEqual([
         ['id', id],
         ['user_id', subject],
-        ['provider', model === 'inworld-tts' ? 'inworld' : 'mistral'],
+        ['provider', 'inworld'],
       ]);
       if (accessible) {
         const metadata = JSON.parse(mocks.token.mock.calls[0][2].metadata);
@@ -890,7 +888,6 @@ describe('Generation route claims authentication', () => {
 
   it.each([
     { provider: 'inworld', available: true },
-    { provider: 'mistral', available: true },
     { provider: 'inworld', available: false },
   ])(
     'requires the saved $provider clone with a stale built-in voice (available=$available)',
