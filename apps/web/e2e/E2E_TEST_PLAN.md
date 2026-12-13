@@ -629,7 +629,7 @@ providers in Chromium, Firefox, desktop WebKit, and mobile WebKit. It uses an
 authenticated local account. The test drops the first SSE stream, checks that
 both modes remember the same conversation, plays Inworld audio, toggles mute,
 and verifies that the saved thread reloads after hangup. Real Safari devices are
-also required for browser acceptance. See the [worker runbook](../../voice-agent/README.md).
+also required for browser acceptance. See the [worker runbook](../../voice-agent-experiment/README.md).
 
 The same live configuration covers the Python-backed Inworld call page. It
 dials from a character card and the character panel, opens chat from the call

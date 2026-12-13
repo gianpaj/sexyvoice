@@ -452,7 +452,10 @@ page sends both signups and logins there, instead of text-to-speech. Other email
 
 ## Real-time AI Voice Calls
 
-Endpoint: `POST /api/call-token`
+All dashboard calls use `POST /api/call-token` and the Python worker in
+[SexyCall](https://github.com/gianpaj/sexycall). Next.js handles text replies
+outside calls. Only the local `/dashboard/voice-spike` page uses the
+[JS experiment](apps/voice-agent-experiment/README.md).
 
 ```mermaid
 flowchart TD

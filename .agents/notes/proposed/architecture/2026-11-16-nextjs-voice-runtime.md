@@ -43,7 +43,7 @@ acknowledgements in the mobile experiment.
 
 ## JS comparison boundary
 
-The [JS call runbook](../../../../apps/voice-agent/README.md) owns the first
+The [JS call runbook](../../../../apps/voice-agent-experiment/README.md) owns the first
 browser demo and its evidence. A persistent Node 24 worker shares this
 repository with Next.js, while LiveKit carries media. Explicit JS dispatch
 and a runtime handshake keep its microphone from connecting to Python.
@@ -54,7 +54,7 @@ session, including mute/unmute. The local result supports continuing this
 comparison. It does not establish database context, pgvector parity, shared
 admission, billing, iOS reliability, or deployed duration. Each call starts
 fresh, and the internal demo has a five-minute limit and no wallet writes.
-The [saved voice comparison](../../../../apps/voice-agent/README.md#saved-inworld-voice-comparison)
+The [saved voice comparison](../../../../apps/voice-agent-experiment/README.md#saved-inworld-voice-comparison)
 uses the same owned Inworld clone in both runtimes. The token route reuses
 the signed-in Supabase lookup and creates the clone's LiveKit room with a
 named agent dispatch. A signed join token is readable by the browser, so it
@@ -82,9 +82,9 @@ transport across the initial media sections. Chrome, Safari, and iOS Firefox
 use the SDK defaults. The shared 2.24.1 SDK pin reaches the Python call flow,
 which still needs real Chrome and Safari checks before merge. Firefox on macOS
 also needs a demo retest. See the
-[browser evidence and remaining checks](../../../../apps/voice-agent/README.md#browser-transport-findings).
+[browser evidence and remaining checks](../../../../apps/voice-agent-experiment/README.md#browser-transport-findings).
 
-The [browser verification log](../../../../apps/voice-agent/README.md#browser-transport-findings)
+The [browser verification log](../../../../apps/voice-agent-experiment/README.md#browser-transport-findings)
 also records successful phone playback over Tailscale with the default voice,
 after an empty call-token POST passed validation on the live demo.
 

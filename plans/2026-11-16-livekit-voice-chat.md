@@ -6,7 +6,7 @@ Written 2026-11-16.
 
 ## What the internal call established
 
-The [JS call runbook](../apps/voice-agent/README.md) owns setup, package pins,
+The [JS call runbook](../apps/voice-agent-experiment/README.md) owns setup, package pins,
 browser results, and operational limits. Next.js issues a token for the
 allowlisted JS worker. The browser sends media over LiveKit WebRTC, and the
 persistent Node 24 worker runs the cascade. The call has a five-minute cap.
@@ -35,13 +35,13 @@ Linux Firefox test. The spike uses LiveKit's public `max-bundle` option for
 desktop Firefox, and the user confirmed typing and speaking in Safari. The
 remaining manual JS demo check is Firefox 160 on macOS: connect, hear the
 greeting, type a message, speak a message, toggle mute, and hang up. Record
-the result and browser version. The [runbook's browser section](../apps/voice-agent/README.md#browser-transport-findings)
+the result and browser version. The [runbook's browser section](../apps/voice-agent-experiment/README.md#browser-transport-findings)
 also tracks the separate Python call page regression check for the shared
 browser SDK upgrade.
 
 ## Next experiment
 
-The [internal saved voice flow](../apps/voice-agent/README.md#saved-inworld-voice-comparison)
+The [internal saved voice flow](../apps/voice-agent-experiment/README.md#saved-inworld-voice-comparison)
 resolves the caller's `audio_references` row by ID, owner, and provider and
 passes the Inworld `voice_id` to TTS through LiveKit job metadata. A local
 LiveKit 1.13.7 instance registered the named dispatch with synthetic metadata.
@@ -82,7 +82,7 @@ not select a production replacement merely because one call works.
 
 - `apps/web`: Next.js authentication, character configuration, the mobile chat
   view, TanStack text generation/resumption, and call-token issuance.
-- `apps/voice-agent`: a persistent Node.js 24 LiveKit worker. LiveKit owns
+- `apps/voice-agent-experiment`: a persistent Node.js 24 LiveKit worker. LiveKit owns
   browser media transport, turn handling, interruptions, and call text streams.
 - `packages/conversations`: only the contracts and server helpers actually
   used by both apps: validated visible messages, context conversion, owned
@@ -259,7 +259,7 @@ Multiple saved threads remain possible; a thread menu is outside this spike.
   Preserve hard boundaries and fail-closed checking. A memory outage must not
   terminate the call. Any unported extraction behavior blocks a full JS cutover;
   a temporary Python dependency must be explicit in the recommendation.
-- The [local accounting report](../apps/voice-agent/README.md#shadow-call-accounting)
+- The [local accounting report](../apps/voice-agent-experiment/README.md#shadow-call-accounting)
   projects the final charge using the Python clock start, first-speech
   eligibility, duration waiver, and 30-second buckets. Next, compare Python and
   JS on the same simulated-wallet fixtures for periodic metering, low balances,

@@ -248,7 +248,7 @@ keep the isolated project's keys. Next.js permits the configured hostname for
 dev assets. The JS token handler accepts the exact configured origin only in
 development, alongside the direct request origin, so a TLS-terminating proxy
 can pass the origin check without trusting arbitrary forwarded headers. See
-[remote access](../apps/voice-agent/README.md#access-from-another-device).
+[remote access](../apps/voice-agent-experiment/README.md#access-from-another-device).
 
 `/{lang}/dashboard/voice-spike` requires sign-in in local Next.js development.
 Set
@@ -269,7 +269,7 @@ Chat records token usage and calls log projected credits. A hosted pilot
 requires a dedicated worker deployment, a server-side allowlist, and a decision
 on credit settlement and spend limits. If pilot accounts can also use the
 Python call path, enforce one active interaction across both runtimes. See the
-[runbook](../apps/voice-agent/README.md).
+[runbook](../apps/voice-agent-experiment/README.md).
 
 ### Python calls and Next.js chat
 

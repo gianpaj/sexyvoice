@@ -190,7 +190,7 @@
       "includes": [
         "apps/web/tests/**",
         "apps/web/e2e/**",
-        "apps/voice-agent/tests/**"
+        "apps/voice-agent-experiment/tests/**"
       ],
       "linter": {
         "rules": {
