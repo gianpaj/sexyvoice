@@ -1151,6 +1151,10 @@ describe('Python Inworld call on the chat page', () => {
     await screen.findByText('Recover me', {
       selector: '[data-slot="voice-chat-bubble"]',
     });
+    expect(
+      vi.mocked(fetch).mock.calls.filter(([url]) => url === '/api/call-token'),
+    ).toHaveLength(1);
+    expect(room.connect).toHaveBeenCalledTimes(1);
     expect(composer).toHaveValue('');
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(

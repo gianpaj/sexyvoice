@@ -1,12 +1,12 @@
 import { llm } from '@livekit/agents';
 import {
   loadThreadCharacter,
-  replyInstructions,
+  replyContext,
 } from '@sexyvoice/voice-chat/history';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CallThread, committedTurn } from '../src/thread.ts';
+import { CallThread, committedTurn, seedProfile } from '../src/thread.ts';
 
 const turn = (id: string, role: 'user' | 'assistant', content: string) =>
   llm.ChatMessage.create({ id, role, content });
@@ -33,18 +33,26 @@ describe('JS call conversation context', () => {
     } as unknown as SupabaseClient;
     const character = await loadThreadCharacter(db, 'owner', 'character', 'es');
     expect(character?.instructions).toBe('Habla como Mira.');
-    expect(
-      replyInstructions(
-        {
-          character_id: 'character',
-          character_name: 'Mira',
-          uses_default_character: false,
-          language: 'es',
-          scene_instructions: 'En la biblioteca.',
-        },
-        { character: character?.instructions },
-      ),
-    ).toContain('Habla como Mira.');
+    const context = replyContext(
+      {
+        character_id: 'character',
+        uses_default_character: false,
+        language: 'es',
+        scene_instructions: 'En la biblioteca.',
+      },
+      character,
+    );
+    expect(context.instructions).toContain('Habla como Mira.');
+    expect(context.instructions).toContain('Conversation language: es.');
+    const history = new llm.ChatContext();
+    const seeded = seedProfile(history, context.profile);
+    expect(history.items).toHaveLength(0);
+    expect(seeded.items).toHaveLength(1);
+    expect(seeded.items[0]).toMatchObject({
+      role: 'user',
+      content: ['{"character_display_name":"Mira"}'],
+    });
+    expect(committedTurn(seeded.items[0])).toBeNull();
     expect(
       (await loadThreadCharacter(db, 'owner', 'character', 'fr'))?.instructions,
     ).toBe('Speak as Mira.');

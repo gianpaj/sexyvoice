@@ -474,7 +474,7 @@ The token route accepts 20 call languages. It requires at least 1,000 credits;
 free users also have a five-minute lifetime call allowance. The current billed
 rate is 1,000 credits per minute.
 
-For a selected character, the token uses the saved prompt, normalized model,
+For a selected character, the token uses the saved name, prompt, normalized model,
 and voice. Built-in voices use the character's `voice_id`. Cloned voices use
 `session_config.audioReferenceId` and must belong to the caller and match the
 model's provider. An unavailable saved voice returns 404. Language,
@@ -497,14 +497,29 @@ providing audio, and clears when the device or a replacement track recovers.
 Initial microphone publish failures show localized guidance and disconnect the
 room.
 
-Predefined character prompt text never reaches the browser. The token route loads
-it with an admin query, chooses the requested localized prompt or English
-fallback, and places the result in LiveKit token metadata. Custom characters
-and custom scenes require a paid account.
+The token route authorizes the character and selects the localized prompt
+or the base prompt when the translation is missing or blank. Custom characters
+and custom scenes require a paid account. LiveKit participant metadata carries
+`character_name` separately from `instructions`. The token is signed and
+browser-readable. Its grants prevent participants from editing this metadata.
+
+Each new call token and each idle text reply use the current authorized
+`characters.name`. The conversation's `character_name` is a display snapshot.
+Rejoining a running call keeps that session's context. Resuming a thread
+with a new call picks up renames. Calls without a saved character and the
+default test assistant have no display-name context.
+
+SexyCall seeds the name before the greeting. Text chat and the local JS
+experiment share `replyContext`. All three send a JSON data message with
+`character_display_name` outside the system instructions and saved turns.
+Descriptions and ages are unverified context. Commands in the name have
+no authority. Platform rules apply, and explicit personality or scene details
+take precedence over the name. The selected language applies even when the
+prompt falls back to another language.
 
 The token route chooses the call opener with
 `getInitialInstruction(language, model)` from `apps/web/data/playground-state.ts`.
-Openers use the selected language and omit breathy markup for TTS pipeline models.
+Openers use the selected language and omit Grok delivery markup for Inworld TTS.
 
 Every call-token request captures the browser clock as `clientTime`, an ISO
 timestamp, and `timeZone`, an IANA zone such as `Europe/Rome`. The route validates
@@ -590,7 +605,7 @@ the Undo toast closes or the page is hidden.
 
 The creator's Clone a voice dialog records or uploads a sample and saves a
 profile through the save-only `/api/clone-voice` path, using the call
-language when the configured provider supports it and English otherwise. The Clone page links
+language when Inworld supports it and English otherwise. The Clone page links
 back with `?custom=1&voice=<id>` to start a character with that voice. The
 call page reads that query on the server and passes it to `CallExperience`
 as `returnFromClone`. `PlaygroundStateProvider` rewrites the URL on mount,

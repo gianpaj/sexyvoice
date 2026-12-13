@@ -73,9 +73,7 @@ export const languageInitialInstructions: Record<CallLanguage, string> = {
 
 export const defaultLanguage: CallLanguage = 'en';
 
-// `<breathy>` is a Grok realtime cue. Cloned-voice pipelines send the LLM's
-// reply to a TTS model that only reads square-bracket tags, so the LLM must
-// not copy it. Inworld's delivery comes from the agent's steering tag.
+// Grok interprets <breathy> as a delivery cue. Inworld can read it aloud.
 const BREATHY_TAG = /<\/?breathy>/g;
 
 /** The greeting instruction sent to the agent for a call. */

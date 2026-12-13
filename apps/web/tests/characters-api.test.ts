@@ -548,8 +548,8 @@ describe('/api/characters', () => {
 
   // ─── POST: create (happy path) ────────────────────────────────────
   describe('POST: create character', () => {
-    it('creates a character + prompt and returns 201', async () => {
-      const body = validCreateBody();
+    it('stores the display name separately from the unmodified prompt', async () => {
+      const body = validCreateBody({ name: 'Mira, 28, book lover' });
       const res = await POST(makeRequest(body));
       expect(res.status).toBe(201);
       expect(mockGetUser).not.toHaveBeenCalled();
