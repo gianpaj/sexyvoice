@@ -11,35 +11,10 @@ complexity while retaining reliable long mobile calls.
 
 ## Proposal
 
-Evaluate the pinned TanStack live-transcription PR with a Next.js TypeScript
-cascade and Inworld TTS. Keep the production call flow separate. The
-[spike plan](../../../../plans/2026-11-16-nextjs-voice-websocket.md) owns
-experiments, safety bounds, source references and acceptance criteria.
-The [product decision](../feature/2026-11-16-chat-first-conversations.md)
-retains ownership of chat UX, pricing, history and shared-memory requirements.
-
-Vercel WebSockets inherit function duration. A 60-minute logical call needs
-reconnection and external recovery state even with the 30-minute duration beta.
-The upstream PR implements STT; the application still owns turn orchestration,
-playback, cancellation, persistence, memory and billing.
-
-## Probe boundary
-
-The [internal runbook](../../../../apps/web/lib/voice-websocket/README.md) owns the
-wire contract, test configuration and implemented limits. Production is blocked;
-only configured test users can connect. The first probe has connection-local
-history and short leases, so its passing local tests establish neither durable
-recovery nor long-call viability. It reuses the exact Grok 4.20 model through
-TanStack's model-extension API and keeps the unmerged STT code attributed and
-isolated. Memory and customer billing remain production-readiness gates.
-
-Audio uses 24 kHz PCM and waits for each socket write before pulling another
-provider chunk. A five-second stalled write ends the probe. This bounds burst
-buffering and leaves bandwidth for the planned 1 Mbps network experiment;
-48 kHz base64 PCM alone would exceed that profile. Transport completion is not
-a playback acknowledgement. Interrupted history keeps the emitted text prefix
-and excludes late chunks; heard-audio reconciliation requires client playback
-acknowledgements in the mobile experiment.
+The [LiveKit experiment](../../../../plans/2026-11-16-livekit-voice-chat.md)
+compares a persistent JS worker with SexyCall. The [WebSocket proposal](../../../../plans/2026-11-16-nextjs-voice-websocket.md)
+would require recovery across Vercel function deadlines. The local JS
+experiment keeps LiveKit responsible for media and reconnection.
 
 ## JS comparison boundary
 

@@ -222,19 +222,6 @@ without the column, the call page fails to load.
 - `XAI_API_BASE_URL`: optional xAI Batch API REST host override; default
   `https://api.x.ai`.
 
-### Next.js WebSocket voice comparison
-
-The probe reuses `XAI_API_KEY` and `INWORLD_API_KEY` and charges no customer
-credits. Local access requires Supabase sign-in. For a dedicated Preview test,
-set `VOICE_WEBSOCKET_PROBE_ENABLED=true` on that branch and add test users to
-`VOICE_CHAT_PREVIEW_USER_IDS`. Production is blocked.
-
-Local WebSocket tests require Vercel CLI 54.14.2+ and
-`vercel dev`; `next dev` cannot run the upgrade helper. The probe uses a
-300-second function limit and 10–240 second leases. It does not resume after a
-lease expires. See [the runbook](../apps/web/lib/voice-websocket/README.md) and
-[the long-call experiments](../plans/2026-11-16-nextjs-voice-websocket.md).
-
 ### LiveKit voice chat
 
 The internal `/dashboard/voice-spike` chat uses `XAI_API_KEY` in Next.js

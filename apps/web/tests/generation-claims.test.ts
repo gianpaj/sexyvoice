@@ -543,7 +543,6 @@ describe('Generation route claims authentication', () => {
       vi.stubEnv('LIVEKIT_AGENT_NAME', agentName);
       vi.stubEnv('NODE_ENV', 'production');
       vi.stubEnv('VERCEL_ENV', 'production');
-      vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', undefined);
       mocks.getClaims.mockResolvedValue({
         data: { claims: { sub: userId } },
         error: null,
