@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 import type { FeedbackSubmission } from '@/lib/feedback';
 
@@ -314,6 +314,22 @@ test('the Inworld card dials immediately and registers the call UI', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/en/dashboard/call');
   const end = page.getByRole('button', { name: 'End call', exact: true });
+  const call = page.getByTestId('inworld-call-view');
+  const sidebar = call.getByRole('button', { name: 'Toggle Sidebar' });
+  const switchToChat = call.getByRole('button', { name: 'Switch to chat' });
+
+  async function expectAlignedToolbar(chatToggle: Locator) {
+    await expect(chatToggle).toBeVisible();
+    const [sidebarBox, chatBox, endBox] = await Promise.all([
+      sidebar.boundingBox(),
+      chatToggle.boundingBox(),
+      end.boundingBox(),
+    ]);
+    expect(sidebarBox).toEqual({ x: 16, y: chatBox?.y, width: 44, height: 44 });
+    expect(chatBox).toMatchObject({ y: endBox?.y, width: 44, height: 44 });
+    expect(endBox).toMatchObject({ width: 44, height: 44 });
+  }
+
   const tokenRequest = page.waitForRequest(
     (request) =>
       new URL(request.url()).pathname === '/api/call-token' &&
@@ -327,7 +343,7 @@ test('the Inworld card dials immediately and registers the call UI', async ({
       /dashboard\/call\?conversation=[a-f0-9-]{36}$/,
     );
     await tokenRequest;
-    await expect(page.getByTestId('inworld-call-view')).toBeVisible();
+    await expect(call).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Type instead of speaking' }),
     ).toBeEnabled({ timeout: 65_000 });
@@ -344,6 +360,11 @@ test('the Inworld card dials immediately and registers the call UI', async ({
         { timeout: 15_000 },
       )
       .toBe(true);
+    await expectAlignedToolbar(switchToChat);
+    await switchToChat.click();
+    await expectAlignedToolbar(
+      call.getByRole('button', { name: 'Close chat' }),
+    );
   } finally {
     if (await end.isVisible()) await end.click();
   }

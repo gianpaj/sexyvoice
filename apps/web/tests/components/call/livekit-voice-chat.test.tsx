@@ -983,10 +983,6 @@ describe('Python Inworld call on the chat page', () => {
     const modeSwitch = await screen.findByRole('button', {
       name: 'Switch to chat',
     });
-    const sidebarToggle = screen.getByRole('button', {
-      name: 'Toggle Sidebar',
-    });
-    expect(sidebarToggle.parentElement).toBe(modeSwitch.parentElement);
     await waitFor(() => expect(modeSwitch).toBeEnabled());
     expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
     expect(room.localParticipant.publishTrack).toHaveBeenCalledOnce();
@@ -995,9 +991,9 @@ describe('Python Inworld call on the chat page', () => {
     room.localParticipant.performRpc.mockReturnValueOnce(muted.promise);
     fireEvent.click(modeSwitch);
     expect(screen.getByRole('button', { name: 'Close chat' })).toBe(modeSwitch);
-    expect(screen.getByRole('button', { name: 'Toggle Sidebar' })).toBe(
-      sidebarToggle,
-    );
+    expect(
+      screen.getByRole('button', { name: 'Toggle Sidebar' }),
+    ).toBeVisible();
     expect(screen.getByRole('button', { name: 'End call' }).parentElement).toBe(
       modeSwitch.parentElement,
     );
