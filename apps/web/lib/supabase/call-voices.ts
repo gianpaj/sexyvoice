@@ -25,15 +25,21 @@ export async function countSavedCallVoices(userId: string) {
   return count ?? 0;
 }
 
-export async function getOwnedCallVoice(id: string, userId: string) {
+export async function getOwnedCallVoice(
+  id: string,
+  userId: string,
+  purpose: 'use' | 'delete' = 'use',
+) {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const query = supabase
     .from('audio_references')
     .select('id, name, locale, voice_id, provider, sample_url')
     .eq('id', id)
-    .eq('user_id', userId)
-    .eq('provider', 'inworld')
-    .maybeSingle();
+    .eq('user_id', userId);
+  const { data, error } = await (purpose === 'delete'
+    ? query.in('provider', ['inworld', 'mistral'])
+    : query.eq('provider', 'inworld')
+  ).maybeSingle();
   if (error) throw error;
   return data;
 }

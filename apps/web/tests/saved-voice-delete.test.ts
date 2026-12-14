@@ -59,7 +59,7 @@ describe('DELETE /api/audio-references/[id]', () => {
     expect((await request('invalid')).status).toBe(400);
     mocks.owned.mockResolvedValueOnce(null);
     expect((await request()).status).toBe(404);
-    expect(mocks.owned).toHaveBeenLastCalledWith(id, 'owner');
+    expect(mocks.owned).toHaveBeenLastCalledWith(id, 'owner', 'delete');
     expect(mocks.deleteInworld).not.toHaveBeenCalled();
     expect(mocks.rowDelete).not.toHaveBeenCalled();
   });

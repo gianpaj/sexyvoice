@@ -27,6 +27,12 @@ vi.mock('@/lib/redis/audio-url-cache', () => ({
   evictAudioUrlCache: vi.fn(),
 }));
 vi.mock('@/lib/clone/inworld', () => ({ deleteInworldVoice: vi.fn() }));
+const deleteMistralVoice = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/clone/mistral', () => ({
+  getMistralClient: () => ({
+    audio: { voices: { delete: deleteMistralVoice } },
+  }),
+}));
 
 vi.mock('@/lib/stripe/stripe-admin', () => ({
   expireOpenCheckoutSessions: vi.fn(),
@@ -738,7 +744,7 @@ describe('account deletion', () => {
         {
           id: 'legacy',
           sample_url: null,
-          provider: 'inworld',
+          provider: 'mistral',
           voice_id: 'mi-voice',
         },
       ],
@@ -747,7 +753,7 @@ describe('account deletion', () => {
     expect(referenceRead.eq).toHaveBeenCalledWith('user_id', 'user-1');
     expect(deleteFileFromR2).toHaveBeenCalledWith(key);
     expect(deleteInworldVoice).toHaveBeenCalledWith('iw-voice');
-    expect(deleteInworldVoice).toHaveBeenCalledWith('mi-voice');
+    expect(deleteMistralVoice).toHaveBeenCalledWith({ voiceId: 'mi-voice' });
     expect(referenceRead.delete).toHaveBeenCalledTimes(2);
     expect(referenceUpdate.eq.mock.calls).toEqual([
       ['id', id],
@@ -756,6 +762,28 @@ describe('account deletion', () => {
       ['user_id', 'user-1'],
     ]);
   });
+
+  it.each([404, 503])(
+    'handles Mistral cleanup status %i on account deletion',
+    async (statusCode) => {
+      const { referenceRead } = setupAccountDeletion({
+        references: [
+          {
+            id: 'legacy',
+            sample_url: null,
+            provider: 'mistral',
+            voice_id: 'mi-voice',
+          },
+        ],
+      });
+      deleteMistralVoice.mockRejectedValueOnce({ statusCode });
+      await handleDeleteAccountAction({ lang: 'en' });
+      expect(deleteMistralVoice).toHaveBeenCalledWith({ voiceId: 'mi-voice' });
+      expect(referenceRead.delete).toHaveBeenCalledTimes(
+        statusCode === 404 ? 1 : 0,
+      );
+    },
+  );
 
   it('retains the sample URL for cleanup retry if R2 deletion fails', async () => {
     const id = '11111111-1111-4111-8111-111111111111';
@@ -797,7 +825,7 @@ describe('account deletion', () => {
           id,
           sample_url: `https://files.sexyvoice.ai/${key}`,
           provider: 'inworld',
-          voice_id: 'mi-voice',
+          voice_id: 'iw-voice',
         },
       ],
     });

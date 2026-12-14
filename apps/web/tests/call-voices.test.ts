@@ -23,7 +23,10 @@ import {
   usesCallVoice,
   withCallVoice,
 } from '@/lib/call-voices';
-import { resolveCallVoice } from '@/lib/supabase/call-voices';
+import {
+  getOwnedCallVoice,
+  resolveCallVoice,
+} from '@/lib/supabase/call-voices';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -34,6 +37,22 @@ beforeEach(() => {
 });
 
 describe('call voice resolution', () => {
+  it('allows the owner to delete a legacy profile', async () => {
+    const legacy = { id: 'legacy', provider: 'mistral', voice_id: 'mi-voice' };
+    maybeSingle.mockResolvedValueOnce({ data: legacy, error: null });
+    expect(await getOwnedCallVoice('legacy', 'owner', 'delete')).toEqual(
+      legacy,
+    );
+    expect(eq.mock.calls).toEqual([
+      ['id', 'legacy'],
+      ['user_id', 'owner'],
+    ]);
+    expect(providerFilter).toHaveBeenCalledWith('provider', [
+      'inworld',
+      'mistral',
+    ]);
+  });
+
   it('rejects a saved voice for Grok', async () => {
     expect(
       await resolveCallVoice(
