@@ -1,0 +1,19 @@
+# Snyk (https://docs.snyk.io/manage-risk/policies/the-.snyk-file)
+version: v1.25.0
+ignore:
+  SNYK-JS-PROTOBUFJS-23786811:
+    - '@google/genai > protobufjs':
+        reason: >-
+          No fixed protobufjs release. @google/genai loads protobufjs only from
+          its tokenizer/node export, which we never import, and that export
+          uses protobufjs/minimal, which has no Root.fromJSON.
+        expires: 2027-03-08T00:00:00.000Z
+        created: 2026-12-08T00:00:00.000Z
+  SNYK-JS-NODEFETCH-23982455:
+    - '@google/genai > google-auth-library > gaxios > node-fetch':
+        reason: >-
+          No fixed node-fetch release. @google/genai calls google-auth-library
+          only without an API key; every GoogleGenAI client here passes one.
+        expires: 2027-03-08T00:00:00.000Z
+        created: 2026-12-08T00:00:00.000Z
+patch: {}
