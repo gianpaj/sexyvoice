@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode, Ref } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { Preset } from '@/data/presets';
 import {
   type CallRecordingFiles,
@@ -64,6 +65,8 @@ interface InworldCallViewProps {
 const round =
   'flex size-[clamp(44px,15vw,58px)] shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 disabled:opacity-50';
 const control = `${round} border border-[#242c52] bg-[#161d3b] text-slate-100 hover:bg-[#242c52]`;
+const headerControl =
+  'size-11 shrink-0 rounded-full border border-[#c3b6ff]/30 bg-[#c3b6ff]/10 text-[#c3b6ff] hover:bg-[#c3b6ff]/20 hover:text-[#c3b6ff] [&_svg]:size-5';
 
 export function InworldCallView({
   active,
@@ -105,25 +108,27 @@ export function InworldCallView({
 
   return (
     <InworldCallFrame
-      className={cn(
-        'max-lg:px-3',
-        typing
-          ? 'max-lg:pb-3'
-          : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]',
-      )}
+      className={
+        typing ? 'max-lg:pb-3' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+      }
       testId="inworld-call-view"
     >
       <header
         className={cn(
-          'flex shrink-0 items-center justify-end gap-2 px-4 max-lg:-mx-3 max-lg:border-b max-lg:py-3',
+          'flex shrink-0 items-center justify-end gap-2 px-4 max-lg:border-b max-lg:py-2',
           typing
             ? 'border-b border-[#3c3270] text-[#c3b6ff] lg:bg-[#1b1636]'
             : 'max-lg:border-transparent',
         )}
+        data-inworld-call-header
       >
+        <SidebarTrigger
+          className={cn(headerControl, 'lg:hidden', !typing && 'mr-auto')}
+          type="button"
+        />
         {typing ? (
           <span
-            className="mr-auto inline-flex items-center gap-2 text-xs"
+            className="mr-auto inline-flex min-w-0 items-center gap-2 text-xs"
             role="status"
           >
             {muted ? (
@@ -138,7 +143,7 @@ export function InworldCallView({
         )}
         <Button
           aria-label={t(typing ? 'closeChat' : 'switchToChat')}
-          className="size-11 shrink-0 rounded-full border border-[#c3b6ff]/30 bg-[#c3b6ff]/10 text-[#c3b6ff] hover:bg-[#c3b6ff]/20 hover:text-[#c3b6ff] [&_svg]:size-5"
+          className={headerControl}
           disabled={disabled}
           onClick={typing ? onReturnToVoice : onType}
           size="icon"
@@ -163,7 +168,7 @@ export function InworldCallView({
         </Button>
       </header>
       {typing ? (
-        <div className="flex shrink-0 items-center gap-3 px-5 py-4">
+        <div className="flex shrink-0 items-center gap-3 p-4 lg:px-5">
           <CharacterAvatar
             image={preset.image}
             name={preset.name}
