@@ -191,7 +191,7 @@ Reason:
 
 The call page and layout use server-side fixtures from `lib/e2e-mocks.ts`
 when `isE2E()` is true. These fix public character order and descriptions,
-call voices, saved Mistral and Inworld voices for paid users, and credit
+call voices, saved Inworld voices for paid users, and credit
 transactions.
 Custom characters start empty. Authentication still runs.
 
