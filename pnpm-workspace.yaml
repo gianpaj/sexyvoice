@@ -37,7 +37,7 @@ catalog:
   "ai": "6.0.289"
   "effective-progress": "0.12.0"
   "effect": "4.0.0"
-  "next": "16.5.0"
+  "next": "16.5.1"
   "postcss": "8.5.34"
   "react": "19.3.1"
   "react-dom": "19.3.1"

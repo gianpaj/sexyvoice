@@ -161,7 +161,11 @@ export default function DashboardUI({
         <DashboardAnalytics lang={lang} userId={userId} />
         <NavigationPending pending={isNavigating} />
         <Sidebar collapsible="icon">
-          <SidebarHeader>
+          <SidebarHeader className="flex-row">
+            <SidebarTrigger
+              className="bg-accent border-border ml-2 hidden size-11 shrink-0 rounded-full border in-data-[mobile=true]:in-[body:has([data-inworld-call-header])]:inline-flex [&_svg]:size-5"
+              type="button"
+            />
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
@@ -238,7 +242,7 @@ export default function DashboardUI({
 
         <div className="group/dashboard relative flex min-w-0 flex-1 flex-col">
           <div
-            className="bg-background max-lg:group-[:has([data-inworld-call-frame]):not(:has([data-dashboard-banner]))]/dashboard:bg-inworld-call sticky top-0 z-30 flex h-12 items-center border-b px-4 shadow-sm group-has-data-dashboard-banner/dashboard:absolute group-has-[[data-dashboard-banner]]/dashboard:left-0 group-has-[[data-dashboard-banner]]/dashboard:size-11 group-has-[[data-dashboard-banner]]/dashboard:border-0 group-has-[[data-dashboard-banner]]/dashboard:bg-transparent group-has-[[data-dashboard-banner]]/dashboard:px-0 group-has-[[data-dashboard-banner]]/dashboard:shadow-none sm:px-6 lg:hidden"
+            className="bg-background max-lg:group-[:has([data-inworld-call-frame]):not(:has([data-dashboard-banner]))]/dashboard:bg-inworld-call sticky top-0 z-30 flex h-12 items-center border-b px-4 shadow-sm group-has-data-dashboard-banner/dashboard:absolute group-has-data-inworld-call-header/dashboard:hidden group-has-[[data-dashboard-banner]]/dashboard:left-0 group-has-[[data-dashboard-banner]]/dashboard:size-11 group-has-[[data-dashboard-banner]]/dashboard:border-0 group-has-[[data-dashboard-banner]]/dashboard:bg-transparent group-has-[[data-dashboard-banner]]/dashboard:px-0 group-has-[[data-dashboard-banner]]/dashboard:shadow-none sm:px-6 lg:hidden"
             id="dashboard-mobile-header"
           >
             <SidebarTrigger className="size-11 lg:hidden" />

@@ -61,7 +61,7 @@
     "@livekit/protocol": "1.53.0",
     "@lobehub/streamdown": "1.4.7",
     "@mistralai/mistralai": "^2.7.0",
-    "@next/bundle-analyzer": "16.5.0",
+    "@next/bundle-analyzer": "16.5.1",
     "@sentry/nextjs": "10.75.2",
     "@sexyvoice/voice-chat": "workspace:*",
     "@supabase-cache-helpers/postgrest-react-query": "^1.13.9",
@@ -142,7 +142,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@vitest/coverage-v8": "4.1.11",
+    "@vitest/coverage-v8": "4.1.12",
     "dotenv": "16.6.1",
     "ioredis": "5.10.1",
     "jsdom": "28.1.0",
@@ -150,7 +150,7 @@
     "postcss": "catalog:",
     "redis-memory-server": "0.16.0",
     "typescript": "catalog:",
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   },
   "engines": {
     "node": "24.x"
