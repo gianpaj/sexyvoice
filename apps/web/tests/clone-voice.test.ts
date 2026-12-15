@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/clone-voice/route';
 import { InworldRequestError } from '@/lib/clone/inworld';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { CLONING_FILE_MAX_SIZE } from '@/lib/supabase/constants';
 // biome-ignore lint/performance/noNamespaceImport: tests mock several query exports as one module
 import * as queries from '@/lib/supabase/queries';
@@ -217,6 +218,46 @@ describe('Clone Voice API Route', () => {
     });
     expect(mockReplicateRun).not.toHaveBeenCalled();
     expect(queries.reduceCredits).not.toHaveBeenCalled();
+  });
+
+  it('returns 503 without retrying or saving when Inworld returns a null voice', async () => {
+    const { captureException, logger } = await import('@sentry/nextjs');
+    vi.stubEnv('CALL_CLONE_PROVIDER', 'inworld');
+    vi.stubEnv('INWORLD_API_KEY', 'test-key');
+    vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
+    const { saveInworldVoice } = await vi.importActual<
+      typeof import('@/lib/clone/inworld')
+    >('@/lib/clone/inworld');
+    mockSaveInworldVoice.mockImplementationOnce(saveInworldVoice);
+    const clone = vi.fn(() => HttpResponse.json({ voice: null }));
+    server.use(
+      http.post('https://api.inworld.ai/voices/v1/voices:clone', clone),
+    );
+    const form = createFormDataWithAudio('');
+    form.set('saveVoiceName', 'My voice');
+    form.set('voiceConsent', 'true');
+    const response = await POST(
+      new Request('http://localhost/api/clone-voice', {
+        method: 'POST',
+        body: form,
+      }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      code: 'PROVIDER_UNAVAILABLE',
+      details: { provider: 'Inworld' },
+    });
+    expect(clone).toHaveBeenCalledTimes(1);
+    expect(createAdminClient).not.toHaveBeenCalled();
+    expect(mockUploadFileToR2).not.toHaveBeenCalled();
+    expect(captureException).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith('Inworld voice request failed', {
+      extra: {
+        errorMessage: 'Inworld returned an invalid clone response',
+        status: 200,
+      },
+    });
   });
 
   it('asks for a different recording when Inworld rejects the sample', async () => {
