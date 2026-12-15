@@ -115,9 +115,14 @@ function resolveBanner(
   };
 }
 
-export function resolveActiveBanner(
+/**
+ * Every banner the page may show, highest priority first. Static pages cannot
+ * read dismissal cookies, so `<Banner>` picks the first one the visitor has
+ * not dismissed.
+ */
+export function resolveActiveBanners(
   options: ResolveActiveBannerOptions,
-): ResolvedBanner | null {
+): ResolvedBanner[] {
   const dismissedCookieKeys = new Set(options.dismissedCookieKeys ?? []);
   const activeBannerIds = [
     getActivePromoBannerId(),
@@ -141,5 +146,5 @@ export function resolveActiveBanner(
     )
     .sort((a, b) => b.priority - a.priority);
 
-  return resolvedBanners[0]?.banner || null;
+  return resolvedBanners.map(({ banner }) => banner);
 }

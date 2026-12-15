@@ -15,49 +15,35 @@ import { defaultSessionConfig } from '@/data/default-config';
 import {
   type CallLanguage,
   defaultPlaygroundState,
-  languageInitialInstructions,
   type PlaygroundState,
 } from '@/data/playground-state';
 import type { Preset } from '@/data/presets';
+import { getPresetInstructions } from '@/lib/characters';
 import { createPlaygroundStateHelpers } from '@/lib/playground-state-helpers';
 
-/**
- * Resolves the best instructions for a given character and language.
- *
- * Priority:
- * 1. Character localizedInstructions for the specific language
- * 2. Preset's default instructions field (fallback)
- */
 function resolveInstructions(
   characterId: string,
   language: CallLanguage,
   allPresets: Preset[],
 ): string {
-  // Find the preset
-  const preset = allPresets.find((p) => p.id === characterId);
-
-  // 1. Custom character localizedInstructions
-  if (preset?.localizedInstructions?.[language] !== undefined) {
-    return preset.localizedInstructions[language] as string;
-  }
-
-  // 3. Fallback to preset's default instructions
-  return preset?.instructions || '';
+  return getPresetInstructions(
+    allPresets.find((p) => p.id === characterId),
+    language,
+  );
 }
 
 // Define action types and payloads
 type Action =
-  | {
-      type: 'SET_SESSION_CONFIG';
-      payload: Partial<PlaygroundState['sessionConfig']>;
-    }
-  | { type: 'SET_INSTRUCTIONS'; payload: string }
   | { type: 'SET_SCENE_INSTRUCTIONS'; payload: string }
   | { type: 'SET_SELECTED_PRESET_ID'; payload: string | null }
   | { type: 'SET_SELECTED_SCENE_ID'; payload: string | null }
   | { type: 'SET_MEMORY'; payload: boolean }
   | { type: 'SAVE_CUSTOM_CHARACTER'; payload: Preset }
   | { type: 'DELETE_CUSTOM_CHARACTER'; payload: string }
+  | {
+      type: 'RESTORE_CUSTOM_CHARACTER';
+      payload: { index: number; preset: Preset };
+    }
   | { type: 'SET_LANGUAGE'; payload: CallLanguage };
 
 // Create the reducer function
@@ -66,19 +52,6 @@ function playgroundStateReducer(
   action: Action,
 ): PlaygroundState {
   switch (action.type) {
-    case 'SET_SESSION_CONFIG':
-      return {
-        ...state,
-        sessionConfig: {
-          ...state.sessionConfig,
-          ...action.payload,
-        },
-      };
-    case 'SET_INSTRUCTIONS':
-      return {
-        ...state,
-        instructions: action.payload,
-      };
     case 'SET_SCENE_INSTRUCTIONS':
       return {
         ...state,
@@ -133,41 +106,17 @@ function playgroundStateReducer(
         memory: action.payload,
       };
     case 'SAVE_CUSTOM_CHARACTER': {
-      const language = state.language;
-      const existingCharacter = state.customCharacters.find(
-        (c) => c.id === action.payload.id,
+      const updatedPreset = action.payload;
+
+      const exists = state.customCharacters.some(
+        (character) => character.id === updatedPreset.id,
       );
-
-      // Build updated localizedInstructions
-      const existingLocalized =
-        existingCharacter?.localizedInstructions ||
-        action.payload.localizedInstructions ||
-        {};
-      const updatedLocalized: Partial<Record<string, string>> = {
-        ...existingLocalized,
-        [language]: action.payload.instructions,
-      };
-
-      // If saving in English, also update the default instructions field
-      const updatedPreset: Preset = {
-        ...action.payload,
-        instructions:
-          language === 'en'
-            ? action.payload.instructions
-            : existingCharacter?.instructions || action.payload.instructions,
-        localizedInstructions: updatedLocalized,
-      };
-
-      const updatedCharacters = state.customCharacters.map((character) =>
-        character.id === updatedPreset.id ? updatedPreset : character,
-      );
-      if (
-        !updatedCharacters.some(
-          (character) => character.id === updatedPreset.id,
-        )
-      ) {
-        updatedCharacters.push(updatedPreset);
-      }
+      // Newest first, matching getUserCallCharacters.
+      const updatedCharacters = exists
+        ? state.customCharacters.map((character) =>
+            character.id === updatedPreset.id ? updatedPreset : character,
+          )
+        : [updatedPreset, ...state.customCharacters];
       return {
         ...state,
         customCharacters: updatedCharacters,
@@ -181,6 +130,17 @@ function playgroundStateReducer(
         ...state,
         customCharacters: updatedCharacters,
       };
+    }
+    case 'RESTORE_CUSTOM_CHARACTER': {
+      const { index, preset } = action.payload;
+      if (state.customCharacters.some((c) => c.id === preset.id)) return state;
+      const customCharacters = [...state.customCharacters];
+      customCharacters.splice(
+        Math.min(index, customCharacters.length),
+        0,
+        preset,
+      );
+      return { ...state, customCharacters };
     }
     case 'SET_LANGUAGE': {
       const newLanguage = action.payload;
@@ -199,9 +159,6 @@ function playgroundStateReducer(
 
       return {
         ...state,
-        initialInstruction:
-          languageInitialInstructions[newLanguage] ||
-          languageInitialInstructions.en,
         instructions: newInstructions,
         language: newLanguage,
       };
@@ -272,12 +229,10 @@ export const PlaygroundStateProvider = ({
     mergedInitialState,
   );
 
+  // Re-selecting reloads the prompt and session config from the stored
+  // preset, which picks up a character that was just saved.
   const selectPreset = (presetId: string | null) => {
-    // Re-selecting the current character would reload its instructions and
-    // session config from the stored preset, discarding unsaved edits.
-    if (presetId !== state.selectedPresetId) {
-      dispatch({ payload: presetId, type: 'SET_SELECTED_PRESET_ID' });
-    }
+    dispatch({ payload: presetId, type: 'SET_SELECTED_PRESET_ID' });
     helpers.updateBrowserUrl(presetId);
   };
 

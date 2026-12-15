@@ -23,13 +23,13 @@ export function ModelSelector({ value, onChange, disabled }: Props) {
   return (
     <div className="space-y-2">
       <label
-        className="font-medium text-foreground text-sm"
+        className="text-foreground text-sm font-medium"
         htmlFor="model-select"
       >
         {t('label')}
       </label>
       <Select disabled={disabled} onValueChange={onChange} value={value}>
-        <SelectTrigger className="w-full bg-muted/30" id="model-select">
+        <SelectTrigger className="bg-muted/30 w-full" id="model-select">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

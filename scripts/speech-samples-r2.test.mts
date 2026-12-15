@@ -10,6 +10,7 @@ import {
   type S3Client,
 } from '@aws-sdk/client-s3';
 
+import { sha256 } from './lib/files.mts';
 import {
   planSampleUploads,
   type UploadManifest,
@@ -22,7 +23,6 @@ import {
   readSampleCatalog,
   readVerifiedSample,
   type SampleManifest,
-  sha256,
 } from './lib/speech-samples.mts';
 import {
   prepareVoiceCatalogSql,
@@ -137,6 +137,17 @@ test('catalog contains 11 Gemini identities and one voice per available Spanish 
     assert.equal(new Set(regional.map((voice) => voice.kind)).size, count);
     assert.ok(regional.every((voice) => voice.provider.accent === accent));
   }
+});
+
+test('accepts custom voice IDs and rejects unsafe provider names', () => {
+  assert.doesNotThrow(() =>
+    assertSampleVoice({ ...sample, name: 'voice_1n3ne2q96iaf' }),
+  );
+  for (const name of ['_voice', 'voice/1', 'voice.1'])
+    assert.throws(
+      () => assertSampleVoice({ ...sample, name }),
+      /Invalid provider voice/,
+    );
 });
 
 test('rejects Catalan, path traversal, and duplicate destinations', () => {

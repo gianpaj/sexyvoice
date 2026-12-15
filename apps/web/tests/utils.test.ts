@@ -10,9 +10,24 @@ import {
   estimateCredits,
   estimateGrokCredits,
   formatDate,
+  getDollarCost,
   getTtsProvider,
   nanoid,
 } from '../lib/utils';
+
+describe('getDollarCost', () => {
+  test('estimates Voxtral costs using the selected model', () => {
+    const text = 'a'.repeat(1000);
+    expect(getDollarCost('mistral', undefined, text)).toBe(0.016);
+    expect(
+      getDollarCost('mistral', undefined, text, 'voxtral-mini-tts-3-0'),
+    ).toBe(0.013);
+  });
+
+  test('preserves the unknown cost for missing text', () => {
+    expect(getDollarCost('mistral')).toBe(-1);
+  });
+});
 
 // This model costs approximately $0.015 to run on Replicate, or 66 runs per $1
 //
@@ -77,82 +92,20 @@ describe('estimateCredits', () => {
     expect(credits).toBe(100); // 27 characters = 1 bucket
   });
 
-  test('should charge free users roughly double for Gemini 3.1 voices', () => {
-    const text =
-      'This is a longer sentence that should take more time to speak';
-    const paid = estimateCredits(text, 'achernar', 'gpro31', true);
-    const free = estimateCredits(text, 'achernar', 'gpro31', false);
-    // Free users run the full Gemini 3.1 model (twice the cost of the 2.5
-    // Flash model that gpro voices are downgraded to), so they pay double.
-    // ceil() can shift the result by at most 1 credit either side of 2x.
-    expect(free).toBeGreaterThan(paid);
-    expect(free).toBeGreaterThanOrEqual(paid * 2 - 1);
-    expect(free).toBeLessThanOrEqual(paid * 2);
-  });
-
-  test('should not change Gemini 2.5 (gpro) pricing by tier', () => {
-    const text =
-      'This is a longer sentence that should take more time to speak';
-    const paid = estimateCredits(text, 'kore', 'gpro', true);
-    const free = estimateCredits(text, 'kore', 'gpro', false);
-    expect(free).toBe(paid);
+  test('prices Gemini 3.8 estimates in billed tokens', () => {
+    // 18 characters: 23 tokens per request plus 2.5 per character.
+    expect(estimateCredits('Vamos paso a paso.', 'kore', 'gpro38')).toBe(
+      calculateCreditsFromTokens(68),
+    );
   });
 });
 
 describe('calculateCreditsFromTokens', () => {
-  test('should convert tokens to credits at the base rate', () => {
+  test('converts tokens at the base rate', () => {
     expect(calculateCreditsFromTokens(100)).toBe(Math.ceil(100 * 1.1));
   });
-
-  test('should clamp negative token counts to zero', () => {
+  test('clamps negative token counts to zero', () => {
     expect(calculateCreditsFromTokens(-50)).toBe(0);
-  });
-
-  test('should charge free users double for Gemini 3.1 voices', () => {
-    expect(
-      calculateCreditsFromTokens(100, { model: 'gpro31', userHasPaid: false }),
-    ).toBe(Math.ceil(100 * 1.1 * 2));
-  });
-
-  test('should not double credits for paid Gemini 3.1 users', () => {
-    expect(
-      calculateCreditsFromTokens(100, { model: 'gpro31', userHasPaid: true }),
-    ).toBe(calculateCreditsFromTokens(100));
-  });
-
-  test('should not double credits for Gemini 2.5 (gpro) voices', () => {
-    expect(
-      calculateCreditsFromTokens(100, { model: 'gpro', userHasPaid: false }),
-    ).toBe(calculateCreditsFromTokens(100));
-  });
-
-  test.each(['gpro38', 'gemini-3.8-flash-tts'])(
-    'should not surcharge free users for Gemini 3.8 (%s)',
-    (model) => {
-      expect(
-        calculateCreditsFromTokens(100, { model, userHasPaid: false }),
-      ).toBe(calculateCreditsFromTokens(100));
-    },
-  );
-
-  test('should double credits when billed against the resolved 3.1 model id', () => {
-    expect(
-      calculateCreditsFromTokens(100, {
-        model: 'gemini-3.1-flash-tts-preview',
-        userHasPaid: false,
-      }),
-    ).toBe(Math.ceil(100 * 1.1 * 2));
-  });
-
-  test('should not surcharge a free 3.1 request that fell back to 2.5 Flash', () => {
-    // The deduction bills against the model that actually ran; a 2.5 Flash
-    // fallback must stay at 1× even for a free user.
-    expect(
-      calculateCreditsFromTokens(100, {
-        model: 'gemini-2.5-flash-preview-tts',
-        userHasPaid: false,
-      }),
-    ).toBe(calculateCreditsFromTokens(100));
   });
 });
 
@@ -214,7 +167,7 @@ describe('calculateGeminiTtsDollarAmount', () => {
 
 describe('getTtsProvider', () => {
   test('returns gemini for gpro', () => {
-    expect(getTtsProvider('gpro')).toBe('gemini');
+    expect(getTtsProvider('gpro38')).toBe('gemini');
   });
 
   test('returns grok for xai', () => {

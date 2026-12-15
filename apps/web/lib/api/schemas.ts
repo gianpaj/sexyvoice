@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import {
+  TTS_MODEL_CATALOG,
+  type TtsCatalogModel,
+} from '@/lib/tts/model-catalog';
+
 export const ErrorTypeSchema = z.enum([
   'invalid_request_error',
   'authentication_error',
@@ -22,13 +27,9 @@ export const ErrorResponseSchema = z.object({
   }),
 });
 
-const ExternalApiModelSchema = z.enum([
-  'gpro',
-  'gpro31',
-  'gpro38',
-  'orpheus',
-  'xai',
-]);
+const ExternalApiModelSchema = z.enum(
+  Object.keys(TTS_MODEL_CATALOG) as TtsCatalogModel[],
+);
 
 export const VoiceGenerationRequestSchema = z
   .strictObject({
@@ -37,7 +38,7 @@ export const VoiceGenerationRequestSchema = z
       .min(1)
       .max(1000)
       .describe(
-        'The text to synthesize (max 1000 chars for gpro/gpro31/gpro38/xai, 500 for orpheus)',
+        'The text to synthesize (max 1000 chars for gpro38/xai, 500 for orpheus)',
       ),
     model: ExternalApiModelSchema.optional().describe(
       'The voice model to use when selecting a voice by name. Omit when using voiceId.',
@@ -71,7 +72,7 @@ export const VoiceGenerationRequestSchema = z
       .max(2)
       .optional()
       .describe(
-        'Sampling temperature for Gemini voices (gpro/gpro31/gpro38). Range 0-2; higher is more expressive. Ignored by other models.',
+        'Sampling temperature for Gemini voices (gpro38). Range 0-2; higher is more expressive. Ignored by other models.',
       ),
     voice: z
       .string()
@@ -119,8 +120,6 @@ export const VoiceGenerationRequestSchema = z
     }
   });
 
-export const VoiceGenerationRequestOpenApiSchema = VoiceGenerationRequestSchema;
-
 export const VoiceGenerationResponseSchema = z.object({
   credits_remaining: z
     .number()
@@ -139,11 +138,11 @@ export const VoiceGenerationResponseSchema = z.object({
   }),
 });
 
-export const VoiceInfoSchema = z.object({
+const VoiceInfoSchema = z.object({
   formats: z.array(z.enum(['wav', 'mp3'])),
   id: z.string(),
   language: z.string(),
-  model: z.enum(['gpro', 'gpro31', 'gpro38', 'orpheus', 'xai']),
+  model: ExternalApiModelSchema,
   name: z.string(),
   supports_style: z
     .boolean()
@@ -154,8 +153,8 @@ export const VoicesResponseSchema = z.object({
   data: z.array(VoiceInfoSchema),
 });
 
-export const ModelInfoSchema = z.object({
-  id: z.enum(['gpro', 'gpro31', 'gpro38', 'orpheus', 'xai']),
+const ModelInfoSchema = z.object({
+  id: ExternalApiModelSchema,
   max_input_length: z.number().int().positive(),
   name: z.string(),
   supported_formats: z.array(z.enum(['wav', 'mp3'])),
@@ -165,7 +164,7 @@ export const ModelsResponseSchema = z.object({
   data: z.array(ModelInfoSchema),
 });
 
-export const BillingTransactionSchema = z.object({
+const BillingTransactionSchema = z.object({
   amount: z.number(),
   created_at: z.string(),
   description: z.string(),

@@ -43,7 +43,7 @@ export function GenerateButton({
       ) : (
         <span className="flex items-center gap-2">
           {ctaText}
-          <span className="rounded-sm border border-gray-400 p-1 text-gray-300 text-xs opacity-70">
+          <span className="rounded-sm border border-gray-400 p-1 text-xs text-gray-300 opacity-70">
             {shortcutKey}
           </span>
         </span>

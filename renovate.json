@@ -5,6 +5,32 @@
     {
       "groupName": "AI SDK",
       "matchPackageNames": ["ai", "/^@ai-sdk\\//"]
+    },
+    {
+      "groupName": "LiveKit web SDKs",
+      "matchFileNames": ["apps/web/package.json"],
+      "matchPackageNames": [
+        "livekit-client",
+        "livekit-server-sdk",
+        "/^@livekit\\//"
+      ],
+      "prPriority": 5,
+      "schedule": ["* 0-9 * * 1"],
+      "addLabels": ["needs-call-test"],
+      "prBodyNotes": [
+        "Before merging, make a test call on the Vercel preview and confirm the sexycall agent joins."
+      ]
+    },
+    {
+      "groupName": "LiveKit voice worker",
+      "matchFileNames": ["apps/voice-agent/package.json"],
+      "matchPackageNames": ["/^@livekit\\//"],
+      "prPriority": 5,
+      "schedule": ["* 0-9 * * 1"],
+      "addLabels": ["needs-call-test"],
+      "prBodyNotes": [
+        "Regenerate the @livekit/agents-plugin-xai patch for the new version before merging."
+      ]
     }
   ]
 }

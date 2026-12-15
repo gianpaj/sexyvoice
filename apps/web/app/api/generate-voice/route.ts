@@ -1,24 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import {
-  FinishReason,
-  type GenerateContentConfig,
-  type GenerateContentResponse,
-  GoogleGenAI,
-} from '@google/genai';
+import { type GenerateContentResponse, GoogleGenAI } from '@google/genai';
 // biome-ignore lint/performance/noNamespaceImport: keep Sentry imports consistent with its Next.js integration
 import * as Sentry from '@sentry/nextjs';
 import { Redis } from '@upstash/redis';
 import { after, NextResponse } from 'next/server';
-import Replicate, { type Prediction } from 'replicate';
+import type { Prediction } from 'replicate';
 
-import {
-  estimateTokenCount,
-  extractInlineAudio,
-  GEMINI_STREAMING_ENABLED,
-  getCharactersLimit,
-  getGeminiCombinedTokenLimit,
-  getGeminiStyleCharacterLimit,
-} from '@/lib/ai';
+import { getCharactersLimit, getGeminiStyleCharacterLimit } from '@/lib/ai';
 import { calculateGenerateApiDollarAmount } from '@/lib/api/pricing';
 import { convertToWav, generateHash, resolveDurationString } from '@/lib/audio';
 import { APIErrorResponse } from '@/lib/error-ts';
@@ -32,15 +20,16 @@ import {
   isTransientProviderFailure,
   type ProviderId,
 } from '@/lib/provider-errors';
+import { settleReservedCredits } from '@/lib/reserved-credits';
 import { CANCELLED_CHARGE_FLOW } from '@/lib/sentry/server-filters';
 import { uploadFileToR2 } from '@/lib/storage/upload';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import {
+  getActiveOwnedAudioFileId,
   getCredits,
   getVoiceById,
   hasUserPaid,
   insertUsageEvent,
-  isFreemiumUserOverLimit,
   isInsufficientCreditsError,
   reduceCredits,
   reduceCreditsUpTo,
@@ -48,20 +37,18 @@ import {
   saveAudioFile,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
   buildGeminiTtsContents,
-  buildGeminiTtsPrompt,
   resolveGeminiTtsModel,
 } from '@/lib/tts/gemini-prompt';
 import {
-  classifyGeminiTtsResponse,
   geminiOutcomeToErrorCode,
+  readGeminiTtsResponse,
 } from '@/lib/tts/gemini-response';
-import {
-  mergeGeminiUsage,
-  trackGeminiGeneration,
-  trackGeminiStream,
-} from '@/lib/tts/gemini-usage';
+import { trackGeminiGeneration } from '@/lib/tts/gemini-usage';
+import { isActiveTtsModel } from '@/lib/tts/models';
+import { requestReplicateTts } from '@/lib/tts/replicate';
 import { generateXaiTts, normalizeXaiTtsSpeed } from '@/lib/tts/xai';
 import {
   calculateCreditsFromTokens,
@@ -78,13 +65,6 @@ import {
   isGoogleQuotaError,
   isGoogleTransientProviderError,
 } from '@/utils/google-rpc-status';
-import {
-  buildGeminiTtsConfig,
-  convertAudioChunksToWav,
-  createSseEvent,
-  extractGeminiStreamAudioChunk,
-  SSE_HEADERS,
-} from './gemini-tts';
 
 const { logger, captureException } = Sentry;
 
@@ -190,86 +170,87 @@ async function refundReservedCredits({
 async function reconcileReservedCredits({
   actualCredits,
   context,
+  model,
   reservedCredits,
   userId,
 }: {
   actualCredits: number;
   context: string;
+  model: string;
   reservedCredits: number;
   userId: string;
 }): Promise<number> {
-  if (actualCredits === reservedCredits) {
-    return reservedCredits;
-  }
+  const { creditsDebited, failure, uncollectedCredits } =
+    await settleReservedCredits({
+      actualCredits,
+      debitUpTo: (amount) => reduceCreditsUpTo({ amount, userId }),
+      refund: (amount) => restoreCredits({ amount, userId }),
+      reservedCredits,
+    });
 
-  if (actualCredits < reservedCredits) {
-    const refundAmount = reservedCredits - actualCredits;
-    try {
-      await restoreCredits({ amount: refundAmount, userId });
-      return actualCredits;
-    } catch (refundError) {
+  if (failure) {
+    const errorMessage =
+      failure.error instanceof Error
+        ? failure.error.message
+        : String(failure.error);
+    if (failure.operation === 'refund') {
       logger.error('Failed to refund unused reserved credits', {
         extra: {
           actualCredits,
           context,
-          errorMessage:
-            refundError instanceof Error
-              ? refundError.message
-              : String(refundError),
-          refundAmount,
+          errorMessage,
+          refundAmount: failure.amount,
           reservedCredits,
         },
         user: { id: userId },
       });
-      captureException(refundError, {
-        extra: { actualCredits, context, refundAmount, reservedCredits },
-        user: { id: userId },
-      });
-      return reservedCredits;
-    }
-  }
-
-  const additionalCredits = actualCredits - reservedCredits;
-  try {
-    const additionalCreditsDebited = await reduceCreditsUpTo({
-      amount: additionalCredits,
-      userId,
-    });
-    const totalCreditsDebited = reservedCredits + additionalCreditsDebited;
-
-    if (additionalCreditsDebited < additionalCredits) {
-      logger.warn('Partially debited additional reserved credits', {
+      captureException(failure.error, {
         extra: {
           actualCredits,
-          additionalCredits,
-          additionalCreditsDebited,
+          context,
+          refundAmount: failure.amount,
+          reservedCredits,
+        },
+        user: { id: userId },
+      });
+    } else {
+      logger.error('Failed to debit additional reserved credits', {
+        extra: {
+          actualCredits,
+          additionalCredits: failure.amount,
+          context,
+          errorMessage,
+          reservedCredits,
+        },
+        user: { id: userId },
+      });
+      captureException(failure.error, {
+        extra: {
+          actualCredits,
+          additionalCredits: failure.amount,
           context,
           reservedCredits,
-          totalCreditsDebited,
         },
         user: { id: userId },
       });
     }
-
-    return totalCreditsDebited;
-  } catch (debitError) {
-    logger.error('Failed to debit additional reserved credits', {
+  } else if (uncollectedCredits > 0) {
+    // Expected when a user's last credits run out mid-generation; the
+    // reservation already matches typical cost, so this is not an alert.
+    logger.info('Partially debited additional reserved credits', {
       extra: {
         actualCredits,
-        additionalCredits,
         context,
-        errorMessage:
-          debitError instanceof Error ? debitError.message : String(debitError),
+        model,
         reservedCredits,
+        totalCreditsDebited: creditsDebited,
+        uncollectedCredits,
       },
       user: { id: userId },
     });
-    captureException(debitError, {
-      extra: { actualCredits, additionalCredits, context, reservedCredits },
-      user: { id: userId },
-    });
-    return reservedCredits;
   }
+
+  return creditsDebited;
 }
 
 function reportCancelledCharge({
@@ -282,7 +263,7 @@ function reportCancelledCharge({
   creditsDebited: number;
   model: string;
   signal: AbortSignal;
-  transport: 'json' | 'sse';
+  transport: 'json';
   userId: string;
 }) {
   if (!signal.aborted || creditsDebited <= 0) return;
@@ -335,7 +316,6 @@ export async function POST(request: Request) {
     selectedLanguage = body.language || '';
     isSplit = body.split === true;
     const textImproved = body.textImproved === true;
-    const stream = body.stream === true;
 
     if (Number.isSafeInteger(body.seed) && body.seed >= 0) {
       seed = body.seed;
@@ -381,7 +361,7 @@ export async function POST(request: Request) {
 
     const voiceObj = await getVoiceById(voiceId);
 
-    if (!voiceObj) {
+    if (!(voiceObj && isActiveTtsModel(voiceObj.model))) {
       const error = new Error('Voice not found');
       captureException(error, { extra: { text, voiceId } });
       return APIErrorResponse('Voice not found', 404);
@@ -392,34 +372,6 @@ export async function POST(request: Request) {
     const provider = getTtsProvider(voiceObj.model);
     const isGeminiVoice = provider === 'gemini';
     const isGrokVoice = provider === 'grok';
-    // Streaming is only honoured for the gemini-3.1 (gpro31) voices, which
-    // return audio progressively. The 2.5 models emit the whole clip in a
-    // single chunk, so streaming gives no benefit — they keep the JSON path,
-    // as do Grok/Replicate voices.
-    const clientRequestedStream =
-      stream && isGeminiVoice && voiceObj.model === 'gpro31';
-    // HOTFIX: gated behind GEMINI_STREAMING_ENABLED (currently false) because
-    // progressive streaming corrupted some gpro31 generations.
-    const shouldStream = GEMINI_STREAMING_ENABLED && clientRequestedStream;
-
-    // HOTFIX: while streaming is disabled, a stale browser bundle from a
-    // previous deploy may still POST `stream: true` and wait for an SSE `done`
-    // event. The non-streaming JSON response never satisfies that contract, so
-    // the client would hang after audio was generated and credits debited.
-    // Fail fast with an explicit non-OK response — before any credit
-    // reservation — so the stale client surfaces an error and the user reloads
-    // to pick up the non-streaming bundle.
-    if (clientRequestedStream && !shouldStream) {
-      logger.warn('Rejected stream request while streaming is disabled', {
-        extra: { model: voiceObj.model, voice: voiceObj.name },
-        user: { id: user.id },
-      });
-      return APIErrorResponse(
-        'Streaming is temporarily disabled. Please refresh the page and try again.',
-        409,
-      );
-    }
-
     userHasPaid = await hasUserPaid(user.id);
 
     // Seed and temperature are paid-only knobs: ignore them for free users even
@@ -435,91 +387,26 @@ export async function POST(request: Request) {
     // entries that all collapse to the same clamped audio on generation.
     const speed = normalizeXaiTtsSpeed(requestedSpeed);
 
-    // Enforce per-tier input limits on the RAW transcript and style before
-    // combining them, so the attacker-controlled (and otherwise unbounded)
-    // styleVariant cannot bypass the limits or under-estimate credits.
-    // HOTFIX: while streaming is disabled (GEMINI_STREAMING_ENABLED === false)
-    // gpro31 falls back to the standard per-tier character limits below, like
-    // the Gemini 2.5 voices, instead of the larger combined token budget.
-    const isGemini31 =
-      GEMINI_STREAMING_ENABLED && isGeminiVoice && voiceObj.model === 'gpro31';
-
-    if (isGemini31) {
-      // Gemini 3.1 streams audio, so the transcript and style share one combined
-      // token budget instead of separate character caps.
-      const combinedTokenLimit = getGeminiCombinedTokenLimit(userHasPaid);
-      const estimatedTokens = estimateTokenCount(
-        styleVariant ? `${styleVariant}\n${text}` : text,
+    const maxLength = getCharactersLimit(voiceObj.model, userHasPaid);
+    if (text.length > maxLength) {
+      return APIErrorResponse(
+        `Text exceeds the maximum length of ${maxLength} characters`,
+        400,
       );
-      if (estimatedTokens > combinedTokenLimit) {
-        logger.error('Gemini 3.1 input exceeds token limit', {
-          combinedTokenLimit,
-          estimatedTokens,
-        });
-        return APIErrorResponse(
-          `Text and style exceed the maximum of ${combinedTokenLimit} tokens`,
-          400,
-        );
-      }
-    } else {
-      const maxLength = getCharactersLimit(voiceObj.model, userHasPaid);
-      if (text.length > maxLength) {
-        logger.error('Text exceeds maximum length', {
-          maxLength,
-          textLength: text.length,
-        });
-        return APIErrorResponse(
-          `Text exceeds the maximum length of ${maxLength} characters`,
-          400,
-        );
-      }
-
-      // Gemini 2.5 voices accept a separate, character-bounded style prompt.
-      // (styleVariant is ignored for non-Gemini voices.)
-      if (isGeminiVoice && styleVariant) {
-        const styleLimit = getGeminiStyleCharacterLimit(userHasPaid);
-        if (styleVariant.length > styleLimit) {
-          logger.error('Style exceeds maximum length', {
-            styleLength: styleVariant.length,
-            styleLimit,
-          });
-          return APIErrorResponse(
-            `Style exceeds the maximum length of ${styleLimit} characters`,
-            400,
-          );
-        }
-      }
     }
-
-    // Build the effective payload sent to the provider. The gemini-3.1 (gpro31)
-    // model follows direction best when the style and transcript are sent as
-    // labelled sections rather than an inline prefix.
     if (isGeminiVoice && styleVariant) {
-      text = buildGeminiTtsPrompt({
-        model: voiceObj.model,
-        styleVariant,
-        text,
-      });
-    }
-
-    if (!userHasPaid && voiceObj.model === 'gpro') {
-      const isOverLimit = await isFreemiumUserOverLimit(user.id);
-      if (isOverLimit) {
-        return NextResponse.json(
-          { errorCode: 'gproLimitExceeded' },
-          { status: 403 },
+      const styleLimit = getGeminiStyleCharacterLimit(userHasPaid);
+      if (styleVariant.length > styleLimit) {
+        return APIErrorResponse(
+          `Style exceeds the maximum length of ${styleLimit} characters`,
+          400,
         );
       }
     }
 
     const currentAmount = await getCredits(user.id);
 
-    const estimate = estimateCredits(
-      text,
-      voiceObj.name,
-      voiceObj.model,
-      userHasPaid,
-    );
+    const estimate = estimateCredits(text, voiceObj.name, voiceObj.model);
 
     // console.log({
     //   estimate,
@@ -540,10 +427,9 @@ export async function POST(request: Request) {
       return APIErrorResponse('Insufficient credits', 402);
     }
 
-    // Resolve the effective model before hashing so paid/free, 2.5/3.1, and
-    // seeded requests never share a cache entry.
+    // Resolve the provider model before constructing the cache key.
     const effectiveModel = isGeminiVoice
-      ? resolveGeminiTtsModel({ model: voiceObj.model, userHasPaid })
+      ? resolveGeminiTtsModel({ model: voiceObj.model })
       : voiceObj.model;
 
     // Keep the base key stable so requests without advanced settings keep
@@ -596,29 +482,22 @@ export async function POST(request: Request) {
       logger.info('Cache hit - returning existing audio', {
         creditsUsed: 0,
         filename,
-        stream: shouldStream,
         url: result,
       });
-      await sendPosthogEvent({
-        creditUsed: 0,
-        model: effectiveModel,
-        split: isSplit,
-        text,
-        userId: user.id,
-        voiceId: voiceObj.id,
-      });
-
-      if (shouldStream) {
-        const body = createSseEvent('done', {
-          cached: true,
-          creditsUsed: 0,
-          url: result,
-        });
-        return new Response(body, { headers: SSE_HEADERS });
-      }
+      const [audioFileId] = await Promise.all([
+        getActiveOwnedAudioFileId({ filename, url: result, userId: user.id }),
+        sendPosthogEvent({
+          creditUsed: 0,
+          model: effectiveModel,
+          split: isSplit,
+          text,
+          userId: user.id,
+          voiceId: voiceObj.id,
+        }),
+      ]);
 
       return NextResponse.json(
-        { cached: true, creditsUsed: 0, url: result },
+        { audioFileId, cached: true, creditsUsed: 0, url: result },
         { status: 200 },
       );
     }
@@ -643,161 +522,38 @@ export async function POST(request: Request) {
         model: voiceObj.model,
         seed,
         temperature,
+        text,
         voiceName: voiceObj.name,
       });
 
-      if (shouldStream) {
-        return streamGeminiTtsResponse({
-          ai,
-          config: geminiTTSConfig,
-          estimate,
-          filename,
-          provider,
+      modelUsed = resolveGeminiTtsModel({ model: voiceObj.model });
+      genAIResponse = await trackGeminiGeneration(
+        {
+          inputChars: text.length,
+          model: modelUsed,
           requestId,
-          requestSignal: request.signal,
-          reservedCredits: estimate,
-          textImproved,
-          styleVariant,
-          text,
-          user,
-          userHasPaid,
-          voiceObj,
-        });
-      }
-
-      const generationUserId = user.id;
-      const generate = (model: string) =>
-        trackGeminiGeneration(
-          {
-            inputChars: text.length,
-            model,
-            requestId,
-            signal: request.signal,
-            sourceType: 'tts',
-            userId: generationUserId,
-          },
-          () =>
-            ai.models.generateContent({
-              config: geminiTTSConfig,
-              contents: buildGeminiTtsContents({
-                model: voiceObj.model,
-                styleVariant,
-                text,
-              }),
-              model,
+          signal: request.signal,
+          sourceType: 'tts',
+          userId: user.id,
+        },
+        () =>
+          ai.models.generateContent({
+            config: geminiTTSConfig,
+            contents: buildGeminiTtsContents({
+              model: voiceObj.model,
+              styleVariant,
+              text,
             }),
-        );
-
-      if (userHasPaid) {
-        try {
-          modelUsed = resolveGeminiTtsModel({
-            model: voiceObj.model,
-            userHasPaid,
-          });
-
-          genAIResponse = await generate(modelUsed);
-        } catch (error) {
-          console.warn(error);
-          if (error instanceof Error && error.name === 'AbortError') {
-            console.info('Gemini voice generation aborted');
-            await refundReservedCredits({
-              amount: reservedCredits,
-              context: 'gemini_generate_abort',
-              userId: user.id,
-            });
-            reservedCredits = 0;
-            return APIErrorResponse('Request aborted', 499);
-          }
-
-          if (voiceObj.model === 'gpro38') throw error;
-
-          const proErrorMessage =
-            error instanceof Error ? error.message : String(error);
-          const geminiRequestContext = {
-            provider,
-            requestedOutputCodec: outputCodec || null,
-            responseModalities: geminiTTSConfig.responseModalities,
-            speechConfig: geminiTTSConfig.speechConfig,
-            styleVariant,
-            textLength: text.length,
-            textPreview: text.slice(0, 500),
-            voice: voiceObj.name,
-          };
-
-          logger.warn(
-            `${modelUsed} failed, retrying with gemini-2.5-flash-preview-tts`,
-            {
-              extra: {
-                ...geminiRequestContext,
-                errorCause: error instanceof Error ? error.cause : undefined,
-                errorMessage: proErrorMessage,
-                model: modelUsed,
-              },
-              user: {
-                email: user.email,
-                id: user.id,
-              },
-            },
-          );
-          modelUsed = 'gemini-2.5-flash-preview-tts'; // inputTokenLimit = 8192, outputTokenLimit = 16384
-          try {
-            genAIResponse = await generate(modelUsed);
-
-            logger.info('Gemini flash fallback succeeded after pro failure', {
-              extra: {
-                ...geminiRequestContext,
-                fallbackModel: modelUsed,
-                originalModel: resolveGeminiTtsModel({
-                  model: voiceObj.model,
-                  userHasPaid,
-                }),
-                proErrorMessage,
-              },
-              user: {
-                email: user.email,
-                id: user.id,
-              },
-            });
-          } catch (flashError) {
-            logger.error('Gemini flash fallback failed after pro failure', {
-              extra: {
-                ...geminiRequestContext,
-                fallbackModel: modelUsed,
-                flashErrorCause:
-                  flashError instanceof Error ? flashError.cause : undefined,
-                flashErrorMessage:
-                  flashError instanceof Error
-                    ? flashError.message
-                    : String(flashError),
-                originalModel: resolveGeminiTtsModel({
-                  model: voiceObj.model,
-                  userHasPaid,
-                }),
-                proErrorMessage,
-              },
-              user: {
-                email: user.email,
-                id: user.id,
-              },
-            });
-            throw flashError;
-          }
-        }
-      } else {
-        modelUsed = resolveGeminiTtsModel({
-          model: voiceObj.model,
-          userHasPaid,
-        });
-        genAIResponse = await generate(modelUsed);
-      }
-      const { data, mimeType } = extractInlineAudio(genAIResponse);
-      const finishReason = genAIResponse?.candidates?.[0]?.finishReason;
-      const blockReason = genAIResponse?.promptFeedback?.blockReason;
-      const responseOutcome = classifyGeminiTtsResponse({
+            model: modelUsed,
+          }),
+      );
+      const {
         blockReason,
+        data,
         finishReason,
-        hasAudio: Boolean(data && mimeType),
-      });
+        mimeType,
+        outcome: responseOutcome,
+      } = readGeminiTtsResponse(genAIResponse);
       const isProhibitedContent = responseOutcome === 'content_blocked';
       const isNoAudioData = responseOutcome === 'no_audio';
 
@@ -830,6 +586,16 @@ export async function POST(request: Request) {
               voice: voiceName,
             },
             user: { email: user.email, id: user.id },
+          });
+        } else if (responseOutcome === 'output_limit') {
+          logger.warn('Gemini voice generation reached the output limit', {
+            extra: {
+              model: modelUsed,
+              responseId: genAIResponse?.responseId,
+              textLength: text.length,
+              voice: voiceObj.name,
+            },
+            user: { id: user.id },
           });
         } else {
           logger.error('Gemini voice generation failed', {
@@ -864,8 +630,7 @@ export async function POST(request: Request) {
             );
           }
         }
-        // Capture only response shapes that the classifier does not recognize.
-        if (!(isProhibitedContent || isNoAudioData)) {
+        if (responseOutcome === 'unexpected') {
           captureException(new Error('Gemini 200 — no audio data'), {
             extra: {
               blockReason,
@@ -976,17 +741,18 @@ export async function POST(request: Request) {
     } else {
       // uses REPLICATE_API_TOKEN
       modelUsed = voiceObj.model;
-      const replicate = new Replicate();
       const onProgress = (prediction: Prediction) => {
         replicateResponse = prediction;
       };
       let output: ReadableStream;
       try {
-        output = (await replicate.run(
-          voiceObj.model as `${string}/${string}`,
-          { input: { text, voice: voiceObj.name }, signal: request.signal },
+        output = await requestReplicateTts({
+          model: voiceObj.model,
+          text,
+          voiceName: voiceObj.name,
+          signal: request.signal,
           onProgress,
-        )) as ReadableStream;
+        });
       } catch (error) {
         if (isTransientProviderFailure(error)) {
           logger.warn('Replicate voice generation provider unavailable', {
@@ -1028,18 +794,13 @@ export async function POST(request: Request) {
     );
 
     if (isGeminiVoice && Number(usage?.totalTokenCount) > 0) {
-      // Bill against the model that actually ran (`modelUsed`), not the stored
-      // voice model: a 3.1 request that fell back to 2.5 Flash must not incur
-      // the 3.1 free-user surcharge.
-      creditsUsed = calculateCreditsFromTokens(Number(usage?.totalTokenCount), {
-        model: modelUsed,
-        userHasPaid,
-      });
+      creditsUsed = calculateCreditsFromTokens(Number(usage?.totalTokenCount));
     }
 
     creditsDebited = await reconcileReservedCredits({
       actualCredits: creditsUsed,
       context: 'generate_voice_success',
+      model: modelUsed,
       reservedCredits,
       userId: user.id,
     });
@@ -1055,50 +816,31 @@ export async function POST(request: Request) {
       });
     }
 
+    const userId = user.id;
+    const duration = await resolveDurationString(
+      generatedAudioBuffer,
+      generatedAudioMimeType,
+    );
+    const audioFileId = await saveAudioFile({
+      credits_used: creditsDebited,
+      duration,
+      filename,
+      isPublic: false,
+      model: modelUsed,
+      predictionId: replicateResponse?.id,
+      text,
+      url: uploadUrl,
+      usage: {
+        ...usage,
+        split: isSplit,
+        textImproved,
+        userHasPaid,
+      },
+      userId,
+      voiceId: voiceObj.id,
+    });
+
     after(async () => {
-      if (!user) {
-        captureException(new Error('User not found'));
-        return;
-      }
-
-      const duration = await resolveDurationString(
-        generatedAudioBuffer,
-        generatedAudioMimeType,
-      );
-
-      const audioFileDBResult = await saveAudioFile({
-        credits_used: creditsDebited,
-        duration,
-        filename,
-        isPublic: false,
-        model: modelUsed,
-        predictionId: replicateResponse?.id,
-        text,
-        url: uploadUrl,
-        usage: {
-          ...usage,
-          split: isSplit,
-          textImproved,
-          userHasPaid,
-        },
-        userId: user.id,
-        voiceId: voiceObj.id,
-      });
-
-      if (audioFileDBResult.error) {
-        const errorObj = {
-          errorData: audioFileDBResult.error,
-          model: modelUsed,
-          text,
-          voice: voiceObj.name,
-        };
-        const error = new Error('Failed to insert audio file row');
-        captureException(error, {
-          extra: errorObj,
-        });
-        console.error(errorObj);
-      }
-
       // Insert usage event for tracking (non-blocking)
       await insertUsageEvent({
         creditsUsed: creditsDebited,
@@ -1106,10 +848,10 @@ export async function POST(request: Request) {
         model: modelUsed,
         quantity: text.length,
         requestId,
-        sourceId: audioFileDBResult.data?.id,
+        sourceId: audioFileId,
         sourceType: 'tts',
         unit: 'chars',
-        userId: user.id,
+        userId,
         ...(dollarAmount === undefined ? {} : { dollarAmount }),
         metadata: {
           ...usage,
@@ -1133,13 +875,14 @@ export async function POST(request: Request) {
         predictionId: replicateResponse?.id,
         split: isSplit,
         text,
-        userId: user.id,
+        userId,
         voiceId: voiceObj.id,
       });
     });
 
     return NextResponse.json(
       {
+        audioFileId,
         creditsUsed: creditsDebited,
         url: uploadUrl,
       },
@@ -1177,6 +920,15 @@ export async function POST(request: Request) {
         error.message || 'Voice generation failed, please retry',
         getErrorStatusCode(error.cause),
       );
+    }
+
+    if (
+      Error.isError(error) &&
+      error.cause === ERROR_CODES.GEMINI_OUTPUT_LIMIT
+    ) {
+      return APIErrorResponse(error.message, getErrorStatusCode(error.cause), {
+        errorCode: error.cause,
+      });
     }
 
     if (Error.isError(error) && error.cause === 'OTHER_GEMINI_BLOCK') {
@@ -1308,458 +1060,6 @@ export async function POST(request: Request) {
       });
     }
   }
-}
-
-// ── Gemini streaming helper ────────────────────────────────────────────────
-
-function streamGeminiTtsResponse({
-  ai,
-  text,
-  config,
-  voiceObj,
-  user,
-  userHasPaid,
-  filename,
-  estimate,
-  styleVariant,
-  provider,
-  requestSignal,
-  requestId,
-  reservedCredits,
-  textImproved,
-}: {
-  ai: GoogleGenAI;
-  text: string;
-  config: GenerateContentConfig;
-  voiceObj: { id: string; name: string; model: string; language: string };
-  user: GenerationIdentity;
-  userHasPaid: boolean;
-  filename: string;
-  estimate: number;
-  styleVariant: string;
-  provider: ProviderId;
-  requestSignal: AbortSignal;
-  requestId: string;
-  reservedCredits: number;
-  textImproved: boolean;
-}): Response {
-  const encoder = new TextEncoder();
-  const selectedModel = resolveGeminiTtsModel({
-    model: voiceObj.model,
-    userHasPaid,
-  });
-
-  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
-  const writer = writable.getWriter();
-
-  const enqueue = (
-    event: 'audio' | 'done' | 'error',
-    payload: Record<string, unknown>,
-  ) => writer.write(encoder.encode(createSseEvent(event, payload)));
-
-  // Run generation asynchronously so we can return the Response immediately.
-  (async () => {
-    const audioChunks: string[] = [];
-    let mimeType = 'audio/L16;rate=24000';
-    let modelUsed = selectedModel;
-    let streamUsageMetadata:
-      | GenerateContentResponse['usageMetadata']
-      | undefined;
-    let streamFinishReason: FinishReason | undefined;
-    let streamBlockReason: string | undefined;
-    let audioStarted = false;
-    let completed = false;
-    let creditsDebited = 0;
-    let fallbackAttempted = false;
-    let errorPayload: Record<string, unknown> | undefined;
-
-    const getStreamBlockError = () => {
-      if (!(streamFinishReason || streamBlockReason)) {
-        return;
-      }
-
-      const responseOutcome = classifyGeminiTtsResponse({
-        blockReason: streamBlockReason,
-        finishReason: streamFinishReason,
-        hasAudio: audioChunks.length > 0,
-      });
-      const errorCode =
-        streamFinishReason === FinishReason.OTHER
-          ? 'OTHER_GEMINI_BLOCK'
-          : geminiOutcomeToErrorCode(responseOutcome);
-
-      return errorCode
-        ? new Error(getErrorMessage(errorCode, 'voice-generation'), {
-            cause: errorCode,
-          })
-        : undefined;
-    };
-
-    const tryStream = async (model: string) => {
-      const stream = trackGeminiStream(
-        {
-          inputChars: text.length,
-          model,
-          requestId,
-          signal: requestSignal,
-          sourceType: 'tts',
-          userId: user.id,
-        },
-        () =>
-          ai.models.generateContentStream({
-            config,
-            contents: [{ parts: [{ text }] }],
-            model,
-          }),
-      );
-
-      for await (const chunk of stream) {
-        if (requestSignal.aborted) return;
-
-        const audioChunk = extractGeminiStreamAudioChunk(chunk);
-        if (audioChunk) {
-          audioStarted = true;
-          audioChunks.push(audioChunk.data);
-          mimeType = audioChunk.mimeType;
-          await enqueue('audio', {
-            data: audioChunk.data,
-            mimeType: audioChunk.mimeType,
-          });
-        }
-        if (chunk.usageMetadata) {
-          streamUsageMetadata = mergeGeminiUsage(
-            streamUsageMetadata,
-            chunk.usageMetadata,
-          );
-        }
-        const finishReason = chunk.candidates?.[0]?.finishReason;
-        if (finishReason) {
-          streamFinishReason = finishReason;
-        }
-        const blockReason = chunk.promptFeedback?.blockReason;
-        if (blockReason) {
-          streamBlockReason = blockReason;
-        }
-      }
-    };
-
-    try {
-      logger.info('Gemini stream requested', {
-        extra: { model: selectedModel, stream: true, textLength: text.length },
-        user: { email: user.email, id: user.id },
-      });
-
-      try {
-        await tryStream(selectedModel);
-        if (audioChunks.length === 0) {
-          const streamBlockError = getStreamBlockError();
-          if (streamBlockError) {
-            throw streamBlockError;
-          }
-          throw new Error(
-            `${selectedModel} stream completed without audio chunks`,
-          );
-        }
-      } catch (primaryError) {
-        if (requestSignal.aborted || isAbortError(primaryError)) {
-          logger.info('Gemini stream aborted', { user: { id: user.id } });
-          return;
-        }
-
-        // NO_AUDIO_DATA stays retryable because STOP without chunks can be a
-        // transient model failure. Policy and unknown terminal blocks cannot.
-        if (
-          Error.isError(primaryError) &&
-          (primaryError.cause === 'PROHIBITED_CONTENT' ||
-            primaryError.cause === 'OTHER_GEMINI_BLOCK')
-        ) {
-          throw primaryError;
-        }
-
-        if (audioStarted) {
-          // Cannot switch models after audio has started — mixed models in one file.
-          throw primaryError;
-        }
-
-        const proErrorMessage =
-          primaryError instanceof Error
-            ? primaryError.message
-            : String(primaryError);
-        logger.warn(
-          `${selectedModel} stream failed before first chunk, retrying with gemini-2.5-flash-preview-tts`,
-          {
-            extra: {
-              errorMessage: proErrorMessage,
-              originalModel: selectedModel,
-              stream: true,
-              voice: voiceObj.name,
-            },
-            user: { email: user.email, id: user.id },
-          },
-        );
-        fallbackAttempted = true;
-        modelUsed = 'gemini-2.5-flash-preview-tts';
-        audioChunks.length = 0;
-        streamUsageMetadata = undefined;
-        streamFinishReason = undefined;
-        streamBlockReason = undefined;
-        await tryStream(modelUsed);
-      }
-
-      if (requestSignal.aborted) {
-        return;
-      }
-
-      if (audioChunks.length === 0) {
-        const streamBlockError = getStreamBlockError();
-        if (streamBlockError) {
-          throw streamBlockError;
-        }
-        logger.error('Gemini stream completed with no audio chunks', {
-          extra: { model: modelUsed, stream: true, textLength: text.length },
-          user: { email: user.email, id: user.id },
-        });
-        captureException(new Error('Gemini stream — no audio chunks'), {
-          extra: { model: modelUsed, voice: voiceObj.name },
-          user: { id: user.id },
-        });
-        errorPayload = {
-          error: getErrorMessage('OTHER_GEMINI_BLOCK', 'voice-generation'),
-        };
-        return;
-      }
-
-      // Build final WAV and persist.
-      logger.info('Gemini stream completed, uploading WAV', {
-        extra: { chunks: audioChunks.length, model: modelUsed, stream: true },
-        user: { email: user.email, id: user.id },
-      });
-
-      const wavBuffer = convertAudioChunksToWav(audioChunks, mimeType);
-      const uploadUrl = await uploadFileToR2(filename, wavBuffer, 'audio/wav');
-      await redis.set(filename, uploadUrl);
-
-      const duration = await resolveDurationString(wavBuffer, 'audio/wav');
-
-      // Billing — calculate credits from stream tokens when available.
-      let creditsUsed = estimate;
-      if (
-        streamUsageMetadata?.totalTokenCount &&
-        streamUsageMetadata.totalTokenCount > 0
-      ) {
-        // Bill against the model that actually ran (`modelUsed`), which the
-        // stream sets to 2.5 Flash on fallback — so a downgraded 3.1 request
-        // is not charged the 3.1 free-user surcharge.
-        creditsUsed = calculateCreditsFromTokens(
-          streamUsageMetadata.totalTokenCount,
-          { model: modelUsed, userHasPaid },
-        );
-      }
-      creditsDebited = await reconcileReservedCredits({
-        actualCredits: creditsUsed,
-        context: 'generate_voice_stream_success',
-        reservedCredits,
-        userId: user.id,
-      });
-      // Reconcile has settled the balance — clear the reservation so a later
-      // failure (e.g. posthog flush) doesn't trigger a double-refund in the
-      // `finally` block. Mirrors the non-stream path (reservedCredits = 0).
-      reservedCredits = 0;
-
-      const streamUsage = {
-        ...extractMetadata(true, {
-          usageMetadata: streamUsageMetadata,
-        }),
-        stream: true,
-        userHasPaid,
-      };
-
-      const audioFileDBResult = await saveAudioFile({
-        credits_used: creditsDebited,
-        duration,
-        filename,
-        isPublic: false,
-        model: modelUsed,
-        predictionId: undefined,
-        text,
-        url: uploadUrl,
-        usage: { ...streamUsage, textImproved },
-        userId: user.id,
-        voiceId: voiceObj.id,
-      });
-
-      if (audioFileDBResult.error) {
-        captureException(
-          new Error('Failed to insert audio file row (stream)'),
-          {
-            extra: { error: audioFileDBResult.error, model: modelUsed },
-          },
-        );
-      }
-
-      await insertUsageEvent({
-        creditsUsed: creditsDebited,
-        metadata: {
-          duration,
-          model: modelUsed,
-          predictionId: null,
-          provider,
-          stream: true,
-          textLength: text.length,
-          textPreview: text.slice(0, 100),
-          userHasPaid,
-          voiceId: voiceObj.id,
-          voiceName: voiceObj.name,
-        },
-        quantity: text.length,
-        requestId,
-        sourceId: audioFileDBResult.data?.id,
-        sourceType: 'tts',
-        unit: 'chars',
-        userId: user.id,
-      });
-
-      await sendPosthogEvent({
-        creditUsed: creditsDebited,
-        model: modelUsed,
-        text,
-        userId: user.id,
-        voiceId: voiceObj.id,
-      });
-
-      logger.info('Gemini stream done', {
-        extra: { creditsUsed: creditsDebited, model: modelUsed, stream: true },
-        user: { email: user.email, id: user.id },
-      });
-
-      completed = true;
-      await enqueue('done', {
-        creditsUsed: creditsDebited,
-        url: uploadUrl,
-      });
-    } catch (error) {
-      if (requestSignal.aborted || isAbortError(error)) {
-        logger.info('Gemini stream aborted mid-flight', {
-          user: { id: user.id },
-        });
-        return;
-      }
-
-      const rawMessage = getProviderErrorMessage(error);
-      const googleApiError = parseGoogleApiError(error);
-      const isTransientProviderError =
-        googleApiError !== null &&
-        isGoogleTransientProviderError(googleApiError);
-      // Send a clean, user-facing message to the client instead of the raw
-      // provider JSON (e.g. Gemini's nested INVALID_ARGUMENT token-limit error).
-      let clientMessage = rawMessage;
-      if (isTransientProviderError) {
-        clientMessage = getProviderUnavailableMessage('gemini');
-      } else if (isGeminiInputTooLongError(error)) {
-        clientMessage = getErrorMessage(
-          ERROR_CODES.GEMINI_INPUT_TOO_LONG,
-          'voice-generation',
-        );
-      } else if (googleApiError) {
-        clientMessage = getErrorMessage(
-          'OTHER_GEMINI_BLOCK',
-          'voice-generation',
-        );
-      }
-      const logContext = {
-        extra: {
-          audioStarted,
-          errorMessage: rawMessage,
-          model: modelUsed,
-          stream: true,
-          styleVariant,
-          textLength: text.length,
-          voice: voiceObj.name,
-        },
-        user: { email: user.email, id: user.id },
-      };
-      if (isTransientProviderError) {
-        logger.warn(
-          'Gemini stream provider temporarily unavailable',
-          logContext,
-        );
-      } else {
-        logger.error('Gemini stream failed', logContext);
-      }
-
-      const isProhibitedContent =
-        Error.isError(error) && error.cause === 'PROHIBITED_CONTENT';
-      const isNoAudioData =
-        Error.isError(error) && error.cause === 'NO_AUDIO_DATA';
-      const shouldCaptureException =
-        !(audioStarted || isProhibitedContent || isTransientProviderError) &&
-        (!isNoAudioData || fallbackAttempted);
-      if (shouldCaptureException) {
-        captureException(error, {
-          extra: {
-            fallbackAttempted,
-            model: modelUsed,
-            stream: true,
-            voice: voiceObj.name,
-          },
-          user: { id: user.id },
-        });
-      }
-
-      errorPayload = {
-        error: clientMessage,
-        ...(isTransientProviderError
-          ? {
-              details: getProviderUnavailableDetails('gemini'),
-              errorCode: ERROR_CODES.PROVIDER_UNAVAILABLE,
-            }
-          : {}),
-      };
-    } finally {
-      if (!completed) {
-        await refundReservedCredits({
-          amount: reservedCredits,
-          context: 'generate_voice_stream_failure',
-          userId: user.id,
-        });
-      }
-
-      try {
-        // Clients may refresh their credit balance as soon as they receive an error.
-        if (errorPayload) {
-          await enqueue('error', errorPayload);
-        }
-      } finally {
-        try {
-          await writer.close();
-        } catch {
-          // A client disconnect can make closing the writer reject.
-        }
-        reportCancelledCharge({
-          creditsDebited,
-          model: modelUsed,
-          signal: requestSignal,
-          transport: 'sse',
-          userId: user.id,
-        });
-      }
-    }
-  })().catch((error) => {
-    logger.error('Gemini stream task failed', {
-      extra: {
-        errorMessage: Error.isError(error) ? error.message : String(error),
-        model: selectedModel,
-        stream: true,
-      },
-      user: { email: user.email, id: user.id },
-    });
-    captureException(error, {
-      extra: { model: selectedModel, stream: true, voice: voiceObj.name },
-      user: { id: user.id },
-    });
-  });
-
-  return new Response(readable, { headers: SSE_HEADERS });
 }
 
 async function sendPosthogEvent({

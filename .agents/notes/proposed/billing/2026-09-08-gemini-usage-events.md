@@ -1,60 +1,39 @@
-# Gemini provider usage
+# Agent Note: Gemini provider usage
 
-Status: Code prepared; migration application and database tests pending.
+Status: proposed — Code prepared; human database validation remains pending
 
-Gemini usage must survive missing audio rows, blocked responses, fallback, and
-storage failures. Schedule one provider attempt in `usage_events` per SDK generation.
-Keep customer credit events separate and correlate with `request_id`.
+## Problem
 
-Provider attempts own token counts and estimated supplier costs. Customer events
-own credits. Copying costs to both would inflate sums. Storing tokens only in
-`audio_files.usage` loses them when files are deleted or never created. Dedicated
-numeric columns support aggregation; metadata retains the provider breakdown.
+Gemini supplier usage must survive blocked responses, absent audio rows, and
+storage failures without inflating customer operation counts or credits.
 
-HTTP 400 and 500 failures are excluded at the user's request. Unknown token counts
-and costs remain NULL. A recorded estimate does not establish that Google charged
-for a failed or blocked generation.
+## Proposal
 
-The migration filters provider attempts out of customer operation counts while
-including their costs in API spend. It preserves historical rows and append-only
-semantics. Existing zero-credit support needs no change.
+Record each SDK attempt separately from customer usage in `usage_events`.
+Provider attempts own numeric token counts and estimated supplier costs;
+customer events own credits. Correlate them with `request_id`. Schedule route
+inserts in Next.js `after()` so telemetry does not delay generation.
 
-See `ARCHITECTURE.md#gemini-provider-usage` for the mechanism and `docs/devops.md`
-for deployment order.
+Unknown counts, unavailable SDK HTTP status, and unpriced costs stay NULL.
+Exclude HTTP 400 and 500 at the owner's request. Preserve zero and partial
+counts; zero-token telemetry does not waive customer credits. Cancellation is
+independent of provider outcome. Estimates do not establish invoice charges.
 
-Verification uses Node 24.22.1 and the pinned pnpm 11.16.0. The seven affected
-Vitest suites pass with 165 tests and 16 existing skips. All 72 script tests pass.
-Workspace install, lint, type-check, and fixall pass with existing warnings. The
-streaming suite exercises the disabled route with a test-only flag.
+## Alternatives considered
 
-The full web run passes 111 files. Three files hit Redis setup and timing failures;
-their single-worker retry passes all 105 tests with two existing skips. Every web
-test file passes across those runs.
+- Audio-file metadata alone loses usage when audio is absent or deleted.
+- Copying supplier cost onto customer events counts the same cost twice.
+- Synchronous route inserts delay generation for observational data.
 
-The docs build passes. The web build compiles and type-checks, then stops at page
-data collection because `STRIPE_SECRET_KEY` is absent. Local database validation
-requires a human-applied migration and a running Supabase database, as required
-by AGENTS.md. Automatic approval review rejected `pnpm test:db` under the no-write
-rule; no migration or database test SQL ran.
+## Acceptance criteria
 
-Review decisions: Non-streaming writes use Next.js `after()` to avoid delaying
-fallbacks. Streaming writes remain awaited in the background task. Unknown model
-pricing and unavailable SDK HTTP status stay NULL. Cancellation is independent
-of provider outcome. Zero-token telemetry does not waive customer credits.
+Customer reports, Telegram statistics, dispute evidence, and credit audits
+exclude provider attempts. Internal API spend retains provider-only groups.
+The shared call contract keeps xAI IDs in `call_sessions.metadata`; Gemini
+counts, event kinds, costs, and request IDs remain in `usage_events`.
 
-Customer reports, Telegram statistics, dispute evidence, and the unexplained-credit
-audit exclude provider-only activity. Internal model cost groups remain intact.
-Extra indexing and enum changes are deferred without workload evidence. Raw usage
-metadata preserves provider breakdowns for reconciliation. Fallback pgTAP coverage is prepared but
-awaits the migrated local database.
+## Risks
 
-Main integration retains request-scoped query caching, Gemini prompt building,
-date-based pricing, and the current CI configuration. The shared contract with
-sexycall keeps `xai_conversation_id`, `xai_response_id`, and `xai_response_ids` on
-`call_sessions.metadata`. Gemini counts, event kinds, costs, and correlation IDs
-remain in `usage_events` with their existing column names.
-
-Retention queries still treat any usage event as account activity. The author must
-decide whether a profile with only failed provider attempts should remain exempt
-from empty-profile cleanup. The coordinator authorized preserving this rule
-without a policy change.
+Database validation requires human-applied migrations. Retention queries keep
+counting any usage event as account activity. The author must decide whether
+failed-provider-attempt-only profiles should remain exempt from cleanup.
