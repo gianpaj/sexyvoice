@@ -1,20 +1,21 @@
 import { Sparkles } from 'lucide-react';
-import { getMessages } from 'next-intl/server';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 
 import Footer from '@/components/footer';
-import { HeaderStatic } from '@/components/header-static';
 import type { Locale } from '@/lib/i18n/i18n-config';
+import { AuthHeader } from '../auth-header';
 import { SignUpForm } from './signup-form';
 
 export default async function SignUpPage(props: {
   params: Promise<{ lang: Locale }>;
 }) {
   const { lang } = await props.params;
+  setRequestLocale(lang);
   const dict = (await getMessages({ locale: lang })) as IntlMessages;
 
   return (
     <>
-      <HeaderStatic />
+      <AuthHeader />
       <main
         className="flex min-h-[calc(100vh-65px)] flex-col justify-center bg-linear-to-br from-gray-900 to-gray-800 p-4 pt-11 sm:min-h-screen sm:items-center sm:pt-0"
         id="main-content"
@@ -24,11 +25,11 @@ export default async function SignUpPage(props: {
           <span>{dict.landing.cta.freeCredits}</span>
         </div>
         <div className="w-full max-w-md">
-          <div className="rounded-2xl bg-background p-8 shadow-xl">
-            <h1 className="mb-2 text-center font-bold text-3xl">
+          <div className="bg-background rounded-2xl p-8 shadow-xl">
+            <h1 className="mb-2 text-center text-3xl font-bold">
               {dict.auth.signup.title}
             </h1>
-            <p className="mb-8 text-center text-muted-foreground">
+            <p className="text-muted-foreground mb-8 text-center">
               {dict.auth.signup.subtitle}
             </p>
             <SignUpForm lang={lang} />

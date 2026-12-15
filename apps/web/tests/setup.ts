@@ -395,15 +395,15 @@ function findVoiceFixtureByName(voiceName: string) {
     return Promise.resolve({
       id: 'voice-kore-id',
       language: 'en',
-      model: 'gpro',
+      model: 'gpro38',
       name: 'kore',
     });
   }
   if (voiceName === 'achernar') {
     return Promise.resolve({
-      id: 'voice-achernar-31-id',
+      id: 'voice-achernar-38-id',
       language: 'multiple',
-      model: 'gpro31',
+      model: 'gpro38',
       name: 'achernar',
     });
   }
@@ -435,12 +435,32 @@ async function lookupVoiceFixtureByName(
   return row && models && !models.includes(row.model) ? null : row;
 }
 
+// Public call voices, as getCallVoice finds them.
+const callVoiceFixtures = [
+  { id: 'voice-eve-id', model: 'xai', name: 'eve' },
+  { id: 'voice-sal-id', model: 'xai', name: 'sal' },
+  { id: 'voice-ashley-id', model: 'inworld', name: 'Ashley' },
+];
+
+function lookupCallVoiceFixture(
+  voice: string | { id: string },
+  provider: string,
+) {
+  const row = callVoiceFixtures.find(
+    ({ id, model, name }) =>
+      model === provider &&
+      (typeof voice === 'string' ? name === voice : id === voice.id),
+  );
+  return Promise.resolve(row ? { id: row.id, name: row.name } : null);
+}
+
 vi.mock('@/lib/supabase/queries', async () => {
   const actual = await vi.importActual<typeof import('@/lib/supabase/queries')>(
     '@/lib/supabase/queries',
   );
   return {
     ...actual,
+    getActiveOwnedAudioFileId: vi.fn().mockResolvedValue(undefined),
     getCredits: vi.fn().mockResolvedValue(1000),
     getCreditsAdmin: vi.fn().mockResolvedValue(1000),
     getCreditTransactionAmounts: vi.fn().mockResolvedValue([]),
@@ -460,15 +480,15 @@ vi.mock('@/lib/supabase/queries', async () => {
         return Promise.resolve({
           id: 'voice-kore-id',
           language: 'en',
-          model: 'gpro',
+          model: 'gpro38',
           name: 'kore',
         });
       }
-      if (voiceId === 'voice-achernar-31-id') {
+      if (voiceId === 'voice-achernar-38-id') {
         return Promise.resolve({
-          id: 'voice-achernar-31-id',
+          id: 'voice-achernar-38-id',
           language: 'multiple',
-          model: 'gpro31',
+          model: 'gpro38',
           name: 'achernar',
         });
       }
@@ -504,15 +524,15 @@ vi.mock('@/lib/supabase/queries', async () => {
         return Promise.resolve({
           id: 'voice-kore-id',
           language: 'en',
-          model: 'gpro',
+          model: 'gpro38',
           name: 'kore',
         });
       }
-      if (voiceId === 'voice-achernar-31-id') {
+      if (voiceId === 'voice-achernar-38-id') {
         return Promise.resolve({
-          id: 'voice-achernar-31-id',
+          id: 'voice-achernar-38-id',
           language: 'multiple',
-          model: 'gpro31',
+          model: 'gpro38',
           name: 'achernar',
         });
       }
@@ -534,12 +554,11 @@ vi.mock('@/lib/supabase/queries', async () => {
       }
       return Promise.resolve(null);
     }),
-    getVoiceIdByName: vi.fn(lookupVoiceFixtureByName),
+    getCallVoice: vi.fn(lookupCallVoiceFixture),
     getVoiceIdByNameAdmin: vi.fn(lookupVoiceFixtureByName),
     hasUserPaid: vi.fn().mockResolvedValue(false),
     hasUserPaidAdmin: vi.fn().mockResolvedValue(false),
     insertUsageEvent: vi.fn().mockResolvedValue('test-usage-event-id'),
-    isFreemiumUserOverLimit: vi.fn().mockResolvedValue(false),
     markCreditAllowanceAlertEmailAdmin: vi.fn().mockResolvedValue(undefined),
     reduceCredits: vi.fn().mockResolvedValue(true),
     reduceCreditsAdmin: vi.fn().mockResolvedValue(true),
@@ -551,10 +570,7 @@ vi.mock('@/lib/supabase/queries', async () => {
     ),
     reserveCreditAllowanceAlertEmailAdmin: vi.fn().mockResolvedValue(true),
     restoreCredits: vi.fn().mockResolvedValue(true),
-    saveAudioFile: vi.fn().mockResolvedValue({
-      data: { id: 'test-audio-file-id' },
-      error: null,
-    }),
+    saveAudioFile: vi.fn().mockResolvedValue('test-audio-file-id'),
     saveAudioFileAdmin: vi.fn().mockResolvedValue({
       data: { id: 'test-audio-file-id' },
       error: null,
@@ -596,6 +612,7 @@ vi.mock('@upstash/redis', () => ({
 
 vi.mock('@upstash/ratelimit', () => ({
   Ratelimit: class MockRatelimit {
+    static fixedWindow = vi.fn(() => 'fixed_window_limiter');
     static tokenBucket = vi.fn(() => 'token_bucket_limiter');
     constructor(_config: unknown) {}
     limit(identifier: string) {
@@ -622,13 +639,17 @@ const mockUploadFileToR2 = vi
   .mockImplementation((filename: string) =>
     Promise.resolve(`https://files.sexyvoice.ai/${filename}`),
   );
+const mockDeleteFileFromR2 = vi.fn().mockResolvedValue(undefined);
+const mockGetFileFromR2 = vi.fn();
 
 vi.mock('@/lib/storage/upload', () => ({
   uploadFileToR2: mockUploadFileToR2,
+  deleteFileFromR2: mockDeleteFileFromR2,
+  getFileFromR2: mockGetFileFromR2,
 }));
 
 // Export mock for test access
-export { mockUploadFileToR2 };
+export { mockDeleteFileFromR2, mockGetFileFromR2, mockUploadFileToR2 };
 
 // Mock Stripe client
 const mockCheckUserPaidStatus = vi
@@ -647,30 +668,6 @@ export const mockCountTokens = vi.fn().mockResolvedValue({ totalTokens: 123 });
 
 const DEFAULT_MOCK_AUDIO_DATA =
   'UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
-
-const createDefaultStreamChunk = (): GenerateContentResponse =>
-  ({
-    candidates: [
-      {
-        content: {
-          parts: [
-            {
-              inlineData: {
-                data: DEFAULT_MOCK_AUDIO_DATA,
-                mimeType: 'audio/L16;rate=24000',
-              },
-            },
-          ],
-        },
-        finishReason: 'STOP',
-      } as any,
-    ],
-    usageMetadata: {
-      candidatesTokenCount: 12,
-      promptTokenCount: 11,
-      totalTokenCount: 23,
-    },
-  }) as GenerateContentResponse;
 
 // Create a configurable mock instance that tests can modify
 const createDefaultGoogleGenAIInstance = () => ({
@@ -698,9 +695,6 @@ const createDefaultGoogleGenAIInstance = () => ({
         totalTokenCount: 23,
       },
     } as GenerateContentResponse),
-    generateContentStream: vi.fn().mockImplementation(async function* () {
-      yield createDefaultStreamChunk();
-    }),
   },
 });
 
@@ -716,7 +710,7 @@ export const resetMockGoogleGenAIFactory = () => {
   mockGoogleGenAIFactory = createDefaultGoogleGenAIInstance;
 };
 
-export { createDefaultStreamChunk, DEFAULT_MOCK_AUDIO_DATA };
+export { DEFAULT_MOCK_AUDIO_DATA };
 
 vi.mock('@google/genai', async () => {
   const genai = await import('@google/genai');

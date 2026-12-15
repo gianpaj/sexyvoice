@@ -1,27 +1,17 @@
-import {
-  type GenerateContentConfig,
-  type GenerateContentResponse,
-  GoogleGenAI,
-  HarmBlockThreshold,
-  HarmCategory,
-} from '@google/genai';
+import { type GenerateContentResponse, GoogleGenAI } from '@google/genai';
 import { captureException } from '@sentry/nextjs';
-import Replicate, { type Prediction } from 'replicate';
+import type { Prediction } from 'replicate';
 
-import { extractInlineAudio, getCharactersLimit } from '@/lib/ai';
+import { getCharactersLimit } from '@/lib/ai';
 import { updateApiKeyLastUsed, validateApiKey } from '@/lib/api/auth';
-import { createApiError, zodErrorToApiError } from '@/lib/api/errors';
 import {
+  EXTERNAL_API_ERROR_DEFINITIONS,
+  type ExternalApiErrorKey,
   externalApiErrorResponse,
   getExternalApiRequestId,
 } from '@/lib/api/external-errors';
 import { createLogger } from '@/lib/api/logger';
-import {
-  getDefaultFormat,
-  isFormatSupported,
-  resolveDbModelIds,
-  resolveExternalModelId,
-} from '@/lib/api/model';
+import { getDefaultFormat, isFormatSupported } from '@/lib/api/model';
 import { calculateGenerateApiDollarAmount } from '@/lib/api/pricing';
 import { consumeRateLimit } from '@/lib/api/rate-limit';
 import { jsonWithRateLimitHeaders } from '@/lib/api/responses';
@@ -36,6 +26,7 @@ import {
   getProviderErrorMessage,
   isTransientProviderFailure,
 } from '@/lib/provider-errors';
+import { settleReservedCredits } from '@/lib/reserved-credits';
 import { uploadFileToR2 } from '@/lib/storage/upload';
 import {
   getCreditsAdmin,
@@ -49,16 +40,21 @@ import {
   restoreCredits,
   saveAudioFileAdmin,
 } from '@/lib/supabase/queries';
+import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
   buildGeminiTtsContents,
-  buildGeminiTtsPrompt,
-  buildGeminiVoiceConfig,
   resolveGeminiTtsModel,
 } from '@/lib/tts/gemini-prompt';
 import {
-  classifyGeminiTtsResponse,
   geminiOutcomeToErrorCode,
+  readGeminiTtsResponse,
 } from '@/lib/tts/gemini-response';
+import {
+  resolveDbModelIds,
+  resolveTtsCatalogModel,
+} from '@/lib/tts/model-catalog';
+import { isActiveTtsModel } from '@/lib/tts/models';
+import { requestReplicateTts } from '@/lib/tts/replicate';
 import { generateXaiTts, normalizeXaiTtsCodec } from '@/lib/tts/xai';
 import {
   calculateCreditsFromTokens,
@@ -66,7 +62,6 @@ import {
   estimateCredits,
   extractMetadata,
   getErrorMessage,
-  getErrorStatusCode,
   getTtsProvider,
 } from '@/lib/utils';
 import { parseGoogleApiError } from '@/utils/google-errors';
@@ -79,53 +74,35 @@ import {
 const ENDPOINT = '/api/v1/speech';
 
 interface GeminiProviderFailure {
-  code: string;
   googleCode?: number;
   googleStatus?: string;
+  key: 'provider_quota_exceeded' | 'provider_unavailable';
   message: string;
-  status: number;
-  type: 'rate_limit_error' | 'server_error';
 }
 
-/**
- * Classify the errors from every Gemini attempt, in order. Quota is judged on
- * the final attempt only, since an earlier model hitting its quota while the
- * fallback still fails for another reason is not a quota outcome.
- */
 function getGeminiProviderFailure(
-  attemptErrors: unknown[],
+  error: unknown,
 ): GeminiProviderFailure | null {
-  const parsedErrors = attemptErrors
-    .map((error) => parseGoogleApiError(error))
-    .filter((error): error is NonNullable<typeof error> => error !== null);
-  const finalGoogleError = parseGoogleApiError(attemptErrors.at(-1));
+  const finalGoogleError = parseGoogleApiError(error);
 
   if (finalGoogleError && isGoogleQuotaError(finalGoogleError)) {
     return {
-      code: 'provider_quota_exceeded',
       googleCode: finalGoogleError.code,
       googleStatus: getGoogleApiErrorStatus(finalGoogleError),
+      key: 'provider_quota_exceeded',
       message: getErrorMessage(
         ERROR_CODES.THIRD_P_QUOTA_EXCEEDED,
         'voice-generation',
       ),
-      status: 429,
-      type: 'rate_limit_error',
     };
   }
 
-  const transientError = parsedErrors.find((error) =>
-    isGoogleTransientProviderError(error),
-  );
-
-  if (transientError) {
+  if (finalGoogleError && isGoogleTransientProviderError(finalGoogleError)) {
     return {
-      code: 'provider_unavailable',
-      googleCode: transientError.code,
-      googleStatus: getGoogleApiErrorStatus(transientError),
+      googleCode: finalGoogleError.code,
+      googleStatus: getGoogleApiErrorStatus(finalGoogleError),
+      key: 'provider_unavailable',
       message: getProviderUnavailableMessage('gemini'),
-      status: 503,
-      type: 'server_error',
     };
   }
 
@@ -190,11 +167,10 @@ export async function POST(request: Request) {
     });
   }
 
-  const respond = (
-    body: unknown,
-    init: ResponseInit = {},
-    rateLimitState = rateLimit,
-  ) => jsonWithRateLimitHeaders(body, init, rateLimitState, requestId);
+  const respondWithError = (
+    key: ExternalApiErrorKey,
+    details?: { message?: string; param?: string | null },
+  ) => externalApiErrorResponse({ ...details, key, rateLimit, requestId });
   let reservedCredits = 0;
   const refundReservedCredits = async (context: string) => {
     if (reservedCredits <= 0) {
@@ -239,69 +215,21 @@ export async function POST(request: Request) {
     actualCredits: number;
     context: string;
   }): Promise<number> => {
-    if (actualCredits === reservedCredits) {
-      return reservedCredits;
-    }
-
-    if (actualCredits < reservedCredits) {
-      const refundAmount = reservedCredits - actualCredits;
-      try {
-        await restoreCredits({
-          amount: refundAmount,
-          userId: authResult.userId,
-        });
-        return actualCredits;
-      } catch (refundError) {
-        captureException(refundError, {
-          extra: {
-            actualCredits,
-            amount: refundAmount,
-            apiKeyId: authResult.apiKeyId,
-            context,
-            endpoint: ENDPOINT,
-            requestId,
-            reservedCredits,
-            userId: authResult.userId,
-          },
-        });
-        await log({
-          apiKeyId: authResult.apiKeyId,
-          error:
-            refundError instanceof Error
-              ? refundError.message
-              : String(refundError),
-          errorCode: 'credit_refund_failed',
-          status: 500,
-          userId: authResult.userId,
-        });
-        return reservedCredits;
-      }
-    }
-
-    const additionalCredits = actualCredits - reservedCredits;
-    try {
-      const additionalCreditsDebited = await reduceCreditsUpToAdmin({
-        amount: additionalCredits,
-        userId: authResult.userId,
+    const { creditsDebited, failure, uncollectedCredits } =
+      await settleReservedCredits({
+        actualCredits,
+        debitUpTo: (amount) =>
+          reduceCreditsUpToAdmin({ amount, userId: authResult.userId }),
+        refund: (amount) =>
+          restoreCredits({ amount, userId: authResult.userId }),
+        reservedCredits,
       });
-      const totalCreditsDebited = reservedCredits + additionalCreditsDebited;
 
-      if (additionalCreditsDebited < additionalCredits) {
-        await log({
-          apiKeyId: authResult.apiKeyId,
-          creditsUsed: totalCreditsDebited,
-          errorCode: 'credit_partial_debit',
-          status: 200,
-          userId: authResult.userId,
-        });
-      }
-
-      return totalCreditsDebited;
-    } catch (debitError) {
-      captureException(debitError, {
+    if (failure) {
+      captureException(failure.error, {
         extra: {
           actualCredits,
-          amount: additionalCredits,
+          amount: failure.amount,
           apiKeyId: authResult.apiKeyId,
           context,
           endpoint: ENDPOINT,
@@ -313,13 +241,27 @@ export async function POST(request: Request) {
       await log({
         apiKeyId: authResult.apiKeyId,
         error:
-          debitError instanceof Error ? debitError.message : String(debitError),
-        errorCode: 'credit_debit_failed',
+          failure.error instanceof Error
+            ? failure.error.message
+            : String(failure.error),
+        errorCode:
+          failure.operation === 'refund'
+            ? 'credit_refund_failed'
+            : 'credit_debit_failed',
         status: 500,
         userId: authResult.userId,
       });
-      return reservedCredits;
+    } else if (uncollectedCredits > 0) {
+      await log({
+        apiKeyId: authResult.apiKeyId,
+        creditsUsed: creditsDebited,
+        errorCode: 'credit_partial_debit',
+        status: 200,
+        userId: authResult.userId,
+      });
     }
+
+    return creditsDebited;
   };
 
   // Fail fast on misconfiguration before performing any I/O (credit checks,
@@ -328,14 +270,9 @@ export async function POST(request: Request) {
   const speechApiBucket = process.env.R2_SPEECH_API_BUCKET_NAME;
   if (!speechApiBucket) {
     await log({ errorCode: 'missing_r2_bucket_config', status: 500 });
-    return respond(
-      createApiError({
-        code: 'server_error',
-        message: 'Storage is not configured. Please contact support.',
-        type: 'server_error',
-      }),
-      { status: 500 },
-    );
+    return respondWithError('server_error', {
+      message: 'Storage is not configured. Please contact support.',
+    });
   }
 
   try {
@@ -350,7 +287,12 @@ export async function POST(request: Request) {
         status: 400,
         userId: authResult.userId,
       });
-      return respond(zodErrorToApiError(parsed.error), { status: 400 });
+      const issue = parsed.error.issues[0];
+      const param = issue?.path[0];
+      return respondWithError('invalid_request', {
+        message: issue?.message,
+        param: typeof param === 'string' ? param : null,
+      });
     }
 
     const { input, response_format, style, seed, temperature, speed } =
@@ -381,7 +323,7 @@ export async function POST(request: Request) {
       }
     }
 
-    if (!voiceObj) {
+    if (!(voiceObj && isActiveTtsModel(voiceObj.model))) {
       await log({
         apiKeyId: authResult.apiKeyId,
         errorCode: 'voice_not_found',
@@ -391,22 +333,17 @@ export async function POST(request: Request) {
         voice: requestedVoice,
         voiceId: requestedVoiceId,
       });
-      return respond(
-        createApiError({
-          code: 'voice_not_found',
-          message: requestedVoiceId
-            ? `Voice ID "${requestedVoiceId}" was not found`
-            : `Voice "${requestedVoice}" was not found for model "${model}"`,
-          param: requestedVoiceId ? 'voiceId' : 'voice',
-          type: 'not_found_error',
-        }),
-        { status: 404 },
-      );
+      return respondWithError('voice_not_found', {
+        message: requestedVoiceId
+          ? `Voice ID "${requestedVoiceId}" was not found`
+          : `Voice "${requestedVoice}" was not found for model "${model}"`,
+        param: requestedVoiceId ? 'voiceId' : 'voice',
+      });
     }
 
     const voice = voiceObj.name;
     if (requestedVoiceId) {
-      model = resolveExternalModelId(voiceObj.model) ?? undefined;
+      model = resolveTtsCatalogModel(voiceObj.model) ?? undefined;
     }
 
     if (!model) {
@@ -419,33 +356,20 @@ export async function POST(request: Request) {
         voice,
         voiceId: requestedVoiceId,
       });
-      return respond(
-        createApiError({
-          code: 'voice_not_found',
-          message: `Voice ID "${requestedVoiceId}" was not found`,
-          param: 'voiceId',
-          type: 'not_found_error',
-        }),
-        { status: 404 },
-      );
+      return respondWithError('voice_not_found', {
+        message: `Voice ID "${requestedVoiceId}" was not found`,
+        param: 'voiceId',
+      });
     }
 
     const ttsProvider = getTtsProvider(voiceObj.model);
     const isGeminiVoice = ttsProvider === 'gemini';
     const isGrokVoice = ttsProvider === 'grok';
-    const finalText =
-      isGeminiVoice && style
-        ? buildGeminiTtsPrompt({
-            model: voiceObj.model,
-            styleVariant: style,
-            text: input,
-          })
-        : input;
 
     const userHasPaid = await hasUserPaidAdmin(userId);
     const maxLength = getCharactersLimit(voiceObj.model, userHasPaid);
     if (
-      finalText.length + (model === 'gpro38' ? (style?.length ?? 0) : 0) >
+      input.length + (model === 'gpro38' ? (style?.length ?? 0) : 0) >
       maxLength
     ) {
       const lengthErrorMessage =
@@ -457,19 +381,13 @@ export async function POST(request: Request) {
         errorCode: 'input_too_long',
         model,
         status: 400,
-        textLength: finalText.length,
+        textLength: input.length,
         userId,
         voice,
       });
-      return respond(
-        createApiError({
-          code: 'input_too_long',
-          message: lengthErrorMessage,
-          param: 'input',
-          type: 'invalid_request_error',
-        }),
-        { status: 400 },
-      );
+      return respondWithError('input_too_long', {
+        message: lengthErrorMessage,
+      });
     }
 
     const defaultFormat = getDefaultFormat(model);
@@ -483,37 +401,24 @@ export async function POST(request: Request) {
         userId,
         voice,
       });
-      return respond(
-        createApiError({
-          code: 'unsupported_response_format',
-          message: `Model "${model}" does not support "${chosenFormat}" format`,
-          param: 'response_format',
-          type: 'invalid_request_error',
-        }),
-        { status: 400 },
-      );
+      return respondWithError('unsupported_response_format', {
+        message: `Model "${model}" does not support "${chosenFormat}" format`,
+      });
     }
 
     const currentCredits = await getCreditsAdmin(userId);
-    const estimatedCredits = estimateCredits(finalText, voice, voiceObj.model);
+    const estimatedCredits = estimateCredits(input, voice, voiceObj.model);
     if (currentCredits < estimatedCredits) {
       await log({
         apiKeyId: authResult.apiKeyId,
         errorCode: 'insufficient_credits',
         model,
         status: 402,
-        textLength: finalText.length,
+        textLength: input.length,
         userId,
         voice,
       });
-      return respond(
-        createApiError({
-          code: 'insufficient_credits',
-          message: 'Insufficient credits',
-          type: 'permission_error',
-        }),
-        { status: 402 },
-      );
+      return respondWithError('insufficient_credits');
     }
 
     try {
@@ -529,18 +434,11 @@ export async function POST(request: Request) {
         errorCode: 'insufficient_credits',
         model,
         status: 402,
-        textLength: finalText.length,
+        textLength: input.length,
         userId,
         voice,
       });
-      return respond(
-        createApiError({
-          code: 'insufficient_credits',
-          message: 'Insufficient credits',
-          type: 'permission_error',
-        }),
-        { status: 402 },
-      );
+      return respondWithError('insufficient_credits');
     }
 
     const folder = userHasPaid ? 'generated-audio' : 'generated-audio-free';
@@ -570,159 +468,106 @@ export async function POST(request: Request) {
         model: modelUsed,
         provider,
         status: 503,
-        textLength: finalText.length,
+        textLength: input.length,
         userId,
         voice,
       });
-      return respond(
-        createApiError({
-          code: 'provider_unavailable',
-          message,
-          type: 'server_error',
-        }),
-        { status: 503 },
-      );
+      return respondWithError('provider_unavailable', { message });
     };
 
     if (isGeminiVoice) {
       const ai = new GoogleGenAI({
         apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
       });
-      const config: GenerateContentConfig = {
-        responseModalities: ['AUDIO'],
-        ...(seed === undefined ? {} : { seed }),
-        ...(temperature === undefined ? {} : { temperature }),
-        safetySettings: [
-          {
-            category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-            threshold: HarmBlockThreshold.BLOCK_NONE,
-          },
-        ],
-        speechConfig: {
-          voiceConfig: buildGeminiVoiceConfig(voice, model),
-        },
-      };
+      const config = buildGeminiTtsConfig({
+        model,
+        seed,
+        temperature,
+        text: input,
+        voiceName: voice,
+      });
 
-      const respondToGeminiProviderFailure = async (
-        attemptErrors: unknown[],
-      ) => {
-        const providerFailure = getGeminiProviderFailure(attemptErrors);
+      const respondToGeminiProviderFailure = async (error: unknown) => {
+        const providerFailure = getGeminiProviderFailure(error);
         if (!providerFailure) return null;
+        const { code, status } =
+          EXTERNAL_API_ERROR_DEFINITIONS[providerFailure.key];
 
         await refundReservedCredits('gemini_provider_failure');
         await log({
           apiKeyId: authResult.apiKeyId,
           error: providerFailure.message,
-          errorCode: providerFailure.code,
+          errorCode: code,
           isGeminiVoice,
           model: modelUsed,
           provider,
           providerCode: providerFailure.googleCode,
           providerStatus: providerFailure.googleStatus,
-          status: providerFailure.status,
-          textLength: finalText.length,
+          status,
+          textLength: input.length,
           userId,
           voice,
         });
 
-        return respond(
-          createApiError({
-            code: providerFailure.code,
-            message: providerFailure.message,
-            type: providerFailure.type,
-          }),
-          { status: providerFailure.status },
-        );
+        return respondWithError(providerFailure.key, {
+          message: providerFailure.message,
+        });
       };
 
       try {
-        modelUsed = resolveGeminiTtsModel({ model, userHasPaid: true });
+        modelUsed = resolveGeminiTtsModel({ model });
         geminiResponse = await ai.models.generateContent({
           config,
           contents: buildGeminiTtsContents({
             model,
             styleVariant: style,
-            text: finalText,
+            text: input,
           }),
           model: modelUsed,
         });
-      } catch (proError) {
-        if (model === 'gpro38') {
-          // No 2.5 fallback: it cannot serve the extended 3.8 voice ids.
-          const failureResponse = await respondToGeminiProviderFailure([
-            proError,
-          ]);
-          if (failureResponse) return failureResponse;
-          throw proError;
-        }
-        modelUsed = 'gemini-2.5-flash-preview-tts';
-        try {
-          geminiResponse = await ai.models.generateContent({
-            config,
-            contents: buildGeminiTtsContents({
-              model,
-              styleVariant: style,
-              text: finalText,
-            }),
-            model: modelUsed,
-          });
-        } catch (flashError) {
-          const failureResponse = await respondToGeminiProviderFailure([
-            proError,
-            flashError,
-          ]);
-          if (failureResponse) return failureResponse;
-
-          throw new Error(
-            `Both Gemini models failed. Pro error: ${proError instanceof Error ? proError.message : String(proError)}. Flash error: ${flashError instanceof Error ? flashError.message : String(flashError)}`,
-            { cause: flashError },
-          );
-        }
+      } catch (error) {
+        const failureResponse = await respondToGeminiProviderFailure(error);
+        if (failureResponse) return failureResponse;
+        throw error;
       }
 
-      const { data, mimeType } = extractInlineAudio(geminiResponse);
-      const finishReason = geminiResponse?.candidates?.[0]?.finishReason;
-      const blockReason = geminiResponse?.promptFeedback?.blockReason;
-      const responseOutcome = classifyGeminiTtsResponse({
-        blockReason,
-        finishReason,
-        hasAudio: Boolean(data && mimeType),
-      });
-      const isProhibitedContent = responseOutcome === 'content_blocked';
-
+      const {
+        data,
+        mimeType,
+        outcome: responseOutcome,
+      } = readGeminiTtsResponse(geminiResponse);
       if (responseOutcome !== 'success' || !data || !mimeType) {
-        const code = isProhibitedContent
-          ? 'content_policy_violation'
-          : 'server_error';
+        let key: ExternalApiErrorKey = 'server_error';
+        let refundContext = 'gemini_no_audio';
+        if (responseOutcome === 'content_blocked') {
+          key = 'content_policy_violation';
+          refundContext = 'gemini_content_blocked';
+        } else if (responseOutcome === 'output_limit') {
+          key = 'output_limit_exceeded';
+          refundContext = 'gemini_output_limit';
+        } else if (responseOutcome === 'no_audio') {
+          key = 'no_audio';
+        }
+        const { code, status } = EXTERNAL_API_ERROR_DEFINITIONS[key];
         const errorCode =
           geminiOutcomeToErrorCode(responseOutcome) ?? 'OTHER_GEMINI_BLOCK';
         const message = getErrorMessage(errorCode, 'voice-generation');
-        const httpStatus = getErrorStatusCode(errorCode);
-        await refundReservedCredits(
-          isProhibitedContent ? 'gemini_content_blocked' : 'gemini_no_audio',
-        );
+        await refundReservedCredits(refundContext);
         await log({
           apiKeyId: authResult.apiKeyId,
           error: message,
           errorCode: code,
           isGeminiVoice,
           model: modelUsed,
-          status: httpStatus,
-          textLength: finalText.length,
+          status,
+          textLength: input.length,
           userId,
           voice,
         });
-        return respond(
-          createApiError({
-            code,
-            message,
-            param: isProhibitedContent ? 'input' : null,
-            type: isProhibitedContent
-              ? 'invalid_request_error'
-              : 'server_error',
-          }),
-          { status: httpStatus },
-        );
+        return respondWithError(key, {
+          message,
+          param: code === 'server_error' ? null : 'input',
+        });
       }
 
       const audioBuffer = convertToWav(data, mimeType);
@@ -745,7 +590,7 @@ export async function POST(request: Request) {
           codec,
           language: voiceObj.language ?? 'en',
           speed,
-          text: finalText,
+          text: input,
           voiceId: voice,
         });
       } catch (error) {
@@ -770,18 +615,11 @@ export async function POST(request: Request) {
           model: modelUsed,
           provider,
           status: 500,
-          textLength: finalText.length,
+          textLength: input.length,
           userId,
           voice,
         });
-        return respond(
-          createApiError({
-            code: 'server_error',
-            message,
-            type: 'server_error',
-          }),
-          { status: 500 },
-        );
+        return respondWithError('server_error', { message });
       }
 
       const { audioBuffer, contentType } = xaiResult;
@@ -795,16 +633,16 @@ export async function POST(request: Request) {
         process.env.R2_SPEECH_API_PUBLIC_URL,
       );
     } else {
-      const replicate = new Replicate();
       let output: ReadableStream;
       try {
-        output = (await replicate.run(
-          voiceObj.model as `${string}/${string}`,
-          { input: { text: finalText, voice } },
-          (prediction: Prediction) => {
+        output = await requestReplicateTts({
+          model: voiceObj.model,
+          text: input,
+          voiceName: voice,
+          onProgress: (prediction) => {
             replicateResponse = prediction;
           },
-        )) as ReadableStream;
+        });
       } catch (error) {
         if (!isTransientProviderFailure(error)) {
           throw error;
@@ -817,18 +655,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const chunks: Uint8Array[] = [];
-      const reader = output.getReader();
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
-        }
-        if (value) {
-          chunks.push(value);
-        }
-      }
-      const audioBuffer = Buffer.concat(chunks);
+      const audioBuffer = Buffer.from(await new Response(output).arrayBuffer());
       generatedAudioBuffer = audioBuffer;
       generatedAudioMimeType = 'audio/mpeg';
       uploadUrl = await uploadFileToR2(
@@ -873,7 +700,7 @@ export async function POST(request: Request) {
         'candidatesTokenCount' in usageMetadata
           ? usageMetadata.candidatesTokenCount
           : null,
-      inputChars: finalText.length,
+      inputChars: input.length,
       model: modelUsed,
       promptTokenCount:
         isGeminiVoice && usageMetadata && 'promptTokenCount' in usageMetadata
@@ -890,7 +717,7 @@ export async function POST(request: Request) {
         isPublic: false,
         model: modelUsed,
         predictionId: replicateResponse?.id,
-        text: finalText,
+        text: input,
         url: uploadUrl,
         usage: {
           ...usageMetadata,
@@ -911,12 +738,12 @@ export async function POST(request: Request) {
       creditsUsed: creditsDebited,
       dollarAmount,
       durationSeconds,
-      inputChars: finalText.length,
+      inputChars: input.length,
       metadata: {
         ...usageMetadata,
         model: modelUsed,
-        textLength: finalText.length,
-        textPreview: finalText.slice(0, 100),
+        textLength: input.length,
+        textPreview: input.slice(0, 100),
         voiceId: voiceObj.id,
         voiceName: voice,
         ...(seed === undefined ? {} : { seed }),
@@ -926,7 +753,7 @@ export async function POST(request: Request) {
         userHasPaid,
       },
       model: modelUsed,
-      quantity: finalText.length,
+      quantity: input.length,
       requestId,
       sourceId: audioFileResult.data?.id ?? null,
       sourceType: 'api_tts',
@@ -946,24 +773,26 @@ export async function POST(request: Request) {
       model: modelUsed,
       provider,
       status: 200,
-      textLength: finalText.length,
+      textLength: input.length,
       userHasPaid,
       userId,
       voice,
     }).catch((err) => {
       console.error('[speech] success-path log failed:', err);
     });
-    return respond(
+    return jsonWithRateLimitHeaders(
       {
         credits_remaining: updatedCredits,
         credits_used: creditsDebited,
         url: uploadUrl,
         usage: {
-          input_characters: finalText.length,
+          input_characters: input.length,
           model: modelUsed,
         },
       },
       { status: 200 },
+      rateLimit,
+      requestId,
     );
   } catch (error) {
     await refundReservedCredits('speech_failure');
@@ -973,23 +802,19 @@ export async function POST(request: Request) {
       error.cause &&
       Object.values(ERROR_CODES).includes(error.cause as never)
     ) {
-      const isPolicy = error.cause === ERROR_CODES.PROHIBITED_CONTENT;
-      const httpStatus = isPolicy ? 422 : 500;
+      const key =
+        error.cause === ERROR_CODES.PROHIBITED_CONTENT
+          ? 'content_policy_violation'
+          : 'server_error';
+      const { code, status } = EXTERNAL_API_ERROR_DEFINITIONS[key];
       await log({
         apiKeyId: authResult.apiKeyId,
         error: error.message,
-        errorCode: isPolicy ? 'content_policy_violation' : 'server_error',
-        status: httpStatus,
+        errorCode: code,
+        status,
         userId: authResult.userId,
       });
-      return respond(
-        createApiError({
-          code: isPolicy ? 'content_policy_violation' : 'server_error',
-          message: error.message,
-          type: isPolicy ? 'invalid_request_error' : 'server_error',
-        }),
-        { status: httpStatus },
-      );
+      return respondWithError(key, { message: error.message });
     }
 
     if (error instanceof SyntaxError) {
@@ -1000,11 +825,7 @@ export async function POST(request: Request) {
         status: 400,
         userId: authResult.userId,
       });
-      return externalApiErrorResponse({
-        key: 'invalid_json',
-        rateLimit,
-        requestId,
-      });
+      return respondWithError('invalid_json');
     }
 
     captureException(error, {
@@ -1022,11 +843,7 @@ export async function POST(request: Request) {
       status: 500,
       userId: authResult.userId,
     });
-    return externalApiErrorResponse({
-      key: 'server_error',
-      rateLimit,
-      requestId,
-    });
+    return respondWithError('server_error');
   } finally {
     await updateApiKeyLastUsed(authResult.keyHash);
   }

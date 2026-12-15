@@ -65,12 +65,12 @@ export function DeleteAccountForm() {
         <AlertDialogContent data-testid="delete-account-dialog">
           <AlertDialogHeader className="items-center">
             <AlertDialogTitle>
-              <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
-                <OctagonAlert className="h-7 w-7 text-destructive" />
+              <div className="bg-destructive/10 mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full">
+                <OctagonAlert className="text-destructive h-7 w-7" />
               </div>
               {t('confirmTitle')}
             </AlertDialogTitle>
-            <AlertDialogDescription className="whitespace-break-spaces text-left text-[15px]">
+            <AlertDialogDescription className="text-left text-[15px] whitespace-break-spaces">
               {t('confirmDescription')}
             </AlertDialogDescription>
           </AlertDialogHeader>

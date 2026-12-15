@@ -1,18 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  HeadObjectCommand,
-  PutObjectCommand,
-  type S3Client,
-} from '@aws-sdk/client-s3';
+import type { S3Client } from '@aws-sdk/client-s3';
 
+import { replaceJson } from './files.mts';
+import { uploadR2File } from './r2-file-upload.mts';
+import {
+  parsePublicOrigin,
+  r2Folder,
+  r2ObjectKey,
+  r2PublicUrl,
+} from './r2-keys.mts';
 import {
   assertUniqueSamples,
   type GeneratedSample,
   readVerifiedSample,
   type SampleManifest,
-  sha256,
-  writeJson,
 } from './speech-samples.mts';
 
 export interface UploadTarget {
@@ -54,38 +56,20 @@ export async function planSampleUploads(options: {
   publicUrl: string;
   samples: GeneratedSample[];
 }): Promise<UploadTarget[]> {
-  const { directory, samples } = options;
-  const prefix = options.prefix === '.' ? '' : options.prefix;
-  if (
-    prefix.length > 0 &&
-    prefix.split('/').some((part) => !/^[a-zA-Z0-9_-]+$/.test(part))
-  ) {
-    throw new Error(
-      'Folder must contain nonempty path segments using letters, numbers, underscores or hyphens',
-    );
-  }
-  const base = new URL(options.publicUrl);
-  if (
-    base.protocol !== 'https:' ||
-    base.username ||
-    base.password ||
-    base.search ||
-    base.hash ||
-    base.pathname !== '/'
-  ) {
-    throw new Error('Public URL must be an HTTPS origin');
-  }
+  const { directory, publicUrl, samples } = options;
+  const folder = r2Folder(options.prefix);
+  parsePublicOrigin(publicUrl);
   assertUniqueSamples(samples);
   const targets: UploadTarget[] = [];
   for (const sample of samples) {
     await readVerifiedSample(directory, sample);
-    const key = prefix ? `${prefix}/${sample.filename}` : sample.filename;
+    const key = r2ObjectKey(folder, sample.filename);
     targets.push({
       filename: sample.filename,
       id: sample.id,
       key,
       sha256: sample.sha256,
-      url: new URL(key, base).href,
+      url: r2PublicUrl(publicUrl, key),
     });
   }
   return targets;
@@ -99,14 +83,7 @@ export async function uploadSamples(options: {
   client: Pick<S3Client, 'send'>;
   fetchPublic?: typeof fetch;
 }): Promise<UploadManifest> {
-  const {
-    directory,
-    bucket,
-    samples,
-    targets,
-    client,
-    fetchPublic = fetch,
-  } = options;
+  const { directory, bucket, samples, targets, client, fetchPublic } = options;
   const manifest: UploadManifest = {
     bucket,
     failures: [],
@@ -119,47 +96,15 @@ export async function uploadSamples(options: {
       const sample = samples.find((item) => item.id === target.id);
       if (!sample) throw new Error(`Missing sample ${target.id}`);
       const bytes = await readVerifiedSample(directory, sample);
-      try {
-        await client.send(
-          new PutObjectCommand({
-            Body: bytes,
-            Bucket: bucket,
-            ContentType: 'audio/mpeg',
-            IfNoneMatch: '*',
-            Key: target.key,
-            Metadata: { sha256: sample.sha256 },
-          }),
-        );
-      } catch (error) {
-        // An identical object can be verified on a retry; no existing object is overwritten.
-        if (
-          (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-            ?.httpStatusCode !== 412
-        )
-          throw error;
-      }
-      const head = await client.send(
-        new HeadObjectCommand({ Bucket: bucket, Key: target.key }),
-      );
-      if (
-        head.ContentLength !== bytes.length ||
-        head.ContentType !== 'audio/mpeg' ||
-        head.Metadata?.sha256 !== sample.sha256
-      ) {
-        throw new Error(`R2 object does not match the sample: ${target.key}`);
-      }
-      const response = await fetchPublic(target.url, {
-        redirect: 'error',
-        signal: AbortSignal.timeout(30_000),
+      await uploadR2File({
+        bucket,
+        key: target.key,
+        bytes,
+        contentType: 'audio/mpeg',
+        client,
+        publicUrl: target.url,
+        fetchPublic,
       });
-      if (
-        !response.ok ||
-        response.headers.get('content-type')?.split(';')[0] !== 'audio/mpeg'
-      )
-        throw new Error(`Public sample unavailable: HTTP ${response.status}`);
-      const publicBytes = new Uint8Array(await response.arrayBuffer());
-      if (sha256(publicBytes) !== sample.sha256)
-        throw new Error('Public sample hash differs from the local MP3');
       manifest.verified.push(target);
     } catch (error) {
       manifest.failures.push({
@@ -167,7 +112,7 @@ export async function uploadSamples(options: {
         id: target.id,
       });
     }
-    await writeJson(manifestPath, manifest);
+    await replaceJson(manifestPath, manifest, { mode: 0o600 });
   }
   return manifest;
 }

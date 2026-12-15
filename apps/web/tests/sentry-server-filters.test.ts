@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
-import type { ErrorEvent } from '@sentry/nextjs';
+import type { ErrorEvent, Event } from '@sentry/nextjs';
 import { describe, expect, it } from 'vitest';
 
 import {
+  AUTH_CALLBACK_FLOW,
   CANCELLED_CHARGE_FLOW,
+  filterServerLog,
+  filterServerTransaction,
   ignoredServerSpans,
   sanitizeServerEvent,
 } from '@/lib/sentry/server-filters';
@@ -56,6 +59,25 @@ describe('sanitizeServerEvent', () => {
     expect(JSON.stringify(result)).not.toContain('Private');
   });
 
+  it('drops the request URL, which holds the email, from auth callback events', () => {
+    const event: ErrorEvent = {
+      extra: { redirectPath: '/it/protected/update-password' },
+      level: 'warning',
+      message: 'OAuth callback missing PKCE code verifier.',
+      request: {
+        query_string: 'code=abc&email=private%40example.com',
+        url: 'https://sexyvoice.ai/auth/callback?code=abc&email=private%40example.com',
+      },
+      tags: { area: 'auth', flow: AUTH_CALLBACK_FLOW },
+      type: undefined,
+    };
+
+    const result = sanitizeServerEvent(event);
+    expect(result.request).toBeUndefined();
+    expect(result.extra).toEqual(event.extra);
+    expect(JSON.stringify(result)).not.toContain('private');
+  });
+
   it('leaves unrelated events unchanged', () => {
     const event: ErrorEvent = {
       message: 'Other error',
@@ -63,6 +85,54 @@ describe('sanitizeServerEvent', () => {
       type: undefined,
     };
     expect(sanitizeServerEvent(event)).toBe(event);
+  });
+});
+
+describe('filterServerTransaction', () => {
+  const transaction = (
+    name: string,
+    url = 'https://sexyvoice.ai/x',
+  ): Event => ({
+    request: { url },
+    transaction: name,
+    type: 'transaction',
+  });
+
+  it('drops auth callback transactions, whose URL holds the email', () => {
+    expect(
+      filterServerTransaction(
+        transaction(
+          'GET /auth/callback',
+          'https://sexyvoice.ai/auth/callback?code=abc&email=private%40example.com',
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      filterServerTransaction(
+        transaction(
+          'GET /[lang]/x',
+          'https://sexyvoice.ai/auth/callback?email=private%40example.com',
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      filterServerTransaction(
+        transaction(
+          'GET /auth/callback/',
+          'https://sexyvoice.ai/auth/callback/?code=abc&email=private%40example.com',
+        ),
+      ),
+    ).toBeNull();
+  });
+
+  it('keeps other transactions', () => {
+    const event = transaction(
+      'GET /auth/callback-other',
+      'https://sexyvoice.ai/auth/callback-other',
+    );
+    expect(filterServerTransaction(event)).toBe(event);
+    const dashboard = transaction('GET /[lang]/dashboard');
+    expect(filterServerTransaction(dashboard)).toBe(dashboard);
   });
 });
 
@@ -99,5 +169,30 @@ describe('ignoredServerSpans', () => {
       ),
     );
     expect([...versions]).toHaveLength(1);
+  });
+});
+
+describe('filterServerLog', () => {
+  it("drops the vm warning Vercel's runtime logs on each cold start", () => {
+    for (const pid of [16, 17, 18]) {
+      expect(
+        filterServerLog({
+          level: 'error',
+          message: `(node:${pid}) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time\n(Use \`node --trace-warnings ...\` to show where the warning was created)`,
+        }),
+      ).toBeNull();
+    }
+  });
+
+  it('keeps other Node warnings and app logs', () => {
+    for (const message of [
+      '(node:16) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time\nVoice generation failed',
+      '(node:16) ExperimentalWarning: WASI is an experimental feature and might change at any time',
+      '(node:16) [DEP0040] DeprecationWarning: The `punycode` module is deprecated.',
+      'Voice generation failed: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER',
+    ]) {
+      const log = { level: 'error' as const, message };
+      expect(filterServerLog(log)).toBe(log);
+    }
   });
 });

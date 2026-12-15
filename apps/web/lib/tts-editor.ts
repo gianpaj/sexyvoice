@@ -1,3 +1,8 @@
+import { VOXTRAL_TAGS, type VoxtralTag } from './voxtral-tags';
+
+export type TtsEditorProvider = 'grok' | 'voxtral';
+export type TtsInstantTag = GrokInstantTag | VoxtralTag;
+
 export const GROK_TAG_CHIP_CLASS =
   'inline-flex rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground';
 
@@ -58,41 +63,30 @@ export const GROK_WRAPPING_TAG_DEFINITIONS = GROK_WRAPPING_TAGS.map(
   description: string;
 }[];
 
-const INSTANT_TAGS = GROK_INSTANT_TAGS;
-
 export type GrokInstantTag = (typeof GROK_INSTANT_TAGS)[number];
 export type GrokWrapperOpenTag = (typeof GROK_WRAPPING_TAGS)[number][0];
 export type GrokWrapperCloseTag = (typeof GROK_WRAPPING_TAGS)[number][1];
-export type GrokWrapperTagPair = (typeof GROK_WRAPPING_TAGS)[number];
-export type GrokInstantTagDefinition =
-  (typeof GROK_INSTANT_TAG_DEFINITIONS)[number];
-export type GrokWrappingTagDefinition =
-  (typeof GROK_WRAPPING_TAG_DEFINITIONS)[number];
 export type GrokWrapperBoundaryKind = 'open' | 'close';
 export const GROK_EMPTY_WRAPPING_TEXT = '\u00a0';
-export type GrokTagText =
-  | GrokInstantTag
-  | GrokWrapperOpenTag
-  | GrokWrapperCloseTag;
 
-export interface GrokTextToken {
+interface GrokTextToken {
   type: 'text';
   value: string;
 }
 
-export interface GrokInstantTagToken {
-  tag: GrokInstantTag;
+interface GrokInstantTagToken {
+  tag: TtsInstantTag;
   type: 'instant-tag';
 }
 
-export interface GrokWrapperTagToken {
+interface GrokWrapperTagToken {
   children: GrokEditorToken[];
   closeTag: GrokWrapperCloseTag;
   openTag: GrokWrapperOpenTag;
   type: 'wrapper-tag';
 }
 
-export interface GrokWrapperOpenTagToken {
+interface GrokWrapperOpenTagToken {
   closeTag: GrokWrapperCloseTag;
   openTag: GrokWrapperOpenTag;
   type: 'wrapper-open-tag';
@@ -108,19 +102,19 @@ export interface GrokEditorParseResult {
   tokens: GrokEditorToken[];
 }
 
-export interface GrokTipTapTextNode {
+interface GrokTipTapTextNode {
   text: string;
   type: 'text';
 }
 
-export interface GrokTipTapInstantTagNode {
+interface GrokTipTapInstantTagNode {
   attrs: {
-    tag: GrokInstantTag;
+    tag: TtsInstantTag;
   };
   type: 'instantTag';
 }
 
-export interface GrokTipTapWrapperBoundaryNode {
+interface GrokTipTapWrapperBoundaryNode {
   attrs: {
     closeTag: GrokWrapperCloseTag;
     kind: GrokWrapperBoundaryKind;
@@ -129,12 +123,12 @@ export interface GrokTipTapWrapperBoundaryNode {
   type: 'wrapperBoundary';
 }
 
-export type GrokTipTapInlineNode =
+type GrokTipTapInlineNode =
   | GrokTipTapTextNode
   | GrokTipTapInstantTagNode
   | GrokTipTapWrapperBoundaryNode;
 
-export interface GrokTipTapParagraphNode {
+interface GrokTipTapParagraphNode {
   content?: GrokTipTapInlineNode[];
   type: 'paragraph';
 }
@@ -155,7 +149,10 @@ interface WrapperFrame {
   openTag: GrokWrapperOpenTag;
 }
 
-const INSTANT_TAG_SET = new Set<string>(INSTANT_TAGS);
+const INSTANT_TAG_SETS = {
+  grok: new Set<string>(GROK_INSTANT_TAGS),
+  voxtral: new Set<string>(VOXTRAL_TAGS),
+};
 
 const WRAPPER_OPEN_TO_CLOSE = new Map<GrokWrapperOpenTag, GrokWrapperCloseTag>(
   GROK_WRAPPING_TAGS.map(([openTag, closeTag]) => [openTag, closeTag]),
@@ -165,13 +162,18 @@ const WRAPPER_CLOSE_TO_OPEN = new Map<GrokWrapperCloseTag, GrokWrapperOpenTag>(
   GROK_WRAPPING_TAGS.map(([openTag, closeTag]) => [closeTag, openTag]),
 );
 
-const SORTED_TAG_CANDIDATES = [
-  ...GROK_INSTANT_TAGS,
-  ...GROK_WRAPPING_TAGS.flat(),
-].sort((a, b) => b.length - a.length);
+const SORTED_TAG_CANDIDATES = {
+  grok: [...GROK_INSTANT_TAGS, ...GROK_WRAPPING_TAGS.flat()].sort(
+    (a, b) => b.length - a.length,
+  ),
+  voxtral: [...VOXTRAL_TAGS].sort((a, b) => b.length - a.length),
+};
 
-function isInstantTag(tag: string): tag is GrokInstantTag {
-  return INSTANT_TAG_SET.has(tag);
+function isInstantTag(
+  tag: string,
+  provider: TtsEditorProvider = 'grok',
+): tag is TtsInstantTag {
+  return INSTANT_TAG_SETS[provider].has(tag);
 }
 
 function isWrapperOpenTag(tag: string): tag is GrokWrapperOpenTag {
@@ -199,8 +201,12 @@ function appendText(target: GrokEditorToken[], value: string) {
   });
 }
 
-function getMatchingTagAt(input: string, index: number): string | null {
-  for (const candidate of SORTED_TAG_CANDIDATES) {
+function getMatchingTagAt(
+  input: string,
+  index: number,
+  provider: TtsEditorProvider,
+): string | null {
+  for (const candidate of SORTED_TAG_CANDIDATES[provider]) {
     if (input.startsWith(candidate, index)) {
       return candidate;
     }
@@ -346,7 +352,10 @@ function isWrapperBoundaryNode(
   );
 }
 
-function serializeInlineNode(node: unknown): string {
+function serializeInlineNode(
+  node: unknown,
+  provider: TtsEditorProvider,
+): string {
   if (!node || typeof node !== 'object') {
     return '';
   }
@@ -365,10 +374,10 @@ function serializeInlineNode(node: unknown): string {
 
   if (maybeNode.type === 'instantTag') {
     const tag = maybeNode.attrs?.tag;
-    return typeof tag === 'string' && isInstantTag(tag) ? tag : '';
+    return typeof tag === 'string' && isInstantTag(tag, provider) ? tag : '';
   }
 
-  if (isWrapperBoundaryNode(maybeNode)) {
+  if (provider === 'grok' && isWrapperBoundaryNode(maybeNode)) {
     return maybeNode.attrs.kind === 'open'
       ? maybeNode.attrs.openTag
       : maybeNode.attrs.closeTag;
@@ -377,7 +386,10 @@ function serializeInlineNode(node: unknown): string {
   return '';
 }
 
-function serializeParagraphNode(node: unknown): string {
+function serializeParagraphNode(
+  node: unknown,
+  provider: TtsEditorProvider,
+): string {
   if (!node || typeof node !== 'object') {
     return '';
   }
@@ -391,14 +403,25 @@ function serializeParagraphNode(node: unknown): string {
     return '';
   }
 
-  return maybeNode.content.map(serializeInlineNode).join('');
+  return maybeNode.content
+    .map((node) => serializeInlineNode(node, provider))
+    .join('');
 }
 
-export function isKnownGrokTag(tag: string): tag is GrokTagText {
-  return isInstantTag(tag) || isWrapperOpenTag(tag) || isWrapperCloseTag(tag);
+export function isKnownTtsTag(
+  tag: string,
+  provider: TtsEditorProvider = 'grok',
+): boolean {
+  return (
+    isInstantTag(tag, provider) ||
+    (provider === 'grok' && (isWrapperOpenTag(tag) || isWrapperCloseTag(tag)))
+  );
 }
 
-export function parseGrokTtsText(input: string): GrokEditorParseResult {
+export function parseTtsText(
+  input: string,
+  provider: TtsEditorProvider = 'grok',
+): GrokEditorParseResult {
   const rootTokens: GrokEditorToken[] = [];
   const stack: WrapperFrame[] = [];
 
@@ -407,7 +430,7 @@ export function parseGrokTtsText(input: string): GrokEditorParseResult {
   let cursor = 0;
 
   while (cursor < input.length) {
-    const match = getMatchingTagAt(input, cursor);
+    const match = getMatchingTagAt(input, cursor, provider);
 
     if (!match) {
       appendText(getCurrentTarget(), input[cursor] ?? '');
@@ -417,7 +440,7 @@ export function parseGrokTtsText(input: string): GrokEditorParseResult {
 
     const matchLength = match.length;
 
-    if (isInstantTag(match)) {
+    if (isInstantTag(match, provider)) {
       getCurrentTarget().push({
         tag: match,
         type: 'instant-tag',
@@ -508,8 +531,11 @@ export function serializeGrokEditorTokens(tokens: GrokEditorToken[]): string {
     .join('');
 }
 
-export function grokTextToTipTapDoc(input: string): GrokTipTapDocNode {
-  const parsed = parseGrokTtsText(input);
+export function ttsTextToTipTapDoc(
+  input: string,
+  provider: TtsEditorProvider = 'grok',
+): GrokTipTapDocNode {
+  const parsed = parseTtsText(input, provider);
 
   return {
     content: tokensToParagraphs(parsed.tokens),
@@ -517,7 +543,10 @@ export function grokTextToTipTapDoc(input: string): GrokTipTapDocNode {
   };
 }
 
-export function grokTipTapDocToText(doc: unknown): string {
+export function ttsTipTapDocToText(
+  doc: unknown,
+  provider: TtsEditorProvider = 'grok',
+): string {
   if (!doc || typeof doc !== 'object') {
     return '';
   }
@@ -531,5 +560,13 @@ export function grokTipTapDocToText(doc: unknown): string {
     return '';
   }
 
-  return maybeDoc.content.map(serializeParagraphNode).join('\n');
+  return maybeDoc.content
+    .map((node) => serializeParagraphNode(node, provider))
+    .join('\n');
 }
+
+export {
+  parseTtsText as parseGrokTtsText,
+  ttsTextToTipTapDoc as grokTextToTipTapDoc,
+  ttsTipTapDocToText as grokTipTapDocToText,
+};

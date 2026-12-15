@@ -24,12 +24,41 @@ vi.mock('@/hooks/use-playground-state', () => ({
   }),
 }));
 vi.mock('@/lib/characters', () => ({}));
+// Call attempts post to Axiom with fetch, which these tests count.
+vi.mock('@/lib/call-attempt', () => ({
+  abandonCallAttempt: vi.fn(),
+  callErrorReason: vi.fn(),
+  failCallAttempt: vi.fn(),
+  startCallAttempt: () => ({
+    abandon: vi.fn(),
+    fail: vi.fn(),
+    mark: vi.fn(),
+    watch: vi.fn(),
+  }),
+  watchCallAttempt: vi.fn(),
+}));
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal('isSecureContext', true);
+  vi.stubGlobal('navigator', {
+    mediaDevices: {
+      getUserMedia: vi.fn(async () => {
+        const track = {
+          enabled: true,
+          muted: false,
+          readyState: 'live',
+          stop: vi.fn(),
+        };
+        return { getAudioTracks: () => [track], getTracks: () => [track] };
+      }),
+    },
+  });
+});
 
 describe('connection disconnect claims', () => {
   it('refreshes only the verified subject credit cache without getUser', async () => {
@@ -88,4 +117,58 @@ it('refreshes credits when a call is rejected for insufficient balance', async (
   });
   expect(mocks.refetchQueries).not.toHaveBeenCalled();
   expect(result.current.shouldConnect).toBe(false);
+  expect(result.current.microphoneStatus).toBe('ready');
+});
+
+it('sends a fresh browser timestamp and time zone on every connection', async () => {
+  const fetch = vi
+    .fn()
+    .mockImplementation(() =>
+      Promise.resolve(
+        Response.json({ accessToken: 'token', url: 'wss://example.test' }),
+      ),
+    );
+  vi.stubGlobal('fetch', fetch);
+  const { result } = renderHook(useConnection, { wrapper: ConnectionProvider });
+  const before = Date.now();
+  await act(() => result.current.connect());
+  const first = JSON.parse(fetch.mock.calls[0][1].body);
+  expect(first.timeZone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  expect(Date.parse(first.clientTime)).toBeGreaterThanOrEqual(before);
+  expect(Date.parse(first.clientTime)).toBeLessThanOrEqual(Date.now());
+  const later = new Date(Date.now() + 60_000);
+  await act(() => result.current.disconnect());
+  vi.useFakeTimers();
+  vi.setSystemTime(later);
+  try {
+    await act(() => result.current.connect());
+    const second = JSON.parse(fetch.mock.calls[1][1].body);
+    expect(second.clientTime).toBe(later.toISOString());
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('connects when browser time zone detection fails', async () => {
+  const fetch = vi
+    .fn()
+    .mockImplementation(() =>
+      Promise.resolve(
+        Response.json({ accessToken: 'token', url: 'wss://example.test' }),
+      ),
+    );
+  vi.stubGlobal('fetch', fetch);
+  const clock = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(() => {
+    throw new Error('Time zone unavailable');
+  });
+  try {
+    const { result } = renderHook(useConnection, {
+      wrapper: ConnectionProvider,
+    });
+    await act(() => result.current.connect());
+    expect(result.current.shouldConnect).toBe(true);
+    expect(JSON.parse(fetch.mock.calls[0][1].body).timeZone).toBeUndefined();
+  } finally {
+    clock.mockRestore();
+  }
 });

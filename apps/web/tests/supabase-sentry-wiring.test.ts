@@ -277,7 +277,7 @@ describe('Sentry config initialization', () => {
         expect(options).toMatchObject({
           beforeBreadcrumb: privacy.sanitizeSupabaseBreadcrumb,
           beforeSendSpan: privacy.sanitizeSupabaseSpan,
-          beforeSendTransaction: privacy.sanitizeSupabaseTransaction,
+          beforeSendTransaction: expect.any(Function),
           debug: false,
           enabled: environment === 'production',
           enableLogs: true,
@@ -285,11 +285,15 @@ describe('Sentry config initialization', () => {
         });
       }
       expect(edgeOptions?.beforeSend).toBe(privacy.sanitizeSupabaseEvent);
+      expect(edgeOptions?.beforeSendTransaction).toBe(
+        privacy.sanitizeSupabaseTransaction,
+      );
       expect(nodeOptions).toHaveProperty('propagateTraceparent', true);
       expect(nodeOptions).not.toHaveProperty('skipOpenTelemetrySetup');
-      const { ignoredServerSpans } = await import(
+      const { filterServerLog, ignoredServerSpans } = await import(
         '@/lib/sentry/server-filters'
       );
+      expect(nodeOptions?.beforeSendLog).toBe(filterServerLog);
       expect(nodeOptions?.ignoreSpans).toBe(ignoredServerSpans);
       expect(edgeOptions?.ignoreSpans).toBe(ignoredServerSpans);
       expect(edgeOptions).not.toHaveProperty('propagateTraceparent');
@@ -319,6 +323,41 @@ describe('Sentry config initialization', () => {
     expect(privacy.sanitizeSupabaseEvent).toHaveBeenLastCalledWith(
       result,
       hint,
+    );
+  });
+
+  it('drops auth callback transactions before sanitizing retained Node transactions', async () => {
+    const privacy = await import('@/lib/sentry/supabase-privacy');
+    await import('@/sentry.server.config');
+    const options = vi.mocked(init).mock.calls[0][0];
+
+    for (const transaction of ['GET /auth/callback', 'GET /[lang]/x']) {
+      expect(
+        await options?.beforeSendTransaction?.(
+          {
+            request: {
+              url: 'https://sexyvoice.ai/auth/callback?code=secret&email=private%40example.com',
+            },
+            transaction,
+            type: 'transaction',
+          },
+          {},
+        ),
+      ).toBeNull();
+    }
+    expect(privacy.sanitizeSupabaseTransaction).not.toHaveBeenCalled();
+
+    const event = {
+      transaction: 'GET /[lang]/dashboard',
+      type: 'transaction' as const,
+    };
+    const sanitized = { ...event, transaction: 'Supabase operation' };
+    vi.mocked(privacy.sanitizeSupabaseTransaction).mockReturnValueOnce(
+      sanitized,
+    );
+    expect(await options?.beforeSendTransaction?.(event, {})).toBe(sanitized);
+    expect(privacy.sanitizeSupabaseTransaction).toHaveBeenCalledExactlyOnceWith(
+      event,
     );
   });
 

@@ -25,7 +25,7 @@ export async function CreditHistory({
   if (!transactions || transactions.length === 0) {
     return (
       <div className="rounded-lg py-8 text-center">
-        <h4 className="mb-2 font-semibold text-sm">No transactions yet</h4>
+        <h4 className="mb-2 text-sm font-semibold">No transactions yet</h4>
         <p className="text-muted-foreground text-sm">{t('historyEmpty')}</p>
       </div>
     );
@@ -35,7 +35,7 @@ export async function CreditHistory({
     <div className="mb-8 rounded-lg border">
       <Table>
         <TableHeader>
-          <TableRow className="[&>th]:px-4 [&>th]:text-muted-foreground">
+          <TableRow className="[&>th]:text-muted-foreground [&>th]:px-4">
             {/* TODO: translate */}
             <TableHead>Date</TableHead>
             <TableHead>Description</TableHead>
@@ -46,7 +46,7 @@ export async function CreditHistory({
         <TableBody>
           {transactions.map((transaction) => (
             <TableRow
-              className="[&>td]:whitespace-break-spaces [&>td]:p-4"
+              className="[&>td]:p-4 [&>td]:whitespace-break-spaces"
               key={transaction.id}
             >
               <TableCell className="font-medium">

@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { AudioFeedback } from '../audio-feedback';
 import { AudioPlayerWithContext } from '../audio-player-with-context';
 import {
   getSplitSegmentStatusLabelKey,
@@ -45,9 +46,9 @@ export function SplitSegmentsPanel({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border-0 p-0 md:border md:border-input md:p-3">
+    <div className="md:border-input space-y-3 rounded-lg border-0 p-0 md:border md:p-3">
       <div className="flex items-center justify-between">
-        <p className="font-medium text-sm">{t('split.segmentPreviews')}</p>
+        <p className="text-sm font-medium">{t('split.segmentPreviews')}</p>
         {allSegmentsGenerated && (
           <Button
             className="h-8 text-xs"
@@ -75,19 +76,19 @@ export function SplitSegmentsPanel({
           );
         } else if (segment.status === 'generating') {
           segmentStatusIcon = (
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+            <Loader2 className="text-muted-foreground h-4 w-4 animate-spin" />
           );
         }
 
         return (
           <div
-            className="space-y-2 rounded-md border border-input px-3 py-2"
+            className="border-input space-y-2 rounded-md border px-3 py-2"
             key={segment.id}
           >
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-start gap-2">
                 {segmentStatusIcon}
-                <p className="font-medium text-sm">
+                <p className="text-sm font-medium">
                   {t('split.segmentLabel').replace(
                     '__INDEX__',
                     String(index + 1),
@@ -138,6 +139,12 @@ export function SplitSegmentsPanel({
                 >
                   <Download className="size-5" />
                 </Button>
+                {segment.audioFileId && (
+                  <AudioFeedback
+                    audioFileId={segment.audioFileId}
+                    key={segment.audioFileId}
+                  />
+                )}
               </div>
             )}
           </div>

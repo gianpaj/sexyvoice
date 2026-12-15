@@ -46,7 +46,7 @@ export function DemoCharacterAvatar({
         }}
       >
         {/* Inner background ring (gap between gradient ring and image) */}
-        <div className="rounded-full bg-background p-[2px]">
+        <div className="bg-background rounded-full p-[2px]">
           {/* Avatar image */}
           <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-neutral-800 sm:h-24 sm:w-24">
             <Image
@@ -62,7 +62,7 @@ export function DemoCharacterAvatar({
       </div>
 
       {/* Character name */}
-      <span className="font-medium text-foreground text-sm">{name}</span>
+      <span className="text-foreground text-sm font-medium">{name}</span>
     </div>
   );
 }

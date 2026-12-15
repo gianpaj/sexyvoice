@@ -23,3 +23,16 @@ index fae47533aa26ba897030686e25b08527f2688a6b..23fb1360f78a0dd406248c46ad638f12
              this.#registerHandlers();
          }
          return this.#send({
+diff --git a/dist/esm/worker.js b/dist/esm/worker.js
+index cca2a6116bab5349cfa35bc1dba0b6e696af91ee..4036375ec8abdc44fb955da5bade42c78566e764 100644
+--- a/dist/esm/worker.js
++++ b/dist/esm/worker.js
+@@ -17,7 +17,7 @@ const load = async ({ coreURL: _coreURL, wasmURL: _wasmURL, workerURL: _workerUR
+             _coreURL = CORE_URL.replace('/umd/', '/esm/');
+         // when web worker type is `module`.
+         self.createFFmpegCore = (await import(
+-        /* @vite-ignore */ _coreURL)).default;
++        /* @vite-ignore */ /* webpackIgnore: true */ _coreURL)).default;
+         if (!self.createFFmpegCore) {
+             throw ERROR_IMPORT_FAILURE;
+         }

@@ -3,8 +3,12 @@
 import { FileAudio, Music, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
+import { AUDIO_FILE_ACCEPT, isAudioFile } from '@/lib/audio-file-picker';
 import { cn } from '@/lib/utils';
+
+const SUPPORTED_FORMATS = ['MP3', 'WAV', 'AAC', 'OGG', 'FLAC', 'M4A', 'MP4'];
 
 interface Props {
   disabled?: boolean;
@@ -13,21 +17,28 @@ interface Props {
 
 export function DropZone({ onFileSelect, disabled = false }: Props) {
   const t = useTranslations('audioConverter.dropZone');
+  const tErrors = useTranslations('audioConverter.errors');
   const [isDragging, setIsDragging] = useState(false);
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (file?.type.startsWith('audio/')) {
+  const selectFile = (file: File | undefined) => {
+    if (!file) {
+      return;
+    }
+    if (isAudioFile(file) || file.name.toLowerCase().endsWith('.mp4')) {
       onFileSelect(file);
+    } else {
+      toast.error(tErrors('unsupportedFormat'));
     }
   };
 
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    selectFile(e.dataTransfer.files[0]);
+  };
+
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      onFileSelect(file);
-    }
+    selectFile(e.target.files?.[0]);
   };
 
   const handleDrag = (e: React.DragEvent) => {
@@ -58,7 +69,7 @@ export function DropZone({ onFileSelect, disabled = false }: Props) {
         'p-8 md:p-12',
         disabled && 'cursor-not-allowed opacity-50',
         isDragging
-          ? 'scale-[1.02] border-primary bg-primary/10 shadow-glow'
+          ? 'border-primary bg-primary/10 shadow-glow scale-[1.02]'
           : 'border-border hover:border-primary/50 hover:bg-muted/50',
       )}
       onClick={() => document.getElementById('file-input')?.click()}
@@ -71,7 +82,7 @@ export function DropZone({ onFileSelect, disabled = false }: Props) {
       tabIndex={0}
     >
       <input
-        accept="audio/*"
+        accept={`${AUDIO_FILE_ACCEPT},.mp4`}
         className="hidden"
         id="file-input"
         onChange={handleFileInput}
@@ -87,36 +98,36 @@ export function DropZone({ onFileSelect, disabled = false }: Props) {
           />
           <div
             className={cn(
-              'relative flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br from-primary/20 to-accent/20',
+              'from-primary/20 to-accent/20 relative flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br',
               'transition-transform duration-300',
               isDragging ? 'scale-110' : 'group-hover:scale-105',
             )}
           >
             {isDragging ? (
-              <FileAudio className="h-10 w-10 animate-bounce-subtle text-primary" />
+              <FileAudio className="animate-bounce-subtle text-primary h-10 w-10" />
             ) : (
-              <Upload className="h-10 w-10 text-primary group-hover:animate-bounce-subtle" />
+              <Upload className="text-primary group-hover:animate-bounce-subtle h-10 w-10" />
             )}
           </div>
 
-          <Music className="absolute -top-2 -right-2 h-5 w-5 animate-float text-teal-700 opacity-70" />
-          <Music className="absolute -bottom-1 -left-3 h-4 w-4 animate-float-delayed text-brand-purple opacity-60" />
+          <Music className="animate-float absolute -top-2 -right-2 h-5 w-5 text-teal-700 opacity-70" />
+          <Music className="animate-float-delayed text-brand-purple absolute -bottom-1 -left-3 h-4 w-4 opacity-60" />
         </div>
 
         <div className="space-y-2 text-center">
-          <p className="font-semibold text-foreground text-lg md:text-xl">
+          <p className="text-foreground text-lg font-semibold md:text-xl">
             {t('title')}
           </p>
 
-          <p className="font-medium text-primary text-sm hover:underline">
+          <p className="text-primary text-sm font-medium hover:underline">
             {t('description')}
           </p>
         </div>
 
         <div className="mt-2 flex flex-wrap justify-center gap-2">
-          {['MP3', 'WAV', 'AAC', 'OGG', 'FLAC', 'M4A', 'MP4'].map((format) => (
+          {SUPPORTED_FORMATS.map((format) => (
             <span
-              className="rounded-full bg-muted px-2 py-1 font-medium text-muted-foreground text-xs"
+              className="bg-muted text-muted-foreground rounded-full px-2 py-1 text-xs font-medium"
               key={format}
             >
               {format}

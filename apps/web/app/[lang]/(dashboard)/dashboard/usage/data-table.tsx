@@ -174,7 +174,7 @@ export function DataTable() {
       return table.getRowModel().rows.map((row) => (
         <TableRow data-state={row.getIsSelected() && 'selected'} key={row.id}>
           {row.getVisibleCells().map((cell) => (
-            <TableCell className="whitespace-break-spaces p-4" key={cell.id}>
+            <TableCell className="p-4 whitespace-break-spaces" key={cell.id}>
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </TableCell>
           ))}
@@ -226,9 +226,14 @@ export function DataTable() {
               <SelectItem value="audio_processing">
                 {t('summary.byType.audio_processing')}
               </SelectItem>
-              <SelectItem value="api_tts">API TTS</SelectItem>
+              <SelectItem value="api_tts">
+                {t('summary.byType.api_tts')}
+              </SelectItem>
+              <SelectItem value="text_chat">
+                {t('summary.byType.text_chat')}
+              </SelectItem>
               <SelectItem value="api_voice_cloning">
-                API Voice Cloning
+                {t('summary.byType.api_voice_cloning')}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -263,7 +268,7 @@ export function DataTable() {
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
-                className="px-4 [&>th]:text-muted-foreground"
+                className="[&>th]:text-muted-foreground px-4"
                 key={headerGroup.id}
               >
                 {headerGroup.headers.map((header) => (

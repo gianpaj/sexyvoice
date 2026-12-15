@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { AUDIO_FILE_ACCEPT, isAudioFile } from '@/lib/audio-file-picker';
 import { cn } from '@/lib/utils';
 
 interface DropZoneProps {
@@ -31,9 +32,7 @@ export function DropZone({
       return;
     }
 
-    const audioFiles = Array.from(files).filter((file) =>
-      file.type.startsWith('audio/'),
-    );
+    const audioFiles = Array.from(files).filter(isAudioFile);
 
     if (audioFiles.length > 0) {
       onFilesSelected(audioFiles);
@@ -94,8 +93,8 @@ export function DropZone({
         </div>
       ) : (
         <>
-          <h2 className="font-semibold text-lg">{title}</h2>
-          <p className="mt-1 text-muted-foreground text-sm">{subtitle}</p>
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <p className="text-muted-foreground mt-1 text-sm">{subtitle}</p>
           <Button
             className="mt-4 rounded-full"
             disabled={disabled}
@@ -110,7 +109,7 @@ export function DropZone({
       )}
 
       <input
-        accept="audio/*"
+        accept={AUDIO_FILE_ACCEPT}
         className="hidden"
         disabled={disabled}
         multiple
