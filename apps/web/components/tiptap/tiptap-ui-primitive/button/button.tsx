@@ -88,7 +88,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       buttonSizes[finalSize as keyof typeof buttonSizes] || buttonSizes.medium;
 
     const buttonClass = cn(
-      'inline-flex items-center justify-center gap-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50',
+      'focus-visible:ring-primary inline-flex items-center justify-center gap-1 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50',
       computedVariantClass,
       computedSizeClass,
       className,

@@ -56,7 +56,7 @@ function mapHttpToGoogleRpcStatus(
 }
 
 export function getGoogleApiErrorStatus(
-  error: GoogleApiErrorWithStatus,
+  error: Pick<GoogleApiErrorWithStatus, 'code' | 'status'>,
 ): GoogleRpcStatus {
   return error.status ?? mapHttpToGoogleRpcStatus(error.code);
 }

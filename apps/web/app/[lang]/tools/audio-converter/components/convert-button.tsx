@@ -25,8 +25,8 @@ export function ConvertButton({
     <div className="space-y-2">
       <Button
         className={cn(
-          'relative h-14 w-full overflow-hidden font-semibold text-md transition-all duration-300',
-          'gradient-bg hover:opacity-90 hover:shadow-glow',
+          'text-md relative h-14 w-full overflow-hidden font-semibold transition-all duration-300',
+          'gradient-bg hover:shadow-glow hover:opacity-90',
           'disabled:cursor-not-allowed disabled:opacity-50',
           isConverting && 'cursor-wait',
         )}
@@ -35,7 +35,7 @@ export function ConvertButton({
       >
         {isConverting && (
           <div
-            className="absolute inset-0 bg-primary-foreground/20 transition-all duration-300 ease-out"
+            className="bg-primary-foreground/20 absolute inset-0 transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
           />
         )}

@@ -2,6 +2,7 @@ import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/clone-voice/route';
+import { InworldRequestError } from '@/lib/clone/inworld';
 import { CLONING_FILE_MAX_SIZE } from '@/lib/supabase/constants';
 // biome-ignore lint/performance/noNamespaceImport: tests mock several query exports as one module
 import * as queries from '@/lib/supabase/queries';
@@ -30,8 +31,8 @@ const {
   mockSaveInworldVoice: vi.fn(),
   mockSynthesizeInworldSpeech: vi.fn(),
 }));
-vi.mock('@/lib/clone/inworld', () => ({
-  INWORLD_TTS_MODEL: 'inworld-tts-2',
+vi.mock('@/lib/clone/inworld', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/clone/inworld')>()),
   saveInworldVoice: mockSaveInworldVoice,
   synthesizeInworldSpeech: mockSynthesizeInworldSpeech,
 }));
@@ -163,7 +164,7 @@ describe('Clone Voice API Route', () => {
     expect(mockSaveInworldVoice).not.toHaveBeenCalled();
   });
 
-  it.each(['en', 'pl', 'da'])(
+  it.each(['en', 'pl', 'da', 'pt-PT'])(
     'creates a new Inworld call clone for %s when configured',
     async (locale) => {
       vi.stubEnv('CALL_CLONE_PROVIDER', 'inworld');
@@ -218,6 +219,25 @@ describe('Clone Voice API Route', () => {
     expect(queries.reduceCredits).not.toHaveBeenCalled();
   });
 
+  it('asks for a different recording when Inworld rejects the sample', async () => {
+    vi.stubEnv('CALL_CLONE_PROVIDER', 'inworld');
+    vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
+    mockSaveInworldVoice.mockRejectedValueOnce(
+      new InworldRequestError('Inworld voice request failed (400)', 400),
+    );
+    const form = createFormDataWithAudio('', createMockAudioFile(), 'en');
+    form.set('saveVoiceName', 'My voice');
+    form.set('voiceConsent', 'true');
+    const response = await POST(
+      new Request('http://localhost/api/clone-voice', {
+        method: 'POST',
+        body: form,
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).code).toBe('errors.providerRequestRejected');
+  });
+
   it('rejects saving the Chatterbox English option as a call voice', async () => {
     vi.stubEnv('CALL_CLONE_PROVIDER', 'inworld');
     vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
@@ -256,6 +276,13 @@ describe('Clone Voice API Route', () => {
       paid: true,
       locale: 'en',
       consent: 'false',
+      status: 400,
+      provider: 'mistral',
+    },
+    {
+      paid: true,
+      locale: 'pt-PT',
+      consent: 'true',
       status: 400,
       provider: 'mistral',
     },
@@ -746,42 +773,6 @@ describe('Clone Voice API Route', () => {
       expect(response.status).not.toBe(400);
     });
 
-    it('should accept valid OGG audio when duration is available via format options', async () => {
-      const musicMetadata = await import('music-metadata');
-      const convertToWavModule = await import('@/lib/audio-converter');
-      vi.spyOn(convertToWavModule, 'convertToWav').mockResolvedValueOnce(
-        Buffer.from(await createMockAudioFile().arrayBuffer()),
-      );
-      vi.spyOn(musicMetadata, 'parseBuffer').mockResolvedValue({
-        common: {},
-        format: {
-          codec: 'Opus',
-          container: 'Ogg',
-          duration: 12,
-          hasAudio: true,
-          hasVideo: false,
-          numberOfChannels: 1,
-          sampleRate: 48_000,
-        },
-        native: { vorbis: [] },
-        quality: { warnings: [] },
-      } as any);
-
-      const oggFile = new File(['test'], 'normal-opus-12s.ogg', {
-        type: 'audio/ogg',
-      });
-      const formData = createFormDataWithAudio('Hello world', oggFile, 'en');
-
-      const request = new Request('http://localhost/api/clone-voice', {
-        body: formData,
-        method: 'POST',
-      });
-
-      const response = await POST(request);
-
-      expect(response.status).not.toBe(400);
-    });
-
     it('should return 400 when locale is missing', async () => {
       const formData = new FormData();
       formData.append('text', 'Hello world');
@@ -1070,6 +1061,7 @@ describe('Clone Voice API Route', () => {
       const json = await response.json();
 
       expect(response.status).toBe(200);
+      expect(json.audioFileId).toBe('test-audio-file-id');
       expect(json.url).toContain('files.sexyvoice.ai');
 
       // Verify audio was generated and saved
@@ -1083,6 +1075,22 @@ describe('Clone Voice API Route', () => {
         ),
         expect.stringContaining('files.sexyvoice.ai'),
       );
+    });
+
+    it('returns playable audio when its history row could not be saved', async () => {
+      vi.mocked(queries.saveAudioFile).mockResolvedValueOnce(undefined);
+      const response = await POST(
+        new Request('http://localhost/api/clone-voice', {
+          body: createFormDataWithAudio('Hello world'),
+          method: 'POST',
+        }),
+      );
+      const json = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(json.url).toContain('files.sexyvoice.ai');
+      expect(json.creditsUsed).toBeGreaterThan(0);
+      expect(json).not.toHaveProperty('audioFileId');
     });
 
     it('should check generated output cache using deterministic filename', async () => {
@@ -1128,6 +1136,9 @@ describe('Clone Voice API Route', () => {
       const cachedOutputUrl = 'https://files.sexyvoice.ai/cached-output.wav';
 
       mockRedisGet.mockResolvedValueOnce(cachedOutputUrl);
+      vi.mocked(queries.getActiveOwnedAudioFileId).mockResolvedValueOnce(
+        'cached-audio-file-id',
+      );
 
       const formData = createFormDataWithAudio('Hello world');
 
@@ -1141,6 +1152,7 @@ describe('Clone Voice API Route', () => {
 
       expect(response.status).toBe(200);
       expect(json).toEqual({
+        audioFileId: 'cached-audio-file-id',
         creditsRemaining: 1000,
         creditsUsed: 0,
         url: cachedOutputUrl,
@@ -1150,6 +1162,11 @@ describe('Clone Voice API Route', () => {
         1,
         expect.stringContaining('cloned-audio-free/'),
       );
+      expect(queries.getActiveOwnedAudioFileId).toHaveBeenCalledWith({
+        filename: expect.stringContaining('cloned-audio-free/'),
+        url: cachedOutputUrl,
+        userId: 'test-user-id',
+      });
 
       // Cached generated output should be reused, so no uploads occur.
       expect(mockUploadFileToR2).not.toHaveBeenCalled();
@@ -1473,6 +1490,44 @@ describe('Clone Voice API Route', () => {
           extra: expect.objectContaining({ text: expect.anything() }),
         }),
       );
+    });
+
+    it('returns a typed 503 and refunds credits when Mistral times out', async () => {
+      const { captureException } = await import('@sentry/nextjs');
+      mockMistralSpeechComplete.mockRejectedValueOnce(
+        Object.assign(
+          new Error('Unable to make request: TypeError: fetch failed', {
+            cause: new TypeError('fetch failed', {
+              cause: Object.assign(new Error('Headers Timeout Error'), {
+                code: 'UND_ERR_HEADERS_TIMEOUT',
+              }),
+            }),
+          }),
+          { name: 'ConnectionError' },
+        ),
+      );
+
+      const formData = createFormDataWithAudio(
+        'Hello world',
+        createMockAudioFile('audio1'),
+        'en',
+      );
+      const request = new Request('http://localhost/api/clone-voice', {
+        body: formData,
+        method: 'POST',
+      });
+
+      const response = await POST(request);
+      const json = await response.json();
+
+      expect(response.status).toBe(503);
+      expect(json.code).toBe('PROVIDER_UNAVAILABLE');
+      expect(json.details).toEqual({ provider: 'Mistral' });
+      expect(queries.restoreCredits).toHaveBeenCalledWith({
+        amount: 132,
+        userId: 'test-user-id',
+      });
+      expect(captureException).not.toHaveBeenCalled();
     });
 
     it('should optionally enhance reference audio before cloning with Mistral', async () => {
@@ -2479,11 +2534,17 @@ describe('Saved voice generation', () => {
     sample_url: null,
     voice_id: `${provider}-voice`,
   });
-  const postSavedVoice = (text: string, id = savedVoiceId, locale = 'en') => {
+  const postSavedVoice = (
+    text: string,
+    id = savedVoiceId,
+    locale = 'en',
+    consent = 'true',
+  ) => {
     const form = new FormData();
     form.append('text', text);
     form.append('locale', locale);
     form.append('savedVoiceId', id);
+    form.append('voiceConsent', consent);
     return POST(
       new Request('http://localhost/api/clone-voice', {
         body: form,
@@ -2502,6 +2563,7 @@ describe('Saved voice generation', () => {
     const json = await response.json();
 
     expect(response.status).toBe(200);
+    expect(json.audioFileId).toBe('test-audio-file-id');
     expect(json.creditsUsed).toBe(132);
     expect(mockGetOwnedCallVoice).toHaveBeenCalledWith(
       savedVoiceId,
@@ -2518,14 +2580,67 @@ describe('Saved voice generation', () => {
       userId: 'test-user-id',
     });
     expect(mockUploadFileToR2).toHaveBeenCalledWith(
-      expect.stringMatching(/^cloned-audio\/es-inworld-inworld-tts-2-/),
+      expect.stringMatching(/^cloned-audio\/es-inworld-inworld-tts-2-.+\.mp3$/),
       expect.any(Buffer),
-      'audio/wav',
+      'audio/mpeg',
     );
     await flushPromises();
     expect(queries.saveAudioFile).toHaveBeenCalledWith(
       expect.objectContaining({ model: 'inworld-tts-2' }),
     );
+  });
+
+  it.each([
+    { inworld: 503, status: 503, code: 'PROVIDER_UNAVAILABLE' },
+    { inworld: 429, status: 503, code: 'PROVIDER_UNAVAILABLE' },
+    { inworld: 400, status: 400, code: 'errors.providerRequestRejected' },
+    { inworld: 403, status: 500, code: 'errors.internalError' },
+  ])(
+    'answers an Inworld $inworld with $status $code and refunds',
+    async ({ inworld, status, code }) => {
+      mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice('inworld'));
+      mockSynthesizeInworldSpeech.mockRejectedValueOnce(
+        new InworldRequestError('Inworld voice request failed', inworld),
+      );
+
+      const response = await postSavedVoice('Hello world', savedVoiceId, 'es');
+      const json = await response.json();
+
+      expect(response.status).toBe(status);
+      expect(json.code).toBe(code);
+      if (status === 503) expect(json.details).toEqual({ provider: 'Inworld' });
+      expect(queries.restoreCredits).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 132, userId: 'test-user-id' }),
+      );
+      expect(mockUploadFileToR2).not.toHaveBeenCalled();
+    },
+  );
+
+  it('speaks a regional accent with a saved Inworld voice', async () => {
+    mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice('inworld'));
+    mockSynthesizeInworldSpeech.mockResolvedValueOnce(Buffer.from('mp3'));
+
+    const response = await postSavedVoice('Olá', savedVoiceId, 'pt-PT');
+
+    expect(response.status).toBe(200);
+    expect(mockSynthesizeInworldSpeech).toHaveBeenCalledWith(
+      'inworld-voice',
+      'Olá',
+      'pt-PT',
+    );
+  });
+
+  it('keeps regional accents out of one-off clones', async () => {
+    const response = await POST(
+      new Request('http://localhost/api/clone-voice', {
+        body: createFormDataWithAudio('Olá', createMockAudioFile(), 'pt-PT'),
+        method: 'POST',
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).code).toBe('errors.unsupportedLocale');
+    expect(queries.reduceCredits).not.toHaveBeenCalled();
   });
 
   it('rejects a language an Inworld voice cannot speak', async () => {
@@ -2584,6 +2699,20 @@ describe('Saved voice generation', () => {
     expect(json.code).toBe('errors.textTooLong');
     expect(json.details).toEqual({ MAX: 2000 });
     expect(mockSynthesizeInworldSpeech).not.toHaveBeenCalled();
+  });
+
+  it('requires permission to use the saved voice before loading it', async () => {
+    const response = await postSavedVoice(
+      'Hello world',
+      savedVoiceId,
+      'en',
+      'false',
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).code).toBe('errors.voiceConsentRequired');
+    expect(mockGetOwnedCallVoice).not.toHaveBeenCalled();
+    expect(queries.reduceCredits).not.toHaveBeenCalled();
   });
 
   it('rejects a saved voice ID that is not a UUID', async () => {

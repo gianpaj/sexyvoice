@@ -19,15 +19,16 @@ export function HeaderStatic({
   const { isMobile375 } = useIsMobileSizes();
 
   return (
-    <header className="border-gray-800/20 border-b bg-gray-900">
+    <header className="border-b border-gray-800/20 bg-gray-900">
       <nav className="container mx-auto flex h-16 items-center justify-between px-4">
         <Link
+          aria-label="SexyVoice.ai"
           className="hit-area-2 flex items-end gap-0"
           data-visual-test="transparent"
           href={'/'}
         >
-          <Image alt="Logo" height={292 / 8} src={logoSmall} width={221 / 8} />
-          <span className="font-semibold text-white text-xl">exyVoice.ai</span>
+          <Image alt="" height={292 / 8} src={logoSmall} width={221 / 8} />
+          <span className="text-xl font-semibold text-white">exyVoice.ai</span>
         </Link>
 
         <div className="hidden items-center justify-center gap-4 md:flex">
@@ -38,7 +39,7 @@ export function HeaderStatic({
                   pathname: '/login',
                   query: authRedirectTo ? { redirect_to: authRedirectTo } : {},
                 }}
-                prefetch
+                prefetch={false}
               >
                 {t('login')}
               </Link>
@@ -49,7 +50,7 @@ export function HeaderStatic({
                   pathname: '/signup',
                   query: authRedirectTo ? { redirect_to: authRedirectTo } : {},
                 }}
-                prefetch
+                prefetch={false}
               >
                 {t('signup')}
               </Link>
@@ -70,7 +71,7 @@ export function HeaderStatic({
                 pathname: '/login',
                 query: authRedirectTo ? { redirect_to: authRedirectTo } : {},
               }}
-              prefetch
+              prefetch={false}
             >
               {t('login')}
             </Link>
@@ -86,7 +87,7 @@ export function HeaderStatic({
                 pathname: '/signup',
                 query: authRedirectTo ? { redirect_to: authRedirectTo } : {},
               }}
-              prefetch
+              prefetch={false}
             >
               {t('signup')}
             </Link>

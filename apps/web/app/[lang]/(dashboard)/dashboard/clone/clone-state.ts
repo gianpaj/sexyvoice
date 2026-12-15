@@ -1,15 +1,13 @@
-import type messages from '@/messages/en.json';
+import type { CloneSuccessResponse } from '@/lib/clone/api-types';
 
-export type CloneDict = (typeof messages)['clone'];
-
-export type Status = 'idle' | 'generating' | 'complete' | 'error';
+type Status = 'idle' | 'generating' | 'complete' | 'error';
 
 export interface CloneState {
   activeTab: 'upload' | 'preview';
   convertingMicAudio: boolean;
   errorMessage: string;
   ffmpegError: string | null;
-  generatedAudioUrl: string | null;
+  generatedAudio: CloneSuccessResponse | null;
   legalConsentChecked: boolean;
   micBlob: Blob | null;
   micRecording: boolean;
@@ -29,7 +27,7 @@ export const initialCloneState: CloneState = {
   convertingMicAudio: false,
   errorMessage: '',
   ffmpegError: null,
-  generatedAudioUrl: null,
+  generatedAudio: null,
   legalConsentChecked: false,
   micBlob: null,
   micRecording: false,

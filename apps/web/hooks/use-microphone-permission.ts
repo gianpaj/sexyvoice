@@ -11,18 +11,13 @@ const toStatus = (state: PermissionState): MicrophoneStatus => {
   return 'unknown';
 };
 
-const isPermissionError = (error: unknown) =>
-  error instanceof DOMException &&
-  (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError');
-
 export function useMicrophonePermission() {
   const [status, setStatus] = useState<MicrophoneStatus>('unknown');
 
   useEffect(() => {
     let permission: PermissionStatus | undefined;
     let cancelled = false;
-    // Firefox and older Safari reject the `microphone` name; status then
-    // stays `unknown` until `request()` runs.
+    // Some browsers only reveal the permission through the capture result.
     navigator.permissions
       ?.query({ name: 'microphone' as PermissionName })
       .then((result) => {
@@ -38,28 +33,5 @@ export function useMicrophonePermission() {
     };
   }, []);
 
-  /**
-   * Asks for the microphone and releases it at once; LiveKit acquires it on
-   * connect. Resolves false only when the user or browser blocked access, so
-   * other failures (such as no input device) reach LiveKit's own errors.
-   */
-  const request = async (): Promise<boolean> => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-      });
-      for (const track of stream.getTracks()) track.stop();
-      setStatus('ready');
-      return true;
-    } catch (error) {
-      if (isPermissionError(error)) {
-        setStatus('blocked');
-        return false;
-      }
-      console.warn('Microphone pre-check warning:', error);
-      return true;
-    }
-  };
-
-  return { request, status };
+  return { setStatus, status };
 }

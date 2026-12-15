@@ -46,6 +46,7 @@ export default async function Page({
           components={getMDXComponents({
             // this allows you to link to other pages with relative file paths
             a: createRelativeLink(source, page),
+            // biome-ignore lint/correctness/noComponentHookFactories: a stateless server component that binds this page's OpenAPI data.
             OpenAPIPage: async (props) => (
               <OpenAPIPage
                 {...(await openapi.preloadOpenAPIPage(page))}

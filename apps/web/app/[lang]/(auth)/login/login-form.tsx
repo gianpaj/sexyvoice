@@ -1,28 +1,36 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import { getCloneDemoRedirect } from '@/lib/clone/demo-redirect';
+import { useSearchParam } from '@/hooks/use-search-param';
+import { getSignupRedirect } from '@/lib/auth/signup-redirect';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { LogosGoogleIcon } from '@/lib/icons';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export function LoginForm({ lang }: { lang: Locale }) {
   const t = useTranslations('auth.login');
-  const searchParams = useSearchParams();
-  const redirectTo = searchParams.get('redirect_to');
+  const redirectTo = useSearchParam('redirect_to');
+  const initialEmail = useSearchParam('email');
+  const linkFailed = useSearchParam('error') === 'link_failed';
   const [lastUsedAuth, setLastUsedAuth] = useLocalStorage('lastUsedAuth', '');
   const [lastUsedAuthFixed] = useState(lastUsedAuth);
 
-  const [email, setEmail] = useState(searchParams.get('email') || '');
+  const [email, setEmail] = useState('');
+  // The URL is only readable after hydration; keep anything already typed.
+  useEffect(() => {
+    if (initialEmail) {
+      setEmail((current) => current || initialEmail);
+    }
+  }, [initialEmail]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -32,6 +40,7 @@ export function LoginForm({ lang }: { lang: Locale }) {
     redirectTo?.startsWith('/') && !redirectTo.startsWith('//')
       ? redirectTo
       : `/${lang}/dashboard/generate`;
+  const signupRedirect = getSignupRedirect(nextPath);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,7 +116,9 @@ export function LoginForm({ lang }: { lang: Locale }) {
         />
       </div>
 
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {(error || linkFailed) && (
+        <p className="text-sm text-red-500">{error ?? t('linkFailed')}</p>
+      )}
 
       <div className="relative">
         {lastUsedAuthFixed === 'email' && <LastUsedBanner />}
@@ -129,16 +140,15 @@ export function LoginForm({ lang }: { lang: Locale }) {
         </Button>
       </div>
 
-      <p className="text-center text-gray-500 text-sm">
+      <p className="text-center text-sm text-gray-500">
         {t('noAccount')}{' '}
         <Link
           className="text-blue-600 hover:text-blue-500"
           href={{
             pathname: `/${lang}/signup`,
-            query: getCloneDemoRedirect(nextPath)
-              ? { redirect_to: getCloneDemoRedirect(nextPath) }
-              : {},
+            query: signupRedirect ? { redirect_to: signupRedirect } : {},
           }}
+          prefetch={false}
         >
           {t('signUp')}
         </Link>
@@ -154,7 +164,7 @@ function LastUsedBanner() {
       variant="outline"
     >
       {/* TODO: translate me */}
-      <span className="font-normal text-[11px] text-pink-200">Last used</span>
+      <span className="text-[11px] font-normal text-pink-200">Last used</span>
     </Badge>
   );
 }

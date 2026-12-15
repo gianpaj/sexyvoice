@@ -90,7 +90,7 @@ function renderVoiceSettingsCard(
     createVoice({
       id: 'voice-gemini',
       language: 'en',
-      model: 'gpro',
+      model: 'gpro38',
       name: 'kore',
     }),
     createVoice({
@@ -122,7 +122,7 @@ describe('VoiceSettingsCard', () => {
       selectedStyle: 'warm and intimate',
       selectedVoice: createVoice({
         id: 'voice-gemini',
-        model: 'gpro',
+        model: 'gpro38',
         name: 'kore',
       }),
     });
@@ -182,9 +182,9 @@ describe('VoiceSettingsCard', () => {
 
     await user.hover(screen.getByRole('button', { name: '' }));
 
-    expect(
-      await screen.findAllByText(baseDict.voiceSelector.grokInfo),
-    ).toHaveLength(2);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      baseDict.voiceSelector.grokInfo,
+    );
     expect(
       screen.queryByText(baseDict.voiceSelector.geminiInfo),
     ).not.toBeInTheDocument();
@@ -196,16 +196,16 @@ describe('VoiceSettingsCard', () => {
     renderVoiceSettingsCard({
       selectedVoice: createVoice({
         id: 'voice-gemini',
-        model: 'gpro',
+        model: 'gpro38',
         name: 'kore',
       }),
     });
 
     await user.hover(screen.getByRole('button', { name: '' }));
 
-    expect(
-      await screen.findAllByText(baseDict.voiceSelector.geminiInfo),
-    ).toHaveLength(2);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      baseDict.voiceSelector.geminiInfo,
+    );
     expect(
       screen.queryByText(baseDict.voiceSelector.grokInfo),
     ).not.toBeInTheDocument();
@@ -225,11 +225,9 @@ describe('VoiceSettingsCard', () => {
 
     await user.hover(screen.getByRole('button', { name: '' }));
 
-    expect(
-      await screen.findAllByText(
-        /Model: Orpheus-TTS \(text-to-speech AI model\)/,
-      ),
-    ).toHaveLength(2);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      /Model: Orpheus-TTS \(text-to-speech AI model\)/,
+    );
     expect(
       screen.queryByText(baseDict.voiceSelector.geminiInfo),
     ).not.toBeInTheDocument();

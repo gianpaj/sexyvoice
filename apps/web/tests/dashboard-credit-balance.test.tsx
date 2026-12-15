@@ -12,6 +12,8 @@ import { createClient } from '@/lib/supabase/server';
 import messages from '@/messages/en.json';
 
 const refresh = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/e2e-mocks', () => ({ E2E_SAVED_CALL_VOICES: [] }));
+vi.mock('@/lib/e2e-call-user', () => ({ getE2ECallUser: async () => null }));
 vi.mock('@/lib/i18n/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 vi.mock('next-intl/server', () => ({
@@ -42,6 +44,7 @@ async function renderPage(
   const query = {
     data: [],
     eq: vi.fn().mockReturnThis(),
+    not: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     select: vi.fn().mockReturnThis(),
     single: vi.fn().mockResolvedValue({ data, error }),
@@ -62,6 +65,7 @@ async function renderPage(
         : {
             data: [],
             eq: vi.fn().mockReturnThis(),
+            not: vi.fn().mockReturnThis(),
             in: vi.fn().mockReturnThis(),
             order: vi.fn().mockReturnThis(),
             select: vi.fn().mockReturnThis(),

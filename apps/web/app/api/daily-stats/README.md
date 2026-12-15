@@ -7,17 +7,96 @@ The refund line shows yesterday's and all-time dollar amounts from
 `metadata.dollarAmount`. Credit-only refunds and credit resets contribute $0;
 the report omits refund transaction counts.
 
-## Completed calls
+## Calls section
+
+`calls.ts` formats the Calls section. Daily lines compare yesterday with the
+average of the 14 days before it, shown on the `14d daily avg` line, so the
+report reads calls from yesterday back 15 days. An average that included
+yesterday would pull every change toward zero. The `7d vs prior 7d` line
+compares the last seven days with the seven before them, because one day of a
+few paid calls is noisy.
+
+Total minutes carry an arrow only for a change of 25% or more; `new` marks
+minutes on a zero baseline. Minutes drive AI cost and engagement, and counts
+mostly move with them. The `7d vs prior 7d`, `Free users` and `Paying users`
+lines also compare average call length, with `→` for a change under 10%. Counts,
+cost and the other average lengths show plain values.
+
+Calls split two ways, and both splits include every session status:
+
+- By user: `Free users` are calls with `call_sessions.free_call = true`, set
+  when the user had never paid at call start. Every other call is a paying
+  user's.
+- By experience: `Predefined characters` are calls whose `metadata.character_id`
+  names a character with `is_public = true`, whatever the voice. Every other
+  call is custom, including unsaved custom prompts with no character. Custom
+  calls split by voice: saved cloned voices (Inworld or Mistral), which
+  SexyCall records as the shared cloned-voice row in `call_sessions.voice_id`,
+  and built-in Grok or Inworld voices.
 
 The completed-call line matches the admin dashboard: `status = 'completed'`
-and `duration_seconds > 10`, regardless of end reason. It counts calls
-by `started_at` for yesterday and 14 complete UTC days. Total calls and usage
-costs include other sessions. Short calls alone do not establish a failure.
+and `duration_seconds > 10`, regardless of end reason. Short calls alone do not
+establish a failure.
 
-The Calls section's `Cloned voices` line counts sessions using saved Inworld
-or Mistral voices for yesterday and 14 complete UTC days. It uses
-`callVoiceProvider(call_sessions.model)` and includes every session status,
-matching total calls. Internal users are excluded from both counts.
+`New custom characters` counts private characters by `characters.created_at`.
+Predefined characters (`is_public = true`) are excluded; deleted characters
+are absent.
+
+`Feedback` counts post-call ratings from the `feedback` table by
+`created_at`: yesterday, then the 14 days ending yesterday. A rating the user
+changes later keeps its original day.
+
+Call lines use `started_at` and exclude internal users. `AI usage (est.)` uses
+the cost windows in [Cost sources](#cost-sources), so its cost per minute is
+approximate around midnight.
+
+## Charts Mini App
+
+After the report, the route sends a second message, `📈 Charts for the last 30
+days`, with an `Open charts` button. The button opens `/telegram/stats` as a
+Telegram Mini App. The button has its own message so that Telegram rejecting it
+cannot block the report. `sendTelegramMessage` throws when Telegram rejects
+either message, so the cron check-in reports the failure.
+
+The page shows revenue, calls, call minutes, audio files and new profiles over
+the last 30 complete UTC days, excluding internal users. Each bar chart
+highlights yesterday. Dashed lines average the plotted day and the preceding
+days in the window, starting with the first full window.
+
+The Calls and Call minutes charts stack free and paying users in each day's
+bar, using the same split as the report. They show seven-day moving averages
+for free users, paying users and the total. The legend shows the latest
+average for each group.
+
+Revenue shows a 14-day moving average. It sums `metadata.dollarAmount` over
+purchases, top-ups and refunds, like the report's `💰 Revenue` line. New
+profiles and Audio files show seven-day moving averages of their daily totals.
+Audio files stack TTS and cloned voice. `charts.ts` builds the per-day rows.
+
+The signup conversion chart groups users by UTC signup day. Each user counts
+once if their first recorded subscription payment or one-time purchase falls
+within seven days of signup. The window uses the credit transaction's creation
+time. Later refunds or chargebacks leave the conversion counted. Profiles and
+payments come from the same 30-day chart range. The chart omits the newest
+seven signup days until their windows close. The moving average divides total
+conversions by total signups across seven complete signup days.
+
+Telegram passes signed init data in the page's URL fragment. The page sends it
+to `charts/route.ts` as `Authorization: tma <init data>`.
+`verifyTelegramInitData` in `apps/web/lib/telegram.ts` checks the signature
+with the bot token from `TELEGRAM_WEBHOOK_URL`. It rejects data older than an
+hour or dated more than a minute in the future. The route answers only
+`TELEGRAM_ADMIN_CHAT_ID`.
+
+- `/telegram/` has its own root layout and skips `proxy.ts`, so it has no locale
+  prefix or Supabase session.
+- The page copy is English, like the report: only the admin sees it.
+- Web app buttons work only in private chats.
+- The site CSP sets `frame-ancestors 'none'`, so Telegram Web, which embeds
+  Mini Apps in an iframe, cannot open the page. The native apps can.
+
+To try the page locally, sign init data with the bot token and open
+`/telegram/stats#tgWebAppData=<encoded init data>`.
 
 ## Usage contribution
 
@@ -86,7 +165,20 @@ and skip link checks for sessions already matched to an in-window event.
 `apps/web/lib/usage-costs.ts` prefers positive recorded costs and uses supported
 model-specific estimates when data permits. Recorded costs are not necessarily
 invoice-verified. Unknown models, missing dimensions, and negative sentinels stay
-unpriced. Zero-duration calls can use a valid sub-second timestamp difference.
+unpriced. Incomplete Inworld and Mistral calls contribute their available
+component costs while remaining in the unpriced count. Those amounts are a
+lower bound on spend; missing components are not assumed free. Realtime
+subtotals are not added again to their component costs.
+Retried usage events for one call count once. A complete price takes precedence
+over an incomplete snapshot; equal-coverage snapshots use the latest event.
+The call agent's
+[`CallSessionStore.end_call_session`](https://github.com/gianpaj/sexycall/blob/main/src/call_session_store.py)
+writes one cumulative usage event per call, including replacement-session usage.
+Credit-metering heartbeats do not write usage events.
+Usage-event INSERT access is server-only; users retain their owner-scoped
+history read access. Apply `20261112123500_restrict_usage_event_writes.sql`
+before deploying call retry deduplication.
+Zero-duration calls can use a valid sub-second timestamp difference.
 Grok voice calls are estimated at $0.08 per minute. `grok-voice-think-fast-1.0`
 calls that started before 2026-09-13 06:00 UTC use $0.05, the rate xAI billed
 until it moved 1.0 to the 2.0 price.
@@ -110,8 +202,12 @@ in two short lines, with unpriced counts when present. Invoice
 provenance and call-estimate limitations stay in this README. Linked audio token counts take precedence
 over event metadata; valid event counts remain a fallback for missing values.
 
-Contribution uses fresh usage and collections even during local cached activity
-debugging. See [Query load](#query-load) for transaction read windows.
+The local cache stores contribution usage with the credit transactions read in
+the same run, so a cached report never pairs fresh usage with cached
+collections. The two reads run concurrently, not in one database transaction:
+a purchase committed between them can appear in one and not the other, fresh or
+cached. `?cache=off` reads both fresh. See [Query load](#query-load) for
+transaction read windows.
 
 ## Query load
 
@@ -159,10 +255,9 @@ One guard remains, turning a mis-specified query into an error instead of a
 loop: a cursor value that moves backwards, which means the query is not ordered
 by the column it pages on.
 
-Fresh activity reports read credit transactions once for all time to supply
-lifetime and historical metrics, then slice them in memory for each window.
-Cached activity reports refresh only the last 30 days of transactions for
-contribution. Add reporting windows as in-memory filters over the shared read.
+Reports read credit transactions once for all time to supply lifetime,
+historical and contribution metrics, then slice them in memory for each window.
+Add reporting windows as in-memory filters over the shared read.
 
 Usage events carry no `profiles(username)` embed — PostgREST joins an embed per
 row, and the report labels only its top three users. Resolve names for the few
@@ -177,7 +272,7 @@ inside it look like it came from whatever ran next.
 In development, `?cache=off` skips reading and writing
 `apps/web/.daily-stats-cache.json` without deleting the file. Successful bypass
 responses include `X-Daily-Stats-Cache: bypass` and `Cache-Control: no-store`.
-Production ignores this parameter and retains cron authentication.
+Production ignores this parameter and requires `CRON_SECRET` authentication.
 
 With `pnpm dev` running, open
 `https://sv.dev/api/daily-stats?date=2026-09-12&cache=off`, or run from the repo root:

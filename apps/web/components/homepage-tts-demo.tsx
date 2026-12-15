@@ -180,11 +180,11 @@ export function HomepageTTSDemo({
   return (
     <section className="mx-auto mb-16 w-full max-w-2xl">
       <div className="mb-6 text-center">
-        <h2 className="flex items-center justify-center gap-2 font-bold text-2xl text-white">
+        <h2 className="flex items-center justify-center gap-2 text-2xl font-bold text-white">
           <Sparkles className="size-5 text-pink-400" />
           {t('title')}
         </h2>
-        <p className="mt-1 text-gray-400 text-sm">
+        <p className="mt-1 text-sm text-gray-400">
           {t('subtitle')}{' '}
           <span
             className={cn(
@@ -211,7 +211,7 @@ export function HomepageTTSDemo({
         {/* Voice selector */}
         <div className="mb-4">
           <label
-            className="mb-1.5 block font-medium text-gray-300 text-sm"
+            className="mb-1.5 block text-sm font-medium text-gray-300"
             htmlFor="demo-voice"
           >
             {t('voiceLabel')}
@@ -235,7 +235,7 @@ export function HomepageTTSDemo({
 
         {/* Presets */}
         <div className="mb-3">
-          <p className="mb-1.5 text-gray-400 text-xs">{t('presetsLabel')}</p>
+          <p className="mb-1.5 text-xs text-gray-400">{t('presetsLabel')}</p>
           <div className="flex flex-wrap gap-1.5">
             {presets.map((preset) => (
               <button
@@ -265,7 +265,7 @@ export function HomepageTTSDemo({
             rows={3}
             value={text}
           />
-          <p className="mt-1 text-right text-gray-500 text-xs">
+          <p className="mt-1 text-right text-xs text-gray-500">
             {text.length}/{MAX_CHARS}
           </p>
         </div>
@@ -281,7 +281,7 @@ export function HomepageTTSDemo({
         </div>
 
         {/* Error */}
-        {error && <p className="mb-3 text-red-400 text-sm">{error}</p>}
+        {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
 
         {/* Generate button */}
         <Button
@@ -314,7 +314,7 @@ export function HomepageTTSDemo({
       {/* Exhausted CTA */}
       {isExhausted && (
         <div className="mt-4 text-center">
-          <p className="mb-3 text-gray-300 text-sm">
+          <p className="mb-3 text-sm text-gray-300">
             {t.rich('ctaText', {
               count: 10,
               highlight: (chunks) => (

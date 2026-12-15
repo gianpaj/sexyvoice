@@ -1,5 +1,15 @@
 {
   "auth": {
+    "confirm": {
+      "title": "E-Mail-Link bestätigen",
+      "description": "Gib die E-Mail-Adresse ein, die du bestätigen möchtest.",
+      "email": "E-Mail-Adresse",
+      "consent": "Diese Adresse verwenden und bei Bedarf das Konto wechseln.",
+      "submit": "Bestätigen und weiter",
+      "failed": "Dieser Link konnte für diese Adresse nicht bestätigt werden. Fordere einen neuen Link an.",
+      "emailChangeConfirmed": "E-Mail-Änderung bestätigt. Falls eine zweite Bestätigungs-E-Mail gesendet wurde, öffne auch diesen Link.",
+      "backToLogin": "Zurück zur Anmeldung"
+    },
     "login": {
       "title": "Willkommen zurück",
       "subtitle": "Melden Sie sich bei Ihrem Konto an",
@@ -11,7 +21,8 @@
       "signInWithGoogle": "Über Google anmelden",
       "noAccount": "Haben Sie noch kein Konto?",
       "signUp": "Registrieren",
-      "error": "Ungültige E-Mail-Adresse oder Passwort"
+      "error": "Ungültige E-Mail-Adresse oder Passwort",
+      "linkFailed": "Dieser Link hat Sie nicht angemeldet. Ihre E-Mail-Adresse ist möglicherweise schon bestätigt. Bitte melden Sie sich an."
     },
     "signup": {
       "title": "Konto erstellen",
@@ -38,7 +49,8 @@
       "backToLogin": "Zurück zum Login",
       "errors": {
         "generic": "Passwort konnte nicht zurückgesetzt werden",
-        "email_required": "E-Mail ist erforderlich"
+        "email_required": "E-Mail ist erforderlich",
+        "link_failed": "Dieser Link ist abgelaufen oder wurde in einem anderen Browser geöffnet. Geben Sie Ihre E-Mail-Adresse ein, um einen neuen zu erhalten."
       }
     },
     "updatePassword": {
@@ -58,7 +70,7 @@
   },
   "cliLogin": {
     "title": "CLI verbinden",
-    "description": "Wählen Sie einen vorhandenen API-Schlüssel aus, den Sie für Ihre CLI rotieren möchten, oder erstellen Sie einen neuen, wenn dieses Konto noch keinen hat.",
+    "description": "Erstellen Sie einen API-Schlüssel für diese CLI oder wählen Sie einen vorhandenen Schlüssel zum Rotieren aus.",
     "invalidRequest": {
       "title": "Ungültige CLI-Anmeldeanforderung",
       "description": "Die Callback-URL fehlt oder ist keine localhost-Adresse."
@@ -70,10 +82,11 @@
       "never": "Nie"
     },
     "createNew": {
-      "label": "Stattdessen neuen Schlüssel erstellen",
-      "description": "Verwenden Sie dies, wenn Sie keinen vorhandenen Schlüssel rotieren möchten.",
+      "label": "Neuen Schlüssel erstellen",
+      "description": "Verwenden Sie für die CLI einen eigenen Schlüssel, getrennt von anderen Integrationen.",
       "placeholder": "CLI",
-      "paidOnly": "Das Erstellen neuer API-Schlüssel erfordert weiterhin ein kostenpflichtiges Konto."
+      "paidOnly": "Zum Erstellen von API-Schlüsseln ist ein kostenpflichtiges Konto erforderlich.",
+      "keyLimit": "Sie haben das Limit für aktive Schlüssel erreicht. Widerrufen Sie einen Schlüssel im Dashboard, um Platz zu schaffen."
     },
     "actions": {
       "connecting": "Verbindung wird hergestellt...",
@@ -154,9 +167,9 @@
     },
     "cta": {
       "freeCredits": "Starten Sie mit 10.000 kostenlosen Credits",
-      "title": "Bereit, Ihre Stimme zu finden?",
-      "subtitle": "Schließen Sie sich Tausenden von Kreativen an, die unserer Plattform vertrauen, um realistische, emotionsreiche Sprache zu erstellen.",
-      "action": "Erstellen sie ihre erste stimme"
+      "title": "Ihre Worte, mit Gefühl",
+      "subtitle": "Schreiben Sie einen Satz und hören Sie ihn lachen, seufzen oder flüstern. Oder rufen Sie eine Figur an und sprechen Sie mit ihr.",
+      "action": "Kostenlos testen"
     },
     "voiceCall": {
       "hero": {
@@ -182,7 +195,7 @@
       "customCharacter": {
         "title": "Rufen Sie einen Charakter mit Ihrer eigenen Stimme an",
         "subtitle": "Geben Sie ihm eine Persönlichkeit und wählen Sie eine unserer Stimmen oder klonen Sie eine aus 10 Sekunden Audio: Ihre eigene oder eine, an der Sie die Rechte haben. Rufen Sie ihn an, wann immer Sie wollen – er bleibt jedes Mal in seiner Rolle.",
-        "note": "Eigene Charaktere mit einer Credit-Aufladung oder einem Abo freischalten.",
+        "note": "Eigene Charaktere mit einem einmaligen Kauf oder einem Abo freischalten.",
         "action": "Charakter erstellen",
         "cloningLink": "So funktioniert das Klonen von Stimmen"
       },
@@ -201,7 +214,7 @@
       "callSection": {
         "title": "Dann ruf sie an",
         "subtitle": "Gib deine geklonte Stimme einem Charakter und sprich live mit ihm, in Echtzeit.",
-        "note": "Anrufe mit geklonter Stimme mit einer Credit-Aufladung oder einem Abo freischalten.",
+        "note": "Anrufe mit geklonter Stimme mit einem einmaligen Kauf oder einem Abo freischalten.",
         "action": "Sprachanruf ausprobieren"
       },
       "cta": {
@@ -268,7 +281,7 @@
           "questions": [
             {
               "question": "In welchen Sprachen kann ich Sprache erzeugen?",
-              "answer": "Die verfügbaren Sprachen hängen von Stimme und Modell ab. Gemini-3.1-Stimmen unterstützen über 70 Sprachen, Gemini-2.5-Stimmen 24. Andere Modelle haben eine eigene Sprachauswahl. Wählen Sie eine Stimme für Ihre Zielsprache und hören Sie sich eine Vorschau an. Die Sprachen für das Stimmklonen stehen weiter unten."
+              "answer": "Die verfügbaren Sprachen hängen von Stimme und Modell ab. Gemini-3.8-Stimmen unterstützen über 130 Sprachen. Andere Modelle haben eine eigene Sprachauswahl. Wählen Sie eine Stimme für Ihre Zielsprache und hören Sie sich eine Vorschau an. Die Sprachen für das Stimmklonen stehen weiter unten."
             },
             {
               "question": "Kann ich eine Stimme mit einem bestimmten Akzent oder Stil sprechen lassen, wie Britisch oder Pirat 🏴‍☠️?",
@@ -290,7 +303,7 @@
             },
             {
               "question": "Wie wird das Klonen von Stimmen berechnet?",
-              "answer": "Das Speichern einer Stimme ist nach einer einmaligen Credit-Aufladung oder einer Abonnementzahlung kostenlos. Sprache mit einer geklonten Stimme verbraucht mehr Credits als mit unseren Standardstimmen. Längere Texte benötigen mehr. Live-Anrufe werden zum Anruftarif berechnet. Dashboard und API nutzen dasselbe Credit-Guthaben."
+              "answer": "Das Speichern einer Stimme ist nach einem einmaligen Kauf oder einer Abonnementzahlung kostenlos. Sprache mit einer geklonten Stimme verbraucht mehr Credits als mit unseren Standardstimmen. Längere Texte benötigen mehr. Live-Anrufe werden zum Anruftarif berechnet. Dashboard und API nutzen dasselbe Credit-Guthaben."
             },
             {
               "question": "Welche Sprachen werden für das Stimmklonen unterstützt?",
@@ -311,8 +324,8 @@
               "answer": "Tippen Sie auf die Anruf-Schaltfläche und Sie werden sofort mit einem privaten KI-Sprachanruf verbunden. Sie können ganz normal sprechen, unterbrechen, das Thema wechseln oder einfach zuhören – das Gespräch läuft wie ein echter Dialog."
             },
             {
-              "question": "Kann ich einen Charakter mit meiner eigenen Stimme anrufen?",
-              "answer": "Ja. Eine einmalige Credit-Aufladung oder eine Abonnementzahlung schaltet gespeicherte Stimmen frei. Erstellen Sie einen Charakter und wählen Sie \"Stimme klonen\", oder nutzen Sie \"Stimme für Anrufe speichern\" auf der Klonen-Seite. Nehmen Sie mindestens 10 Sekunden Ihrer Stimme auf oder laden Sie eine Aufnahme hoch und wählen Sie sie als Stimme des Charakters."
+              "question": "Wie starte ich einen Sprachanruf mit einer geklonten Stimme?",
+              "answer": "Öffnen Sie die Anrufseite, erstellen Sie einen Charakter und wählen Sie Ihre gespeicherte geklonte Stimme aus. Speichern Sie den Charakter und starten Sie den Anruf. Wenn Sie noch keine Stimme gespeichert haben, wählen Sie beim Erstellen des Charakters \"Stimme klonen\" oder auf der Klonen-Seite \"Stimme für Anrufe speichern\". Nehmen Sie mindestens 10 Sekunden Ihrer Stimme auf oder laden Sie eine Aufnahme hoch. Ein einmaliger Kauf oder eine Abonnementzahlung schaltet eigene Charaktere und gespeicherte Stimmen frei."
             },
             {
               "question": "Was kostet das?",
@@ -343,6 +356,18 @@
             {
               "question": "Wofür kann ich die Stimmgenerierung nutzen?",
               "answer": "Erstellen Sie Audio für Videos, Podcasts, Hörbücher, Spiele, Kurse und soziale Medien. Verwenden Sie nur Stimmen und Inhalte, für die Sie die Rechte haben."
+            },
+            {
+              "question": "Kann ich es vor dem Kauf ausprobieren?",
+              "answer": "Neue Konten erhalten 10.000 kostenlose Credits. Keine Kreditkarte erforderlich."
+            },
+            {
+              "question": "Darf ich das Audio kommerziell nutzen?",
+              "answer": "Ja. Das von Ihnen generierte Audio gehört Ihnen und Sie dürfen es kommerziell nutzen, sofern Sie die Rechte an den verwendeten Stimmen und Inhalten haben."
+            },
+            {
+              "question": "Wie lange werden generierte Audiodateien gespeichert?",
+              "answer": "Generiertes Audio wird bei kostenlosen Konten 30 Tage und bei bezahlten Konten 90 Tage gespeichert. Laden Sie Dateien herunter, die Sie behalten möchten."
             }
           ]
         },
@@ -351,12 +376,28 @@
           "category": "Preise & Zugang",
           "questions": [
             {
-              "question": "Wie viele Credits benötige ich?",
-              "answer": "Neue Nutzer erhalten 10.000 kostenlose Credits. Wie viel Sprache Sie erzeugen können, hängt von Stimme, Modell und Text ab. Kaufen Sie Credits einmalig oder erhalten Sie monatliche Credits mit einem Abonnement. Stimmgenerierung und Anrufe nutzen dasselbe Guthaben."
+              "question": "Soll ich einmalig Credits kaufen oder ein Abo abschließen?",
+              "answer": "Ein einmaliger Kauf fügt Credits ohne Abo hinzu. Mit einem Abo erhalten Sie jeden Monat Credits und einen Abo-Bonus von 15%."
             },
             {
-              "question": "Warum SexyVoice.ai wählen?",
-              "answer": "Wir kombinieren Premium-Sprachqualität mit einfachen Werkzeugen und fairen Preisen. Egal ob Sie Kreativer oder ein Unternehmen sind, Sie erhalten professionelle Ergebnisse ohne Verträge oder komplizierte Einrichtungen. Die kostenlosen Credits machen es einfach, alles auszuprobieren."
+              "question": "Wie viel kann ich mit meinen Credits machen?",
+              "answer": "Live-Anrufe kosten {count} Credits pro Minute. Die Kosten der Sprachgenerierung hängen von Stimme, Modell und Länge ab. Die Sprachgenerierung mit einer geklonten Stimme verbraucht mehr Credits als mit Standardstimmen."
+            },
+            {
+              "question": "Verfallen Credits oder werden sie übertragen?",
+              "answer": "Gekaufte Credits verfallen nicht. Ungenutzte gekaufte Credits bleiben erhalten, auch nachdem Sie Ihr Abo gekündigt haben."
+            },
+            {
+              "question": "Wann verlängert sich mein Abo?",
+              "answer": "Ihr Abo verlängert sich automatisch jeden Monat, bis Sie es kündigen. Ein Rabatt für den ersten Monat gilt nur für die erste Zahlung. Danach gilt der reguläre Monatspreis, der beim Bezahlen angezeigt wird."
+            },
+            {
+              "question": "Kann ich kündigen und meine Credits behalten?",
+              "answer": "Kündigen Sie über das Stripe-Kundenportal auf der Credits-Seite. Ihr Abo bleibt bis zum Ende des bezahlten Abrechnungszeitraums aktiv. Danach enden die monatlichen Verlängerungen. Sie können die Credits auf Ihrem Konto weiterhin nutzen."
+            },
+            {
+              "question": "Kann ich vor der nächsten Verlängerung weitere Credits kaufen?",
+              "answer": "Ja. Sie können während Ihres Abos einmalig Credits kaufen, ohne auf die nächste monatliche Zahlung zu warten."
             }
           ]
         },
@@ -385,9 +426,14 @@
     "billing": {
       "forever": "(für immer)",
       "monthly": "/Monat",
-      "oneTime": "Einmalzahlung"
+      "oneTime": "Einmalzahlung",
+      "oneTimeNote": "Einmalige Zahlung. Kein Abo.",
+      "monthlyNote": "Verlängert sich monatlich. Jederzeit kündbar.",
+      "introductoryPrice": "{firstPrice} im ersten Monat, danach {renewalPrice}/Monat."
     },
     "plans": {
+      "pricePer1kCredits": "{price} pro 1.000 Credits",
+      "savePer1kCredits": "({amount}/1.000 sparen)",
       "popular": "Am beliebtesten",
       "startFree": "Kostenlos starten",
       "buyCredits": "Credits kaufen",
@@ -406,35 +452,24 @@
           "Klonen Sie Ihre Stimme mit nur 10 Sekunden Audio"
         ]
       },
+      "paidFeatures": {
+        "title": "In allen kostenpflichtigen Tarifen enthalten",
+        "customCharacters": "Eigene Charaktere für Sprachanrufe",
+        "longerText": "Bis zu doppelt so viel Text pro Sprachgenerierung",
+        "apiAccess": "API-Zugriff"
+      },
       "starter": {
-        "name": "Starter",
-        "description": "Für Gelegenheitsnutzer, die KI-Audio erkunden.",
-        "features": [
-          "Alles im kostenlosen Plan",
-          "2× längere Textgenerierung",
-          "API-Zugang"
-        ]
+        "name": "Starter"
       },
       "standard": {
         "name": "Standard",
-        "description": "Für Hobbyisten, die Projekte mit KI-Audio erstellen und benutzerdefinierte Stimmen erstellen.",
         "creditsWithAudio": "{numCredits} Credits (~11 Min. Audio)",
-        "creditsWithPromo": "{numCredits} Credits",
-        "features": [
-          "Alles im kostenlosen Plan, plus",
-          "2× längere Textgenerierung",
-          "Sprachanruf: Benutzerdefinierte Charaktere"
-        ]
+        "creditsWithPromo": "{numCredits} Credits"
       },
       "pro": {
         "name": "Pro",
-        "description": "Für größere kreative Bedürfnisse und mutigere Inhalte.",
         "creditsWithAudio": "{numCredits} Credits (~125 Min. Audio)",
-        "creditsWithPromo": "{numCredits} Credits",
-        "features": [
-          "Alles im kostenlosen Plan",
-          "Sprachanruf: Benutzerdefinierte Charaktere"
-        ]
+        "creditsWithPromo": "{numCredits} Credits"
       }
     },
     "subscriptionScheduledToCancel": {
@@ -444,7 +479,7 @@
     },
     "topup": {
       "title": "Credits kaufen",
-      "description": "Füllen Sie Ihre Credits sofort auf oder abonnieren Sie und erhalten Sie mehr Credits",
+      "description": "Fügen Sie sofort Credits hinzu oder abonnieren Sie und erhalten Sie mehr Credits",
       "buyCredits": "Credits kaufen",
       "onetimePurchase": "Einmaliger Kauf",
       "processing": "Wird verarbeitet...",
@@ -496,7 +531,7 @@
     "balanceError": "Dein Guthaben konnte nicht geladen werden. Bitte versuche es erneut.",
     "retryBalance": "Erneut versuchen",
     "title": "Guthaben",
-    "topupButton": "Aufladen",
+    "topupButton": "Credits hinzufügen",
     "totalCredits": "Gesamt",
     "remainingCredits": "Verbleibend",
     "remainingTime": "Verbleibende Zeit"
@@ -509,11 +544,11 @@
     "downloadAudio": "Audio herunterladen",
     "enhanceTextTitle": "Text mit KI-Emotion-Tags verbessern",
     "error": "Audio konnte nicht generiert werden",
+    "GEMINI_OUTPUT_LIMIT": "Die Stimme lief zu lange weiter und wurde gestoppt. Ihnen wurde nichts berechnet. Versuchen Sie es erneut, formulieren Sie den Text um oder kürzen Sie ihn.",
     "errorEstimating": "Credits konnten nicht geschätzt werden",
     "estimateCreditsButton": "Credits schätzen",
     "fullscreenTitle": "Vollbild",
     "generating": "Wird generiert",
-    "gproLimitExceeded": "Sie haben das kostenlose Limit von __COUNT__ Generierungen mit diesem Modell erreicht. Kaufen Sie Credits, um es weiter zu nutzen.",
     "notEnoughCredits": "Sie haben nicht genügend Credits, um Audio zu generieren.",
     "playAudio": "Audio abspielen",
     "resetPlayer": "Player zurücksetzen",
@@ -576,7 +611,7 @@
       "multilingualGroupLabel": "Mehrsprachig 🌍",
       "selectStyleTextareaPlaceholder": "Beschreiben Sie den Stil Ihres Dialogs, z.B. \"Lesen Sie dies in einem dramatischen Flüstern\"",
       "toolTipEmotionTags": "Unterstützte Emotions-Tags:",
-      "geminiInfo": "Es unterstützt 24 Sprachen:\n🇪🇬 Arabisch (Ägyptisch),\n🇧🇩 Bengali (Bangladesch),\n🇳🇱 Niederländisch (Niederlande),\n🇺🇸 Englisch (US),\n🇮🇳 Englisch/Hindi (Indien),\n🇫🇷 Französisch (Frankreich),\n🇩🇪 Deutsch (Deutschland),\n🇮🇳 Hindi (Indien),\n🇮🇩 Indonesisch (Indonesien),\n🇮🇹 Italienisch (Italien),\n🇯🇵 Japanisch (Japan),\n🇰🇷 Koreanisch (Korea),\n🇮🇳 Marathi (Indien),\n🇵🇱 Polnisch (Polen),\n🇧🇷 Portugiesisch (Brasilien),\n🇷🇴 Rumänisch (Rumänien),\n🇷🇺 Russisch (Russland),\n🇺🇸 Spanisch (US),\n🇮🇳 Tamil (Indien),\n🇮🇳 Telugu (Indien),\n🇹🇭 Thailändisch (Thailand),\n🇹🇷 Türkisch (Türkei),\n🇺🇦 Ukrainisch (Ukraine),\n🇻🇳 Vietnamesisch (Vietnam)",
+      "geminiInfo": "Gemini 3.8 TTS unterstützt über 130 Sprachen. Stilanweisungen steuern Tonfall und Tempo; eingefügte Tags ergänzen stimmliche Laute.",
       "grokInfo": "Unterstützt ausdrucksstarke Tags wie [laugh] und\numschließende Tags wie <fast>...</fast> und unterstützt 24 Sprachen:\n🇪🇬 Arabisch (Ägypten, Saudi-Arabien und VAE),\n🇧🇩 Bengali,\n🇳🇱 Niederländisch (Niederlande),\n🇨🇳 Chinesisch (vereinfacht),\n🇺🇸 Englisch,\n🇫🇷 Französisch,\n🇩🇪 Deutsch,\n🇮🇳 Hindi,\n🇮🇩 Indonesisch,\n🇮🇹 Italienisch,\n🇯🇵 Japanisch,\n🇰🇷 Koreanisch,\n🇧🇷 Portugiesisch (Brasilien, Portugal),\n🇷🇺 Russisch,\n🇪🇸 Spanisch (Mexiko, Spanien),\n🇹🇷 Türkisch,\n🇺🇦 Ukrainisch,\n🇻🇳 Vietnamesisch",
       "featuredBadge": "Empfohlen",
       "selectVoicePlaceholder": "Stimme auswählen...",
@@ -629,13 +664,6 @@
         "placeholder": "Zufällig",
         "randomize": "Seed zufällig wählen"
       },
-      "streaming": {
-        "label": "Streaming",
-        "description": "Audio streamen, während es erzeugt wird (nur Gemini 3.1).",
-        "auto": "Auto",
-        "on": "An",
-        "off": "Aus"
-      },
       "temperature": {
         "label": "Temperatur",
         "description": "Höhere Werte machen die Wiedergabe abwechslungsreicher und ausdrucksstärker."
@@ -663,10 +691,19 @@
     "connecting": "Verbinden",
     "connectionFailed": "Die Verbindung zum Anruf konnte nicht hergestellt werden. Bitte versuche es erneut.",
     "agentUnavailable": "Agent nicht verfügbar",
-    "activeCallError": "Du hast bereits einen aktiven Anruf",
+    "activeCallError": "Es läuft bereits ein Anruf oder eine Antwort wird erstellt",
     "instructionsRejected": "Dieser Anruf konnte nicht gestartet werden, weil der Charakter oder die Szene die Sicherheitsprüfungen des KI-Anbieters nicht bestanden haben. Bearbeite den Charakter oder die Szene und versuche es erneut.",
     "microphonePermissionDenied": "Mikrofonzugriff verweigert. Bitte erlaube den Mikrofonzugriff und versuche es erneut.",
     "microphoneUnavailable": "Auf dein Mikrofon konnte nicht zugegriffen werden. Prüfe, ob es angeschlossen ist, schließe andere Apps, die es verwenden, und versuche es erneut.",
+    "microphone": {
+      "checkFailed": "Prüfung fehlgeschlagen",
+      "denied": "Der Mikrofonzugriff wurde abgelehnt oder der Dialog geschlossen. Erlaube den Zugriff in den Website-Einstellungen neben der Adressleiste und versuche es erneut.",
+      "dismissed": "Erlaube den Mikrofonzugriff, wenn dein Browser danach fragt, und versuche es erneut.",
+      "missing": "Kein Mikrofon gefunden. Schließe ein Mikrofon an oder aktiviere es in den Toneinstellungen deines Geräts.",
+      "busy": "Das Mikrofon konnte nicht geöffnet werden. Schließe andere Apps, die es verwenden, und prüfe deine Toneinstellungen.",
+      "unsupported": "Öffne diese Website über HTTPS in einem Browser, der Mikrofonzugriff unterstützt.",
+      "unavailable": "Das Mikrofon sendet kein Audio. Aktiviere es oder schließe es erneut an und versuche es noch einmal."
+    },
     "disconnected": "Getrennt",
     "availableInputs": "Verfügbare Eingänge",
     "audioSettings": "Audio-Einstellungen",
@@ -704,7 +741,7 @@
       "voice": "Stimme",
       "clonedVoice": "Deine geklonte Stimme",
       "microphone": "Mikrofon",
-      "micReady": "Bereit",
+      "micReady": "Zugriff erlaubt",
       "micUnknown": "Dein Browser fragt nach",
       "micBlocked": "Von deinem Browser blockiert",
       "micBlockedHelp": "{name} kann dich noch nicht hören. Klicke auf das Schloss neben der Webadresse, erlaube das Mikrofon und versuche es erneut.",
@@ -807,7 +844,7 @@
       "stop": "Stimmprobe von {name} stoppen",
       "showAll": "Alle anzeigen ({count})",
       "showFewer": "Weniger anzeigen",
-      "cloneLimit": "Du hast {max} Stimmen. Lösche eine auf der Seite „Klonen“, um eine neue zu speichern."
+      "cloneLimit": "Du hast {max} Stimmen. Lösche eine, um eine neue zu speichern."
     },
     "inCall": {
       "connecting": "Verbinde…",
@@ -815,10 +852,15 @@
       "thinking": "Denkt nach…",
       "speaking": "Spricht",
       "muted": "Du bist stummgeschaltet",
+      "microphoneInterrupted": "Mikrofon unterbrochen. Prüfe dein Mikrofon oder wähle einen anderen Eingang.",
       "mute": "Stummschalten",
       "unmute": "Stummschaltung aufheben",
       "end": "Anruf beenden",
-      "audioSettings": "Audioeinstellungen"
+      "audioSettings": "Audioeinstellungen",
+      "record": "Aufnehmen",
+      "stopRecording": "Aufnahme beenden",
+      "recordVoice": "Nur Stimme",
+      "recordVideo": "Stimme und Video"
     },
     "ended": {
       "title": "Anruf mit {name} beendet · {duration}",
@@ -826,7 +868,12 @@
       "callAgain": "Erneut anrufen",
       "edit": "{name} bearbeiten",
       "makeYourOwn": "Eigene Version erstellen",
-      "back": "Zurück zu den Charakteren"
+      "back": "Zurück zu den Charakteren",
+      "downloadAudio": "Audio herunterladen",
+      "downloadVideo": "Video herunterladen",
+      "preparingVideo": "MP4 wird vorbereitet…{progress, plural, =0 {} other { {progress, number, percent}}}",
+      "videoExportFailed": "Die MP4-Datei konnte nicht erstellt werden.",
+      "downloadOriginalVideo": "Original herunterladen"
     },
     "clone": {
       "title": "Stimme klonen",
@@ -923,12 +970,14 @@
       "invalidFileType": "Ungültiger Dateityp. Bitte laden Sie MP3, OGG, Opus, M4A, WAV oder WebM hoch.",
       "missingLocale": "Bitte wählen Sie eine Sprache.",
       "missingRequiredParameters": "Bitte geben Sie Text ein und wählen Sie eine Audiodatei aus.",
+      "providerRequestRejected": "Der Sprachanbieter konnte diese Aufnahme oder diesen Text nicht verarbeiten. Bitte versuchen Sie es mit einer anderen Aufnahme oder einem anderen Text.",
       "referenceAudioEnhancementInputTooLarge": "Das Referenz-Audio ist zu groß für die Verbesserung. Verwenden Sie eine kleinere Datei oder deaktivieren Sie die Audiobereinigung.",
       "referenceAudioEnhancementInputTooLong": "Die Bereinigung des Referenz-Audios unterstützt Clips bis zu __MAX__ Sekunden.",
       "textTooLong": "Der Text überschreitet die maximale Länge von __MAX__ Zeichen.",
       "unsupportedAudioFormat": "Nicht unterstütztes Audioformat für das Klonen von Stimmen. Bitte verwenden Sie MP3, OGG/Opus, WebM oder WAV.",
       "unsupportedLocale": "Diese Sprache wird für das Klonen von Stimmen nicht unterstützt.",
       "userNotFound": "Bitte melden Sie sich an, um eine Stimme zu klonen.",
+      "voiceConsentRequired": "Bestätige, dass du diese Stimme verwenden darfst.",
       "voiceNameAndConsentRequired": "Gib einen Namen (bis zu 50 Zeichen) ein und bestätige, dass du die Stimme speichern darfst.",
       "savedVoiceRequiresPaid": "Zum Speichern von Stimmen ist ein kostenpflichtiges Konto erforderlich.",
       "savedVoiceLocaleUnsupported": "Mit dieser Sprachoption lassen sich keine Stimmen für Anrufe speichern. Wähle eine andere Sprache.",
@@ -960,7 +1009,6 @@
     "audioDurationInvalidVoxtral": "Das Referenz-Audio muss für das Klonen der Stimme mindestens __MIN__ Sekunden lang sein.",
     "audioDurationInvalidFallback": "Das Audio muss mindestens __MIN__ Sekunden lang sein.",
     "audioConversionFailed": "Audiokonvertierung fehlgeschlagen. Bitte nehmen Sie erneut auf.",
-    "audioConversionFailedWithMessage": "Audiokonvertierung fehlgeschlagen: __ERROR__",
     "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten",
     "loadingAudioProcessor": "Audioprozessor wird geladen...",
     "audioProcessorError": "Audioprozessor-Fehler",
@@ -1023,18 +1071,19 @@
     "dangerZone": {
       "title": "Gefahrenzone",
       "deleteAccount": {
-        "button": "Konto löschen",
-        "confirmTitle": "Sind Sie sich absolut sicher?",
-        "confirmDescription": "Diese Aktion kann nicht rückgängig gemacht werden. Dadurch wird Ihr Konto dauerhaft gelöscht, einschließlich:\n• Alle generierten Audiodateien\n• Geklonte Stimmen\n• API-Nutzung\n• Benutzerdefinierte Anrufcharaktere\n• Alle zugehörigen Daten von unseren Servern",
-        "alertTitle": "Bestätigen Sie, dass Sie Ihr Konto löschen möchten",
+        "button": "Konto oder Inhalte löschen",
+        "confirmTitle": "Inhalte löschen",
+        "confirmDescription": "Ihr Konto bleibt bestehen. Folgende Inhalte werden gelöscht:\n• Generierte Audiodateien aus dem Speicher und Ihrem Verlauf\n• Benutzerdefinierte Charaktere und deren Prompts\n• Gespeicherte Erinnerungen aus Anrufen\n• Geklonte Stimmen\n\nSie werden abgemeldet. Sie können sich mit derselben E-Mail-Adresse wieder anmelden und behalten Ihr Profil und Ihre verbleibenden Credits. Ihre API-Schlüssel funktionieren danach nicht mehr. Wir speichern Nutzungsdaten für die Abrechnung und die interne Kostenerfassung. Gelöschte Inhalte können nicht wiederhergestellt werden.\n\nWenn Sie Ihr Konto vollständig löschen lassen möchten, schreiben Sie an info@sexyvoice.ai oder nutzen Sie den integrierten Chat.",
+        "alertTitle": "Inhalte aus Ihrem Konto löschen",
         "cancel": "Abbrechen",
-        "continue": "Weiter",
+        "continue": "Inhalte löschen",
         "errors": {
           "manageBilling": "Abrechnung verwalten",
-          "subscriptionExists": "Für Ihr Konto besteht noch ein Stripe-Abonnement. Kündigen Sie es im Abrechnungsportal und warten Sie, bis es endet, bevor Sie Ihr Konto löschen.",
-          "subscriptionCheckFailed": "Wir konnten Ihren Abonnementstatus nicht prüfen. Ihr Konto wurde nicht gelöscht. Bitte versuchen Sie es erneut.",
-          "accountBillingBlocked": "Eine frühere Löschanfrage blockiert die Kontolöschung. Kontaktieren Sie den Support über den Chat im Dashboard oder info@sexyvoice.ai.",
-          "accountBillingBusy": "Eine andere Abrechnungs- oder Löschanfrage wird bearbeitet. Bitte versuchen Sie es später erneut."
+          "subscriptionExists": "Für Ihr Konto besteht noch ein Stripe-Abonnement. Kündigen Sie es im Abrechnungsportal und warten Sie, bis es endet, bevor Sie Ihre Inhalte löschen.",
+          "subscriptionCheckFailed": "Wir konnten Ihren Abonnementstatus nicht prüfen. Ihre Inhalte wurden nicht gelöscht. Bitte versuchen Sie es erneut.",
+          "accountBillingBlocked": "Eine frühere Löschanfrage blockiert das Löschen Ihrer Inhalte. Kontaktieren Sie den Support über den Chat im Dashboard oder info@sexyvoice.ai.",
+          "accountBillingBusy": "Eine andere Abrechnungs- oder Löschanfrage wird bearbeitet. Bitte versuchen Sie es später erneut.",
+          "chatSettlementPending": "Warten Sie, bis die Chatantwort abgeschlossen ist, und versuchen Sie es erneut."
         }
       }
     },
@@ -1058,7 +1107,7 @@
         "action": "Aktion"
       },
       "empty": "Noch keine API-Schlüssel erstellt.",
-      "unpaidEmpty": "Abonnieren Sie oder laden Sie Ihr Konto auf, um API-Schlüssel zu erstellen.",
+      "unpaidEmpty": "Abonnieren Sie oder fügen Sie Credits hinzu, um API-Schlüssel zu erstellen.",
       "never": "Nie",
       "statusActive": "Aktiv",
       "statusRevoked": "Widerrufen",
@@ -1103,7 +1152,7 @@
     "description": "API-Nutzung und Anfragen im Zeitverlauf überwachen."
   },
   "pages": {
-    "defaultTitle": "SexyVoice.ai – Kostenlose KI-Text-zu-Sprache & Echtzeit-Sprachanrufe",
+    "defaultTitle": "SexyVoice.ai – Kostenlose KI-Text-zu-Sprache & Echtzeit-Sprachanrufe mit realistischen und emotionalen Stimmen",
     "description": "Generieren Sie ausdrucksstarke KI-Sprache mit Emotionen in 24+ Sprachen oder sprechen Sie in Echtzeit mit KI-Charakteren. Kostenlose Text-zu-Sprache, Stimmenklonung & Live-Sprachanrufe. Starten Sie mit kostenlosen Credits – keine Kreditkarte erforderlich.",
     "skipToMainContent": "Zum Hauptinhalt springen",
     "descriptionLogin": "Melden Sie sich bei SexyVoice.ai an, um Sprache zu erzeugen, gespeicherte Stimmen zu nutzen, mit KI-Charakteren zu sprechen und Ihr Credit-Guthaben zu verwalten.",
@@ -1128,11 +1177,11 @@
     "/tools/audio-converter": "Audio-Konverter",
     "/tools/transcribe": "Audio-Transkription",
     "titleAudioConverter": "Kostenloser Online Audio-Konverter – MP3, WAV, FLAC & mehr",
-    "titleTranscribe": "Kostenlose Online Audio-Transkription – Sprache zu Text in 99+ Sprachen",
+    "titleTranscribe": "Kostenlose Online Audio-Transkription – Sprache zu Text in 30+ Sprachen",
     "descriptionAudioConverter": "Kostenloser Online-Audio-Konverter – Konvertieren Sie MP3, WAV, FLAC, OGG, AAC, MP4 und weitere Formate direkt in Ihrem Browser. Kein Upload erforderlich, 100% privat und offline. Powered by FFmpeg.",
-    "descriptionTranscribe": "Kostenlose Online-Audio-Transkription – Transkribieren Sie Audio- und Videodateien in Text in über 99 Sprachen mit OpenAI Whisper. 100% privat, läuft direkt in Ihrem Browser. Kein Upload nötig.",
+    "descriptionTranscribe": "Kostenlose Online-Audio-Transkription – Transkribieren Sie Audio- und Videodateien in Text in über 30 Sprachen mit OpenAI Whisper. 100% privat, läuft direkt in Ihrem Browser. Kein Upload nötig.",
     "keywordsAudioConverter": "kostenloser Audio-Konverter, MP3 konvertieren, WAV konvertieren, FLAC konvertieren, OGG konvertieren, AAC konvertieren, Online-Audio-Konverter, Browser Audio-Konverter, Offline Audio-Konverter, MP3 zu WAV, WAV zu MP3, Audio-Format-Konverter, FFmpeg online, Audio-Konverter ohne Upload, privater Audio-Konverter",
-    "keywordsTranscribe": "kostenlose Audio-Transkription, Audio transkribieren, Sprache zu Text, Audio zu Text, Whisper Transkription, OpenAI Whisper, Offline-Transkription, Browser-Transkription, Stimme zu Text, kostenlose Spracherkennung, Audio-Transkription online, Video transkribieren, 99 Sprachen Transkription, private Transkription",
+    "keywordsTranscribe": "kostenlose Audio-Transkription, Audio transkribieren, Sprache zu Text, Audio zu Text, Whisper Transkription, OpenAI Whisper, Offline-Transkription, Browser-Transkription, Stimme zu Text, kostenlose Spracherkennung, Audio-Transkription online, Video transkribieren, mehrsprachige Transkription, private Transkription",
     "keywordsLanding": "Text zu Sprache, KI Stimmengenerator, Stimmklonen, KI Sprachsynthese, Stimmenerzeugung, kostenlose TTS, ausdrucksstarke KI-Stimmen, KI Stimmklon, Sprachsynthese",
     "titleAudioJoiner": "Kostenloser Audio-Joiner – Audiodateien zusammenfügen und zuschneiden",
     "descriptionAudioJoiner": "Mehrere Audiodateien zusammenfügen und jeden Abschnitt direkt im Browser zuschneiden. Privat, kostenlos und ohne Upload.",
@@ -1196,6 +1245,7 @@
         "tts": "Stimmgenerierung",
         "voice_cloning": "Stimmklonen",
         "live_call": "Live-Anruf",
+        "text_chat": "Textchat",
         "audio_processing": "Audiobereinigung",
         "api_tts": "API-Stimmgenerierung",
         "api_voice_cloning": "API-Stimmklonen"
@@ -1221,17 +1271,20 @@
     "units": {
       "chars": "Zeichen",
       "mins": "Minuten",
+      "tokens": "Tokens",
       "secs": "Sekunden",
       "operation": "Operation"
     }
   },
   "footer": {
-    "tagline": "KI-gestützte Sprachgenerierung. Erstellen Sie natürliches, ausdrucksstarkes Audio in Sekunden.",
+    "reportAbuse": "Missbrauch melden",
+    "tagline": "Ausdrucksstarke KI-Stimmen, die Sie generieren, klonen und anrufen können.",
     "featuresHeading": "Funktionen",
     "toolsHeading": "Werkzeuge",
     "companyHeading": "Unternehmen",
     "legalHeading": "Rechtliches",
     "statusPage": "Statusseite",
+    "docs": "Dokumentation",
     "privacyPolicy": "Datenschutzrichtlinie",
     "termsAndConditions": "Allgemeine Geschäftsbedingungen",
     "copyright": "SexyVoice.ai. Alle Rechte vorbehalten.",
@@ -1240,6 +1293,33 @@
     "audioJoiner": "Kostenloser Audio-Zusammenfüger",
     "voiceCalling": "KI-Sprachanrufe",
     "voiceCloning": "Stimmklonen"
+  },
+  "reportAbuse": {
+    "title": "Stimmenmissbrauch melden",
+    "description": "Nutze dieses Formular, wenn du glaubst, dass mit einer Stimme aus SexyVoice.ai jemand nachgeahmt oder getäuscht werden soll, dass sie ohne Zustimmung der betroffenen Person geklont wurde oder dass sie für Betrug verwendet wird. Du kannst auch ohne Konto eine Meldung senden.",
+    "contact": "Du kannst uns auch an <email>{address}</email> schreiben.",
+    "email": "Deine E-Mail-Adresse",
+    "category": "Um welche Art von Missbrauch geht es?",
+    "selectCategory": "Grund auswählen",
+    "categories": {
+      "impersonation": "Identitätsvortäuschung",
+      "unauthorizedCloning": "Klonen ohne Zustimmung",
+      "fraud": "Betrug oder Täuschung",
+      "other": "Sonstiger Missbrauch"
+    },
+    "evidence": "Stimme oder Audio (optional)",
+    "evidencePlaceholder": "Stimmenname, ID, Link oder Fundort",
+    "details": "Was ist passiert?",
+    "detailsHelp": "Schreib mindestens {min} Zeichen. Lass Passwörter und API-Schlüssel weg.",
+    "submit": "Meldung senden",
+    "sending": "Wird gesendet…",
+    "success": "Deine Meldung wurde gesendet. Wir antworten an die angegebene E-Mail-Adresse.",
+    "reference": "Vorgangsnummer {reference}",
+    "errors": {
+      "invalid": "Prüfe deine E-Mail-Adresse und die Angaben zur Meldung und versuche es erneut.",
+      "rateLimited": "Zu viele Meldungen. Versuche es in ein paar Minuten erneut oder schreib uns direkt per E-Mail.",
+      "unavailable": "Wir konnten deine Meldung nicht senden. Versuche es erneut oder schreib uns direkt per E-Mail."
+    }
   },
   "promos": {
     "halloweenBanner": {
@@ -1285,7 +1365,7 @@
       "ariaLabelDismiss": "Hinweis zu Anrufen mit geklonter Stimme schließen"
     },
     "expressiveVoicesLaunch": {
-      "text": "Neue, ausdrucksstärkere Stimmen sind da — angetrieben von Gemini 3.1, mit feinerer Kontrolle über Tempo, Atemgeräusche, Tonhöhe, Geschwindigkeit und Intensität.",
+      "text": "Neue, ausdrucksstärkere Stimmen sind da — angetrieben von Gemini 3.8, mit feinerer Kontrolle über Tempo, Atemgeräusche, Tonhöhe, Geschwindigkeit und Intensität.",
       "ctaLoggedIn": "Stimmen testen",
       "ctaLoggedOut": "Anmelden",
       "ariaLabelDismiss": "Hinweis zu expressiven Stimmen schließen"
@@ -1319,7 +1399,7 @@
     },
     "errors": {
       "loadingFailed": "FFmpeg konnte nicht geladen werden. Bitte laden Sie die Seite neu.",
-      "conversionFailed": "Konvertierung fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "conversionFailed": "Diese Datei konnte nicht konvertiert werden. Bitte prüfen Sie, ob es eine gültige Audiodatei ist.",
       "unsupportedFormat": "Nicht unterstütztes Dateiformat",
       "converterFailedToLoad": "Der Audio-Konverter konnte nicht geladen werden. Bitte laden Sie die Seite neu.",
       "converterLoadFailed": "Audio-Konverter konnte nicht geladen werden. Bitte laden Sie die Seite neu oder versuchen Sie einen anderen Browser."
@@ -1420,6 +1500,7 @@
     "dropZone": {
       "title": "Audiodateien hinzufügen",
       "subtitle": "Eine oder mehrere Dateien hochladen, um mit der Bearbeitung zu beginnen",
+      "subtitleMore": "Weitere Dateien am Ende der Liste hinzufügen",
       "addFiles": "Dateien hinzufügen"
     },
     "controls": {
@@ -1429,6 +1510,16 @@
       "join": "Zusammenfügen",
       "joining": "Wird zusammengefügt...",
       "cancel": "Abbrechen"
+    },
+    "track": {
+      "trimStart": "Schnittanfang",
+      "trimEnd": "Schnittende",
+      "moveUp": "Segment nach oben",
+      "moveDown": "Segment nach unten",
+      "delete": "Segment löschen",
+      "start": "Start: {time}",
+      "end": "Ende: {time}",
+      "duration": "Dauer: {time}"
     },
     "progress": {
       "processing": "Wird verarbeitet"
@@ -1463,5 +1554,85 @@
     "emotions": "Emotionen",
     "pace": "Tempo",
     "vocalSounds": "Stimmliche Laute"
+  },
+  "feedback": {
+    "goodAudio": "Guter Ton",
+    "badAudio": "Schlechter Ton",
+    "rateCall": "Anruf bewerten",
+    "goodCall": "Guter Anruf",
+    "leaveFeedback": "Feedback geben",
+    "whatWentWrong": "Was ist schiefgelaufen?",
+    "reasons": {
+      "misheard": "Hat mich falsch verstanden",
+      "interrupted": "Hat mich unterbrochen",
+      "audio": "Der Ton klang schlecht",
+      "awkward": "Das Gespräch fühlte sich unangenehm an",
+      "dropped": "Der Anruf wurde unterbrochen",
+      "other": "Etwas anderes"
+    },
+    "optionalNote": "Notiz hinzufügen (optional)",
+    "sendFeedback": "Feedback senden",
+    "thanks": "Danke für dein Feedback",
+    "failed": "Das Feedback konnte nicht gespeichert werden. Versuch es erneut.",
+    "ending": "Der Anruf wird noch beendet. Versuch es gleich noch einmal.",
+    "close": "Schließen"
+  },
+  "voiceChat": {
+    "openChat": "Chatten",
+    "chatName": "Mit {name} chatten",
+    "backToCharacters": "Zurück zu den Charakteren",
+    "typeInstead": "Tippen statt sprechen",
+    "micOffWhileTyping": "Mikrofon beim Tippen aus",
+    "micOn": "Mikrofon an",
+    "muteToType": "Schalte dein Mikrofon stumm, um eine Nachricht zu senden",
+    "closeChat": "Chat schließen",
+    "switchToChat": "Zum Chat wechseln",
+    "character": "Figur auswählen",
+    "newConversation": "Neues Gespräch",
+    "characterError": "Mit dieser Figur konnte kein Gespräch gestartet werden.",
+    "title": "Sprachchat",
+    "idle": "Bereit zum Anrufen",
+    "connecting": "Verbindung wird hergestellt…",
+    "connected": "Im Gespräch",
+    "reconnecting": "Verbindung wird wiederhergestellt…",
+    "call": "Anruf starten",
+    "hangup": "Anruf beenden",
+    "mute": "Mikrofon stummschalten",
+    "unmute": "Mikrofon aktivieren",
+    "messages": "Unterhaltung",
+    "message": "Nachricht",
+    "placeholder": "Während des Anrufs schreiben",
+    "send": "Senden",
+    "thinking": "Denkt nach…",
+    "chatPlaceholder": "Nachricht schreiben",
+    "endingCall": "Warte auf das Ende des Anrufs…",
+    "loadingChat": "Unterhaltung wird geladen…",
+    "latest": "Zur neuesten Nachricht",
+    "chatError": "Die Antwort konnte nicht geladen oder fortgesetzt werden.",
+    "chatLowCredits": "Lade Guthaben auf, um fortzufahren.",
+    "refreshChat": "Chat aktualisieren",
+    "notice": "Interner Test · Anrufe bis zu 5 Minuten · Keine Abbuchung von Credits.",
+    "workerMissing": "Der Sprachassistent konnte keine Verbindung herstellen. Versuche es erneut.",
+    "connectError": "Der Anruf konnte nicht gestartet oder fortgesetzt werden. Prüfe deine Netzwerkverbindung und Mikrofonberechtigung und versuche es erneut.",
+    "providerError": "Der Sprachchat ist vorübergehend nicht verfügbar. Beende den Anruf und versuche es erneut.",
+    "deliveryUnconfirmed": "Zustellung nicht bestätigt",
+    "retrySend": "Erneut versuchen",
+    "sendError": "Senden fehlgeschlagen. Deine Nachricht ist noch hier.",
+    "ended": "Der Anruf wurde beendet. Du kannst erneut anrufen."
+  },
+  "telegramStats": {
+    "chartDescription": "Die letzten {days} UTC-Tage ohne interne Nutzer.",
+    "freeUsers": "Kostenlose Nutzer",
+    "latestMovingAverage": "Gleitender {days}-Tage-Durchschnitt {average}",
+    "payingUsers": "Zahlende Nutzer",
+    "seriesAverage": "{label} · Ø {average}",
+    "yesterdayValue": "Gestern {value}",
+    "signupConversion": {
+      "title": "Anmeldekonversion nach {days} Tagen",
+      "description": "Anteil der Anmeldungen mit einer ersten Zahlung innerhalb von {days} Tagen. Nur Tage mit vollständigem Zeitraum werden angezeigt.",
+      "dailyRate": "Tagesrate",
+      "movingAverage": "Gleitender {days}-Tage-Durchschnitt",
+      "latestAverage": "Letzter Durchschnitt {rate}"
+    }
   }
 }
