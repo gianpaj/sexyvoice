@@ -220,9 +220,9 @@ test.describe('Profile Dashboard - Disposable local user', () => {
 
         await expect(page).toHaveURL(/\/en\/?\?success=$/);
         const account = await admin.auth.admin.getUserById(data.user.id);
-        expect(account.data.user?.user_metadata.deleted).toEqual(
-          expect.any(String),
-        );
+        const deletedAt = account.data.user?.user_metadata.deleted;
+        expect(deletedAt).toEqual(expect.any(String));
+        expect(Date.parse(deletedAt)).not.toBeNaN();
         await page.goto('/en/dashboard/profile');
         await expect(page).toHaveURL(/\/en\/login/);
         expect(blockedRepeat).toBe(true);
