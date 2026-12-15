@@ -204,7 +204,16 @@ test.describe('Profile Dashboard - Disposable local user', () => {
           if (route.request().method() === 'POST') await pending.promise;
           await route.continue();
         });
-        await profile.confirmationContinueButton.click();
+        // Keep the closing dialog mounted while we attempt a second click.
+        const pauseExit = await page.addStyleTag({
+          content:
+            '[data-testid="delete-account-dialog"][data-state="closed"] { animation-play-state: paused !important; }',
+        });
+        const confirm = profile.confirmationContinueButton;
+        await confirm.click();
+        await expect(confirm).toBeDisabled();
+        await confirm.evaluate((button: HTMLButtonElement) => button.click());
+        await pauseExit.evaluate((style) => style.remove());
         await profile.expectConfirmationDialogHidden();
         const blockedRepeat = await profile.deleteAccountButton.isDisabled();
         pending.resolve();
