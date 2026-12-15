@@ -42,6 +42,10 @@ establish a failure.
 Predefined characters (`is_public = true`) are excluded; deleted characters
 are absent.
 
+`Feedback` counts post-call ratings from the `feedback` table by
+`created_at`: yesterday, then the 14 days ending yesterday. A rating the user
+changes later keeps its original day.
+
 Call lines use `started_at` and exclude internal users. `AI usage (est.)` uses
 the cost windows in [Cost sources](#cost-sources), so its cost per minute is
 approximate around midnight.

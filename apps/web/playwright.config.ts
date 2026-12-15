@@ -60,8 +60,9 @@ export default defineConfig({
     [
       '@argos-ci/playwright/reporter',
       createArgosReporterOptions({
-        // Upload to Argos on CI only.
-        uploadToArgos: !!process.env.CI,
+        // Upload to Argos on CI only. The E2E workflow sets ARGOS_UPLOAD=false
+        // for PRs that change no rendered code.
+        uploadToArgos: !!process.env.CI && process.env.ARGOS_UPLOAD !== 'false',
 
         // Set your Argos token (required if not using GitHub Actions).
         token: process.env.ARGOS_TOKEN,

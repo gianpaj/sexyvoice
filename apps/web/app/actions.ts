@@ -21,7 +21,7 @@ import {
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revokeApiKeys } from '@/lib/supabase/api-keys';
 import { getSiteUrlOrigin } from '@/lib/supabase/auth-redirect';
-import { deleteUserMemories } from '@/lib/supabase/memories';
+import { cancelMemorySaves, deleteUserMemories } from '@/lib/supabase/memories';
 import { getUserByIdWithError } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
 import { encodedRedirect } from '@/lib/utils';
@@ -218,6 +218,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
       { count: retainedUsageEventsCount, error: usageEventsError },
       { data: voiceReferences, error: voiceReferencesError },
       { data: deletedMemories, error: memoriesDeleteError },
+      { error: memorySavesCancelError },
       { data: clearedCallTranscripts, error: transcriptsClearError },
       { error: feedbackDeleteError },
     ] = await Promise.all([
@@ -236,6 +237,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
         .select('id, sample_url, provider, voice_id')
         .eq('user_id', user.id),
       deleteUserMemories(supabase, user.id),
+      cancelMemorySaves(admin, user.id),
       // Users cannot write call_sessions, so the verified user's transcripts
       // are cleared with the admin client.
       admin
@@ -257,6 +259,14 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
     if (transcriptsClearError) {
       captureException(transcriptsClearError, {
         extra: { context: 'call_transcript_account_cleanup' },
+        user: { id: user.id },
+      });
+      throw new Error('User deletion failed');
+    }
+
+    if (memorySavesCancelError) {
+      captureException(memorySavesCancelError, {
+        extra: { context: 'call_memory_save_account_cleanup' },
         user: { id: user.id },
       });
       throw new Error('User deletion failed');

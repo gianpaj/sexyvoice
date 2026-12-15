@@ -104,7 +104,7 @@ export function VoiceChatTranscript({
         <div
           className={cn(
             'flex min-h-full flex-col',
-            inCall ? 'px-5 py-4' : 'p-3 sm:p-4',
+            inCall ? 'p-4 lg:px-5' : 'p-3 sm:p-4',
           )}
           ref={content}
         >

@@ -8,7 +8,11 @@ import {
   render,
   screen,
 } from '@testing-library/react';
-import { DisconnectReason, PublishTrackError } from 'livekit-client';
+import {
+  ConnectionError,
+  DisconnectReason,
+  PublishTrackError,
+} from 'livekit-client';
 import { NextIntlClientProvider, useTranslations } from 'next-intl';
 import { type PropsWithChildren, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +20,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoomWrapper } from '@/components/call/room-wrapper';
 import { ConnectionProvider, useConnection } from '@/hooks/use-connection';
 import { savePreferredAudioInput } from '@/lib/audio-input-preference';
+import {
+  abandonCallAttempt,
+  failCallAttempt,
+  startCallAttempt,
+  watchCallAttempt,
+} from '@/lib/call-attempt';
 import messages from '@/messages/en.json';
 
 const mocks = vi.hoisted(() => ({
@@ -70,6 +80,20 @@ vi.mock('@/hooks/use-playground-state', () => ({
     },
     pgState: { selectedPresetId: 'character-id' },
   }),
+}));
+// Call attempts post to Axiom with fetch, which these tests count.
+const attempt = vi.hoisted(() => ({
+  abandon: vi.fn(),
+  fail: vi.fn(),
+  mark: vi.fn(),
+  watch: vi.fn(),
+}));
+vi.mock('@/lib/call-attempt', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/call-attempt')>()),
+  abandonCallAttempt: vi.fn(),
+  failCallAttempt: vi.fn(),
+  startCallAttempt: vi.fn(() => attempt),
+  watchCallAttempt: vi.fn(),
 }));
 vi.mock('sonner', () => ({
   toast: { error: mocks.toastError, info: mocks.toastInfo },
@@ -672,5 +696,100 @@ describe('call connection recovery', () => {
     expect(screen.getByRole('button', { name: 'Start call' })).toBeEnabled();
     expect(mocks.roomProps?.connect).toBe(false);
     expect(mocks.toastError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('call attempt reporting', () => {
+  async function clickStart() {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
+    });
+  }
+
+  it('times the call from the click and watches the room it joins', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({
+        accessToken: 'token',
+        roomName: 'ro-room',
+        url: 'wss://test.livekit.cloud',
+      }),
+    );
+    render(<TestCall />);
+    await startCall();
+
+    expect(startCallAttempt).toHaveBeenCalledExactlyOnceWith({
+      characterId: 'character-id',
+      model: undefined,
+      view: 'call',
+    });
+    expect(attempt.mark).toHaveBeenNthCalledWith(1, 'micReady');
+    expect(attempt.mark).toHaveBeenNthCalledWith(2, 'token', {
+      room: 'ro-room',
+    });
+    expect(watchCallAttempt).toHaveBeenCalledExactlyOnceWith(
+      mocks.roomProps?.room,
+    );
+    expect(attempt.fail).not.toHaveBeenCalled();
+    expect(failCallAttempt).not.toHaveBeenCalled();
+  });
+
+  it('reports a denied microphone', async () => {
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
+      new DOMException('', 'NotAllowedError'),
+    );
+    render(<TestCall />);
+    await clickStart();
+
+    expect(attempt.fail).toHaveBeenCalledExactlyOnceWith('mic_denied');
+  });
+
+  it('reports a rejected token request by its status first', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 402 }));
+    render(<TestCall />);
+    await clickStart();
+
+    expect(attempt.fail).toHaveBeenNthCalledWith(1, 'http_402');
+  });
+
+  it('reports the connection deadline and LiveKit connection errors', async () => {
+    vi.useFakeTimers();
+    render(<TestCall />);
+    await startCall();
+    await act(async () => vi.advanceTimersByTime(30_000));
+    expect(failCallAttempt).toHaveBeenCalledExactlyOnceWith('timeout');
+
+    await startCall();
+    await act(async () => {
+      mocks.roomProps?.onError?.(ConnectionError.serverUnreachable('down'));
+    });
+    expect(failCallAttempt).toHaveBeenLastCalledWith('ServerUnreachable');
+  });
+
+  it('reports a hangup before the room connects', async () => {
+    render(<TestCall />);
+    await startCall();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'End call' }));
+    });
+
+    expect(abandonCallAttempt).toHaveBeenCalledExactlyOnceWith('hangup');
+    expect(failCallAttempt).not.toHaveBeenCalled();
+  });
+
+  it('reports a dropped room before ending the call', async () => {
+    render(<TestCall />);
+    await startCall();
+    await act(async () => mocks.roomProps?.onConnected?.());
+    await act(async () => {
+      mocks.roomProps?.onDisconnected?.(DisconnectReason.SERVER_SHUTDOWN);
+    });
+
+    expect(failCallAttempt).toHaveBeenCalledExactlyOnceWith(
+      'disconnected_SERVER_SHUTDOWN',
+    );
+    expect(vi.mocked(failCallAttempt).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(abandonCallAttempt).mock.invocationCallOrder[0],
+    );
   });
 });

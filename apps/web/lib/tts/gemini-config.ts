@@ -19,17 +19,10 @@ import { buildGeminiVoiceConfig } from './gemini-prompt';
 const GEMINI_38_EXTRA_AUDIO_SECONDS = 20;
 const GEMINI_38_ESTIMATE_MULTIPLE = 4;
 
-export function getGeminiMaxOutputTokens(
-  text: string,
-  model?: string,
-): number | undefined {
-  if (model !== 'gpro38') {
-    return;
-  }
-
+export function getGeminiMaxOutputTokens(text: string): number {
   return (
     GEMINI_38_EXTRA_AUDIO_SECONDS * GEMINI_AUDIO_TOKENS_PER_SECOND +
-    GEMINI_38_ESTIMATE_MULTIPLE * estimateGeminiTtsTokens(text, model)
+    GEMINI_38_ESTIMATE_MULTIPLE * estimateGeminiTtsTokens(text)
   );
 }
 
@@ -42,18 +35,16 @@ export function buildGeminiTtsConfig({
   abortSignal,
 }: {
   voiceName: string;
-  model?: string;
-  /** The prompt sent to Gemini; sizes the Gemini 3.8 output cap. */
+  model: string;
+  /** The transcript sent to Gemini sizes the output cap. */
   text: string;
   seed?: number;
   temperature?: number;
   abortSignal?: AbortSignal;
 }): GenerateContentConfig {
-  const maxOutputTokens = getGeminiMaxOutputTokens(text, model);
-
   return {
     ...(abortSignal === undefined ? {} : { abortSignal }),
-    ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
+    maxOutputTokens: getGeminiMaxOutputTokens(text),
     responseModalities: ['AUDIO'],
     ...(seed === undefined ? {} : { seed }),
     ...(temperature === undefined ? {} : { temperature }),

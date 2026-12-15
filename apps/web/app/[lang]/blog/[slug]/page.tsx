@@ -141,7 +141,6 @@ const PostLayout = async (props: {
     notFound();
   }
 
-  // Generate structured data for better LLM understanding
   const articleSchema = createArticleSchema(
     post.title,
     post.description,
@@ -164,35 +163,9 @@ const PostLayout = async (props: {
 
   return (
     <>
-      {/* Enhanced Structured Data for LLM Understanding */}
       <JsonLd
         data={{
           ...articleSchema,
-          about: [
-            {
-              '@type': 'Thing',
-              description:
-                'Artificial intelligence technology for replicating human voices',
-              name: 'AI Voice Cloning',
-            },
-            {
-              '@type': 'Thing',
-              description: 'Computer generation of human-like speech from text',
-              name: 'Speech Synthesis',
-            },
-            {
-              '@type': 'Thing',
-              description: 'AI algorithms that learn patterns from data',
-              name: 'Machine Learning',
-            },
-          ],
-          mainEntity: {
-            '@type': 'TechArticle',
-            dependencies: 'Basic understanding of AI concepts',
-            description: post.description,
-            name: post.title,
-            proficiencyLevel: 'Beginner to Advanced',
-          },
           timeRequired: `PT${readingTime}M`,
           wordCount,
         }}
@@ -204,38 +177,6 @@ const PostLayout = async (props: {
       <Banner banners={activeBanners} />
 
       <HeaderStatic />
-
-      {/* Semantic content structure for AI extraction */}
-      <div
-        className="sr-only"
-        itemScope
-        itemType="https://schema.org/TechArticle"
-      >
-        <p itemProp="name">{post.title}</p>
-        <div itemProp="abstract">{post.description}</div>
-        <p>
-          Target audience:
-          <span
-            itemProp="audience"
-            itemScope
-            itemType="https://schema.org/EducationalAudience"
-          >
-            <span itemProp="educationalRole">storytellers</span>,
-            <span itemProp="educationalRole">content creators</span>
-          </span>
-        </p>
-        <p
-          itemProp="educationalLevel"
-          itemScope
-          itemType="https://schema.org/DefinedTerm"
-        >
-          <span itemProp="name">Beginner to Intermediate</span>
-        </p>
-        <p>
-          Resource type:
-          <span itemProp="learningResourceType">tutorial</span>
-        </p>
-      </div>
 
       <main itemScope itemType="https://schema.org/WebPage">
         <article

@@ -61,7 +61,7 @@
     "@livekit/protocol": "1.53.0",
     "@lobehub/streamdown": "1.4.7",
     "@mistralai/mistralai": "^2.7.0",
-    "@next/bundle-analyzer": "16.5.0",
+    "@next/bundle-analyzer": "16.5.1",
     "@sentry/nextjs": "10.75.2",
     "@sexyvoice/voice-chat": "workspace:*",
     "@supabase-cache-helpers/postgrest-react-query": "^1.13.9",
@@ -118,7 +118,7 @@
     "rehype-highlight": "^7.0.2",
     "rehype-highlight-code-lines": "^1.2.2",
     "remark-gfm": "^4.0.1",
-    "remend": "1.5.0",
+    "remend": "1.5.1",
     "replicate": "1.4.0",
     "require-in-the-middle": "7.5.2",
     "sass": "^1.86.3",
@@ -129,7 +129,7 @@
     "tailwindcss": "catalog:",
     "tailwindcss-animate": "^1.0.7",
     "wavesurfer.js": "7.12.12",
-    "ws": "8.23.0",
+    "ws": "8.23.1",
     "zod": "catalog:",
     "zod-openapi": "^5.4.6"
   },
@@ -143,8 +143,8 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@types/ws": "8.18.1",
-    "@vitest/coverage-v8": "4.1.11",
+    "@types/ws": "8.18.2",
+    "@vitest/coverage-v8": "4.1.12",
     "dotenv": "16.6.1",
     "ioredis": "5.10.1",
     "jsdom": "28.1.0",
@@ -152,7 +152,7 @@
     "postcss": "catalog:",
     "redis-memory-server": "0.16.0",
     "typescript": "catalog:",
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   },
   "engines": {
     "node": "24.x"

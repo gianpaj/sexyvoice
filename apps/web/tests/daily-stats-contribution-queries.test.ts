@@ -5,6 +5,7 @@ import { getContributionData } from '../app/api/daily-stats/contribution-queries
 import {
   type DailyStatsCreditTransaction,
   getAllCreditTransactions,
+  getCallFeedbackInRange,
   getCallSessionsInRange,
   getCharactersInRange,
 } from '../app/api/daily-stats/queries';
@@ -67,6 +68,36 @@ const end = new Date('2026-09-06T00:00:00Z');
 
 // Rows carry the keyset cursor columns; paging reads them off the last row.
 const at = (i: number) => new Date(start.getTime() + i * 1000).toISOString();
+describe('call feedback reads', () => {
+  test('reads call ratings only, by date, without internal users', async () => {
+    const rows = [{ created_at: at(0), id: 'a', rating: 'up' }];
+    const { client, requests } = database(() => ({ data: rows, error: null }));
+
+    expect(
+      await getCallFeedbackInRange(client, start, end, ['internal']),
+    ).toEqual(rows);
+    expect(requests).toHaveLength(1);
+    const [request] = requests;
+    expect(request.table).toBe('feedback');
+    expect(request.operations).toContainEqual([
+      'not',
+      ['call_session_id', 'is', null],
+    ]);
+    expect(request.operations).toContainEqual([
+      'gte',
+      ['created_at', start.toISOString()],
+    ]);
+    expect(request.operations).toContainEqual([
+      'lt',
+      ['created_at', end.toISOString()],
+    ]);
+    expect(request.operations).toContainEqual([
+      'notIn',
+      ['user_id', ['internal']],
+    ]);
+  });
+});
+
 describe('new character reads', () => {
   test('paginates private characters with date and internal-user filters', async () => {
     const firstPage = Array.from({ length: PAGE_SIZE }, (_, id) => ({

@@ -37,6 +37,7 @@ import { type CallRecording, canRecordCalls } from '@/hooks/use-call-recording';
 import { useConnection } from '@/hooks/use-connection';
 import { usePersistentMediaDevice } from '@/hooks/use-persistent-media-device';
 import { reportAgentUnavailable } from '@/lib/call-agent-unavailable';
+import { failCallAttempt } from '@/lib/call-attempt';
 import { CharacterAvatar } from './character-avatar';
 import {
   enableKrispNoiseFilterIfReady,
@@ -69,6 +70,7 @@ function useAgentWatchdog() {
     const timer = setTimeout(() => {
       // Keep hasSeenAgent set: clearing it would re-arm this watchdog while
       // disconnect() is pending and report a lost agent as one that never joined.
+      failCallAttempt(hasSeenAgent ? 'agent_left' : 'timeout');
       disconnect();
       if (hasSeenAgent) {
         toast.info(t('disconnected'));
