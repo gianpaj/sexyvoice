@@ -47,7 +47,7 @@ export function CloneConsentFields({
           />
           <div className="grid gap-1">
             <Label
-              className="font-normal text-muted-foreground text-sm leading-tight"
+              className="text-muted-foreground text-sm leading-tight font-normal"
               htmlFor="reference-audio-enhancement"
             >
               {t('referenceAudioEnhancementLabel')}
@@ -77,7 +77,7 @@ export function CloneConsentFields({
           }}
         />
         <Label
-          className="font-normal text-muted-foreground text-sm leading-tight"
+          className="text-muted-foreground text-sm leading-tight font-normal"
           data-testid="clone-legal-consent-label"
           htmlFor="legal-consent"
         >

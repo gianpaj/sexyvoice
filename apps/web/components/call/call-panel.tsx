@@ -33,7 +33,12 @@ import type { MicrophoneStatus } from '@/hooks/use-microphone-permission';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePlaygroundState } from '@/hooks/use-playground-state';
 import { useSamplePlayer } from '@/hooks/use-sample-player';
-import { callReadiness, type SavedCallVoice } from '@/lib/call-voices';
+import type { MicrophoneError } from '@/lib/call-microphone';
+import {
+  callReadiness,
+  type SavedCallVoice,
+  usesCallVoice,
+} from '@/lib/call-voices';
 import {
   getPresetDescription,
   getPresetSampleUrl,
@@ -51,28 +56,33 @@ interface CallPanelProps {
   connecting: boolean;
   isPaidUser: boolean;
   microphone: MicrophoneStatus;
+  microphoneError: MicrophoneError | null;
   onDelete: () => void;
   onEdit: () => void;
   onOpenChange: (open: boolean) => void;
   onRemix: () => void;
-  onRetryMicrophone: () => void;
   onStartCall: () => void;
   open: boolean;
   savedVoices: SavedCallVoice[];
 }
 
 const LANGUAGE_CODES = callLanguages.map(({ value }) => value);
+const MICROPHONE_LABEL = {
+  blocked: 'micBlocked',
+  ready: 'micReady',
+  unknown: 'micUnknown',
+} as const;
 
 export function CallPanel({
   callVoices,
   connecting,
   isPaidUser,
   microphone,
+  microphoneError,
   onDelete,
   onEdit,
   onOpenChange,
   onRemix,
-  onRetryMicrophone,
   onStartCall,
   open,
   savedVoices,
@@ -98,13 +108,25 @@ export function CallPanel({
   if (!voiceMissing) {
     voiceDescription = audioReferenceId
       ? t('clonedVoice')
-      : callVoices.find((voice) => voice.name === voiceName)?.description;
+      : callVoices.find((voice) =>
+          usesCallVoice(preset.sessionConfig, {
+            name: voice.name,
+            provider: voice.model,
+          }),
+        )?.description;
   }
   const sampleUrl = getPresetSampleUrl(preset, pgState.language);
   const listenKey = `panel:${preset.id}`;
   const playing = player.playingKey === listenKey;
   const canRemix =
     isPaidUser && pgState.customCharacters.length < MAX_CUSTOM_CHARACTERS;
+  let microphoneHelp: string | null = null;
+  if (microphoneError) microphoneHelp = tCall(`microphone.${microphoneError}`);
+  else if (microphone === 'blocked')
+    microphoneHelp = t('micBlockedHelp', { name });
+  const startLabel = microphoneError
+    ? t('tryAgain')
+    : tCall(isOwn ? 'picker.call' : 'startCall');
 
   const rowLabel = 'text-slate-300 text-sm';
   const primaryButton =
@@ -126,7 +148,7 @@ export function CallPanel({
         side={isMobile ? 'bottom' : 'right'}
       >
         <div className="flex items-center justify-between gap-3 pt-3 pr-3 pl-6">
-          <span className="font-semibold text-violet-300 text-xs uppercase tracking-[0.12em]">
+          <span className="text-xs font-semibold tracking-[0.12em] text-violet-300 uppercase">
             {isOwn ? t('yourCharacter') : t('featuredCharacter')}
           </span>
           <SheetClose
@@ -146,7 +168,7 @@ export function CallPanel({
               size="xl"
             />
             <div className="flex min-w-0 flex-col gap-1">
-              <SheetTitle className="font-bold text-[26px] leading-tight tracking-tight">
+              <SheetTitle className="text-[26px] leading-tight font-bold tracking-tight">
                 {name}
               </SheetTitle>
               <SheetDescription className="text-[15px] text-slate-400">
@@ -157,10 +179,10 @@ export function CallPanel({
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-800/40 py-3 pr-3 pl-4">
             <div className="flex min-w-0 flex-col">
-              <span className="text-slate-500 text-xs">{t('voice')}</span>
+              <span className="text-xs text-slate-500">{t('voice')}</span>
               <span
                 className={cn(
-                  'font-semibold text-[15px]',
+                  'text-[15px] font-semibold',
                   voiceMissing ? 'text-amber-300' : 'text-slate-50',
                 )}
               >
@@ -190,6 +212,7 @@ export function CallPanel({
               {tCall('languageLabel')}
             </label>
             <Select
+              disabled={connecting}
               onValueChange={(value) =>
                 dispatch({
                   payload: value as CallLanguage,
@@ -215,7 +238,7 @@ export function CallPanel({
               </SelectContent>
             </Select>
 
-            <SceneSelector isPaidUser={isPaidUser} />
+            <SceneSelector disabled={connecting} isPaidUser={isPaidUser} />
 
             <span className={rowLabel}>{t('microphone')}</span>
             <div
@@ -226,24 +249,22 @@ export function CallPanel({
                 aria-hidden="true"
                 className={cn(
                   'size-2 shrink-0 rounded-full',
-                  microphone === 'ready' && 'bg-emerald-400',
-                  microphone === 'blocked' && 'bg-red-400',
-                  microphone === 'unknown' && 'bg-slate-500',
+                  microphoneHelp && 'bg-red-400',
+                  !microphoneHelp && microphone === 'ready' && 'bg-emerald-400',
+                  !microphoneHelp && microphone === 'unknown' && 'bg-slate-500',
                 )}
               />
               <span
-                className={
-                  microphone === 'blocked' ? 'text-red-300' : 'text-slate-200'
-                }
+                className={microphoneHelp ? 'text-red-300' : 'text-slate-200'}
               >
-                {microphone === 'ready' && t('micReady')}
-                {microphone === 'blocked' && t('micBlocked')}
-                {microphone === 'unknown' && t('micUnknown')}
+                {microphoneError
+                  ? tCall('microphone.checkFailed')
+                  : t(MICROPHONE_LABEL[microphone])}
               </span>
             </div>
           </div>
 
-          {microphone === 'blocked' && (
+          {microphoneHelp && (
             <div
               className="flex gap-3 rounded-xl border border-red-900/80 bg-red-950/50 px-4 py-3.5"
               role="alert"
@@ -252,28 +273,19 @@ export function CallPanel({
                 aria-hidden="true"
                 className="size-5 shrink-0 text-red-300"
               />
-              <div className="flex flex-col items-start gap-2.5">
-                <p className="text-red-100 text-sm leading-normal">
-                  {t('micBlockedHelp', { name })}
-                </p>
-                <button
-                  className="h-9 rounded-lg border border-red-800 px-3.5 font-semibold text-red-50 text-sm hover:bg-red-900/40"
-                  onClick={onRetryMicrophone}
-                  type="button"
-                >
-                  {t('tryAgain')}
-                </button>
-              </div>
+              <p className="text-sm leading-normal text-red-100">
+                {microphoneHelp}
+              </p>
             </div>
           )}
 
           {missingPersonality && (
-            <p className="text-amber-300 text-sm">
+            <p className="text-sm text-amber-300">
               {t('missingPersonality', { name })}
             </p>
           )}
           {voiceMissing && (
-            <p className="text-amber-300 text-sm">
+            <p className="text-sm text-amber-300">
               {t('noVoiceHelp', { name })}
             </p>
           )}
@@ -298,7 +310,7 @@ export function CallPanel({
               ) : (
                 <PhoneCall aria-hidden="true" className="size-[18px]" />
               )}
-              {connecting ? tCall('connecting') : tCall('startCall')}
+              {connecting ? tCall('connecting') : startLabel}
             </button>
           )}
 
@@ -332,7 +344,7 @@ export function CallPanel({
               // Free users see the remix, disabled, with what a plan adds.
               <div className="flex items-center gap-2.5">
                 <button
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-slate-700/70 px-3.5 font-semibold text-sm text-violet-100 hover:bg-slate-800/60 disabled:pointer-events-none disabled:opacity-50"
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-slate-700/70 px-3.5 text-sm font-semibold text-violet-100 hover:bg-slate-800/60 disabled:pointer-events-none disabled:opacity-50"
                   disabled={!canRemix}
                   onClick={onRemix}
                   type="button"

@@ -9,17 +9,14 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useSearchParam } from '@/hooks/use-search-param';
+import { getSignupRedirect } from '@/lib/auth/signup-redirect';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { LogosGoogleIcon } from '@/lib/icons';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
-export function SignUpForm({
-  lang,
-  redirectTo,
-}: {
-  lang: Locale;
-  redirectTo?: string | null;
-}) {
+export function SignUpForm({ lang }: { lang: Locale }) {
+  const redirectTo = getSignupRedirect(useSearchParam('redirect_to'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +66,7 @@ export function SignUpForm({
       const res = await fetch('/auth/signup', {
         body: JSON.stringify({
           email,
+          locale: lang,
           password,
           ...(redirectTo ? { redirectTo } : {}),
         }),
@@ -158,7 +156,7 @@ export function SignUpForm({
         />
       </div>
 
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {error && <p className="text-sm text-red-500">{error}</p>}
 
       <Button className="w-full" disabled={isLoading} type="submit">
         {isLoading ? t('loading') : t('submit')}
@@ -174,7 +172,7 @@ export function SignUpForm({
         Sign up with Google
       </Button>
 
-      <p className="text-center text-gray-500 text-sm">
+      <p className="text-center text-sm text-gray-500">
         {t('hasAccount')}{' '}
         <Link
           className="text-blue-600 hover:text-blue-500"
@@ -182,6 +180,7 @@ export function SignUpForm({
             pathname: `/${lang}/login`,
             query: redirectTo ? { redirect_to: redirectTo } : {},
           }}
+          prefetch={false}
         >
           {t('signIn')}
         </Link>

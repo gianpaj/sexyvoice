@@ -37,7 +37,7 @@ const GRID =
 function SectionHeading({ children, id }: { children: ReactNode; id: string }) {
   return (
     <h2
-      className="font-semibold text-violet-300 text-xs uppercase tracking-[0.12em]"
+      className="text-xs font-semibold tracking-[0.12em] text-violet-300 uppercase"
       id={id}
     >
       {children}
@@ -111,8 +111,8 @@ export function CharacterPicker({
         >
           <Sparkles className="size-5" />
         </span>
-        <span className="font-semibold text-[17px]">{t('createTitle')}</span>
-        <span className="flex flex-col gap-1.5 text-slate-400 text-sm leading-snug">
+        <span className="text-[17px] font-semibold">{t('createTitle')}</span>
+        <span className="flex flex-col gap-1.5 text-sm leading-snug text-slate-400">
           <span className="flex items-start gap-2">
             <PenLine
               aria-hidden="true"
@@ -128,7 +128,7 @@ export function CharacterPicker({
             {t('createUpgradeVoice')}
           </span>
         </span>
-        <span className="font-semibold text-sm text-violet-300">
+        <span className="text-sm font-semibold text-violet-300">
           {t('upgrade')} →
         </span>
       </Link>
@@ -146,8 +146,8 @@ export function CharacterPicker({
         >
           <Plus className="size-5" />
         </span>
-        <span className="font-semibold text-[17px]">{t('createTitle')}</span>
-        <span className="text-slate-400 text-sm leading-snug">
+        <span className="text-[17px] font-semibold">{t('createTitle')}</span>
+        <span className="text-sm leading-snug text-slate-400">
           {t('createBody')}
         </span>
       </button>
@@ -155,8 +155,8 @@ export function CharacterPicker({
   } else {
     createCard = (
       <div className={createCardClass}>
-        <span className="font-semibold text-[17px]">{t('createTitle')}</span>
-        <span className="text-slate-400 text-sm leading-snug">
+        <span className="text-[17px] font-semibold">{t('createTitle')}</span>
+        <span className="text-sm leading-snug text-slate-400">
           {t('createLimit', { count: MAX_CUSTOM_CHARACTERS })}
         </span>
       </div>
@@ -168,8 +168,8 @@ export function CharacterPicker({
       <section aria-labelledby="call-own" className="flex flex-col gap-3.5">
         <SectionHeading id="call-own">{t('yourCharacters')}</SectionHeading>
         <div className={GRID}>
-          {createCard}
           {own.map((preset) => renderCard(preset, true))}
+          {createCard}
         </div>
       </section>
       {featured.length > 0 && (

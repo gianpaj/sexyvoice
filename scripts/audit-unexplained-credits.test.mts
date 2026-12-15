@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import {
-  createReadOnlyFetch,
-  escapeCsv,
-  reconcileCreditAccount,
-} from './audit-unexplained-credits.mts';
+import { reconcileCreditAccount } from './audit-unexplained-credits.mts';
+import { escapeCsv } from './lib/csv.mts';
+import { createReadOnlyFetch } from './lib/supabase.mts';
 
 test('reports a balanced account as clean', () => {
   assert.deepEqual(

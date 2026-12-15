@@ -14,6 +14,16 @@ let mockIsAuthenticated = true;
 let mockAuthError: { message: string } | null = null;
 let mockDeleteError: { message: string } | null = null;
 let mockDeletedRows: Array<{ id: number }> = [];
+let mockCancelError: { message: string } | null = null;
+const mockOrder: string[] = [];
+const mockRpc = vi.fn((_name: string, _args: object) => {
+  mockOrder.push('cancel');
+  return Promise.resolve({ data: 1, error: mockCancelError });
+});
+
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: vi.fn(() => ({ rpc: mockRpc })),
+}));
 
 // Capture the table name and user_id filter the route applies, so we can
 // assert the erasure is correctly scoped to the authenticated user.
@@ -52,11 +62,13 @@ vi.mock('@/lib/supabase/server', () => ({
             mockCalls.filter = { column, value };
             return builder;
           },
-          select: () =>
-            Promise.resolve({
+          select: () => {
+            mockOrder.push('delete');
+            return Promise.resolve({
               data: mockDeleteError ? null : mockDeletedRows,
               error: mockDeleteError,
-            }),
+            });
+          },
         };
         return builder;
       },
@@ -81,6 +93,9 @@ describe('DELETE /api/memories', () => {
     mockDeletedRows = [];
     mockCalls.table = null;
     mockCalls.filter = null;
+    mockCancelError = null;
+    mockOrder.length = 0;
+    mockRpc.mockClear();
   });
 
   it('returns 401 for an unauthenticated user', async () => {
@@ -91,6 +106,7 @@ describe('DELETE /api/memories', () => {
     expect(res.status).toBe(401);
     // No DB access should happen when unauthenticated.
     expect(mockCalls.table).toBeNull();
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 
   it('returns 401 when getClaims reports an auth error', async () => {
@@ -118,6 +134,25 @@ describe('DELETE /api/memories', () => {
       column: 'user_id',
       value: mockUser.id,
     });
+  });
+
+  it('cancels the user own queued memory saves before deleting', async () => {
+    await DELETE();
+
+    // A queued save would write the deleted memories back.
+    expect(mockRpc).toHaveBeenCalledExactlyOnceWith('cancel_memory_saves', {
+      p_user_id: mockUser.id,
+    });
+    expect(mockOrder).toEqual(['cancel', 'delete']);
+  });
+
+  it('returns 500 and keeps the memories when cancelling saves fails', async () => {
+    mockCancelError = { message: 'boom' };
+
+    const res = await DELETE();
+
+    expect(res.status).toBe(500);
+    expect(mockOrder).toEqual(['cancel']);
   });
 
   it('reports zero deleted when the user has no memories', async () => {

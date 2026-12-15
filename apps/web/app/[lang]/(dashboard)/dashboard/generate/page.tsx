@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { CreditBalanceError } from '@/components/credit-balance-error';
 import CreditsSection from '@/components/credits-section';
 import { createDashboardMetadata } from '@/lib/dashboard-metadata';
+import { isE2E } from '@/lib/e2e-mode';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { getDashboardCreditBalance } from '@/lib/supabase/dashboard-credit-balance';
@@ -13,6 +14,7 @@ import {
   hasUserPaid,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+import { RETIRED_TTS_MODELS_FILTER } from '@/lib/tts/models';
 import { GenerateUI } from './generateui.client';
 
 export const generateMetadata = createDashboardMetadata('/dashboard/generate');
@@ -36,7 +38,7 @@ export default async function GeneratePage(props: {
     'dashboard/generate',
   );
   const isPlaywrightCreditsBypassEnabled =
-    process.env.E2E_TEST_MODE === 'true' &&
+    isE2E() &&
     !!process.env.PLAYWRIGHT_TEST_USER_EMAIL &&
     claims.email === process.env.PLAYWRIGHT_TEST_USER_EMAIL;
   const hasEnoughCredits =
@@ -51,6 +53,7 @@ export default async function GeneratePage(props: {
         .from('voices')
         .select('*')
         .eq('feature', 'tts')
+        .not('model', 'in', RETIRED_TTS_MODELS_FILTER)
         .eq('is_public', true)
         .order('sort_order')
         .order('name'),
@@ -63,7 +66,7 @@ export default async function GeneratePage(props: {
   return (
     <div className="mx-auto max-w-3xl space-y-8 pb-16">
       <div>
-        <h2 className="flex items-center gap-2 font-bold text-3xl tracking-tight">
+        <h2 className="flex items-center gap-2 text-3xl font-bold tracking-tight">
           <Wand2 size={26} />
           {t('title')}
         </h2>
