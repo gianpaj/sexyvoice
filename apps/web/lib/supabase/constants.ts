@@ -1,4 +1,3 @@
-export const MAX_FREE_GENERATIONS = 10;
 export const AUTH_CALLBACK_COOKIE_NAME = 'sv_auth_callback_ok';
 
 export const MINIMUM_CREDITS_FOR_CALL = 1000;

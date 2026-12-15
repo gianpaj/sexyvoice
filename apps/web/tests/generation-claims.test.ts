@@ -283,7 +283,6 @@ describe('Generation route claims authentication', () => {
         queries.getVoiceById,
         queries.getCallVoice,
         queries.isFreeUserOverCallLimit,
-        queries.isFreemiumUserOverLimit,
         queries.resolveCharacterPrompt,
         queries.reduceCredits,
         queries.reduceCreditsUpTo,

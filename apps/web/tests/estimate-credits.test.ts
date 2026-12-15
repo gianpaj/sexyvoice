@@ -89,11 +89,11 @@ describe('Estimate Credits API Route', () => {
 
     expect(response.status).toBe(400);
     expect(json.error).toBe(
-      'Credit estimation currently supports only gpro and grok voices',
+      'Credit estimation currently supports only Gemini and Grok voices',
     );
   });
 
-  it('returns the reservation estimate for gpro voices, including the style', async () => {
+  it('returns the Gemini 3.8 reservation estimate from the transcript', async () => {
     vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
 
     const request = new Request('http://localhost/api/estimate-credits', {
@@ -112,14 +112,9 @@ describe('Estimate Credits API Route', () => {
     const json = await response.json();
 
     expect(response.status).toBe(200);
-    expect(json.estimatedCredits).toBe(
-      estimateCredits(
-        'emotion_intensity high: Hello world',
-        'kore',
-        'gpro',
-        true,
-      ),
-    );
+    expect(json).toEqual({
+      estimatedCredits: estimateCredits('Hello world', 'kore', 'gpro38'),
+    });
     expect(mockCountTokens).not.toHaveBeenCalled();
   });
 
@@ -143,7 +138,7 @@ describe('Estimate Credits API Route', () => {
     expect(mockCountTokens).not.toHaveBeenCalled();
   });
 
-  it('returns 400 when gpro text exceeds character limit', async () => {
+  it('returns 400 when Gemini 3.8 text exceeds character limit', async () => {
     // Free users have a 500 char limit (hasUserPaid defaults to false in tests)
     const excessiveText = 'a'.repeat(501);
 
