@@ -510,7 +510,8 @@ It conditionally includes `monthlySummary` and `allTimeSummary` only when reques
 - destructive styling/text is present
 - delete confirmation dialog opens
 - delete confirmation dialog closes on cancel
-- deletion is **not** completed in tests
+- a pending deletion blocks a second confirmation
+- successful deletion sends one action, redirects home, and signs the user out
 - password inputs are type `password`
 - password inputs are marked `required`
 
@@ -520,8 +521,9 @@ It conditionally includes `monthlySummary` and `allTimeSummary` only when reques
 
 ### Safety guarantees
 
-- tests never confirm account deletion
-- the dialog is opened and verified, then always canceled
+- Tests with the shared account always cancel the dialog.
+- Only the local success test confirms deletion. It requires local Next.js and
+  Supabase, creates a disposable user, and checks the profile email first.
 
 ---
 
@@ -570,7 +572,7 @@ Examples:
 
 Examples:
 
-- no real account deletion
+- no deletion on shared accounts
 - no real Stripe checkout session in the E2E environment
 - no real voice-call connection
 

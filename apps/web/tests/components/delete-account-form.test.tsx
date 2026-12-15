@@ -33,6 +33,32 @@ describe('DeleteAccountForm', () => {
 
   afterEach(cleanup);
 
+  it('blocks another confirmation until a failed deletion can be retried', async () => {
+    const pending = Promise.withResolvers<{ error: 'accountBillingBusy' }>();
+    vi.mocked(handleDeleteAccountAction).mockReturnValueOnce(pending.promise);
+    const user = userEvent.setup();
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <DeleteAccountForm />
+      </NextIntlClientProvider>,
+    );
+
+    const trigger = screen.getByRole('button', {
+      name: 'Delete account or content',
+    });
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: 'Delete content' }));
+    expect(trigger).toBeDisabled();
+    await user.click(trigger);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    pending.resolve({ error: 'accountBillingBusy' });
+    await waitFor(() => expect(trigger).toBeEnabled());
+    await user.click(trigger);
+    expect(screen.getByRole('alertdialog')).toBeVisible();
+    expect(handleDeleteAccountAction).toHaveBeenCalledOnce();
+  });
+
   it.each([
     'subscriptionExists',
     'subscriptionCheckFailed',

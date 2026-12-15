@@ -2,6 +2,7 @@
 
 import { AlertCircle, OctagonAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { handleDeleteAccountAction } from '@/app/actions';
@@ -23,6 +24,7 @@ import { STRIPE_BILLING_PORTAL_URL } from '@/lib/stripe/billing-portal';
 export function DeleteAccountForm() {
   const t = useTranslations('profile.dangerZone.deleteAccount');
   const locale = useLocale();
+  const [isDeleting, startTransition] = useTransition();
 
   const handleDeleteAccount = async () => {
     const result = await handleDeleteAccountAction({ lang: locale });
@@ -59,7 +61,9 @@ export function DeleteAccountForm() {
       <AlertDialog>
         <div className="flex justify-end">
           <AlertDialogTrigger asChild>
-            <Button variant="destructive">{t('button')}</Button>
+            <Button disabled={isDeleting} variant="destructive">
+              {t('button')}
+            </Button>
           </AlertDialogTrigger>
         </div>
         <AlertDialogContent data-testid="delete-account-dialog">
@@ -78,7 +82,8 @@ export function DeleteAccountForm() {
             <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className={buttonVariants({ variant: 'destructive' })}
-              onClick={handleDeleteAccount}
+              disabled={isDeleting}
+              onClick={() => startTransition(handleDeleteAccount)}
             >
               {t('continue')}
             </AlertDialogAction>
