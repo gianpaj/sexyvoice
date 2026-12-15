@@ -1,8 +1,10 @@
 'use client';
 
 import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { fetchFile, toBlobURL } from '@ffmpeg/util';
+import { fetchFile } from '@ffmpeg/util';
 import { useCallback, useRef, useState } from 'react';
+
+import { loadFFmpegCore } from '@/lib/browser-ffmpeg';
 
 export type JoinerOutputFormat = 'mp3' | 'wav' | 'm4a';
 
@@ -12,18 +14,11 @@ export interface JoinerSegmentInput {
   startSec: number;
 }
 
-const FFMPEG_CORE_VERSION = '0.12.6';
 const CANCELLED_ERROR = 'CANCELLED';
 
-async function loadFFmpegCore(): Promise<FFmpeg> {
+async function loadFFmpeg(): Promise<FFmpeg> {
   const ffmpeg = new FFmpeg();
-  const baseURL = `https://unpkg.com/@ffmpeg/core@${FFMPEG_CORE_VERSION}/dist/umd`;
-
-  await ffmpeg.load({
-    coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-    wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
-  });
-
+  await loadFFmpegCore(ffmpeg);
   return ffmpeg;
 }
 
@@ -182,7 +177,7 @@ export function useFFmpegJoiner() {
     setIsLoading(true);
 
     try {
-      const ffmpeg = await loadFFmpegCore();
+      const ffmpeg = await loadFFmpeg();
       ffmpegRef.current = ffmpeg;
       setError(null);
       return ffmpeg;

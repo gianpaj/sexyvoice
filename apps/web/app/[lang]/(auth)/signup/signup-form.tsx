@@ -9,11 +9,14 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useSearchParam } from '@/hooks/use-search-param';
+import { getSignupRedirect } from '@/lib/auth/signup-redirect';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { LogosGoogleIcon } from '@/lib/icons';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export function SignUpForm({ lang }: { lang: Locale }) {
+  const redirectTo = getSignupRedirect(useSearchParam('redirect_to'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +64,12 @@ export function SignUpForm({ lang }: { lang: Locale }) {
       }
 
       const res = await fetch('/auth/signup', {
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          locale: lang,
+          password,
+          ...(redirectTo ? { redirectTo } : {}),
+        }),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -86,7 +94,9 @@ export function SignUpForm({ lang }: { lang: Locale }) {
         console.error(signUpError, data);
         // TODO: handle if user already exists. Supabase returns a fake user if the email is already registered. (https://github.com/supabase/auth/issues/1517)
         if (signUpError?.message === 'VALIDATION_ERROR_EMAIL_EXISTS') {
-          router.push(`/${lang}/login?email=${encodeURIComponent(email)}`);
+          const query = new URLSearchParams({ email });
+          if (redirectTo) query.set('redirect_to', redirectTo);
+          router.push(`/${lang}/login?${query}`);
         } else {
           setError(resolveSignUpErrorMessage(signUpError ?? {}));
         }
@@ -104,11 +114,11 @@ export function SignUpForm({ lang }: { lang: Locale }) {
     setIsLoading(true);
     setError(null);
 
-    const redirectTo = encodeURIComponent(`/${lang}/dashboard`);
+    const nextPath = encodeURIComponent(redirectTo ?? `/${lang}/dashboard`);
 
     const { error } = await supabase.auth.signInWithOAuth({
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?redirect_to=${redirectTo}`,
+        redirectTo: `${window.location.origin}/auth/callback?redirect_to=${nextPath}`,
       },
       provider: 'google',
     });
@@ -146,7 +156,7 @@ export function SignUpForm({ lang }: { lang: Locale }) {
         />
       </div>
 
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {error && <p className="text-sm text-red-500">{error}</p>}
 
       <Button className="w-full" disabled={isLoading} type="submit">
         {isLoading ? t('loading') : t('submit')}
@@ -162,11 +172,15 @@ export function SignUpForm({ lang }: { lang: Locale }) {
         Sign up with Google
       </Button>
 
-      <p className="text-center text-gray-500 text-sm">
+      <p className="text-center text-sm text-gray-500">
         {t('hasAccount')}{' '}
         <Link
           className="text-blue-600 hover:text-blue-500"
-          href={`/${lang}/login`}
+          href={{
+            pathname: `/${lang}/login`,
+            query: redirectTo ? { redirect_to: redirectTo } : {},
+          }}
+          prefetch={false}
         >
           {t('signIn')}
         </Link>

@@ -33,7 +33,7 @@ export function SampleAudioPreviews({
 
   return (
     <div className="mx-auto mb-16 max-w-4xl md:pb-16">
-      <h2 className="mb-2 font-bold text-2xl text-white">{trySamplesTitle}</h2>
+      <h2 className="mb-2 text-2xl font-bold text-white">{trySamplesTitle}</h2>
       <p className="mb-6 text-gray-200">{trySamplesSubtitle}</p>
       <div className="grid gap-6 md:grid-cols-2">
         {audios.map((audio) => (

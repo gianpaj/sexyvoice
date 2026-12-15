@@ -88,6 +88,10 @@ export function formatPurchaseSummary(
   return `${formatDollarAmount(total)} = ${components.join(' + ')}; ${statuses.join(' + ')}`;
 }
 
+export const isFreeUserCall = (
+  call: Pick<Tables<'call_sessions'>, 'free_call'>,
+) => call.free_call === true;
+
 // Matches the admin dashboard's completed-call metric.
 export function isCompletedUserCall(
   call: Pick<Tables<'call_sessions'>, 'status' | 'duration_seconds'>,
@@ -125,6 +129,11 @@ export function formatCompactNumber(num: number): string {
   return num.toLocaleString();
 }
 
+/** UTC days before yesterday that the report's daily averages cover. */
+export const ROLLING_WINDOW_DAYS = 14;
+/** Complete UTC days the charts Mini App shows, up to yesterday. */
+export const CHART_DAYS = 30;
+
 export function startOfDay(date: Date): Date {
   return new Date(
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
@@ -136,7 +145,7 @@ export function subtractDays(date: Date, days: number): Date {
   return new Date(date.getTime() - days * 86_400_000);
 }
 
-export function isInDateRange(value: string, start: Date, end: Date): boolean {
+function isInDateRange(value: string, start: Date, end: Date): boolean {
   const itemTime = new Date(value).getTime();
   return itemTime >= start.getTime() && itemTime < end.getTime();
 }
@@ -169,6 +178,39 @@ export function formatCurrencyChange(
   const arrow = diff >= 0 ? '↑' : '↓';
 
   return `${arrow}$${Math.abs(diff).toFixed(2)} (${arrow}${Math.abs(pct).toFixed(0)}%)`;
+}
+
+// Smaller changes are normal day-to-day noise at a few dozen calls a day.
+const ALERT_TREND_PCT = 25;
+
+/**
+ * A large change from a baseline as `↑61%` or `↓74%`, or `new` from zero.
+ * Empty below `minPct` (25% by default), so an arrow marks something worth
+ * reading.
+ */
+export function formatTrend(
+  current: number,
+  baseline: number,
+  minPct = ALERT_TREND_PCT,
+): string {
+  if (baseline === 0) {
+    return current === 0 ? '' : 'new';
+  }
+  // Compare before rounding, so 24.6% stays below a 25% threshold.
+  const pct = ((current - baseline) / baseline) * 100;
+  if (Math.abs(pct) < minPct) {
+    return '';
+  }
+  return `${pct > 0 ? '↑' : '↓'}${Math.round(Math.abs(pct))}%`;
+}
+
+/** Total time rounded to minutes, e.g. `47m` or `8h 10m`. */
+export function formatMinutes(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
 // Format duration in minutes
@@ -330,6 +372,8 @@ export const normalizeModelName = (modelName: string | null | undefined) => {
     grok: 'Grok',
     'orpheus-3b-0.1-ft': 'Orpheus',
     'voxtral-mini-tts-2603': 'Voxtral Clone',
+    'voxtral-mini-tts-3-0': 'Voxtral Clone',
+    'inworld-tts-2': 'Inworld Clone',
   };
 
   return friendlyModelLabels[normalizedModelName] ?? normalizedModelName;

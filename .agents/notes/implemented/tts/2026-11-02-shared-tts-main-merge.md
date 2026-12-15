@@ -1,33 +1,33 @@
-# Shared TTS generation core
+# Agent Note: Shared TTS generation
 
-Both generation routes use `lib/tts/gemini.ts` and `lib/tts/replicate.ts`.
-Routes retain authentication, billing, refunds, storage, caching, telemetry,
-and response formatting.
+Status: implemented — both generation routes share provider orchestration
 
-`gemini-prompt.ts` owns effective-model selection, styled prompts, contents,
-and voice configuration. Keeping separate model/prompt implementations was
-rejected because estimates and generation must use the same request.
-`gemini-response.ts` owns response outcomes, including safety blocks and
-`OTHER` without audio. The shared core extracts audio and uses those outcomes.
+## Problem
 
-Gemini 3.8 keeps speech metadata, extended voice IDs, temperature, and its
-single-attempt behavior. A 2.5 fallback cannot serve extended 3.8 voices.
-Free `gpro31` voices select 3.1 and can fall back to Flash; `gpro` and `gpro31`
-share the PR's free-generation cap. Streaming stays in the dashboard route.
+Separate dashboard and external API implementations can drift in model
+selection, prompts, cancellation, and provider error handling.
 
-The external API passes request cancellation to Gemini and Replicate. Abort
-errors reach the route's refund path and return 499 without Sentry capture.
-Main's provider-unavailable responses, credit reconciliation, guest generation,
-and cancellation telemetry remain in the route orchestration.
+## Decision
 
-The voice picker uses main's `voice-picker.tsx` and keyboard event types.
-Vitest retains main's configuration with the PR's TTS and speech coverage paths.
-CI configuration matches main.
+Both routes use `lib/tts/gemini.ts` and `lib/tts/replicate.ts` for generation.
+Routes own authentication, credits, refunds, storage, caching, telemetry, and
+response formatting. Gemini uses the canonical configuration, prompt, and
+response modules so generation and estimates agree.
 
-Verification: `pnpm fixall`, `pnpm lint`, and `pnpm type-check` pass.
-The full test run passed 1,635 web tests and 72 script tests, with 18 skips.
-It failed 49 Redis-backed tests because CI mode had no localhost Redis service;
-one UI timeout passed on a two-worker retry. The TTS core, generation routes,
-Gemini 3.8, and response classification tests pass. The serialized build compiled
-both apps and completed the docs build; web page-data collection requires the
-missing `STRIPE_SECRET_KEY`. No CI configuration or dependency changes are needed.
+Gemini generation accepts the active 3.8 catalog and makes one attempt.
+Replicate buffer conversion uses the shared request helper, which also serves
+workers that need prediction deadlines and output limits.
+
+## Alternatives considered
+
+Separate prompt and model implementations were rejected because estimates
+must match generation. Falling back to Gemini 2.5 was rejected because it
+cannot serve extended 3.8 voices; retired catalogs remain unavailable for new
+generation.
+
+## Consequences
+
+Provider request changes have one owner. External API cancellation reaches
+Gemini and Replicate, refunds reserved credits, and returns an empty 499
+without Sentry capture. Response shaping and credit settlement remain specific
+to each route.

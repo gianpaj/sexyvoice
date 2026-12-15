@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { DropZone } from './components/drop-zone';
 import { JoinControls } from './components/join-controls';
 import { TrackList } from './components/track-list';
+import { formatTime } from './format-time';
 import {
   type JoinerOutputFormat,
   useFFmpegJoiner,
@@ -23,14 +24,6 @@ interface TrackSegment {
   name: string;
   startSec: number;
   url: string;
-}
-
-function formatTime(valueSec: number): string {
-  const minutes = Math.floor(valueSec / 60);
-  const seconds = Math.floor(valueSec % 60);
-  const tenths = Math.floor((valueSec % 1) * 10);
-
-  return `${minutes}:${`${seconds}`.padStart(2, '0')}.${tenths}`;
 }
 
 function isInteractiveElement(target: EventTarget | null): boolean {
@@ -459,12 +452,12 @@ export default function AudioJoinerClient() {
 
   return (
     <>
-      <header className="mb-10 animate-fade-in text-center">
+      <header className="animate-fade-in mb-10 text-center">
         <div className="mb-4 flex items-center justify-center gap-3">
-          <div className="gradient-bg flex h-12 w-12 items-center justify-center rounded-2xl shadow-glow">
-            <ScissorsLineDashed className="h-7 w-7 text-primary-foreground" />
+          <div className="gradient-bg shadow-glow flex h-12 w-12 items-center justify-center rounded-2xl">
+            <ScissorsLineDashed className="text-primary-foreground h-7 w-7" />
           </div>
-          <h1 className="gradient-text font-extrabold text-3xl md:text-4xl">
+          <h1 className="gradient-text text-3xl font-extrabold md:text-4xl">
             {t('title')}
           </h1>
         </div>
@@ -492,11 +485,15 @@ export default function AudioJoinerClient() {
             compact={tracks.length > 0}
             disabled={isProcessing}
             onFilesSelected={handleFilesSelected}
-            subtitle={t('dropZone.subtitle')}
+            subtitle={
+              tracks.length > 0
+                ? t('dropZone.subtitleMore')
+                : t('dropZone.subtitle')
+            }
             title={t('dropZone.title')}
           />
 
-          <div className="flex items-center justify-between text-muted-foreground text-sm">
+          <div className="text-muted-foreground flex items-center justify-between text-sm">
             <span>
               {formatTime(currentTimeSec)} / {formatTime(totalDurationSec)}
             </span>

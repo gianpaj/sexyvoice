@@ -4,6 +4,7 @@ import {
   claimPendingCallAnalyses,
   getAnalyzedSessionIds,
   markCallAnalysesCompleted,
+  markCallAnalysisFailed,
   setCallAnalysisBatchId,
 } from '@/lib/supabase/call-analysis-queries';
 import type { TypedSupabaseClient } from '@/lib/supabase/client';
@@ -76,6 +77,34 @@ describe('call-analysis-queries id chunking', () => {
     await markCallAnalysesCompleted(client, []);
     expect(await getAnalyzedSessionIds(client, [])).toEqual(new Set());
     expect(calls).toHaveLength(0);
+  });
+
+  it('ignores a batch failure when the row has moved on', async () => {
+    const options = { batchId: 'old_batch', retry: false };
+
+    expect(
+      await markCallAnalysisFailed(client, 's1', 'refused', options),
+    ).toBeNull();
+    expect(calls[0].filters).toEqual([
+      ['eq', 'session_id', 's1'],
+      ['eq', 'status', 'submitted'],
+      ['eq', 'xai_batch_id', 'old_batch'],
+    ]);
+  });
+
+  it('parks an unusable transcript while the row is pending', async () => {
+    inRows = [{ session_id: 's1' }];
+
+    expect(
+      await markCallAnalysisFailed(client, 's1', 'No messages in transcript', {
+        batchId: null,
+        retry: false,
+      }),
+    ).toBe('failed');
+    expect(calls[0].filters).toEqual([
+      ['eq', 'session_id', 's1'],
+      ['eq', 'status', 'pending'],
+    ]);
   });
 
   it('claims chunked, guarded by status = pending, without charging an attempt', async () => {

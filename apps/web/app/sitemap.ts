@@ -5,7 +5,6 @@ import { allPosts } from 'contentlayer/generated';
 import { globby } from 'globby';
 import type { MetadataRoute } from 'next';
 
-import { VOICE_CLONING_PAGE_ENABLED } from '@/lib/features';
 import { routing } from '@/src/i18n/routing';
 
 const BASE_URL = 'https://sexyvoice.ai';
@@ -66,14 +65,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '!app/[lang]/**/protected/**',
     '!app/[lang]/**/dashboard/**',
     '!app/[lang]/blog/[slug]/**',
-    // Gated pages must not be advertised while they 404 in production.
-    ...(VOICE_CLONING_PAGE_ENABLED ? [] : ['!app/[lang]/voice-cloning/**']),
   ]);
 
   const routes: MetadataRoute.Sitemap = [];
 
   const translatedPostSlugs = new Map(
-    allPosts.map((post) => [`${post.locale}:${post.slugAsParams}`, post]),
+    allPosts
+      .filter((post) => !post.draft)
+      .map((post) => [`${post.locale}:${post.slugAsParams}`, post]),
   );
 
   routing.locales.forEach((lang) => {
@@ -115,7 +114,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // Blog posts (sourced from Contentlayer, not the filesystem glob)
     allPosts
-      .filter((post) => post.locale === lang)
+      .filter((post) => post.locale === lang && !post.draft)
       .forEach((post) => {
         const postUrl = `${BASE_URL}/${post.locale}/blog/${post.slugAsParams}`;
 

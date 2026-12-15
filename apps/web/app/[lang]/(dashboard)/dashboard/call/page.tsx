@@ -1,9 +1,10 @@
-import { PhoneCall } from 'lucide-react';
+import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { z } from 'zod';
 
+import { CallExperience } from '@/components/call/call-experience';
 import { CallFaq } from '@/components/call/call-faq';
-import { Chat } from '@/components/call/chat';
-import { ConfigurationForm } from '@/components/call/configuration-form';
+import { LiveKitVoiceChat } from '@/components/call/livekit-voice-chat';
 import { RoomWrapper } from '@/components/call/room-wrapper';
 import CreditsSection from '@/components/credits-section';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -11,20 +12,19 @@ import type { CallLanguage } from '@/data/playground-state';
 import { ConnectionProvider } from '@/hooks/use-connection';
 import { PlaygroundStateProvider } from '@/hooks/use-playground-state';
 import { type CharacterRow, mapCharacterToPreset } from '@/lib/call-presets';
+import { canChat } from '@/lib/call-voices';
+import { getCallCloneProvider } from '@/lib/clone/call-clone-provider';
 import { createDashboardMetadata } from '@/lib/dashboard-metadata';
 import { getE2ECallUser } from '@/lib/e2e-call-user';
 import {
-  E2E_CALL_INSTRUCTION_CONFIG,
   E2E_CALL_VOICES,
   E2E_CREDIT_TRANSACTIONS,
   E2E_PUBLIC_CALL_CHARACTERS,
+  E2E_SAVED_CALL_VOICES,
 } from '@/lib/e2e-mocks';
-import {
-  applyPresetInstructionOverrides,
-  getCallInstructionConfig,
-} from '@/lib/edge-config/call-instructions';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
+import { getSavedCallVoices } from '@/lib/supabase/call-voices';
 import {
   getCallVoices,
   getCreditTransactionAmounts,
@@ -33,15 +33,26 @@ import {
   hasUserPaid,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-
-// import { PresetShare } from "@/components/preset-share";
+import { openCallConversation } from './actions';
 
 export const generateMetadata = createDashboardMetadata('/dashboard/call');
 
 export default async function Call(props: {
   params: Promise<{ lang: Locale }>;
+  searchParams: Promise<{
+    conversation?: string | string[];
+    custom?: string | string[];
+    record?: string | string[];
+    voice?: string | string[];
+  }>;
 }) {
   const { lang } = await props.params;
+  const { conversation, custom, record, voice } = await props.searchParams;
+  const recordingEnabled = record === '1';
+  const returnFromClone =
+    custom === '1'
+      ? { voiceId: typeof voice === 'string' ? voice : null }
+      : null;
 
   const [t, tProfile] = await Promise.all([
     getTranslations({ locale: lang, namespace: 'call' }),
@@ -61,43 +72,72 @@ export default async function Call(props: {
     creditTransactions,
     isPaidUser,
     callVoices,
-    { defaultInstructions, initialInstruction, presetInstructions },
+    savedVoices,
     publicCharacters,
   ] = e2e
     ? [
         E2E_CREDIT_TRANSACTIONS,
         e2e.isPaidUser,
         E2E_CALL_VOICES,
-        E2E_CALL_INSTRUCTION_CONFIG,
+        e2e.isPaidUser ? E2E_SAVED_CALL_VOICES : [],
         E2E_PUBLIC_CALL_CHARACTERS,
       ]
     : await Promise.all([
         getCreditTransactionAmounts(userId),
         hasUserPaid(userId),
         getCallVoices(),
-        getCallInstructionConfig(),
+        getSavedCallVoices(userId),
         getPublicCallCharacters(),
       ]);
   const userCharacters =
     !e2e && isPaidUser ? await getUserCallCharacters(userId) : [];
 
-  const defaultPresets = applyPresetInstructionOverrides(
-    (publicCharacters ?? []).map((character) =>
-      mapCharacterToPreset(character as CharacterRow),
-    ),
-    presetInstructions,
+  const defaultPresets = (publicCharacters ?? []).map((character) =>
+    mapCharacterToPreset(character as CharacterRow),
   );
   const initialCustomCharacters = (userCharacters ?? []).map((character) =>
     mapCharacterToPreset(character as CharacterRow),
   );
+
+  if (conversation !== undefined) {
+    const thread = z.uuid().safeParse(conversation);
+    if (!thread.success) notFound();
+    const { data, error } = await supabase
+      .from('conversations')
+      .select('character_id,language,scene_instructions')
+      .eq('id', thread.data)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) throw new Error('Could not load conversation');
+    const preset = [...defaultPresets, ...initialCustomCharacters].find(
+      ({ id }) => id === data?.character_id,
+    );
+    if (!(data && preset && canChat(preset, savedVoices))) notFound();
+    return (
+      <LiveKitVoiceChat
+        characterName={preset.name}
+        chatThreadId={thread.data}
+        conversationId={thread.data}
+        key={thread.data}
+        pythonCall={{
+          preset,
+          language: data.language,
+          openConversation: openCallConversation.bind(null, {
+            characterId: preset.id,
+            language: data.language,
+            scene: data.scene_instructions,
+          }),
+          recordingEnabled,
+        }}
+      />
+    );
+  }
 
   return (
     <PlaygroundStateProvider
       defaultPresets={defaultPresets}
       initialCustomCharacters={initialCustomCharacters}
       initialState={{
-        initialInstruction,
-        instructions: defaultInstructions,
         language: lang as CallLanguage,
         selectedPresetId: defaultPresets[0]?.id ?? null,
       }}
@@ -105,46 +145,38 @@ export default async function Call(props: {
       <ConnectionProvider>
         <TooltipProvider>
           <RoomWrapper>
-            <div
-              className="mx-auto flex w-full flex-col md:max-w-3xl"
-              data-e2e-call-fixtures={e2e ? '' : undefined}
-            >
-              <div>
-                <h2 className="flex items-center gap-2 font-bold text-3xl tracking-tight">
-                  <PhoneCall size={26} /> {t('title')}
-                </h2>
-                <p className="text-muted-foreground">{t('subtitle')}</p>
-              </div>
-              <div className="lg:hidden">
-                <CreditsSection
-                  creditTransactions={creditTransactions}
-                  doNotToggleSidebar
-                  showMinutes
-                  userId={userId}
-                />
-              </div>
-              <div className="my-6 flex w-full px-0 md:px-4">
-                <ConfigurationForm
-                  callVoices={callVoices}
-                  isPaidUser={isPaidUser}
-                  lang={lang}
-                />
-              </div>
-              <main className="flex w-full flex-1 flex-col md:p-4 lg:mt-16">
-                <div className="mx-auto flex h-full w-full flex-col justify-center gap-5 bg-bg1">
-                  <Chat />
-                  <p
-                    className="text-center text-foreground text-xs leading-7"
-                    data-testid="call-notice-text"
-                  >
-                    {t('notice1')}
-                    <br />
-                    {t('notice2')}
-                  </p>
-                  <CallFaq />
+            <CallExperience
+              callCloneProvider={getCallCloneProvider()}
+              callVoices={callVoices}
+              e2eFixtures={Boolean(e2e)}
+              isPaidUser={isPaidUser}
+              mobileCredits={
+                <div className="lg:hidden" data-testid="call-mobile-credits">
+                  <CreditsSection
+                    creditTransactions={creditTransactions}
+                    doNotToggleSidebar
+                    showMinutes
+                    userId={userId}
+                  />
                 </div>
-              </main>
-            </div>
+              }
+              openConversation={openCallConversation}
+              recordingEnabled={recordingEnabled}
+              returnFromClone={returnFromClone}
+              savedVoices={savedVoices}
+            >
+              <div className="flex flex-col gap-5">
+                <p
+                  className="text-foreground text-center text-xs leading-7"
+                  data-testid="call-notice-text"
+                >
+                  {t('notice1')}
+                  <br />
+                  {t('notice2')}
+                </p>
+                <CallFaq />
+              </div>
+            </CallExperience>
           </RoomWrapper>
         </TooltipProvider>
       </ConnectionProvider>

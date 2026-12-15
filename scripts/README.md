@@ -1,5 +1,161 @@
 # Scripts
 
+## Running operator commands
+
+Run `pnpm <command> --help` from the repository root for options and defaults.
+The root aliases delegate to `scripts/package.json`. Explicit path arguments
+resolve from the directory you ran the command in; default report outputs
+remain under `scripts/` when using the aliases.
+
+Migrated commands look for env files in this order: `scripts/.env.local`,
+`apps/web/.env.local`, the root `.env.local`, `scripts/.env`, `apps/web/.env`,
+then the root `.env`. The first value wins, and the shell takes precedence
+over every file. A command that accepts `--env-file` loads only the requested
+files and fails if any is missing.
+
+Migrated Supabase commands print the host, LOCAL or PRODUCTION, and the
+access mode before the first request. Reports and dry runs that query
+Supabase use a client that rejects writes before they leave the process.
+Check the target before confirming a write. The call-analysis scripts retain
+the invocation rules documented below.
+
+## Generate prepared cloning demos
+
+The voices, delivery prompts, and supported voice/take pairs live in
+`apps/web/data/clone-demo-config.ts`. Supply authorized, complete reference
+recordings as `kat-reference.mp3` and `heike-reference.mp3` in a local directory.
+Use the intended source version; the bundled reference can differ from the R2
+objects `clone-demos/kat-reference.mp3` and `clone-demos/heike-reference.mp3`.
+
+Frontend-only language slots and translated draft prompts live separately in
+`apps/web/data/clone-demo-languages.ts`. They do not enable generation or imply
+that recordings exist. To publish a language, configure its actual voice with
+its own authorized reference and matching prompt in `clone-demo-config.ts`,
+then publish the corresponding MP3s and manifest entries together. Do not attach
+a draft prompt to an existing recording with different text.
+
+Generate all supported pairs with:
+
+```bash
+pnpm generate-clone-demos \
+  --reference-dir /absolute/path/references \
+  --output-dir /absolute/path/new-demo-run
+```
+
+To generate one take, add `--voice kat --take sameOriginal` or
+`--voice kat --take calmSlow`. `sameOriginal` is available only for Kat. Copy only
+the intended result MP3 and its matching request and asset metadata into
+`apps/web/data/clone-demo-assets.json`. Replace a reference preview and its
+metadata only when intentionally publishing a reference change. Keep unrelated
+recordings unchanged.
+
+Requires `MISTRAL_API_KEY`, `ffmpeg`, and `ffprobe`. Optional `--env-file` flags
+load explicit environment files. The script preserves the complete reference;
+it converts a separate copy to mono, 24 kHz WAV for Mistral. Kat has four
+supported takes; Heike has three. Raw generated WAVs remain in the run directory.
+
+Reference playback previews and generated results use 128 kbps MP3. Shared
+normalization in `lib/clone-demo-audio.mts` targets -14 LUFS and limits true peaks
+to -1.5 dBTP. It measures the decoded MP3 and permits up to four encodes from the
+original input to achieve the target within 0.5 LUFS. It never overwrites a source
+or existing output. Failure publishes no output MP3.
+
+`generation.json` records input hashes per request, prompts, full-response
+latency, estimated provider cost, output durations, and MP3 hashes. Request
+metadata is saved before MP3 encoding, so an encoding failure does not require
+another provider request. Recover from the retained WAV rather than generating
+paid audio again. An unrecorded latency is `null`, not an estimate.
+
+Review the clips and confirm that each take speaks the complete prompt before
+publishing assets under `apps/web/public/demo-clones/voxtral-3/`. Merge the
+matching report entries into `apps/web/data/clone-demo-assets.json`; preserve
+per-request source hashes when changing a voice's reference. The web tests
+check asset hashes and prompt consistency. The script does not upload files or
+change database rows.
+
+## Generate waveform peaks
+
+Analyze the final, normalized MP3s before uploading those exact files to R2:
+
+```bash
+pnpm generate-audio-waveforms
+```
+
+The command processes every asset listed in
+`apps/web/data/clone-demo-assets.json`, using local files from
+`apps/web/public/demo-clones/voxtral-3/`. It preserves the other manifest fields
+and adds `waveform: { sourceSha256, peaks }` to each asset. `peaks` contains one
+array per audio channel, with 256 signed, normalized amplitudes per channel,
+rounded to four decimal places. This is ordinary JSON data, not a WaveSurfer
+binary or version-specific format.
+
+For future speaker takes, pass the final local files explicitly:
+
+```bash
+pnpm generate-audio-waveforms path/to/italian-anxious.mp3 path/to/spanish-anxious.mp3
+```
+
+Explicit files add or update manifest entries keyed by filename. Duplicate
+filenames from different directories are rejected. Existing request metadata
+and unrelated assets remain unchanged. Adding waveform metadata does not
+publish a voice or connect a pending language to an existing reference.
+
+Options:
+
+- `--audio-dir <dir>` changes where manifest-listed files are read. Use a local
+  directory of final MP3s or downloads of the exact R2 objects; the script does
+  not fetch remote audio.
+- `--manifest <file>` selects another existing JSON manifest with an `assets`
+  object.
+- `--points <number>` selects 1–4096 peaks per channel; the default is 256.
+- `--force` recomputes matching entries.
+
+FFmpeg and FFprobe are required only for files needing extraction. The script
+skips entries whose audio hash, waveform source hash, and peak count match.
+Changing a recording or the requested resolution triggers regeneration. It
+updates the manifest atomically after all selected files succeed and checks
+for concurrent manifest edits before writing. Audio files are read-only; the command
+makes no provider calls or uploads.
+
+The demo reads these peaks from the bundled manifest. Take and reference changes
+reuse the waveform renderer instead of fetching and decoding MP3s to draw them.
+The native audio element still loads each recording for playback. Missing or
+stale waveform hashes fail with a command to regenerate the data.
+
+## Upload files to R2
+
+`upload-r2-files.mts` uploads any file type, including multiple files selected
+with a shell glob. From the repository root, upload all prepared clone
+demo MP3s with one command:
+
+```bash
+pnpm upload-r2-files --bucket sv-audio-files \
+  --prefix demo-clones/voxtral-3 --content-type audio/mpeg \
+  --public-url https://files.sexyvoice.ai \
+  --env-file apps/web/.env.local \
+  apps/web/public/demo-clones/voxtral-3/*.mp3
+```
+
+Files keep their basenames under the destination prefix. `--bucket` is required;
+`--prefix` defaults to the bucket root. `--content-type` applies to the whole
+batch and defaults to `application/octet-stream`. Paths are relative to the
+working directory. No generation manifest is required.
+
+The command uploads by default. Add `--dry-run` to validate files and print
+all destinations without credentials or network requests. Uploads require
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_ENDPOINT`; repeat
+`--env-file` to load multiple environment files.
+
+The generic command and speech-sample uploader share conditional-write and
+verification logic. They refuse to overwrite different objects and verify R2
+size, content type, and SHA-256 metadata. `--public-url` additionally checks
+public download hashes and content types; omit it for private buckets.
+Failures are printed and produce a nonzero exit status while other files
+continue uploading. Public verification does not test browser CORS; verify
+reference fetching from production and preview origins before switching runtime
+URLs. Uploading does not change runtime URLs, delete local files, or write
+database rows.
+
 ## Restore account billing
 
 Account deletion blocks checkout during cleanup and releases its block when the
@@ -27,7 +183,7 @@ it:
 
 ```bash
 pnpm --filter @sexyvoice/scripts run restore-account-billing -- \
-  --env-file ../apps/web/.env.local \
+  --env-file apps/web/.env.local \
   --user-id 'verified-auth-user-uuid' \
   --cleanup-stopped
 ```
@@ -150,17 +306,29 @@ The command requires:
 - `KV_REST_API_TOKEN` (deletion mode)
 
 R2 credentials need list, read, and head access. Deletion mode also needs delete
-access. The destructive loop rechecks and deletes one object at a time to keep
+access and refuses to mix a local Supabase URL with a remote R2 endpoint or vice
+versa. The destructive loop rechecks and deletes one object at a time to keep
 the gap between the final database check and deletion small. After deleting an
 object from the main dashboard bucket, the command evicts the matching Redis URL
 cache entry.
 
-## TypeScript maintenance scripts
+## Writing a maintenance command
 
-New TypeScript maintenance scripts must call `loadScriptEnv()` from
-`lib/env.mts` and create privileged Supabase clients with
-`createScriptAdminClient()` from `lib/supabase.mts`. Keep command-specific
-warnings and confirmation policy in the command.
+- Use `parseCliArgs`, `inputPath`, `loadScriptEnv` and `runScript` from
+  `lib/cli.mts`. The parser strips one leading `--` and rejects unknown
+  options; the entry guard reports thrown errors with exit code 1.
+- Use `createScriptAdminClient()` from `lib/supabase.mts`, setting
+  `readOnly: true` for reports and dry runs. Keep command-specific warnings
+  and confirmation policy in the command.
+- Use `lib/ledger.mts` for credit reads and adjustments. An adjustment inserts
+  its ledger row before changing the balance. A 4xx rejection or a guarded reset
+  that matches no balance removes that row. If the server returns 5xx or does
+  not respond, the row stays: verify the actual balance before retrying.
+- Use `lib/files.mts` for checksums and JSON output, `lib/csv.mts` for CSV,
+  `lib/ffmpeg.mts` for ffmpeg and ffprobe, and `lib/r2-keys.mts` for object
+  keys and public URLs.
+- Register maintained commands in `scripts/package.json` and alias them in
+  the root `package.json` as `pnpm --filter @sexyvoice/scripts <command>`.
 
 ## Gemini 3.8 voice samples
 
@@ -244,7 +412,7 @@ pnpm run prepare-gemini-voice-sql -- \
   --out generated-speech/gemini-38/add-voices.sql
 ```
 
-Friendly Spanish labels come from `apps/web/lib/voice-names.ts`. Selectors and the
+Friendly labels come from `apps/web/lib/voice-names.ts`. Selectors and the
 local listening page show these names; database names, API identifiers, provider
 requests, filenames, and cache identities retain the provider IDs.
 
@@ -253,6 +421,19 @@ records. It writes SQL without executing it. Deploy `gpro38` support before usin
 these voices for generation. Database writes follow the
 [database rules](../AGENTS.md#mandatory-rules) unless the user explicitly
 authorizes an exception.
+
+### Custom Gemini 3.8 voices
+
+Voices designed or replicated in AI Studio have IDs such as
+`voice_1n3ne2q96iaf` (Vivienne, created 2026-11-04). Unlike shared library IDs,
+a stored voice belongs to the Google project that created it, so
+`GOOGLE_GENERATIVE_AI_API_KEY` must come from that project; any other key gets
+`404 NOT_FOUND`. Google caps stored voices at 200 per project and gives them a
+[1-year TTL](https://aistudio.google.com/docs/voice-design). Recreate the voice
+before it expires; a new ID needs a new `voices` row and display label.
+
+Generate a custom voice sample from its own one-voice catalog and output
+directory, so the 28-voice batch stays unchanged.
 
 ## Audio cleanup comparison
 
@@ -267,7 +448,7 @@ are trimmed to 60 seconds to match the clone route. Existing outputs are reused.
 pnpm compare-audio-cleanup --dry-run ~/samples/cloning
 
 # Clean every file and open generated-speech/audio-cleanup/listen.html
-pnpm run compare-audio-cleanup -- --env-file ../apps/web/.env.local ~/samples/cloning
+pnpm run compare-audio-cleanup -- --env-file apps/web/.env.local ~/samples/cloning
 ```
 
 Requires `FAL_KEY`, `ffmpeg`, and `ffprobe`.
@@ -313,7 +494,7 @@ id,username,created_at,total_credits_received,total_credits_used,current_credits
 
 ### Features
 
-- **Batch processing**: Fetches credit balances in batches of 10 (10x faster!)
+- Skips users who have ever paid and balances under 50 without writing ledger rows.
 - **CLI options**: `--dryrun`, `--limit`, `--help` flags
 - Dry-run mode for safe testing
 - UUID validation
@@ -345,13 +526,13 @@ cannot be explained by recorded credit transactions and usage events.
 
 ```bash
 # Scan users whose balance changed in the last 3 days
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 3
+pnpm audit-unexplained-credits --days 3
 
 # Raise the reporting threshold (default: 50 credits)
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 7 --min-credits 100
+pnpm audit-unexplained-credits --days 7 --min-credits 100
 
 # Limit candidates while testing
-pnpm --filter @sexyvoice/scripts audit-unexplained-credits -- --days 1 --limit 25
+pnpm audit-unexplained-credits --days 1 --limit 25
 ```
 
 ### CLI Options
@@ -429,8 +610,8 @@ fungible, so the audit cannot identify which specific credits a user consumed.
 The script enforces read-only access by rejecting every HTTP method except `GET`
 and `HEAD` before it reaches Supabase. It requires
 `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Environment files are
-loaded in this order: `scripts/.env.local`, `apps/web/.env.local`,
-`scripts/.env`, then `apps/web/.env`.
+loaded in this order: `scripts/.env.local`, `apps/web/.env.local`, the root
+`.env.local`, `scripts/.env`, `apps/web/.env`, then the root `.env`.
 
 The report is an accounting anomaly report, **not proof of abuse and not safe to
 use for automatic enforcement**. Historical under-debits and missing opening
@@ -492,8 +673,8 @@ entry points that share a single engine (`analyze-call-sessions.mjs`). The
 prompt, analysis schema, transcript extraction and xAI Batch API client are
 imported from the web app (`apps/web/lib/ai/analyze-call.ts`,
 `apps/web/lib/ai/call-analysis-batch.ts`, `apps/web/lib/ai/xai-batch.ts`) via
-Node's native type stripping, so the scripts, the webhook and its batch drain
-cron all write identical rows.
+Node's native type stripping, so the scripts and the scheduled batch drain
+write identical rows.
 
 - **`analyze-call-sessions`** - recent / daily-cron run over calls started in the
   last N hours.
@@ -502,16 +683,12 @@ cron all write identical rows.
 
 The live path (not a script) is asynchronous: the `POST /api/call-sessions/analyze`
 webhook fired when a call completes only enqueues the session, and the
-`/api/call-sessions/analyze/batch` Vercel cron drains the queue through the xAI
-Batch API (see `docs/devops.md`, "Call transcript analysis"). Run
-`backfill-call-analysis --retry-failed` to catch up sessions the queue parked as
-`failed`.
+`call-analysis-batch` Vercel schedule drains the queue through the xAI
+Batch API. See the [deployment guide](../docs/devops.md#call-transcript-analysis).
 
-Only successful analyses are persisted. Each failure increments the session's
-`call_analysis_queue.attempts` (shared with the cron drain); after 3 failed
-attempts the session is parked and both scripts skip it unless
-`--retry-failed` is passed. Calls shorter than 120s and sessions that already have an analysis row
-are skipped.
+The scripts save successful analyses and count failures in
+`call_analysis_queue.attempts`. Both skip sessions with an analysis row and
+default to calls of at least 120 seconds.
 
 ### Quick Start
 
@@ -532,6 +709,29 @@ pnpm backfill-call-analysis --limit=2 --debug
 # Backfill everything (all completed, unanalyzed calls)
 pnpm backfill-call-analysis
 ```
+
+### Investigate failed analyses
+
+Check queue counts and ages without writing to the database.
+
+```sql
+select status, count(*), min(queued_at), max(submitted_at)
+from public.call_analysis_queue
+group by status;
+```
+
+Find sessions whose batch requests xAI declined.
+
+```sql
+select session_id
+from public.call_analysis_queue
+where status = 'failed'
+  and last_error = 'Provider declined transcript analysis';
+```
+
+After fixing the cause, run `pnpm backfill-call-analysis --retry-failed` to
+include recognized batch refusals and sessions that failed three attempts.
+Pass `--debug-session=UUID` to analyze one session.
 
 ### Engine: xAI Batch API
 
@@ -627,6 +827,42 @@ caps full-event pages at 10. Follow its `Link` header's next cursor when
 `entries` for breadcrumbs, exceptions, and request details. Event contents may
 include customer data: keep exports out of the repository and shared reports.
 Resolving or muting an issue is a separate action, not part of diagnosis.
+
+## Investigate call attempts
+
+Browser call attempts are in the Axiom `vercel` dataset; the
+[architecture overview](../ARCHITECTURE.md#call-attempt-diagnostics) describes
+the fields. Run these read-only APL queries in Axiom.
+
+Where calls stop, and why:
+
+```kusto
+['vercel']
+| where event == 'call_attempt' and _time > ago(7d)
+| summarize attempts = count() by outcome, reached, reason
+| order by attempts desc
+```
+
+Time to first speech and failure rate by country and ICE route:
+
+```kusto
+['vercel']
+| where event == 'call_attempt' and _time > ago(7d)
+| summarize attempts = count(),
+    failed = countif(outcome == 'failed'),
+    p50 = percentile(['elapsedMs.firstSpeech'], 50),
+    p95 = percentile(['elapsedMs.firstSpeech'], 95)
+  by ['geo.country'], ['network.ice']
+| order by attempts desc
+```
+
+For one failed attempt, look up the agent's side by its `room`:
+
+```kusto
+['livekit-agent']
+| where room == '<room>'
+| order by _time asc
+```
 
 ## Investigate Gemini TTS Errors and Credit Charges
 
@@ -954,7 +1190,7 @@ Interactive Node.js/TypeScript script to process credit refunds for users.
 - Optional Stripe charge ID tracking
 - Interactive prompts with confirmation
 - Smart dollar amount suggestions (uses exact transaction amount when refunding full transaction)
-- Validates credit balance integrity before processing
+- Shows the ledger reconciliation before processing
 - Automatically updates the `credits` table to reflect the refunded amount
 
 ### Usage
@@ -974,8 +1210,8 @@ pnpm refund-credits
 3. Calculates total credits used (from `usage_events.credits_used`)
 4. Calculates total credits already refunded (from `refund` transactions)
 5. Fetches user's credit balance from `credits` table
-6. **Validates that calculated credits match actual balance** (throws error if mismatch)
-7. Determines maximum refundable credits (purchased - used - refunded)
+6. Compares the ledger-derived balance to the actual balance
+7. Caps cash refunds at the current balance and purchased credits not already removed by negative adjustments
 8. Calculates USD refund amount based on credit rate
 9. Prompts for credit amount to refund and which transaction to refund against
 10. **Suggests dollar amount**: If refunding full transaction, suggests exact transaction amount; otherwise uses credit rate calculation
@@ -1041,20 +1277,11 @@ This ensures:
 
 ### Data Integrity Check
 
-Before processing any refund, the script validates that the calculated available credits matches the actual balance in the `credits` table.
-
-The calculated available credits = (purchase + topup + freemium credits) - (credits used from `usage_events`) - (previously refunded credits)
-
-If there's a mismatch, the script will throw an error:
-
-```
-Credit mismatch detected!
-  Calculated from usage_events: 3800
-  Actual balance in credits table: 3750
-  Please investigate data integrity before processing refund.
-```
-
-This prevents refunds when there are data inconsistencies that need to be resolved first.
+The expected balance is the net sum of ledger amounts (including signed
+adjustments) minus recorded usage. Investigate any mismatch before refunding.
+In-progress `voice_chat_runs` deduct reserved credits before writing a
+`usage_events` row at settlement, so "still owed" can be overstated while a
+run is in progress. Wait for it to settle and rerun before acting on the estimate.
 
 ### Smart Dollar Amount Suggestions
 
@@ -1133,7 +1360,10 @@ ORDER BY event_count DESC, last_event_at DESC;
 
 1. Parses the CSV (handles quoted fields)
 2. Shows total rows and total credits to restore, then asks for confirmation
-3. For each row, inserts a `refund` credit transaction (positive amount, credits added back) and calls `increment_user_credits`
+3. Skips calls that already have a matching refund row, reporting its ID. A row
+   is not proof that the balance moved; reconcile it if a prior balance update
+   failed. Otherwise, inserts a positive `refund` row and calls
+   `increment_user_credits`.
 4. Continues on per-row errors — failed rows are listed in the summary
 5. Exits with code 1 if any rows failed
 
@@ -1226,15 +1456,14 @@ Two independent sources are cross-checked:
 
 1. The `disposable-email-domains-js` npm package (the same one used by the web
    app's signup route, `apps/web/app/auth/signup/route.ts`).
-2. The `denyDomains.txt` list from
-   [amieiro/disposable-email-domains](https://github.com/amieiro/disposable-email-domains),
-   which is shallow-cloned into `scripts/.cache` on first run and `git pull`ed
-   on subsequent runs.
+2. The committed `apps/web/lib/disposable-email/deny-domains.json` list from
+   [amieiro/disposable-email-domains](https://github.com/amieiro/disposable-email-domains).
+   Run `pnpm sync-deny-domains` first if you need to refresh it.
 
 ### Quick Start
 
 ```bash
-# Check the last 1000 profiles (default) and write a summary + CSV
+# Check the last 10000 profiles (default) and write a summary + CSV
 pnpm check-disposable-emails
 
 # Check the last 3000 profiles (paginates past Supabase's 1000-row cap)
@@ -1255,10 +1484,11 @@ pnpm check-disposable-emails -- --days 14 --reset-credits --yes
 
 ### CLI Options
 
-- `--limit <n>` - Number of most-recent profiles to fetch (default: 1000)
+- `--limit <n>` - Number of most-recent profiles to fetch (default: 10000).
+  A full limit inside a `--days` window aborts before any reset.
 - `--days <n>` - Only consider profiles created in the last `<n>` days
 - `--out <dir>` - Output directory for the summary / CSV (default: cwd)
-- `--no-clone` - Skip cloning/updating the amieiro repo (use cached copy)
+- `--deny-list <file>` - Check against a different JSON array of domains
 - `--reset-credits` - Reset flagged users' credits to 0
 - `--dry-run` - With `--reset-credits`, only report what would change
 - `--yes` - Skip the interactive confirmation for a live reset
@@ -1275,31 +1505,45 @@ pnpm check-disposable-emails -- --days 14 --reset-credits --yes
 When `--reset-credits` is passed, for each flagged user with a **positive**
 balance the script resets their credits. Users are **skipped** when they:
 
-- have ever paid — any `purchase` or `topup` `credit_transactions` row, or
-- already have a balance of ≤0.
+- have ever paid — any `purchase` or `topup` `credit_transactions` row;
+- have no credits row or a balance of ≤0; or
+- have a balance that moved since it was read.
 
 For each user that is reset, the script:
 
-1. Sets `credits.amount` to 0
-2. Inserts an audit `credit_transactions` row with:
+1. Inserts an audit `credit_transactions` row with:
    - `type: 'refund'` — the `credit_transaction_type` enum has no `penalty` /
      `ban` value, so this reuses `'refund'` (as
      `reset-freeloader-credits.mts` does) and records the real reason in the
-     description / metadata. To change it later, edit the `RESET_TX_TYPE`
-     constant (and add the enum value via a migration first).
+     description / metadata.
    - `amount: -<previous balance>`
    - `description: "Credits reset to 0 — disposable email signup (<domain>)"`
    - `metadata.reason: "disposable_email"` plus `domain`, `detected_by`,
      `previous_amount`, and a `timestamp`
+2. Sets `credits.amount` to 0 only if it still matches the previous amount.
 
 > ⚠️ Detection is **domain-based** and the amieiro list is broad. Spot-check the
-> generated CSV before a live reset to make sure no legitimate users are caught.
+> generated CSV before a manual live reset to make sure no legitimate users are
+> caught.
+
+The script exits 1 when any reset fails, so a failed reset fails its CI run.
+
+### CI runs
+
+- **Weekly preview.** `.github/workflows/disposable-emails-sync.yml` runs a dry run
+  against the fresh amieiro list and puts the output in the deny-list PR body.
+  That PR, and so the preview, exists only in weeks the list changes. Otherwise
+  the output is only in the Actions log.
+- **Live reset on merge.** `.github/workflows/disposable-emails-reset.yml`
+  runs when a change to `deny-domains.json` lands on `main`. It checks the
+  committed list against signups since the previous list change, plus a day.
+  It posts its output as a comment on the merged PR, because run logs expire
+  after 90 days. If it fails, GitHub emails the person who merged.
 
 ### Requirements
 
-- `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` — read
-  automatically from `apps/web/.env.local` (then `scripts/.env`)
-- `git` (for cloning the amieiro list on first run)
+- `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` — loaded in the standard
+  [operator command order](#running-operator-commands)
 
 ---
 
@@ -1330,7 +1574,7 @@ stays cheap to type-check.
 
 ## Credit Transactions (Supabase)
 
-### 1. Download Only Paid Transactions
+### 1. Export Transactions
 
 - Display 500 rows
 - Export as SQL
@@ -1345,27 +1589,12 @@ export SUPABASE_DB_URL=postgresql://postgres:xxx@db.yyyy.supabase.co:5432/postgr
 psql $SUPABASE_DB_URL -c "COPY (select * from public.credit_transactions order by credit_transactions.id asc nulls last) TO STDOUT WITH CSV HEADER DELIMITER ',';" > credit_transactions_rows.csv
 ```
 
-### 2. Clean
+### 2. Prepare the CSV
 
-```bash
-python scripts/clean-transactions.py backups/credit_transactions_rows_2025-10-25T15-38.csv
-Loading CSV file: backups/credit_transactions_rows_2025-10-25T15-38.csv
-Successfully loaded 154 rows
-
-First few rows:
-                                     id  ...                                    metadata
-0  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...                                         NaN
-1  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "standard", "dollarAmount": 5}
-2  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...                         {"dollarAmount": 5}
-3  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "starter", "dollarAmount": 10}
-4  xxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx  ...{"packageId": "starter", "dollarAmount": 10}
-
-[5 rows x 10 columns]
-
-Filtered from y to x transactions (only 'purchase' and 'topup' types)
-
-Cleaned data saved to: backups/credit_transactions_rows_2025-10-25T15-38_cleaned.csv
-```
+Keep only rows whose `type` is `purchase` or `topup`. For Stripe
+comparison, extract `metadata.dollarAmount` into a numeric `dollarAmount`
+column, leaving it blank when absent. Keep `reference_id` so payments can
+be matched. Save the prepared CSV separately from the raw export.
 
 ### 3. Visualize
 
@@ -1416,21 +1645,16 @@ python scripts/generate_waveform_video.py song.mp3 preview.mp4 --style minimal -
 
 ## Stripe Payments Comparison and Analysis Scripts
 
+Run `setup-analysis-environment.sh` to install the Python requirements in a
+virtual environment. Export Stripe payment intents with
+`get-and-clean-stripe-payments.sh` and raw Supabase transactions with
+`get-and-clean-transactions.sh`. The Supabase script only exports data. Follow
+[Prepare the CSV](#2-prepare-the-csv) to keep only `purchase` and `topup` rows
+and extract `dollarAmount` from `metadata` before comparing the exports:
+
 ```bash
-# Set your database URL
-export SUPABASE_DB_URL="postgresql://postgres:xxx@db.yyyy.supabase.co:5432/postgres"
-
-# Run complete comparison
-./compare-all-payments.sh
+python compare-payments.py path/to/stripe_cleaned.csv path/to/transactions_prepared.csv
 ```
-
-This will:
-
-1. Fetch 500 Stripe payment intents (with pagination)
-2. Export Supabase credit transactions
-3. Clean both datasets
-4. Detect duplicates in both systems
-5. Compare and generate reports including CSV exports
 
 ## Credit Transaction Analysis Scripts
 
@@ -1446,11 +1670,4 @@ python analyze-credit-transactions.py path/to/credit_transactions.csv
 
 ```bash
 python visualize-transactions.py path/to/credit_transactions.csv
-```
-
-### Clean Data First (Optional)
-
-```bash
-python clean-transactions.py path/to/raw_transactions.csv
-python analyze-credit-transactions.py path/to/raw_transactions_cleaned.csv
 ```

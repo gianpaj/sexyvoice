@@ -1,7 +1,10 @@
 import { useMediaDeviceSelect } from '@livekit/components-react';
 import { useEffect, useRef } from 'react';
 
-const AUDIO_DEVICE_STORAGE_KEY = 'sv_audio_device_id';
+import {
+  getPreferredAudioInput,
+  savePreferredAudioInput,
+} from '@/lib/audio-input-preference';
 
 function handleDeviceSelectionError(error: unknown) {
   console.warn('Failed to select audio input device:', error);
@@ -12,12 +15,21 @@ function handleDeviceSelectionError(error: unknown) {
  * Automatically loads the last selected audio device from localStorage
  * and saves new selections for future sessions.
  *
+ * Firefox hides device IDs and labels until the page has used the
+ * microphone, even with permission granted. `requestPermissions` lets
+ * LiveKit briefly open the microphone to list them; set it only after the
+ * user asks for the list.
+ *
  * @returns The media device select object from useMediaDeviceSelect
  */
-export function usePersistentMediaDevice() {
+export function usePersistentMediaDevice({
+  requestPermissions = false,
+}: {
+  requestPermissions?: boolean;
+} = {}) {
   const deviceSelect = useMediaDeviceSelect({
     kind: 'audioinput',
-    requestPermissions: false,
+    requestPermissions,
   });
   const hasInitialized = useRef(false);
 
@@ -28,7 +40,7 @@ export function usePersistentMediaDevice() {
       deviceSelect.devices.length > 0 &&
       deviceSelect.activeDeviceId === undefined
     ) {
-      const savedDeviceId = localStorage.getItem(AUDIO_DEVICE_STORAGE_KEY);
+      const savedDeviceId = getPreferredAudioInput();
       if (savedDeviceId) {
         const deviceExists = deviceSelect.devices.some(
           (device) => device.deviceId === savedDeviceId,
@@ -55,7 +67,7 @@ export function usePersistentMediaDevice() {
     deviceSelect
       .setActiveMediaDevice(deviceId)
       .catch(handleDeviceSelectionError);
-    localStorage.setItem(AUDIO_DEVICE_STORAGE_KEY, deviceId);
+    savePreferredAudioInput(deviceId);
   };
 
   return {

@@ -1,0 +1,75 @@
+---
+title: "Kostenloser Audio-Joiner — Audiodateien in Deinem Browser zuschneiden und zusammenfügen"
+description: Füge Audiodateien hinzu, schneide jeden Clip mit Start- und End-Markern zu, ordne sie neu an und füge sie zu einem Download zusammen. Läuft komplett in deinem Browser. Kein Upload, keine Registrierung, keine Kosten.
+keywords:
+  - kostenloser audio joiner
+  - online audio joiner
+  - audiodateien online zusammenfügen
+  - audiodateien zusammenführen
+  - audio online schneiden
+  - browser audio editor
+  - FFmpeg WebAssembly
+  - audio joiner ohne upload
+  - audiodateien kostenlos kombinieren
+date: 2026-03-03
+draft: true
+image: '/posts/free-audio-joiner-tool-landscape.webp'
+displayImageCover: false
+---
+
+[![Kostenloser Audio-Joiner](/posts/free-audio-joiner-tool.webp)](../tools/audio-joiner)
+
+## Audio zuschneiden und zusammenfügen, ohne deinen Browser zu verlassen
+
+Willst du ein Interview aus mehreren Aufnahmen zusammensetzen? Sprachclips zu einer Datei kombinieren? Vor dem Zusammenfügen die Stille am Anfang und Ende jedes Abschnitts entfernen?
+
+Die meisten Tools dafür verlangen ein Konto, einen Upload oder ein Abo. Dieses nicht. Lege deine Audiodateien ab, schneide jeden Clip zu, ändere bei Bedarf die Reihenfolge und lade das Ergebnis herunter. Alles läuft in deinem Browser.
+
+[Deine ersten Dateien kostenlos zusammenfügen →](../tools/audio-joiner)
+
+## Warum Verarbeitung im Browser wichtig ist
+
+Wenn du Audio auf einen fremden Server hochlädst, landen deine Aufnahmen — Rohschnitte von Interviews, Musikentwürfe, Sprachnotizen — auf Hardware, die du nicht kontrollierst. Die meisten Dienste speichern diese Dateien länger, als du denkst.
+
+Dieses Tool führt [FFmpeg](https://ffmpeg.org) über WebAssembly direkt in deinem Browser aus. Keine Datei verlässt dein Gerät. Sobald das Tool geladen ist, funktioniert es ohne Internetverbindung. Dein Audio bleibt deins.
+
+## So funktioniert es
+
+1. **Dateien ablegen.** Ziehe eine oder mehrere Audiodateien in das Tool oder klicke zum Auswählen. Jede Datei erscheint als eigene Zeile mit Wellenform.
+2. **Jeden Clip zuschneiden.** Ziehe die Start- und End-Marker auf einer Wellenform, um den Teil auszuwählen, den du behalten willst. Alles außerhalb der Marker wird verworfen.
+3. **Abschnitte neu anordnen.** Bringe die Clips mit den Pfeilen nach oben und unten in jeder Zeile in die Reihenfolge, in der sie abgespielt werden sollen.
+4. **Vorher anhören.** Klicke auf „Abspielen“, um die ganze zusammengefügte Abfolge zu hören. Klicke irgendwo auf eine Wellenform, um zu dieser Stelle zu springen. Die Leertaste startet und pausiert die Wiedergabe.
+5. **Format wählen.** Wähle MP3, WAV oder M4A als Ausgabeformat.
+6. **Zusammenfügen und herunterladen.** Ein Klick verarbeitet alle Abschnitte und startet den Download.
+
+Kein Konto erforderlich.
+
+## Unterstützte Ausgabeformate
+
+- **MP3** — universelle Wiedergabe, kleine Dateigröße
+- **WAV** — unkomprimiert, volle Qualität
+- **M4A** — effiziente Kompression, nativ auf Apple-Geräten
+
+## Was du damit machen kannst
+
+- **Podcast-Folgen** aus einzeln aufgenommenen Abschnitten
+- **Sprachdemos** aus mehreren Takes
+- **Hörbuchkapitel** aus einzelnen Szenenaufnahmen
+- **Musikskizzen** aus Loop-Fragmenten
+- **Interviewclips**, aus denen Stille und Abschweifungen herausgeschnitten sind
+
+## Was es kostet
+
+Kostenlos. Keine Limits, keine Kreditkarte, kein Haken. Als öffentliches Werkzeug gebaut — nach demselben Prinzip wie unser [Audio-Konverter](../tools/audio-converter) und unser [Transkriptionstool](../tools/transcribe).
+
+## Technische Details
+
+- **Engine:** FFmpeg, zu WebAssembly kompiliert — das gleiche Tool, das Audio-Profis in der Kommandozeile nutzen
+- **Zuschneiden:** Jeder Abschnitt wird vor dem Zusammenfügen in ein einheitliches WAV umgewandelt. So bleibt die Audioqualität unabhängig vom Ausgangsformat gleichmäßig.
+- **Performance:** Die Verarbeitung läuft in einem Hintergrund-Thread, damit die Seite responsiv bleibt
+- **Abbrechen:** Doch anders entschieden? Klicke auf „Abbrechen“ und der Vorgang stoppt sofort — keine halbfertige Datei, kein Warten
+- **Datenschutz:** Keine Netzwerkanfragen während der Verarbeitung. Vollständig offline nach dem ersten Laden.
+
+## Loslegen
+
+Öffne den [Audio-Joiner](../tools/audio-joiner), lege deine Dateien ab und schneide los. Keine Registrierung, kein Warten, keine Verpflichtungen.

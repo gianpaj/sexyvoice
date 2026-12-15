@@ -13,6 +13,7 @@ const publicRoutesWithLang = (locales: readonly string[]) =>
     `/${locale}/privacy-policy.md`,
     `/${locale}/terms`,
     `/${locale}/terms.md`,
+    `/${locale}/report-abuse`,
     `/${locale}/blog`,
     `/${locale}/blog.md`,
     `/${locale}/landing.md`,
@@ -89,6 +90,7 @@ export async function proxy(request: NextRequest) {
 
   if (
     pathname === '/auth/callback' ||
+    pathname === '/auth/confirm' ||
     pathname === '/auth/signup' ||
     pathname.startsWith('/markdown-internal/')
   ) {
@@ -145,13 +147,19 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    // Auth routes redirect authenticated users across route groups
+    // ((auth) -> (dashboard)). Prefetches must still run the proxy so the
+    // client router never caches a stale (auth) route tree for logged-in users.
+    {
+      source: '/:lang(en|es|de|da|it|fr)/(login|signup)',
+    },
     {
       // api/ is excluded so next-intl never locale-redirects fetch calls.
       source:
-        '/((?!api/|auth\\.md$|\\.well-known/|markdown-internal/|_next/static|_next/image|seguimiento|monitoring|favicon\\.ico|robots\\.txt|manifest\\.json|[a-z]{2}/tools/|.*\\.(?:svg|png|jpg|jpeg|gif|ico|webp|avif|mp3|xml)$).*)',
-      // Link prefetches skip the session check. Every URL carries its locale,
-      // pages and layouts verify claims themselves, and the navigation
-      // request still runs the proxy.
+        '/((?!api/|auth\\.md$|\\.well-known/|markdown-internal/|telegram/|_next/static|_next/image|seguimiento|monitoring|favicon\\.ico|robots\\.txt|manifest\\.json|[a-z]{2}/tools/|.*\\.(?:svg|png|jpg|jpeg|gif|ico|webp|avif|mp3|xml)$).*)',
+      // Link prefetches skip the session check (except the auth routes above).
+      // Every URL carries its locale, pages and layouts verify claims
+      // themselves, and the navigation request still runs the proxy.
       missing: [
         { key: 'next-router-prefetch', type: 'header' },
         { key: 'purpose', type: 'header', value: 'prefetch' },
