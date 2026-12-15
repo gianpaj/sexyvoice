@@ -20,7 +20,10 @@ function toInworldLanguage(locale: string) {
   return language === 'no' ? 'nb' : language;
 }
 
-/** Inworld can return an unusable voice even with a successful HTTP status. */
+/**
+ * Inworld rejected the request or returned an unusable clone response.
+ * `status` holds the HTTP status, including 2xx for an invalid response body.
+ */
 export class InworldRequestError extends Error {
   readonly status: number;
 
