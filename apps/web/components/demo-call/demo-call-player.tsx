@@ -234,9 +234,9 @@ export function DemoCallPlayer({
                   isSelected
                     ? `bg-linear-to-tr ${char.accent}`
                     : 'bg-transparent'
-                } group-hover:scale-105 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background`}
+                } peer-focus-visible:ring-ring peer-focus-visible:ring-offset-background group-hover:scale-105 peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2`}
               >
-                <div className="rounded-full bg-background p-[2px]">
+                <div className="bg-background rounded-full p-[2px]">
                   <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-neutral-800 sm:h-12 sm:w-12">
                     <Image
                       alt={char.name}
@@ -253,7 +253,7 @@ export function DemoCallPlayer({
 
               {/* Name */}
               <span
-                className={`font-medium text-xs transition-colors ${
+                className={`text-xs font-medium transition-colors ${
                   isSelected
                     ? 'text-foreground'
                     : 'text-muted-foreground group-hover:text-foreground'
@@ -309,7 +309,7 @@ export function DemoCallPlayer({
       {/* Timer */}
       <div
         aria-live="off"
-        className="font-mono text-muted-foreground text-sm tabular-nums"
+        className="text-muted-foreground font-mono text-sm tabular-nums"
       >
         {formatTime(currentTime)} / {formatTime(duration)}
       </div>

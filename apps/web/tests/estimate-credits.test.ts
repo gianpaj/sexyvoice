@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/estimate-credits/route';
 // biome-ignore lint/performance/noNamespaceImport: tests mock several query exports as one module
 import * as queries from '@/lib/supabase/queries';
+import { estimateCredits } from '@/lib/utils';
 import {
   mockCountTokens,
   mockSupabaseUnauthenticatedClaimsOnce,
@@ -57,7 +58,7 @@ describe('Estimate Credits API Route', () => {
   });
 
   it('returns 404 when voice is not found', async () => {
-    vi.mocked(queries.getVoiceIdByName).mockResolvedValueOnce(null as any);
+    vi.mocked(queries.getVoiceById).mockResolvedValueOnce(null as any);
 
     const request = new Request('http://localhost/api/estimate-credits', {
       body: JSON.stringify({ text: 'Hello world', voiceId: 'unknown' }),
@@ -88,13 +89,12 @@ describe('Estimate Credits API Route', () => {
 
     expect(response.status).toBe(400);
     expect(json.error).toBe(
-      'Credit estimation currently supports only gpro and grok voices',
+      'Credit estimation currently supports only Gemini and Grok voices',
     );
   });
 
-  it('returns tokens and credits for gpro voices', async () => {
+  it('returns the Gemini 3.8 reservation estimate from the transcript', async () => {
     vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
-    mockCountTokens.mockResolvedValueOnce({ totalTokens: 360 });
 
     const request = new Request('http://localhost/api/estimate-credits', {
       body: JSON.stringify({
@@ -112,9 +112,10 @@ describe('Estimate Credits API Route', () => {
     const json = await response.json();
 
     expect(response.status).toBe(200);
-    expect(json.tokens).toBe(384);
-    expect(json.estimatedCredits).toBe(423);
-    expect(mockCountTokens).toHaveBeenCalledOnce();
+    expect(json).toEqual({
+      estimatedCredits: estimateCredits('Hello world', 'kore', 'gpro38'),
+    });
+    expect(mockCountTokens).not.toHaveBeenCalled();
   });
 
   it('returns estimated credits for grok (xai) voices', async () => {
@@ -137,7 +138,7 @@ describe('Estimate Credits API Route', () => {
     expect(mockCountTokens).not.toHaveBeenCalled();
   });
 
-  it('returns 400 when gpro text exceeds character limit', async () => {
+  it('returns 400 when Gemini 3.8 text exceeds character limit', async () => {
     // Free users have a 500 char limit (hasUserPaid defaults to false in tests)
     const excessiveText = 'a'.repeat(501);
 

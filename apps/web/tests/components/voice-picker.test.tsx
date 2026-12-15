@@ -44,7 +44,7 @@ class PreviewAudio extends EventTarget {
   }
 }
 
-async function openVoicePicker() {
+async function openVoicePicker(pointer: 'mouse' | 'touch' = 'mouse') {
   const user = userEvent.setup();
   const onValueChange = vi.fn();
   const result = render(
@@ -52,8 +52,13 @@ async function openVoicePicker() {
       <VoicePicker onValueChange={onValueChange} voices={voices} />
     </NextIntlClientProvider>,
   );
-  await user.click(screen.getByRole('combobox'));
-  return { ...result, onValueChange, user };
+  const trigger = screen.getByRole('combobox');
+  if (pointer === 'touch') {
+    await user.pointer({ keys: '[TouchA]', target: trigger });
+  } else {
+    await user.click(trigger);
+  }
+  return { ...result, onValueChange, trigger, user };
 }
 
 beforeEach(() => {
@@ -67,8 +72,26 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('focuses the picker on touch and the search input on keyboard open', async () => {
+  const originalMatchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+    ...originalMatchMedia(query),
+    matches: query === '(any-pointer: coarse)' || query === '(pointer: fine)',
+  }));
+
+  const { trigger, user } = await openVoicePicker('touch');
+
+  expect(screen.getByRole('dialog')).toHaveFocus();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(trigger).toHaveFocus());
+
+  await user.keyboard('{Enter}');
+
+  expect(screen.getByPlaceholderText(/search name/i)).toHaveFocus();
+});
+
 describe('VoicePicker order', () => {
-  it('lists each Gemini 3.8 voice before its same-named 3.1 voice', async () => {
+  it('lists featured Gemini 3.8 voices before other voices', async () => {
     const [tara] = voices;
     const featured = (model: string): Tables<'voices'> => ({
       ...tara,
@@ -79,9 +102,7 @@ describe('VoicePicker order', () => {
       sort_order: 0,
     });
     // The generate page sorts the query result, whose ties have no defined order.
-    const sorted = [featured('gpro31'), tara, featured('gpro38')].sort(
-      compareVoices,
-    );
+    const sorted = [tara, featured('gpro38')].sort(compareVoices);
     const user = userEvent.setup();
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -93,7 +114,6 @@ describe('VoicePicker order', () => {
 
     expect(screen.getAllByRole('option').map((option) => option.id)).toEqual([
       'voice-item-achernar-gpro38',
-      'voice-item-achernar-gpro31',
       'voice-item-tara',
     ]);
   });

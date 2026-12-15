@@ -79,7 +79,7 @@ export function SpotlightField({ children }: SpotlightFieldProps) {
   return (
     <motion.div
       animate={shouldReduceMotion ? undefined : { boxShadow: fieldRingShadow }}
-      className="relative overflow-hidden rounded-md border border-input bg-background"
+      className="border-input bg-background relative overflow-hidden rounded-md border"
       initial={false}
       onBlurCapture={handleBlurCapture}
       onFocusCapture={() => {

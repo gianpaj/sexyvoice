@@ -49,3 +49,22 @@ export async function attemptPlayback(
     return false;
   }
 }
+
+export function trackPlaybackProgress(
+  audio: HTMLAudioElement,
+  onProgress: (progress: number) => void,
+) {
+  let frameId = requestAnimationFrame(updateProgress);
+
+  function updateProgress() {
+    const { currentTime, duration } = audio;
+    onProgress(
+      Number.isFinite(duration) && duration > 0
+        ? Math.min(1, Math.max(0, currentTime / duration))
+        : 0,
+    );
+    frameId = requestAnimationFrame(updateProgress);
+  }
+
+  return () => cancelAnimationFrame(frameId);
+}

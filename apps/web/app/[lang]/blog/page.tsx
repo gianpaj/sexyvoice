@@ -2,18 +2,17 @@ import { allPosts } from 'contentlayer/generated';
 import type { Locale as DateFnsLocale } from 'date-fns';
 import { format, parseISO } from 'date-fns';
 import { da, de, es, fr, it } from 'date-fns/locale';
-import { cookies } from 'next/headers';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next/types';
-import { getMessages } from 'next-intl/server';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 
 import { Banner } from '@/components/banner';
 import Footer from '@/components/footer';
 import { HeaderStatic } from '@/components/header-static';
 import { JsonLd } from '@/components/json-ld';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { resolveActiveBanner } from '@/lib/banners/resolve-banner';
+import { resolveActiveBanners } from '@/lib/banners/resolve-banner';
 import { i18n, type Locale } from '@/lib/i18n/i18n-config';
 import { Link } from '@/lib/i18n/navigation';
 import { calculateReadingTime, cn, countWords } from '@/lib/utils';
@@ -110,18 +109,16 @@ export default async function BlogIndexPage(props: {
     redirect(`/${i18n.defaultLocale}`);
   }
 
+  setRequestLocale(lang);
+
   const messages = (await getMessages({ locale: lang })) as IntlMessages;
   const dictLanding = messages.landing;
   const blogName = `SexyVoice.ai ${dictLanding.blogLabel}`;
   const pageTitle = `${dictLanding.latestPosts} | ${blogName}`;
-  const cookieStore = await cookies();
-  const dismissedCookieKeys = cookieStore
-    .getAll()
-    .filter((cookie) => cookie.value)
-    .map((cookie) => cookie.name);
-  const activeBanner = resolveActiveBanner({
+  // Reading cookies() here would make this page dynamic. <Banner> hides
+  // dismissed banners on the client, as on the landing page.
+  const activeBanners = resolveActiveBanners({
     audience: 'loggedOut',
-    dismissedCookieKeys,
     lang,
     messages,
     placement: 'blog',
@@ -167,19 +164,19 @@ export default async function BlogIndexPage(props: {
       {/* Structured Data for search engines and LLM understanding */}
       <JsonLd data={itemListSchema} id="blog-list-schema" />
       <JsonLd data={breadcrumbSchema} id="breadcrumb-schema" />
-      {activeBanner && <Banner banner={activeBanner} />}
+      <Banner banners={activeBanners} />
       <HeaderStatic />
       <main id="main-content">
-        <div className="relative min-h-screen bg-linear-to-br from-background to-gray-800">
+        <div className="from-background relative min-h-screen bg-linear-to-br to-gray-800">
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute top-0 left-1/2 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-purple-700/20 blur-[120px]" />
           </div>
-          <div className="container relative mx-auto px-4 py-12 md:py-16">
+          <div className="relative container mx-auto px-4 py-12 md:py-16">
             <div className="mx-auto max-w-6xl">
-              <h1 className="mb-4 text-balance text-center font-bold text-3xl text-white md:text-4xl">
+              <h1 className="mb-4 text-center text-3xl font-bold text-balance text-white md:text-4xl">
                 {dictLanding.latestPosts}
               </h1>
-              <p className="mx-auto mb-10 max-w-xl text-balance text-center text-base text-gray-300 md:mb-12">
+              <p className="mx-auto mb-10 max-w-xl text-center text-base text-balance text-gray-300 md:mb-12">
                 {dictLanding.blogDescription}
               </p>
 
@@ -236,11 +233,11 @@ export default async function BlogIndexPage(props: {
                           </CardHeader>
                           <CardContent className="flex grow flex-col gap-3 p-5">
                             {tag && (
-                              <span className="w-fit rounded-full bg-purple-700/30 px-2.5 py-0.5 font-medium text-purple-300 text-xs capitalize">
+                              <span className="w-fit rounded-full bg-purple-700/30 px-2.5 py-0.5 text-xs font-medium text-purple-300 capitalize">
                                 {tag}
                               </span>
                             )}
-                            <p className="flex items-center gap-2 text-gray-400 text-sm">
+                            <p className="flex items-center gap-2 text-sm text-gray-400">
                               <svg
                                 aria-hidden="true"
                                 className="size-3.5 shrink-0"
@@ -267,7 +264,7 @@ export default async function BlogIndexPage(props: {
                             </p>
                             <CardTitle
                               className={cn(
-                                'line-clamp-2 text-gray-100 leading-7',
+                                'line-clamp-2 leading-7 text-gray-100',
                                 isFeatured ? 'text-2xl' : 'text-xl',
                               )}
                             >
@@ -276,7 +273,7 @@ export default async function BlogIndexPage(props: {
                             {post.description && (
                               <p
                                 className={cn(
-                                  'text-gray-300 text-sm leading-6',
+                                  'text-sm leading-6 text-gray-300',
                                   isFeatured ? 'line-clamp-4' : 'line-clamp-3',
                                 )}
                               >

@@ -91,7 +91,7 @@ export function CloneAudioInput({
       {/* Drop area */}
       {!(file || mic.recording) && (
         <button
-          className="flex min-h-32 flex-col items-center justify-center rounded-xl border border-input border-dashed p-4 transition-colors hover:bg-accent/50 disabled:pointer-events-none disabled:opacity-50 has-[input:focus]:border-ring has-[input:focus]:ring-[3px] has-[input:focus]:ring-ring/50 data-[dragging=true]:bg-accent/50"
+          className="border-input hover:bg-accent/50 has-[input:focus]:border-ring has-[input:focus]:ring-ring/50 data-[dragging=true]:bg-accent/50 flex min-h-32 flex-col items-center justify-center rounded-xl border border-dashed p-4 transition-colors disabled:pointer-events-none disabled:opacity-50 has-[input:focus]:ring-[3px]"
           data-dragging={isDragging || undefined}
           data-testid="clone-upload-dropzone"
           disabled={Boolean(mic.recording)}
@@ -112,19 +112,19 @@ export function CloneAudioInput({
           <div className="flex flex-col items-center justify-center text-center">
             <div
               aria-hidden="true"
-              className="mb-2 flex size-11 shrink-0 items-center justify-center rounded-full border bg-background"
+              className="bg-background mb-2 flex size-11 shrink-0 items-center justify-center rounded-full border"
             >
               <UploadIcon className="size-4 opacity-60" />
             </div>
-            <p className="mb-1.5 font-medium text-sm">{t('uploadAudioFile')}</p>
+            <p className="mb-1.5 text-sm font-medium">{t('uploadAudioFile')}</p>
             <p className="text-muted-foreground text-xs">{t('dragDropText')}</p>
-            <p className="mt-1 text-muted-foreground text-xs">
+            <p className="text-muted-foreground mt-1 text-xs">
               {t('fileFormatsText').replace(
                 '__SIZE__',
                 formatBytes(CLONING_FILE_MAX_SIZE),
               )}
             </p>
-            <p className="mt-2 text-muted-foreground text-xs italic">
+            <p className="text-muted-foreground mt-2 text-xs italic">
               {referenceAudioGuidance}
             </p>
           </div>
@@ -132,7 +132,7 @@ export function CloneAudioInput({
       )}
 
       {!file && (
-        <div className="grid gap-3 rounded-xl border border-input border-dashed p-4">
+        <div className="border-input grid gap-3 rounded-xl border border-dashed p-4">
           <p className="text-center text-xs">{t('orUseMicrophone')}</p>
           {ffmpeg.loading && usesVoxtral && (
             <div className="flex items-center justify-center gap-2 py-2">
@@ -158,7 +158,7 @@ export function CloneAudioInput({
             status={mic.status}
           />
           {mic.tooShort && (
-            <p className="text-center text-destructive text-xs" role="alert">
+            <p className="text-destructive text-center text-xs" role="alert">
               {formatCloneMessage(t('errors.audioDurationInvalidVoxtral'), {
                 MIN: minAudioSeconds,
               })}
@@ -168,7 +168,7 @@ export function CloneAudioInput({
       )}
 
       {ffmpeg.loading && usesVoxtral && selectedLocaleCode !== 'en' && (
-        <div className="text-center text-muted-foreground text-xs">
+        <div className="text-muted-foreground text-center text-xs">
           <span className="flex items-center justify-center gap-2">
             <PulsatingDots />
             {formatCloneMessage(t('preparingAudioProcessor'), {
@@ -181,7 +181,7 @@ export function CloneAudioInput({
       {/* File upload errors */}
       {errors.length > 0 && (
         <div
-          className="flex items-center gap-1 text-destructive text-xs"
+          className="text-destructive flex items-center gap-1 text-xs"
           role="alert"
         >
           <AlertCircle className="size-3 shrink-0" />
@@ -201,7 +201,7 @@ export function CloneAudioInput({
               className="size-4 shrink-0 opacity-60"
             />
             <div className="min-w-0">
-              <p className="truncate whitespace-normal break-all font-medium text-[13px]">
+              <p className="truncate text-[13px] font-medium break-all whitespace-normal">
                 {file.name}
               </p>
               <p className="text-muted-foreground text-xs">
@@ -212,7 +212,7 @@ export function CloneAudioInput({
 
           <Button
             aria-label={t('removeFile')}
-            className="-me-2 size-12 text-muted-foreground/80 hover:bg-transparent hover:text-foreground"
+            className="text-muted-foreground/80 hover:text-foreground -me-2 size-12 hover:bg-transparent"
             onClick={() => removeFile(files[0]?.id)}
             size="icon"
             variant="ghost"

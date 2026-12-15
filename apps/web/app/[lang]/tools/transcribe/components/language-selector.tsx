@@ -77,7 +77,7 @@ export function LanguageSelector({
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="space-y-2">
         <label
-          className="font-medium text-foreground text-sm"
+          className="text-foreground text-sm font-medium"
           htmlFor="language-select"
         >
           {t('label')}
@@ -88,7 +88,7 @@ export function LanguageSelector({
           onValueChange={onChange}
           value={isEnglishOnly ? 'en' : value}
         >
-          <SelectTrigger className="w-full bg-muted/30" id="language-select">
+          <SelectTrigger className="bg-muted/30 w-full" id="language-select">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -108,7 +108,7 @@ export function LanguageSelector({
 
       <div className="space-y-2">
         <label
-          className="font-medium text-foreground text-sm"
+          className="text-foreground text-sm font-medium"
           htmlFor="subtask-select"
         >
           {t('taskLabel')}
@@ -118,7 +118,7 @@ export function LanguageSelector({
           onValueChange={onSubtaskChange}
           value={isEnglishOnly ? 'transcribe' : subtask}
         >
-          <SelectTrigger className="w-full bg-muted/30" id="subtask-select">
+          <SelectTrigger className="bg-muted/30 w-full" id="subtask-select">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -126,7 +126,7 @@ export function LanguageSelector({
             <SelectItem value="translate">{t('translate')}</SelectItem>
           </SelectContent>
         </Select>
-        <p className="whitespace-pre text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-xs whitespace-pre">
           {t('taskHint')}
         </p>
       </div>

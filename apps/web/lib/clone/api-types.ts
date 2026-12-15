@@ -10,6 +10,7 @@ export type RouteErrorDetails = Record<
 >;
 
 export type CloneRouteErrorCode =
+  | 'errors.voiceConsentRequired'
   | 'errors.voiceNameAndConsentRequired'
   | 'errors.savedVoiceRequiresPaid'
   | 'errors.savedVoiceLocaleUnsupported'
@@ -28,6 +29,7 @@ export type CloneRouteErrorCode =
   | 'errors.invalidFileType'
   | 'errors.missingLocale'
   | 'errors.missingRequiredParameters'
+  | 'errors.providerRequestRejected'
   | 'errors.referenceAudioEnhancementInputTooLarge'
   | 'errors.referenceAudioEnhancementInputTooLong'
   | 'errors.textTooLong'
@@ -47,6 +49,7 @@ export interface CloneErrorResponseBody {
 
 /** Shape of the JSON body returned by a successful clone-voice request. */
 export interface CloneSuccessResponse {
+  audioFileId?: string;
   creditsRemaining: number;
   creditsUsed: number;
   url: string;

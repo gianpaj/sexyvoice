@@ -9,7 +9,7 @@ export function NavigationPending({ pending }: { pending: boolean }) {
     <div
       aria-hidden
       className={cn(
-        'pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 bg-primary opacity-0 transition-opacity',
+        'bg-primary pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 opacity-0 transition-opacity',
         pending && 'opacity-100 delay-100',
       )}
       data-testid="navigation-pending"

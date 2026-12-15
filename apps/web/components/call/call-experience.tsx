@@ -14,29 +14,36 @@ import {
 import { toast } from 'sonner';
 
 import { defaultSessionConfig } from '@/data/default-config';
-import type { CustomCallDraft } from '@/data/playground-state';
+import type { CustomCallDraft, PlaygroundState } from '@/data/playground-state';
 import type { Preset } from '@/data/presets';
 import type { DBVoice } from '@/data/voices';
+import { useActiveCall } from '@/hooks/use-active-call';
+import { useCallRecording } from '@/hooks/use-call-recording';
 import { useCallTimer } from '@/hooks/use-call-timer';
 import { useConnection } from '@/hooks/use-connection';
 import { useDeferredCharacterDelete } from '@/hooks/use-deferred-character-delete';
-import { useMicrophonePermission } from '@/hooks/use-microphone-permission';
 import { usePlaygroundState } from '@/hooks/use-playground-state';
 import {
   SamplePlayerProvider,
   useSamplePlayer,
 } from '@/hooks/use-sample-player';
+import type { MicrophoneError } from '@/lib/call-microphone';
 import {
   callReadiness,
+  canChat,
   type SavedCallVoice,
   withCallVoice,
 } from '@/lib/call-voices';
 import { MAX_CUSTOM_CHARACTERS } from '@/lib/characters';
 import type { CallCloneProvider } from '@/lib/clone/call-voice-config';
+import { useRouter } from '@/lib/i18n/navigation';
+import { conversationCallHref } from '@/lib/voice-chat/protocol';
 import { CallEndedView } from './call-ended-view';
 import { CallPanel } from './call-panel';
 import { CharacterCreator, type CreatorIntent } from './character-creator';
 import { CharacterPicker } from './character-picker';
+import { DeleteSavedVoiceDialog } from './delete-saved-voice-dialog';
+import { prepareCallFromCard } from './voice-chat-room';
 
 // Krisp touches browser-only APIs when it loads.
 const InCallView = dynamic(
@@ -54,6 +61,12 @@ interface CallExperienceProps {
   isPaidUser: boolean;
   /** Credits summary shown above the picker on small screens. */
   mobileCredits?: ReactNode;
+  openConversation?: (selection: {
+    characterId: string;
+    language: PlaygroundState['language'];
+    scene: string | null;
+  }) => Promise<string | null>;
+  recordingEnabled?: boolean;
   /**
    * Set when the Clone page links back with `?custom=1&voice=<id>`: open the
    * creator with that saved voice. The page reads the query on the server
@@ -96,19 +109,22 @@ function returnedCloneDraft(
 function CallExperienceScreens({
   callCloneProvider = 'inworld',
   callVoices,
+  openConversation,
   children,
   e2eFixtures,
   isPaidUser,
   mobileCredits,
+  recordingEnabled,
   returnFromClone,
   savedVoices: initialSavedVoices,
 }: CallExperienceProps) {
   const t = useTranslations('call');
+  const chat = useTranslations('voiceChat');
+  const router = useRouter();
   const { pgState, dispatch, helpers, selectPreset } = usePlaygroundState();
-  const { connect, shouldConnect } = useConnection();
+  const { connect, microphoneStatus, shouldConnect } = useConnection();
   const connectionState = useConnectionState();
   const { formattedTime } = useCallTimer(connectionState);
-  const microphone = useMicrophonePermission();
   const player = useSamplePlayer();
   const { flush: flushDeletes, remove } = useDeferredCharacterDelete();
 
@@ -121,11 +137,30 @@ function CallExperienceScreens({
     presetId: string;
   } | null>(null);
   const [connecting, setConnecting] = useState(false);
+  const linkedDial = useRef<ReturnType<typeof prepareCallFromCard> | null>(
+    null,
+  );
+  useEffect(
+    () => () => {
+      linkedDial.current?.discard();
+      linkedDial.current = null;
+    },
+    [],
+  );
+  const [microphoneError, setMicrophoneError] =
+    useState<MicrophoneError | null>(null);
   const [savedVoices, setSavedVoices] = useState(initialSavedVoices);
+  const [voiceToDeleteId, setVoiceToDeleteId] = useState<string | null>(null);
+  const voiceToDelete =
+    savedVoices.find(({ id }) => id === voiceToDeleteId) ?? null;
 
   const allPresets = helpers.getAllPresets(pgState);
   const findPreset = (id: string | null) =>
     allPresets.find((preset) => preset.id === id);
+  const chats = (id: string) => {
+    const preset = findPreset(id);
+    return Boolean(openConversation && preset && canChat(preset, savedVoices));
+  };
   const canCreate =
     isPaidUser && pgState.customCharacters.length < MAX_CUSTOM_CHARACTERS;
 
@@ -134,6 +169,8 @@ function CallExperienceScreens({
   const inCall =
     callPresetId !== null &&
     (shouldConnect || connectionState !== ConnectionState.Disconnected);
+  useActiveCall(connecting || inCall);
+  const recording = useCallRecording(findPreset(callPresetId), inCall);
   const lastDuration = useRef('');
   const reachedConnected = useRef(false);
   useEffect(() => {
@@ -189,18 +226,65 @@ function CallExperienceScreens({
     if (findPreset(presetId)) setPanelOpen(true);
   }, []);
 
-  const startCall = async () => {
-    if (connecting) return;
-    const presetId = pgState.selectedPresetId;
+  const dialLinkedConversation = async (presetId: string) => {
+    if (connecting || linkedDial.current || !openConversation) return;
     setConnecting(true);
+    player.stop();
+    const prepared = prepareCallFromCard({
+      characterId: presetId,
+      model: findPreset(presetId)?.sessionConfig.model ?? null,
+      view: 'chat',
+    });
+    linkedDial.current = prepared;
     try {
-      if (!(await microphone.request())) {
+      const microphone = await prepared.microphoneReady;
+      if (linkedDial.current !== prepared) return;
+      if (typeof microphone === 'string') {
+        toast.error(t(`microphone.${microphone}`));
+        return;
+      }
+      const id = await openConversation({
+        characterId: presetId,
+        language: pgState.language,
+        scene: pgState.sceneInstructions ?? null,
+      });
+      if (linkedDial.current !== prepared) return;
+      if (!id) throw new Error('Conversation unavailable');
+      prepared.handOff(id);
+      linkedDial.current = null;
+      router.push(conversationCallHref(id, recordingEnabled));
+    } catch {
+      if (linkedDial.current === prepared) {
+        prepared.attempt.fail('conversation_unavailable');
+        toast.error(chat('chatError'));
+      }
+    } finally {
+      if (linkedDial.current === prepared) {
+        linkedDial.current = null;
+        prepared.discard();
+        setConnecting(false);
+      }
+    }
+  };
+
+  const startCall = async () => {
+    if (connecting || shouldConnect) return;
+    const presetId = pgState.selectedPresetId;
+    if (presetId && chats(presetId)) {
+      await dialLinkedConversation(presetId);
+      return;
+    }
+    player.stop();
+    setConnecting(true);
+    setMicrophoneError(null);
+    try {
+      const error = await connect();
+      if (error) {
+        setMicrophoneError(error);
         setEnded(null);
         setPanelOpen(true);
         return;
       }
-      player.stop();
-      await connect();
       setCallPresetId(presetId);
       setEnded(null);
       setPanelOpen(false);
@@ -217,6 +301,10 @@ function CallExperienceScreens({
   const callCharacter = (presetId: string) => {
     if (connecting || pendingCallId) return;
     selectPreset(presetId);
+    if (chats(presetId)) {
+      dialLinkedConversation(presetId).catch(() => undefined);
+      return;
+    }
     setPendingCallId(presetId);
   };
   const startPendingCall = useEffectEvent(() => {
@@ -258,7 +346,13 @@ function CallExperienceScreens({
 
   let screen: ReactNode;
   if (inCall && callPreset) {
-    screen = <InCallView elapsed={formattedTime} preset={callPreset} />;
+    screen = (
+      <InCallView
+        elapsed={formattedTime}
+        preset={callPreset}
+        recording={recordingEnabled ? recording : undefined}
+      />
+    );
   } else if (ended && endedPreset) {
     screen = (
       <CallEndedView
@@ -273,6 +367,7 @@ function CallExperienceScreens({
             : undefined
         }
         preset={endedPreset}
+        recording={recording.files}
       />
     );
   } else if (view.name === 'creator') {
@@ -287,6 +382,10 @@ function CallExperienceScreens({
         }}
         onCancel={() => showView({ name: 'picker' })}
         onDelete={handleDelete}
+        onDeleteVoice={(id) => {
+          player.stop();
+          setVoiceToDeleteId(id);
+        }}
         onSaved={handleSaved}
         onVoiceCreated={(voice) =>
           setSavedVoices((voices) => [voice, ...voices])
@@ -298,7 +397,7 @@ function CallExperienceScreens({
     screen = (
       <div className="flex flex-col gap-9">
         <div className="flex flex-col gap-1.5">
-          <h1 className="font-bold text-[28px] leading-tight tracking-tight sm:text-4xl">
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight sm:text-4xl">
             {t('title')}
           </h1>
           <p className="text-base text-slate-400">{t('picker.subtitle')}</p>
@@ -333,11 +432,33 @@ function CallExperienceScreens({
       data-testid="call-experience"
     >
       {screen}
+      <DeleteSavedVoiceDialog
+        onClose={() => setVoiceToDeleteId(null)}
+        onDeleted={(voice) =>
+          setSavedVoices((voices) => voices.filter(({ id }) => id !== voice.id))
+        }
+        usedBy={
+          voiceToDelete
+            ? pgState.customCharacters
+                .filter(
+                  ({ sessionConfig }) =>
+                    sessionConfig.audioReferenceId === voiceToDelete.id,
+                )
+                .map(({ name }) => name)
+            : []
+        }
+        voice={voiceToDelete}
+      />
       <CallPanel
         callVoices={callVoices}
         connecting={connecting}
         isPaidUser={isPaidUser}
-        microphone={microphone.status}
+        microphone={microphoneStatus}
+        microphoneError={
+          microphoneStatus === 'ready' && microphoneError === 'denied'
+            ? null
+            : microphoneError
+        }
         onDelete={() => selected && handleDelete(selected)}
         onEdit={() =>
           selected && openCreator({ kind: 'edit', presetId: selected.id })
@@ -349,9 +470,6 @@ function CallExperienceScreens({
         onRemix={() =>
           selected && openCreator({ kind: 'remix', presetId: selected.id })
         }
-        onRetryMicrophone={() => {
-          microphone.request().catch(() => undefined);
-        }}
         onStartCall={startCall}
         open={panelOpen && !inCall}
         savedVoices={savedVoices}
