@@ -1,7 +1,6 @@
 'use client';
 
-import clsx from 'clsx';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, Gift, Loader2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
 
@@ -40,14 +39,15 @@ export interface PlanData {
   buttonText: string;
   buttonVariant: string;
   creditsText: string;
-  description: string;
-  features: string[];
+  description?: string;
+  features?: string[];
   id?: CheckoutPlanId;
   isPopular?: boolean;
   name: string;
   price: number;
   pricePer1kCredits?: string;
   promoBonus?: string;
+  recurringPrice?: number;
   saveFromPrevPlanPer1kCredits?: number;
   /** Only present on subscription plans */
   subscriptionBonusCredits?: string;
@@ -90,7 +90,7 @@ export function PricingCards({
     billingMode === 'monthly' && 'bg-primary text-primary-foreground shadow-sm',
     billingMode !== 'monthly' &&
       disableSubscriptionToggle &&
-      'cursor-not-allowed text-muted-foreground opacity-50',
+      'text-muted-foreground cursor-not-allowed opacity-50',
     billingMode !== 'monthly' &&
       !disableSubscriptionToggle &&
       'text-muted-foreground hover:text-foreground',
@@ -108,7 +108,7 @@ export function PricingCards({
       data-promo-theme={promoTheme}
     >
       {/* Billing toggle — the "+15%" badge here is the single source of truth */}
-      <div className="mx-auto flex items-center gap-1 rounded-full bg-muted p-1">
+      <div className="bg-muted mx-auto flex items-center gap-1 rounded-full p-1">
         <button
           aria-disabled={disableSubscriptionToggle}
           aria-pressed={billingMode === 'monthly'}
@@ -118,7 +118,7 @@ export function PricingCards({
           type="button"
         >
           {t('toggleMonthly')}
-          <span className="ml-1.5 rounded-full bg-promo-accent/20 px-1.5 py-0.5 font-semibold text-promo-accent text-xs">
+          <span className="bg-promo-accent/20 text-promo-accent ml-1.5 rounded-full px-1.5 py-0.5 text-xs font-semibold">
             +{Math.round((SUBSCRIPTION_BONUS_MULTIPLIER - 1) * 100)}%
           </span>
         </button>
@@ -132,8 +132,12 @@ export function PricingCards({
         </button>
       </div>
 
+      <p className="text-muted-foreground text-center text-sm">
+        {billingT(billingMode === 'monthly' ? 'monthlyNote' : 'oneTimeNote')}
+      </p>
+
       <div
-        className={clsx('grid gap-6', {
+        className={cn('grid gap-6', {
           'md:grid-cols-1 lg:grid-cols-3': plans.length === 3,
           'md:grid-cols-2 lg:grid-cols-4': plans.length === 4,
         })}
@@ -149,21 +153,24 @@ export function PricingCards({
 
           return (
             <Card
-              className={`relative overflow-hidden p-6 ${plan.isPopular ? 'border-none ring-2 ring-promo-accent' : ''} grid grid-rows-[auto_minmax(60px,auto)_auto_1fr] gap-2`}
+              className={cn(
+                'relative row-span-3 grid grid-rows-subgrid gap-2 overflow-hidden p-6',
+                plan.isPopular && 'ring-promo-accent border-transparent ring-2',
+              )}
               key={`${plan.name}-${billingMode}`}
             >
               {/* Promo corner badge — only during active promotions */}
               {isPromoEnabled && plan.price > 0 && promoBannerText && (
-                <div className="absolute top-0 right-0 rounded-bl-lg bg-linear-to-br from-promo-primary to-promo-primary-dark px-3 py-1 font-bold text-white text-xs">
+                <div className="from-promo-primary to-promo-primary-dark absolute top-0 right-0 rounded-bl-lg bg-linear-to-br px-3 py-1 text-xs font-bold text-white">
                   {promoBannerText}
                 </div>
               )}
 
               <div>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-xl">{plan.name}</h3>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <h3 className="text-xl font-semibold">{plan.name}</h3>
                   {!isPromoEnabled && plan.isPopular && (
-                    <Badge className="rounded-full bg-promo-text">
+                    <Badge className="bg-promo-text rounded-full">
                       {t('popular')}
                     </Badge>
                   )}
@@ -182,8 +189,14 @@ export function PricingCards({
                   )}
                 </div>
                 <div className="flex items-baseline gap-0.5">
-                  <span className="font-bold text-3xl tabular-nums">
-                    ${plan.price}
+                  <span className="text-3xl font-bold tabular-nums">
+                    {format.number(plan.price, {
+                      style: 'currency',
+                      currency: 'USD',
+                      minimumFractionDigits: Number.isInteger(plan.price)
+                        ? 0
+                        : 2,
+                    })}
                   </span>
                   <span className="text-muted-foreground text-sm">
                     {plan.billing ??
@@ -192,26 +205,56 @@ export function PricingCards({
                         : billingT('oneTime'))}
                   </span>
                 </div>
-                {!isPromoEnabled && plan.pricePer1kCredits ? (
-                  <div className="mt-1 text-muted-foreground text-xs tabular-nums">
-                    ${plan.pricePer1kCredits} per 1k credits
+                {billingMode === 'monthly' &&
+                  plan.recurringPrice !== undefined &&
+                  plan.price !== plan.recurringPrice && (
+                    <p className="text-muted-foreground mt-1 text-xs">
+                      {billingT('introductoryPrice', {
+                        firstPrice: format.number(plan.price, {
+                          style: 'currency',
+                          currency: 'USD',
+                        }),
+                        renewalPrice: format.number(plan.recurringPrice, {
+                          style: 'currency',
+                          currency: 'USD',
+                        }),
+                      })}
+                    </p>
+                  )}
+                {!isPromoEnabled && plan.pricePer1kCredits && (
+                  <div className="mt-1 text-xs font-medium tabular-nums">
+                    {t('pricePer1kCredits', {
+                      price: format.number(Number(plan.pricePer1kCredits), {
+                        style: 'currency',
+                        currency: 'USD',
+                        maximumFractionDigits: 3,
+                      }),
+                    })}
                     {plan.saveFromPrevPlanPer1kCredits && (
                       <>
                         {' '}
                         <span className="font-medium text-green-400">
-                          (save ${plan.saveFromPrevPlanPer1kCredits}/1k)
+                          {t('savePer1kCredits', {
+                            amount: format.number(
+                              plan.saveFromPrevPlanPer1kCredits,
+                              {
+                                style: 'currency',
+                                currency: 'USD',
+                                maximumFractionDigits: 3,
+                              },
+                            ),
+                          })}
                         </span>
                       </>
                     )}
                   </div>
-                ) : (
-                  /* Keep vertical rhythm consistent across cards */
-                  <div className="mt-1 h-4" />
+                )}
+                {plan.description && (
+                  <p className="text-muted-foreground mt-3 text-sm">
+                    {plan.description}
+                  </p>
                 )}
               </div>
-              <p className="text-muted-foreground text-sm">
-                {plan.description}
-              </p>
               {checkoutEnabled && plan.id ? (
                 <CheckoutForm
                   billingMode={billingMode}
@@ -225,18 +268,21 @@ export function PricingCards({
                   className="hit-area-6 my-4 w-full"
                   variant={plan.buttonVariant as 'outline' | 'default'}
                 >
-                  <Link href="/signup">{plan.buttonText}</Link>
+                  <Link href="/signup" prefetch={false}>
+                    {!plan.id && <Gift aria-hidden />}
+                    {plan.buttonText}
+                  </Link>
                 </Button>
               )}
               <div className="space-y-2">
                 <div>
-                  <div className="font-semibold text-base tabular-nums">
+                  <div className="text-base font-semibold tabular-nums">
                     {plan.creditsText}
                   </div>
                   {bonusCredits && (
                     <div
                       className={cn(
-                        'font-medium text-xs',
+                        'text-xs font-medium',
                         isPromoEnabled
                           ? 'text-promo-text-dark'
                           : 'text-green-400',
@@ -246,8 +292,8 @@ export function PricingCards({
                     </div>
                   )}
                 </div>
-                {plan.features.map((feature, index) => (
-                  <div className="flex items-center text-sm" key={index}>
+                {plan.features?.map((feature) => (
+                  <div className="flex items-center text-sm" key={feature}>
                     <Check
                       aria-hidden="true"
                       className="mr-2 size-4 min-w-fit"
@@ -259,6 +305,33 @@ export function PricingCards({
             </Card>
           );
         })}
+        {plans.some((plan) => plan.id) && (
+          <div
+            className={cn(
+              'bg-primary/10 col-span-full rounded-lg border p-4',
+              plans.length === 4 && 'lg:col-[2/-1]',
+            )}
+          >
+            <h3 className="mb-2 text-sm font-semibold">
+              {t('paidFeatures.title')}
+            </h3>
+            <ul className="text-muted-foreground grid gap-2 text-sm md:grid-cols-[1fr_1.35fr_auto]">
+              {[
+                t('paidFeatures.customCharacters'),
+                t('paidFeatures.longerText'),
+                t('paidFeatures.apiAccess'),
+              ].map((feature) => (
+                <li className="flex items-start gap-2" key={feature}>
+                  <Check
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0 text-blue-300"
+                  />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -314,36 +387,37 @@ function CheckoutForm({
   );
 
   return (
-    <>
+    <form action={formActionDispatch}>
+      <input name="packageId" type="hidden" value={planId} />
+      <input
+        name="type"
+        type="hidden"
+        value={billingMode === 'monthly' ? 'subscription' : 'topup'}
+      />
+      <input name="uiMode" type="hidden" value="hosted" />
+      <Button
+        className="hit-area-6 my-4 w-full"
+        disabled={pending}
+        type="submit"
+        variant={buttonVariant as 'outline' | 'default'}
+      >
+        {pending ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            {creditsT('topup.processing')}
+          </>
+        ) : (
+          buttonText
+        )}
+      </Button>
       {state.error ? (
-        <div className="rounded-md border border-red-200 bg-red-50 p-3">
-          <p className="text-red-600 text-xs">{state.error}</p>
+        <div
+          className="rounded-md border border-red-200 bg-red-50 p-3"
+          role="alert"
+        >
+          <p className="text-xs text-red-600">{state.error}</p>
         </div>
       ) : null}
-      <form action={formActionDispatch}>
-        <input name="packageId" type="hidden" value={planId} />
-        <input
-          name="type"
-          type="hidden"
-          value={billingMode === 'monthly' ? 'subscription' : 'topup'}
-        />
-        <input name="uiMode" type="hidden" value="hosted" />
-        <Button
-          className="hit-area-6 my-4 w-full"
-          disabled={pending}
-          type="submit"
-          variant={buttonVariant as 'outline' | 'default'}
-        >
-          {pending ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {creditsT('topup.processing')}
-            </>
-          ) : (
-            buttonText
-          )}
-        </Button>
-      </form>
-    </>
+    </form>
   );
 }

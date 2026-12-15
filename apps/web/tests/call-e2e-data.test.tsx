@@ -14,14 +14,12 @@ import CreditsSection from '@/components/credits-section';
 import { PlaygroundStateProvider } from '@/hooks/use-playground-state';
 import { getE2ECallUser } from '@/lib/e2e-call-user';
 import {
-  E2E_CALL_INSTRUCTION_CONFIG,
   E2E_CALL_VOICES,
   E2E_CREDIT_TRANSACTIONS,
   E2E_PUBLIC_CALL_CHARACTERS,
   E2E_SAVED_CALL_VOICES,
   isE2E,
 } from '@/lib/e2e-mocks';
-import { getCallInstructionConfig } from '@/lib/edge-config/call-instructions';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import {
   getCallVoices,
@@ -55,7 +53,7 @@ vi.mock('@/app/[lang]/(dashboard)/dashboard.ui', () => ({
   default: vi.fn(({ children }: { children: ReactNode }) => children),
 }));
 vi.mock('@/lib/banners/resolve-banner', () => ({
-  resolveActiveBanner: vi.fn(() => null),
+  resolveActiveBanners: vi.fn(() => []),
 }));
 vi.mock('@/lib/supabase/queries.client', () => ({
   getCreditsQuery: vi.fn(),
@@ -76,12 +74,6 @@ vi.mock('@/lib/supabase/queries', () => ({
   getPublicCallCharacterPrompts: vi.fn(),
   getUserCallCharacters: vi.fn(),
   hasUserPaid: vi.fn(),
-}));
-vi.mock('@/lib/edge-config/call-instructions', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('@/lib/edge-config/call-instructions')
-  >()),
-  getCallInstructionConfig: vi.fn(),
 }));
 vi.mock('@/hooks/use-playground-state', () => ({
   PlaygroundStateProvider: vi.fn(
@@ -121,11 +113,6 @@ vi.mock('@/components/call/call-faq', () => ({ CallFaq: () => null }));
 const userId = 'verified-call-user';
 const params = () => Promise.resolve({ lang: 'de' as const });
 const liveCredits = [{ amount: 321 }];
-const instructionConfigWithCharacterOverride = {
-  defaultInstructions: 'Live default instructions',
-  initialInstruction: 'Live initial instruction',
-  presetInstructions: { 'live-public': 'Live preset override' },
-};
 const cookieStore = {
   get: vi.fn(),
   getAll: vi.fn(() => []),
@@ -157,7 +144,6 @@ function expectNoDataCalls() {
     getPublicCallCharacterPrompts,
     getUserCallCharacters,
     hasUserPaid,
-    getCallInstructionConfig,
     getCreditTransactionAmounts,
     getCreditsQuery,
     prefetchQuery,
@@ -205,9 +191,6 @@ beforeEach(() => {
   vi.mocked(getPublicCallCharacterPrompts).mockResolvedValue([]);
   vi.mocked(getUserCallCharacters).mockResolvedValue([]);
   vi.mocked(getCallVoices).mockResolvedValue([]);
-  vi.mocked(getCallInstructionConfig).mockResolvedValue(
-    instructionConfigWithCharacterOverride,
-  );
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -328,8 +311,6 @@ describe('call E2E data', () => {
       '',
     ]);
     expect(props.initialState).toEqual({
-      initialInstruction: E2E_CALL_INSTRUCTION_CONFIG.initialInstruction,
-      instructions: E2E_CALL_INSTRUCTION_CONFIG.defaultInstructions,
       language: 'de',
       selectedPresetId: E2E_PUBLIC_CALL_CHARACTERS[0].id,
     });
@@ -346,6 +327,23 @@ describe('call E2E data', () => {
     expect(
       vi.mocked(CallExperience).mock.lastCall?.[0].returnFromClone,
     ).toEqual({ voiceId: 'voice-id' });
+  });
+
+  it.each([
+    [undefined, false],
+    ['0', false],
+    ['1', true],
+  ] as const)('sets recording for record=%s to %s', async (record, enabled) => {
+    renderToStaticMarkup(
+      await CallPage({
+        params: params(),
+        searchParams: Promise.resolve({ record }),
+      }),
+    );
+
+    expect(vi.mocked(CallExperience).mock.lastCall?.[0].recordingEnabled).toBe(
+      enabled,
+    );
   });
 
   it('passes fixture credits and voices with unpaid entitlement to the page', async () => {
@@ -427,7 +425,6 @@ describe.each([
     expect(getCreditsQuery).toHaveBeenCalledExactlyOnceWith(supabase, userId);
     expect(prefetchQuery).toHaveBeenCalledOnce();
     expect(getPublicCallCharacters).toHaveBeenCalledOnce();
-    expect(getCallInstructionConfig).toHaveBeenCalledOnce();
     expect(getCallVoices).toHaveBeenCalledOnce();
     expect(getUserCallCharacters).not.toHaveBeenCalled();
     expect(providerProps().initialCustomCharacters).toEqual([]);
@@ -473,7 +470,6 @@ describe.each([
     );
 
     expectAuthenticated();
-    expect(getCallInstructionConfig).toHaveBeenCalledOnce();
     expect(getPublicCallCharacters).toHaveBeenCalledOnce();
     expect(hasUserPaid).toHaveBeenCalledExactlyOnceWith(userId);
     expect(getUserCallCharacters).toHaveBeenCalledExactlyOnceWith(userId);
@@ -501,8 +497,6 @@ describe.each([
       sessionConfig: { maxOutputTokens: null, temperature: 0.8, voice: 'Ara' },
     });
     expect(props.initialState).toEqual({
-      initialInstruction: 'Live initial instruction',
-      instructions: 'Live default instructions',
       language: 'de',
       selectedPresetId: 'live-public',
     });
@@ -531,7 +525,7 @@ describe.each([
     });
   });
 
-  it('keeps Edge Config character instructions out of free-user presets', async () => {
+  it('keeps public prompt text out of free-user presets', async () => {
     vi.mocked(hasUserPaid).mockResolvedValue(false);
     vi.mocked(getPublicCallCharacters).mockResolvedValue([
       { ...E2E_PUBLIC_CALL_CHARACTERS[0], id: 'live-public' },
@@ -546,9 +540,6 @@ describe.each([
       instructions: '',
       localizedInstructions: {},
     });
-    expect(JSON.stringify(providerProps())).not.toContain(
-      'Live preset override',
-    );
   });
 
   it('skips custom characters for unpaid users and handles empty public presets', async () => {

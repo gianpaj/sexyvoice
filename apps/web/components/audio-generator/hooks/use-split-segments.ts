@@ -1,11 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   buildSplitGeneratedByTextKey,
   buildSplitStorageKey,
   type PersistedSplitSegments,
+  type SplitGeneratedAudio,
   type SplitSegmentItem,
 } from '../split-segments-utils';
 
@@ -42,19 +49,47 @@ export function useSplitSegments({
 }: UseSplitSegmentsParams) {
   const [splitSegments, setSplitSegments] = useState<SplitSegmentItem[]>([]);
   const [splitGeneratedByText, setSplitGeneratedByText] = useState<
-    Record<string, string>
+    Record<string, SplitGeneratedAudio>
   >({});
 
-  const [splitStorageKey, setSplitStorageKey] = useState('');
+  const splitInput =
+    shouldUseSplitMode && selectedVoiceName && text.trim()
+      ? JSON.stringify({ generationContext, selectedVoiceName, text })
+      : '';
+  const [splitInputState, setSplitInputState] = useState({ input: splitInput });
+  const committedSplitInput = useRef<typeof splitInputState | null>(null);
+  const [resolvedStorage, setResolvedStorage] = useState<{
+    input: string;
+    key: string;
+  }>();
+  const splitStorageKey =
+    resolvedStorage?.input === splitInput ? resolvedStorage.key : '';
   const prevSplitStorageKeyRef = useRef('');
   const getStableId = useStableSegmentIds();
 
+  // A style edit must invalidate split results in the same render. Resetting
+  // from an effect keeps React updates pending during rapid typing.
+  if (splitInputState.input !== splitInput) {
+    setSplitInputState({ input: splitInput });
+    setSplitSegments([]);
+    setSplitGeneratedByText({});
+  }
+
+  // A request becomes stale on any committed input change, even if the user
+  // returns to the same style and text before the response arrives.
+  useLayoutEffect(() => {
+    committedSplitInput.current = splitInputState;
+    return () => {
+      committedSplitInput.current = null;
+    };
+  }, [splitInputState]);
+  const isCurrentSplitInput = () =>
+    committedSplitInput.current === splitInputState;
+
   useEffect(() => {
-    if (!(shouldUseSplitMode && selectedVoiceName && text.trim())) {
-      setSplitStorageKey('');
+    if (!(splitInput && selectedVoiceName)) {
       return;
     }
-    setSplitStorageKey('');
     let cancelled = false;
     buildSplitStorageKey(selectedVoiceName, text, generationContext)
       .then((key) => {
@@ -66,21 +101,17 @@ export function useSplitSegments({
             window.localStorage.removeItem(prevKey);
           }
           prevSplitStorageKeyRef.current = key;
-          setSplitStorageKey(key);
+          setResolvedStorage({ input: splitInput, key });
         }
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [generationContext, shouldUseSplitMode, selectedVoiceName, text]);
+  }, [generationContext, selectedVoiceName, splitInput, text]);
 
   useEffect(() => {
-    if (!(shouldUseSplitMode && splitStorageKey)) {
-      setSplitSegments([]);
-      setSplitGeneratedByText({});
-      return;
-    }
+    if (!splitStorageKey) return;
 
     const baseSegments = splitSegmentTexts.map((segmentText) => ({
       audioUrl: '',
@@ -103,7 +134,12 @@ export function useSplitSegments({
       }
 
       const parsed = JSON.parse(raw) as PersistedSplitSegments;
-      const generatedByText = parsed.generatedByText || {};
+      const generatedByText = Object.fromEntries(
+        Object.entries(parsed.generatedByText ?? {}).map(([key, audio]) => [
+          key,
+          typeof audio === 'string' ? { url: audio } : audio,
+        ]),
+      );
       if (!parsed.segments || parsed.segments.length !== baseSegments.length) {
         setSplitSegments(baseSegments);
         setSplitGeneratedByText(generatedByText);
@@ -116,34 +152,25 @@ export function useSplitSegments({
           segment.text,
           generationContext,
         );
-        if (!persistedSegment || persistedSegment.text !== segment.text) {
-          const cachedUrl = generatedByText[generatedByTextKey];
-          if (cachedUrl) {
-            return {
-              ...segment,
-              audioUrl: cachedUrl,
-              status: 'success' as const,
-            };
-          }
-          return segment;
-        }
-
         if (
+          persistedSegment?.text === segment.text &&
           persistedSegment.status === 'success' &&
           persistedSegment.audioUrl
         ) {
           return {
             ...segment,
+            audioFileId: persistedSegment.audioFileId,
             audioUrl: persistedSegment.audioUrl,
             status: 'success' as const,
           };
         }
 
-        const cachedUrl = generatedByText[generatedByTextKey];
-        if (cachedUrl) {
+        const cached = generatedByText[generatedByTextKey];
+        if (cached?.url) {
           return {
             ...segment,
-            audioUrl: cachedUrl,
+            audioFileId: cached.audioFileId,
+            audioUrl: cached.url,
             status: 'success' as const,
           };
         }
@@ -157,13 +184,7 @@ export function useSplitSegments({
       setSplitSegments(baseSegments);
       setSplitGeneratedByText({});
     }
-  }, [
-    generationContext,
-    getStableId,
-    shouldUseSplitMode,
-    splitStorageKey,
-    splitSegmentTexts,
-  ]);
+  }, [generationContext, getStableId, splitStorageKey, splitSegmentTexts]);
 
   useEffect(() => {
     if (
@@ -176,6 +197,7 @@ export function useSplitSegments({
     const payload: PersistedSplitSegments = {
       generatedByText: splitGeneratedByText,
       segments: splitSegments.map((segment) => ({
+        audioFileId: segment.audioFileId,
         audioUrl: segment.audioUrl || undefined,
         status: segment.status,
         text: segment.text,
@@ -200,7 +222,12 @@ export function useSplitSegments({
     setSplitSegments((current) =>
       current.map((item, currentIndex) =>
         currentIndex === index
-          ? { ...item, audioUrl: '', status: 'generating' }
+          ? {
+              ...item,
+              audioFileId: undefined,
+              audioUrl: '',
+              status: 'generating',
+            }
           : item,
       ),
     );
@@ -209,18 +236,21 @@ export function useSplitSegments({
   const markSegmentSuccess = (
     index: number,
     textValue: string,
-    url: string,
+    { audioFileId, url }: SplitGeneratedAudio,
   ) => {
     setSplitSegments((current) =>
       current.map((item, currentIndex) =>
         currentIndex === index
-          ? { ...item, audioUrl: url, status: 'success' }
+          ? { ...item, audioFileId, audioUrl: url, status: 'success' }
           : item,
       ),
     );
     setSplitGeneratedByText((current) => ({
       ...current,
-      [buildSplitGeneratedByTextKey(textValue, generationContext)]: url,
+      [buildSplitGeneratedByTextKey(textValue, generationContext)]: {
+        audioFileId,
+        url,
+      },
     }));
   };
 
@@ -228,7 +258,7 @@ export function useSplitSegments({
     setSplitSegments((current) =>
       current.map((item, currentIndex) =>
         currentIndex === index
-          ? { ...item, audioUrl: '', status: 'idle' }
+          ? { ...item, audioFileId: undefined, audioUrl: '', status: 'idle' }
           : item,
       ),
     );
@@ -249,14 +279,15 @@ export function useSplitSegments({
           return item;
         }
 
-        const cachedUrl =
+        const cached =
           splitGeneratedByText[
             buildSplitGeneratedByTextKey(nextText, generationContext)
           ];
-        if (cachedUrl) {
+        if (cached?.url) {
           return {
             ...item,
-            audioUrl: cachedUrl,
+            audioFileId: cached.audioFileId,
+            audioUrl: cached.url,
             status: 'success',
             text: nextText,
           };
@@ -264,6 +295,7 @@ export function useSplitSegments({
 
         return {
           ...item,
+          audioFileId: undefined,
           audioUrl: '',
           status: 'idle',
           text: nextText,
@@ -274,6 +306,7 @@ export function useSplitSegments({
 
   return {
     allSegmentsGenerated,
+    isCurrentSplitInput,
     markSegmentFailed,
     markSegmentGenerating,
     markSegmentIdle,

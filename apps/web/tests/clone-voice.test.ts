@@ -773,42 +773,6 @@ describe('Clone Voice API Route', () => {
       expect(response.status).not.toBe(400);
     });
 
-    it('should accept valid OGG audio when duration is available via format options', async () => {
-      const musicMetadata = await import('music-metadata');
-      const convertToWavModule = await import('@/lib/audio-converter');
-      vi.spyOn(convertToWavModule, 'convertToWav').mockResolvedValueOnce(
-        Buffer.from(await createMockAudioFile().arrayBuffer()),
-      );
-      vi.spyOn(musicMetadata, 'parseBuffer').mockResolvedValue({
-        common: {},
-        format: {
-          codec: 'Opus',
-          container: 'Ogg',
-          duration: 12,
-          hasAudio: true,
-          hasVideo: false,
-          numberOfChannels: 1,
-          sampleRate: 48_000,
-        },
-        native: { vorbis: [] },
-        quality: { warnings: [] },
-      } as any);
-
-      const oggFile = new File(['test'], 'normal-opus-12s.ogg', {
-        type: 'audio/ogg',
-      });
-      const formData = createFormDataWithAudio('Hello world', oggFile, 'en');
-
-      const request = new Request('http://localhost/api/clone-voice', {
-        body: formData,
-        method: 'POST',
-      });
-
-      const response = await POST(request);
-
-      expect(response.status).not.toBe(400);
-    });
-
     it('should return 400 when locale is missing', async () => {
       const formData = new FormData();
       formData.append('text', 'Hello world');
@@ -1097,6 +1061,7 @@ describe('Clone Voice API Route', () => {
       const json = await response.json();
 
       expect(response.status).toBe(200);
+      expect(json.audioFileId).toBe('test-audio-file-id');
       expect(json.url).toContain('files.sexyvoice.ai');
 
       // Verify audio was generated and saved
@@ -1110,6 +1075,22 @@ describe('Clone Voice API Route', () => {
         ),
         expect.stringContaining('files.sexyvoice.ai'),
       );
+    });
+
+    it('returns playable audio when its history row could not be saved', async () => {
+      vi.mocked(queries.saveAudioFile).mockResolvedValueOnce(undefined);
+      const response = await POST(
+        new Request('http://localhost/api/clone-voice', {
+          body: createFormDataWithAudio('Hello world'),
+          method: 'POST',
+        }),
+      );
+      const json = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(json.url).toContain('files.sexyvoice.ai');
+      expect(json.creditsUsed).toBeGreaterThan(0);
+      expect(json).not.toHaveProperty('audioFileId');
     });
 
     it('should check generated output cache using deterministic filename', async () => {
@@ -1155,6 +1136,9 @@ describe('Clone Voice API Route', () => {
       const cachedOutputUrl = 'https://files.sexyvoice.ai/cached-output.wav';
 
       mockRedisGet.mockResolvedValueOnce(cachedOutputUrl);
+      vi.mocked(queries.getActiveOwnedAudioFileId).mockResolvedValueOnce(
+        'cached-audio-file-id',
+      );
 
       const formData = createFormDataWithAudio('Hello world');
 
@@ -1168,6 +1152,7 @@ describe('Clone Voice API Route', () => {
 
       expect(response.status).toBe(200);
       expect(json).toEqual({
+        audioFileId: 'cached-audio-file-id',
         creditsRemaining: 1000,
         creditsUsed: 0,
         url: cachedOutputUrl,
@@ -1177,6 +1162,11 @@ describe('Clone Voice API Route', () => {
         1,
         expect.stringContaining('cloned-audio-free/'),
       );
+      expect(queries.getActiveOwnedAudioFileId).toHaveBeenCalledWith({
+        filename: expect.stringContaining('cloned-audio-free/'),
+        url: cachedOutputUrl,
+        userId: 'test-user-id',
+      });
 
       // Cached generated output should be reused, so no uploads occur.
       expect(mockUploadFileToR2).not.toHaveBeenCalled();
@@ -1500,6 +1490,44 @@ describe('Clone Voice API Route', () => {
           extra: expect.objectContaining({ text: expect.anything() }),
         }),
       );
+    });
+
+    it('returns a typed 503 and refunds credits when Mistral times out', async () => {
+      const { captureException } = await import('@sentry/nextjs');
+      mockMistralSpeechComplete.mockRejectedValueOnce(
+        Object.assign(
+          new Error('Unable to make request: TypeError: fetch failed', {
+            cause: new TypeError('fetch failed', {
+              cause: Object.assign(new Error('Headers Timeout Error'), {
+                code: 'UND_ERR_HEADERS_TIMEOUT',
+              }),
+            }),
+          }),
+          { name: 'ConnectionError' },
+        ),
+      );
+
+      const formData = createFormDataWithAudio(
+        'Hello world',
+        createMockAudioFile('audio1'),
+        'en',
+      );
+      const request = new Request('http://localhost/api/clone-voice', {
+        body: formData,
+        method: 'POST',
+      });
+
+      const response = await POST(request);
+      const json = await response.json();
+
+      expect(response.status).toBe(503);
+      expect(json.code).toBe('PROVIDER_UNAVAILABLE');
+      expect(json.details).toEqual({ provider: 'Mistral' });
+      expect(queries.restoreCredits).toHaveBeenCalledWith({
+        amount: 132,
+        userId: 'test-user-id',
+      });
+      expect(captureException).not.toHaveBeenCalled();
     });
 
     it('should optionally enhance reference audio before cloning with Mistral', async () => {
@@ -2535,6 +2563,7 @@ describe('Saved voice generation', () => {
     const json = await response.json();
 
     expect(response.status).toBe(200);
+    expect(json.audioFileId).toBe('test-audio-file-id');
     expect(json.creditsUsed).toBe(132);
     expect(mockGetOwnedCallVoice).toHaveBeenCalledWith(
       savedVoiceId,

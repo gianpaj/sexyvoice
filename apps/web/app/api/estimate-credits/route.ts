@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import { NextResponse } from 'next/server';
 
 import { getCharactersLimit } from '@/lib/ai';
@@ -6,16 +5,8 @@ import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { getVoiceById, hasUserPaid } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import {
-  buildGeminiTtsContents,
-  buildGeminiTtsPrompt,
-  resolveGeminiTtsModel,
-} from '@/lib/tts/gemini-prompt';
-import {
-  calculateCreditsFromTokens,
-  estimateGrokCredits,
-  getTtsProvider,
-} from '@/lib/utils';
+import { isActiveTtsModel } from '@/lib/tts/models';
+import { estimateCredits, getTtsProvider } from '@/lib/utils';
 
 type ValidationResult<T> =
   | { ok: true; data: T }
@@ -23,9 +14,7 @@ type ValidationResult<T> =
 
 async function validateRequestBody(
   request: Request,
-): Promise<
-  ValidationResult<{ text: string; voiceId: string; styleVariant: string }>
-> {
+): Promise<ValidationResult<{ text: string; voiceId: string }>> {
   if (request.body === null) {
     return {
       ok: false,
@@ -37,7 +26,6 @@ async function validateRequestBody(
     const body = await request.json();
     const text: string = body.text || '';
     const voiceId: string = body.voiceId || '';
-    const styleVariant: string = body.styleVariant || '';
 
     if (!(text && voiceId)) {
       return {
@@ -46,7 +34,7 @@ async function validateRequestBody(
       };
     }
 
-    return { data: { styleVariant, text, voiceId }, ok: true };
+    return { data: { text, voiceId }, ok: true };
   } catch (error) {
     if (error instanceof SyntaxError) {
       return {
@@ -74,10 +62,10 @@ async function validateUser(): Promise<ValidationResult<{ id: string }>> {
 
 async function validateVoice(
   voiceId: string,
-): Promise<ValidationResult<{ model: string }>> {
+): Promise<ValidationResult<{ model: string; name: string }>> {
   const voiceObj = await getVoiceById(voiceId);
 
-  if (!voiceObj) {
+  if (!(voiceObj && isActiveTtsModel(voiceObj.model))) {
     return {
       ok: false,
       response: APIErrorResponse('Voice not found', 404),
@@ -90,7 +78,7 @@ async function validateVoice(
     return {
       ok: false,
       response: APIErrorResponse(
-        'Credit estimation currently supports only gpro and grok voices',
+        'Credit estimation currently supports only Gemini and Grok voices',
         400,
       ),
     };
@@ -119,19 +107,6 @@ function validateTextLength(
   return { data: null, ok: true };
 }
 
-function validateApiKey(): ValidationResult<string> {
-  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-
-  if (!apiKey) {
-    return {
-      ok: false,
-      response: APIErrorResponse('Missing Google Generative AI API key', 500),
-    };
-  }
-
-  return { data: apiKey, ok: true };
-}
-
 export async function POST(request: Request) {
   try {
     const bodyResult = await validateRequestBody(request);
@@ -139,7 +114,7 @@ export async function POST(request: Request) {
       return bodyResult.response;
     }
 
-    const { text, voiceId, styleVariant } = bodyResult.data;
+    const { text, voiceId } = bodyResult.data;
 
     const userResult = await validateUser();
     if (!userResult.ok) {
@@ -159,71 +134,15 @@ export async function POST(request: Request) {
       return textError.response;
     }
 
-    if (getTtsProvider(model) === 'grok') {
-      const credits = estimateGrokCredits(text);
-
-      return NextResponse.json({
-        estimatedCredits: credits,
-      });
-    }
-
-    const apiKeyResult = validateApiKey();
-    if (!apiKeyResult.ok) {
-      return apiKeyResult.response;
-    }
-
-    // Build the exact same prompt and target the same model the generation
-    // route will use, so the token count reflects the real request. The model
-    // and prompt format differ by voice (gpro31 vs gpro) and by user tier.
-    const finalText = buildGeminiTtsPrompt({ model, styleVariant, text });
-    const estimateModel = resolveGeminiTtsModel({
+    // Use the generation route's reservation estimate so the number shown
+    // here is the number held when the user generates.
+    const estimatedCredits = estimateCredits(
+      text,
+      voiceResult.data.name,
       model,
-      userHasPaid: isPaidUser,
-    });
-    const ai = new GoogleGenAI({ apiKey: apiKeyResult.data });
-
-    const tokenResponse = await ai.models.countTokens({
-      contents: buildGeminiTtsContents({
-        model,
-        styleVariant,
-        text: finalText,
-      }),
-      model: estimateModel,
-    });
-
-    const inputTokens = tokenResponse.totalTokens ?? 0;
-
-    // Estimate output tokens for audio
-    // Characters per second ~ 15 (faster speech)
-    // Tokens per second of audio ~ 32 (based on documentation)
-    const CHARACTERS_PER_SECOND = 15;
-    const TOKENS_PER_SECOND = model === 'gpro38' ? 25 : 32;
-
-    // Base the audio-duration estimate on the full spoken payload. For gpro31
-    // the style is delivered as direction (it shapes pacing/delivery), so the
-    // combined length tracks real audio length better than the transcript alone.
-    // For gpro (2.5) the style is an inline `style: text` instruction rather
-    // than spoken content, so it doesn't add to the audio duration.
-    const spokenLength =
-      styleVariant && model === 'gpro31'
-        ? styleVariant.length + text.length
-        : text.length;
-    const estimatedDurationSeconds = spokenLength / CHARACTERS_PER_SECOND;
-    const estimatedOutputTokens = Math.ceil(
-      estimatedDurationSeconds * TOKENS_PER_SECOND,
     );
 
-    const totalEstimatedTokens = inputTokens + estimatedOutputTokens;
-
-    const credits = calculateCreditsFromTokens(totalEstimatedTokens, {
-      model,
-      userHasPaid: isPaidUser,
-    });
-
-    return NextResponse.json({
-      estimatedCredits: credits,
-      tokens: totalEstimatedTokens,
-    });
+    return NextResponse.json({ estimatedCredits });
   } catch (error) {
     console.error('Estimate credits error:', error);
     return APIErrorResponse('Failed to estimate credits', 500);

@@ -1,17 +1,16 @@
 import type { GenerateContentResponse } from '@google/genai';
-import { type ClassValue, clsx } from 'clsx';
 import { customAlphabet } from 'nanoid';
 import { redirect } from 'next/navigation';
 import type { Prediction } from 'replicate';
-import { twMerge } from 'tailwind-merge';
+
+export { cn } from 'cn';
 
 import type { CloneProvider } from '@/lib/clone/constants';
 import { getVoxtralDollarCost, type VoxtralModel } from '@/lib/clone/voxtral';
-import { GEMINI_TTS_31 } from '@/lib/tts/gemini-prompt';
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+import {
+  resolveTtsCatalogModel,
+  TTS_MODEL_CATALOG,
+} from '@/lib/tts/model-catalog';
 
 export const nanoid = customAlphabet(
   '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
@@ -37,47 +36,13 @@ export function formatDate(
 export type TtsProvider = 'gemini' | 'grok' | 'replicate';
 
 const DEFAULT_CREDIT_MULTIPLIER = 4;
-const GEMINI_CREDIT_MULTIPLIER = 1.1;
 const GROK_CHAR_BUCKET = 100;
 const GROK_CREDITS_PER_BUCKET = 100;
 const GROK_TTS_DOLLARS_PER_MILLION_CHARS = 4.2;
 
-// Gemini 3.1 (`gpro31`) voices always run on the full Gemini 3.1 model, which
-// costs the provider twice as much per token ($1/$20 per 1M in/out) as the
-// Gemini 2.5 Flash model ($0.5/$10) that free users are downgraded to for
-// `gpro` (2.5) voices. Our base credit rates are calibrated to that 2.5 cost,
-// so free users get 3.1 audio for the price of 2.5. Charge them double for 3.1
-// voices to compensate. Paid users run 2.5 Pro for `gpro` (same cost as 3.1),
-// so they are not affected.
-// Gemini 3.8 (`gpro38`) has no free-tier surcharge, including after Google's
-// promotional rate ends on 2027-01-01. That is a product decision, not a gap.
-const GEMINI_31_FREE_CREDIT_MULTIPLIER = 2;
-
-// `model` may be the stored voice token (`gpro31`), used by the estimate and the
-// upfront reservation, or the resolved provider model id, used when billing the
-// actual generation. Keying on both means the surcharge follows the audio that
-// was really produced: a free 3.1 request that errors out and falls back to
-// 2.5 Flash bills at 1×, not 2×.
-function getGemini31FreeMultiplier(
-  model?: string,
-  userHasPaid?: boolean,
-): number {
-  const isGemini31 = model === 'gpro31' || model === GEMINI_TTS_31;
-  return isGemini31 && userHasPaid === false
-    ? GEMINI_31_FREE_CREDIT_MULTIPLIER
-    : 1;
-}
-
 export function getTtsProvider(model?: string): TtsProvider {
-  if (model === 'gpro' || model === 'gpro31' || model === 'gpro38') {
-    return 'gemini';
-  }
-
-  if (model === 'xai') {
-    return 'grok';
-  }
-
-  return 'replicate';
+  const catalogModel = model && resolveTtsCatalogModel(model);
+  return catalogModel ? TTS_MODEL_CATALOG[catalogModel].provider : 'replicate';
 }
 
 export function countWords(text: string): number {
@@ -105,12 +70,7 @@ export function calculateReadingTime(
   return Math.ceil(wordCount / wordsPerMinute);
 }
 
-function getCreditMultiplier(
-  voice: string,
-  model?: string,
-  userHasPaid?: boolean,
-): number {
-  let multiplier: number;
+function getCreditMultiplier(voice: string): number {
   switch (voice) {
     case 'pietro':
     case 'giulia':
@@ -118,29 +78,15 @@ function getCreditMultiplier(
     case 'javi':
     case 'sergio':
     case 'maria':
-      multiplier = 8;
-      break;
+      return 8;
     case 'clone':
-      multiplier = 11;
-      break;
+      return 11;
     default:
-      multiplier = DEFAULT_CREDIT_MULTIPLIER;
-      break;
+      return DEFAULT_CREDIT_MULTIPLIER;
   }
-
-  if (model === 'gpro' || model === 'gpro31' || model === 'gpro38') {
-    multiplier = GEMINI_CREDIT_MULTIPLIER;
-  }
-
-  return multiplier * getGemini31FreeMultiplier(model, userHasPaid);
 }
 
-function calculateCredits(
-  words: number,
-  voice: string,
-  model?: string,
-  userHasPaid?: boolean,
-): number {
+function calculateCredits(words: number, voice: string): number {
   if (!voice) {
     throw new Error('Voice is required');
   }
@@ -151,7 +97,7 @@ function calculateCredits(
 
   // Using average speaking rate of 100 words per minute (middle of 120-150 range)
   const wordsPerSecond = 100 / 60; // 2.25 words per second
-  const multiplier = getCreditMultiplier(voice, model, userHasPaid);
+  const multiplier = getCreditMultiplier(voice);
 
   return Math.ceil((words / wordsPerSecond) * 10 * multiplier);
 }
@@ -217,7 +163,6 @@ export function estimateCredits(
   text: string,
   voice: string,
   model?: string,
-  userHasPaid?: boolean,
 ): number {
   const words = countWords(text);
 
@@ -225,31 +170,46 @@ export function estimateCredits(
     return 0;
   }
 
-  if (getTtsProvider(model) === 'grok') {
+  const provider = getTtsProvider(model);
+
+  if (provider === 'grok') {
     return estimateGrokCredits(text);
   }
 
-  return calculateCredits(words, voice, model, userHasPaid);
+  if (provider === 'gemini') {
+    return calculateCreditsFromTokens(estimateGeminiTtsTokens(text));
+  }
+
+  return calculateCredits(words, voice);
 }
 
-// Credit calculation constants for gpro voices
+export const GEMINI_AUDIO_TOKENS_PER_SECOND = 25;
+// Gemini 3.8 voices perform tags and interjections at length. Their billed
+// tokens fit a fixed overhead per request (pauses and prompt formatting) plus a
+// per-character rate: a line through the decile medians of 8,800 production
+// generations, November 2026 (R² 0.99).
+const GEMINI_38_TOKENS_PER_REQUEST = 23;
+const GEMINI_38_TOKENS_PER_CHAR = 2.5;
+
+/**
+ * Estimate the tokens a Gemini TTS request bills, from the prompt sent to the
+ * model. Pricing it with `calculateCreditsFromTokens` keeps the upfront
+ * reservation and the UI estimate on the same scale as the final charge.
+ */
+export function estimateGeminiTtsTokens(prompt: string): number {
+  return (
+    GEMINI_38_TOKENS_PER_REQUEST +
+    Math.ceil(prompt.length * GEMINI_38_TOKENS_PER_CHAR)
+  );
+}
+
+// Credit calculation for Gemini audio tokens
 const CREDITS_PER_TOKEN = 1.1;
 
-export function calculateCreditsFromTokens(
-  tokenCount: number,
-  options?: { model?: string; userHasPaid?: boolean },
-): number {
+export function calculateCreditsFromTokens(tokenCount: number): number {
   const normalizedTokens = Math.max(0, tokenCount);
 
-  // Calculate estimated credits based on tokens
-  // Using a ratio that approximates the actual credit consumption. Free users
-  // on a Gemini 3.1 voice pay double (see GEMINI_31_FREE_CREDIT_MULTIPLIER).
-  const multiplier = getGemini31FreeMultiplier(
-    options?.model,
-    options?.userHasPaid,
-  );
-
-  return Math.ceil(normalizedTokens * CREDITS_PER_TOKEN * multiplier);
+  return Math.ceil(normalizedTokens * CREDITS_PER_TOKEN);
 }
 
 /**
@@ -372,7 +332,7 @@ export const getErrorMessage = (
     },
     GEMINI_OUTPUT_LIMIT: {
       default:
-        'The voice reached its audio output limit. Shorten the text and try again.',
+        'The voice reached its audio output limit and was stopped. Credits were refunded. Try again, rephrase, or shorten the text.',
     },
     INTERNAL_SERVER_ERROR: {
       default: 'An internal server error occurred. Please try again later.',

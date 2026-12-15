@@ -1,10 +1,16 @@
 import { RoomAgentDispatch, RoomConfiguration } from '@livekit/protocol';
 import { captureException, logger } from '@sentry/nextjs';
+import { callerIdentity } from '@sexyvoice/voice-chat';
+import {
+  createPythonCallDispatchMetadata,
+  PYTHON_CALL_RUNTIME,
+} from '@sexyvoice/voice-chat/dispatch';
 import { AccessToken } from 'livekit-server-sdk';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { callScenes } from '@/data/call-scenes';
+import { ModelId, normalizeModelId } from '@/data/models';
 import {
   defaultLanguage,
   getInitialInstruction,
@@ -15,7 +21,6 @@ import {
   type CallTokenPlaygroundState,
   callTokenPlaygroundStateSchema,
 } from '@/lib/call-token-schema';
-import { callVoiceProvider } from '@/lib/call-voices';
 import { getPresetInstructions } from '@/lib/characters';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
@@ -28,6 +33,11 @@ import {
   resolveCharacterPrompt,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+
+const savedVoiceConfigSchema = z.object({
+  audioReferenceId: z.uuid().nullish(),
+  model: z.string().nullish(),
+});
 
 function appendSceneInstructions(
   instructions: string,
@@ -67,9 +77,8 @@ export async function POST(request: Request) {
     const claims = await getVerifiedClaims(supabase);
 
     if (!claims?.sub) {
-      logger.error('User not found', {
-        headers: Object.fromEntries(request.headers.entries()),
-      });
+      // Request headers carry the Supabase auth cookies; never log them.
+      logger.error('User not found');
       return APIErrorResponse('User not found', 401);
     }
 
@@ -123,7 +132,9 @@ export async function POST(request: Request) {
       return APIErrorResponse('Invalid JSON in request body', 400);
     }
 
-    const roomName = `ro-${crypto.randomUUID()}`;
+    const { conversationId } = playgroundState;
+    const linked = conversationId !== undefined;
+    const roomName = `${linked ? 'voice-chat' : 'ro'}-${crypto.randomUUID()}`;
     const apiKey = process.env.LIVEKIT_API_KEY;
     const apiSecret = process.env.LIVEKIT_API_SECRET;
     if (!(apiKey && apiSecret)) {
@@ -136,14 +147,37 @@ export async function POST(request: Request) {
     const {
       instructions: clientInstructions,
       language = defaultLanguage,
-      sceneInstructions,
+      sceneInstructions: clientSceneInstructions,
       selectedPresetId,
       selectedSceneId,
       memory,
       clientTime,
       timeZone,
-      sessionConfig: { model, voice, temperature, maxOutputTokens },
+      sessionConfig,
     } = playgroundState;
+    const { temperature, maxOutputTokens } = sessionConfig;
+    let { model } = sessionConfig;
+
+    let sceneInstructions = clientSceneInstructions;
+    if (linked) {
+      if (!selectedPresetId)
+        return APIErrorResponse('Conversation not found', 404);
+      const { data: thread, error } = await supabase
+        .from('conversations')
+        .select('character_id, language, scene_instructions')
+        .eq('user_id', user.id)
+        .eq('id', conversationId)
+        .maybeSingle();
+      if (error)
+        return APIErrorResponse('Conversation lookup unavailable', 503);
+      if (
+        !thread ||
+        thread.character_id !== selectedPresetId ||
+        thread.language !== language
+      )
+        return APIErrorResponse('Conversation not found', 404);
+      sceneInstructions = thread.scene_instructions;
+    }
 
     const selectedLanguage = languageInitialInstructions[language]
       ? language
@@ -153,39 +187,24 @@ export async function POST(request: Request) {
       ? resolveMemoryPreference(supabase, user.id)
       : Promise.resolve(false);
 
-    // Validate voice exists in DB
-    const voiceObj = await resolveCallVoice(
-      playgroundState.sessionConfig,
-      user.id,
-    );
-
-    if (!voiceObj) {
-      captureException('Voice not found', { extra: { voice } });
-      return APIErrorResponse('Voice not found', 404);
-    }
-
-    // ─── Resolve instructions ───
-    // Always resolve selected presets from DB (public and custom).
-    // Only non-preset calls (no selectedPresetId) can use client-sent instructions.
+    // A selected character supplies the prompt, model, and voice together.
     let resolvedInstructions = clientInstructions;
     let isPaidUser: boolean | undefined;
+    let voiceId: string | undefined;
 
     if (selectedPresetId) {
+      let character: Awaited<ReturnType<typeof resolveCharacterPrompt>>;
       try {
-        const character = await resolveCharacterPrompt(selectedPresetId);
+        character = await resolveCharacterPrompt(selectedPresetId);
 
-        if (!character) {
+        if (
+          !character ||
+          (!character.is_public && character.user_id !== user.id)
+        ) {
           return APIErrorResponse('Character not found', 404);
         }
 
         if (!character.is_public) {
-          // ── Custom character ──
-          // Verify ownership
-          if (character.user_id !== user.id) {
-            return APIErrorResponse('Character not found', 404);
-          }
-
-          // Verify user has paid (custom characters require paid account)
           isPaidUser = await hasUserPaid(user.id);
           if (!isPaidUser) {
             return APIErrorResponse(
@@ -221,19 +240,52 @@ export async function POST(request: Request) {
         });
         return APIErrorResponse('Failed to resolve character prompt', 500);
       }
+
+      const savedConfig = savedVoiceConfigSchema.safeParse(
+        character.session_config,
+      );
+      if (!savedConfig.success) {
+        captureException('Invalid saved character voice configuration', {
+          extra: {
+            selectedPresetId,
+            error: z.treeifyError(savedConfig.error),
+          },
+        });
+        return APIErrorResponse('Voice not found', 404);
+      }
+      const { audioReferenceId } = savedConfig.data;
+      model = normalizeModelId(savedConfig.data.model);
+      if (linked && model !== ModelId.INWORLD_TTS)
+        return APIErrorResponse('Conversation not found', 404);
+      voiceId = (
+        await resolveCallVoice(
+          { audioReferenceId, model, voice: { id: character.voice_id } },
+          user.id,
+        )
+      )?.id;
+    } else {
+      voiceId = (await resolveCallVoice(sessionConfig, user.id))?.id;
     }
 
-    if (!selectedPresetId || callVoiceProvider(model)) {
-      isPaidUser ??= await hasUserPaid(user.id);
+    if (!voiceId) {
+      captureException('Voice not found', {
+        extra: { selectedPresetId, model },
+      });
+      return APIErrorResponse('Voice not found', 404);
+    }
+
+    // A call without a saved character runs a custom prompt.
+    if (!selectedPresetId) {
+      isPaidUser = await hasUserPaid(user.id);
       if (!isPaidUser) {
         return APIErrorResponse(
           'Custom characters require a paid account',
           403,
         );
       }
-      if (!resolvedInstructions.trim()) {
-        return APIErrorResponse('A personality prompt is required', 400);
-      }
+    }
+    if (!resolvedInstructions.trim()) {
+      return APIErrorResponse('A personality prompt is required', 400);
     }
 
     if (sceneInstructions?.trim()) {
@@ -277,12 +329,13 @@ export async function POST(request: Request) {
       scene_modified: sceneModified,
       temperature,
       user_id: user.id,
-      voice: voiceObj.id,
+      voice: voiceId,
     };
 
     // Create access token
     const at = new AccessToken(apiKey, apiSecret, {
-      identity: 'human',
+      identity: linked ? callerIdentity(user.id) : 'human',
+      ...(linked && { ttl: 120 }),
       metadata: JSON.stringify(metadata),
     });
 
@@ -291,7 +344,7 @@ export async function POST(request: Request) {
       canPublish: true,
       canPublishData: true,
       canSubscribe: true,
-      canUpdateOwnMetadata: true,
+      canUpdateOwnMetadata: !linked,
       room: roomName,
       roomJoin: true,
     });
@@ -300,10 +353,19 @@ export async function POST(request: Request) {
     at.roomConfig = new RoomConfiguration({
       agents: [
         new RoomAgentDispatch({
-          // Must match the agent's LIVEKIT_AGENT_NAME; use a dev name locally.
           agentName: process.env.LIVEKIT_AGENT_NAME || 'sexycall',
+          ...(linked && {
+            metadata: createPythonCallDispatchMetadata({
+              roomName,
+              userId: user.id,
+              conversationId,
+              resume: true,
+              audioReferenceId: voiceId,
+            }),
+          }),
         }),
       ],
+      ...(linked && { maxParticipants: 2, emptyTimeout: 30 }),
       name: roomName,
     });
 
@@ -314,14 +376,16 @@ export async function POST(request: Request) {
         roomName,
         selectedPresetId,
         selectedSceneId,
-        voice,
+        voiceId,
       },
       user: { id: user.id },
     });
 
     return NextResponse.json({
       accessToken: await at.toJwt(),
+      roomName,
       url: process.env.LIVEKIT_URL,
+      ...(linked && { conversationId, runtime: PYTHON_CALL_RUNTIME }),
     });
   } catch (error) {
     console.error('Error generating token:', error);

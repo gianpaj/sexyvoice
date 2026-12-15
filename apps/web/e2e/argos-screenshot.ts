@@ -9,12 +9,14 @@ export async function argosScreenshot(
   name: string,
   options?: ArgosScreenshotOptions,
 ) {
-  // Argos captures full-page screenshots. Reset scroll so fixed elements such
-  // as the dashboard sidebar and toasts stay at consistent document positions.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForFunction(
-    () => window.scrollX === 0 && window.scrollY === 0,
-  );
+  if (options?.fullPage !== false) {
+    // Reset scroll for full-page captures so fixed elements such as the
+    // dashboard sidebar and toasts stay at consistent document positions.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForFunction(
+      () => window.scrollX === 0 && window.scrollY === 0,
+    );
+  }
 
   return captureArgosScreenshot(page, name, options);
 }

@@ -1,18 +1,13 @@
 import type {
   CallAnalysis,
   CallSessionForAnalysis,
-} from '@/lib/ai/analyze-call';
-import { toAnalysisRow } from '@/lib/ai/analyze-call';
-import type { TypedSupabaseClient } from './client';
+} from '../ai/analyze-call.ts';
+import { toAnalysisRow } from '../ai/analyze-call.ts';
+import type { TypedSupabaseClient } from './client.ts';
 
 type CallAnalysisQueueRow = Tables<'call_analysis_queue'>;
-export type CallAnalysisQueueStatus =
-  | 'completed'
-  | 'failed'
-  | 'pending'
-  | 'submitted';
 
-export { MAX_CALL_ANALYSIS_ATTEMPTS } from '@/lib/ai/call-analysis-batch';
+export { MAX_CALL_ANALYSIS_ATTEMPTS } from '../ai/call-analysis-batch.ts';
 
 const SESSION_COLUMNS =
   'id, user_id, started_at, duration_seconds, end_reason, transcript';
@@ -286,6 +281,7 @@ export async function markCallAnalysesCompleted(
         status: 'completed',
         updated_at: timestamp,
       })
+      .neq('status', 'completed')
       .in('session_id', ids);
     if (error) {
       throw error;
@@ -297,17 +293,17 @@ export async function markCallAnalysesCompleted(
  * Record a failed attempt. Retryable failures go back to `pending` so the next
  * drain run resubmits them; once `attempts` reaches the limit (or the failure
  * is final, e.g. an unusable transcript) the row is parked as `failed`. No
- * call_session_analysis row is written either way, so the backfill script can
- * still reprocess the session later.
+ * call_session_analysis row is written either way. Only update pending rows
+ * for pre-submission failures or submitted rows still in the batch that failed.
  */
 export async function markCallAnalysisFailed(
   client: TypedSupabaseClient,
   sessionId: string,
   lastError: string,
-  { retry }: { retry: boolean },
-): Promise<CallAnalysisQueueStatus> {
-  const status: CallAnalysisQueueStatus = retry ? 'pending' : 'failed';
-  const { error } = await client
+  { batchId, retry }: { batchId: string | null; retry: boolean },
+): Promise<'pending' | 'failed' | null> {
+  const status = retry ? 'pending' : 'failed';
+  const query = client
     .from('call_analysis_queue')
     // Keep xai_batch_id so a failed row still points at the batch to inspect;
     // the next submission overwrites it.
@@ -317,10 +313,14 @@ export async function markCallAnalysisFailed(
       updated_at: nowIso(),
     })
     .eq('session_id', sessionId);
+  const { data, error } = await (batchId === null
+    ? query.eq('status', 'pending')
+    : query.eq('status', 'submitted').eq('xai_batch_id', batchId)
+  ).select('session_id');
   if (error) {
     throw error;
   }
-  return status;
+  return data?.length ? status : null;
 }
 
 /** Session ids (from `sessionIds`) that already have an analysis row. */

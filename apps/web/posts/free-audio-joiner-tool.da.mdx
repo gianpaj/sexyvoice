@@ -1,0 +1,75 @@
+---
+title: "Gratis Lyd Samler — Trim og Flet Lydfiler i Din Browser"
+description: Tilføj lydfiler, trim hvert klip med start- og slutmarkører, ændr rækkefølgen, og flet dem til én fil, du kan hente. Kører helt i din browser. Ingen uploads, ingen tilmelding, ingen omkostninger.
+keywords:
+  - gratis lyd samler
+  - flet lydfiler online
+  - sammenflet lydfiler
+  - kombiner lydfiler
+  - trim lyd online
+  - lydredigering i browseren
+  - FFmpeg WebAssembly
+  - flet lyd uden upload
+  - kombiner lydfiler gratis
+date: 2026-03-03
+draft: true
+image: '/posts/free-audio-joiner-tool-landscape.webp'
+displayImageCover: false
+---
+
+[![Gratis Lyd Samler](/posts/free-audio-joiner-tool.webp)](../tools/audio-joiner)
+
+## Trim og Flet Lyd Uden at Forlade Din Browser
+
+Skal du sætte et interview sammen af flere separate optagelser? Samle stemmeklip i én fil? Fjerne stilhed i starten og slutningen af hvert segment, før du fletter dem?
+
+De fleste værktøjer til det kræver en konto, en upload eller et abonnement. Det gør dette ikke. Slip dine lydfiler, trim hvert klip, ændr rækkefølgen efter behov, og hent resultatet. Alt kører i din browser.
+
+[Flet dine første filer gratis →](../tools/audio-joiner)
+
+## Hvorfor Behandling i Browseren Er Vigtigt
+
+At uploade lyd til en fremmed server betyder, at du overlader dine optagelser — råoptagelser af interviews, musikudkast, talememoer — til hardware, du ikke kontrollerer. De fleste tjenester gemmer filerne længere, end du tror.
+
+Dette værktøj kører [FFmpeg](https://ffmpeg.org) via WebAssembly, direkte i din browser. Ingen filer forlader din enhed. Når værktøjet er indlæst, fungerer det uden internetforbindelse. Din lyd forbliver din.
+
+## Sådan Fungerer Det
+
+1. **Slip dine filer.** Træk og slip en eller flere lydfiler, eller klik for at vælge. Hver fil vises som en række med sin bølgeform.
+2. **Trim hvert klip.** Træk start- og slutmarkørerne på en bølgeform for at vælge den del, du vil beholde. Alt uden for markørerne fjernes.
+3. **Ændr rækkefølgen.** Brug pil op og pil ned på hver række til at sætte klippene i den rækkefølge, de skal afspilles i.
+4. **Lyt, før du fletter.** Tryk på Afspil for at høre hele den samlede sekvens. Klik et vilkårligt sted på en bølgeform for at hoppe dertil. Mellemrumstasten starter og pauser afspilningen.
+5. **Vælg et format.** Vælg MP3, WAV eller M4A som outputformat.
+6. **Flet og download.** Ét klik behandler alle segmenter og starter downloaden.
+
+Ingen konto nødvendig.
+
+## Understøttede Outputformater
+
+- **MP3** — universel afspilning, lille filstørrelse
+- **WAV** — ukomprimeret, fuld kvalitet
+- **M4A** — effektiv komprimering, indbygget på Apple-enheder
+
+## Hvad Du Kan Lave Med Det
+
+- **Podcastafsnit** af separat optagede segmenter
+- **Stemmedemoer** sat sammen af flere optagelser
+- **Lydbogskapitler** flettet af enkelte sceneoptagelser
+- **Musikskitser** sat sammen af loop-fragmenter
+- **Interviewklip**, hvor stilhed og afstikkere er klippet væk
+
+## Hvad Det Koster
+
+Gratis. Ingen begrænsninger, ingen kreditkort, ingen hage. Bygget som et offentligt værktøj — med samme tankegang som vores [lydkonverter](../tools/audio-converter) og vores [transskriptionsværktøj](../tools/transcribe).
+
+## Tekniske Detaljer
+
+- **Engine:** FFmpeg kompileret til WebAssembly — det samme værktøj, som lydprofessionelle bruger på kommandolinjen
+- **Trimning:** Hvert segment trimmes til en normaliseret WAV, før de flettes, så lydkvaliteten forbliver ensartet uanset kildeformatet
+- **Ydeevne:** Behandlingen kører på en baggrundstråd, så siden forbliver responsiv
+- **Annullering:** Fortrudt undervejs? Tryk på Annuller, og jobbet stopper med det samme — ingen halve filer, ingen ventetid
+- **Privatliv:** Ingen netværksforespørgsler under behandlingen. Helt offline efter den første indlæsning.
+
+## Kom i Gang
+
+Åbn [lydsamleren](../tools/audio-joiner), slip dine filer, og begynd at trimme. Ingen tilmelding, ingen ventetid, ingen bindinger.

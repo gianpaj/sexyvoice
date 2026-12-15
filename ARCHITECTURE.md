@@ -45,7 +45,7 @@ The repository has three main workspaces:
   components, server actions, and route handlers.
 - **Supabase** provides Google OAuth, PostgreSQL, RLS-protected user data, and
   privileged server access through `SUPABASE_SECRET_KEY`.
-- **Google Generative AI** provides Gemini 2.5 and Gemini 3.1 TTS, text
+- **Google Generative AI** provides Gemini 3.8 TTS, text
   enhancement, and emotion tagging.
 - **xAI** provides Grok TTS, the real-time call model, and structured call
   transcript analysis.
@@ -59,24 +59,20 @@ The repository has three main workspaces:
   `R2_BUCKET_NAME`; `/api/v1/speech` uses `R2_SPEECH_API_BUCKET_NAME`.
 - **Upstash Redis** caches dashboard TTS and cloned output and rate-limits
   external API keys.
-- **Vercel Edge Config** supplies default call instructions. Character prompts
-  come from PostgreSQL and are resolved again when the server mints a token.
-- **Stripe** manages subscriptions, top-ups, and credit purchases.
+- **Stripe** manages subscriptions and one-time credit purchases.
 - **Sentry**, **PostHog**, and **Axiom** provide error tracking, product
   analytics, and external API request logs.
 
 ## Provider and Model Map
 
-| Feature                  | Public or stored ID                                       | Runtime provider/model                                                   | Notes                                                                     |
-| ------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Dashboard TTS            | `gpro`                                                    | Paid: `gemini-2.5-pro-preview-tts`; free: `gemini-2.5-flash-preview-tts` | Paid Pro failures fall back to Gemini 2.5 Flash                           |
-| External API TTS         | `gpro`                                                    | `gemini-2.5-pro-preview-tts`                                             | Always generates fresh audio; falls back to Gemini 2.5 Flash              |
-| Dashboard and API TTS    | `gpro31`                                                  | `gemini-3.1-flash-tts-preview`                                           | Falls back to Gemini 2.5 Flash; dashboard streaming is currently disabled |
-| Dashboard and API TTS    | `xai`                                                     | xAI TTS API                                                              | Supports MP3/WAV and a `0.7`–`1.5` speed setting                          |
-| Dashboard and API TTS    | `orpheus`                                                 | Replicate Orpheus                                                        | External API aliases supported Orpheus model paths to `orpheus`           |
-| Voice cloning            | Locale-dependent                                          | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual      | See the cloning locale table below                                        |
-| Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts`, `mistral-tts` | Grok realtime, or STT + LLM + Inworld/Mistral TTS                        | Built-in voices use Grok; saved voices select their provider              |
-| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                         | xAI Batch API (JSON-schema prompt)                                       | Async; queued by the webhook, drained by a cron                           |
+| Feature                  | Public or stored ID                                       | Runtime provider/model                                              | Notes                                                           |
+| ------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Dashboard and API TTS    | `gpro38`                                                  | `gemini-3.8-flash-tts`                                              | WAV; no provider-model fallback                                 |
+| Dashboard and API TTS    | `xai`                                                     | xAI TTS API                                                         | Supports MP3/WAV and a `0.7`–`1.5` speed setting                |
+| Dashboard and API TTS    | `orpheus`                                                 | Replicate Orpheus                                                   | External API aliases supported Orpheus model paths to `orpheus` |
+| Voice cloning            | Locale-dependent                                          | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual | See the cloning locale table below                              |
+| Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts`, `mistral-tts` | Grok realtime, or STT + LLM + Inworld/Mistral TTS                   | Built-in voices use Grok; saved voices select their provider    |
+| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                         | xAI Batch API (JSON-schema prompt)                                  | Webhook enqueues analysis for the scheduled batch drain         |
 
 ## External REST API
 
@@ -100,13 +96,13 @@ API-key provisioning; the external API does not issue OAuth tokens.
 
 ### Endpoints
 
-| Method | Path              | Description                                             |
-| ------ | ----------------- | ------------------------------------------------------- |
-| `POST` | `/api/v1/speech`  | Generate fresh speech audio                             |
-| `GET`  | `/api/v1/voices`  | List public TTS voices and their model IDs              |
-| `GET`  | `/api/v1/models`  | List the `gpro`, `gpro31`, `xai`, and `orpheus` catalog |
-| `GET`  | `/api/v1/billing` | Return the credit balance and latest transaction        |
-| `GET`  | `/api/v1/openapi` | Return the public OpenAPI 3.1 document                  |
+| Method | Path              | Description                                      |
+| ------ | ----------------- | ------------------------------------------------ |
+| `POST` | `/api/v1/speech`  | Generate fresh speech audio                      |
+| `GET`  | `/api/v1/voices`  | List public TTS voices and their model IDs       |
+| `GET`  | `/api/v1/models`  | List the `gpro38`, `xai`, and `orpheus` catalog  |
+| `GET`  | `/api/v1/billing` | Return the credit balance and latest transaction |
+| `GET`  | `/api/v1/openapi` | Return the public OpenAPI 3.1 document           |
 
 Clients may select speech voices by `voiceId`, or by the `voice` and `model`
 pair. Request and response schemas live in `apps/web/lib/api/schemas.ts` and
@@ -141,7 +137,7 @@ flowchart TD
     E --> F["Validate model, format, style, and input length"]
     F --> G["Check and reserve estimated credits"]
     G --> H{"Provider"}
-    H -->|"gpro / gpro31"| I["Generate with Gemini"]
+    H -->|"gpro38"| I["Generate with Gemini"]
     H -->|"xai"| J["Generate with xAI TTS"]
     H -->|"orpheus"| K["Generate with Replicate"]
     I --> L["Upload to external API R2 bucket"]
@@ -157,6 +153,34 @@ Routes whose user identity comes from an API key use the server-only admin
 query variants for user-scoped data. Public voice listing uses the regular
 Supabase client and public RLS policy. Never expose `SUPABASE_SECRET_KEY` to a
 browser or use it in a `NEXT_PUBLIC_` variable.
+
+## Speech generation preview
+
+Local development and Vercel Preview support allowlisted test accounts with
+one active job per account. Authenticated
+`POST /api/internal/speech-generation-jobs` takes `id` (a client-generated
+UUID), `script`, `language`, and `voiceId`.
+Select any public TTS voice in the catalog. For Gemini voices, `style` can
+describe the delivery. Grok voices accept delivery tags in the script and
+receive the requested language. For Orpheus, select a voice for the script's
+language. Use the same ID and payload to retry a submission if dispatch times out.
+
+The dashboard, public API, and worker share a model catalog and provider
+request helpers. The endpoint stores an owner-scoped job in Supabase and
+sends its ID to Inngest. The worker generates segments in order as separate durable
+steps and stores 24 kHz mono PCM in private R2. The script limit is 6,000
+characters. Gemini and Grok use up to 16 segments. Grok keeps wrapped
+delivery tags intact within its per-request limit. Orpheus uses up to 32
+shorter segments to leave room for its audio token budget. The worker sets a
+90-second timeout per request and sets the same deadline on Orpheus predictions
+at creation. Synthesis stops if the audio exceeds eight minutes. A separate
+step encodes one MP3.
+
+Preview uses test provider credentials and does not debit customer credits.
+
+Authenticated `GET /api/internal/speech-generation-jobs?id=<id>` returns the
+job status to its owner. After success it also returns the original script and
+a five-minute signed MP3 download. [Preview setup](./docs/devops.md#speech-generation-preview)
 
 ## Dashboard Speech Generation
 
@@ -179,10 +203,17 @@ flowchart TD
     K --> L
     L --> M["Cache URL in Redis"]
     M --> N["Reconcile credits from actual usage"]
-    N --> O["Return generated audio"]
-    O --> P["Next.js after(): save metadata, duration, usage, and analytics"]
+    N --> O["Save history and return generated audio"]
+    O --> P["Next.js after(): record usage and analytics"]
     H -->|"Failure"| Q["Refund reserved credits"]
 ```
+
+`lib/tts/models.ts` excludes the retired `gpro` and `gpro31` catalogs from
+voice lists, lookups, generation, and estimates. Requests for retired model
+aliases fail validation; retired UUIDs return voice-not-found before cache
+access or charging. Historical voice rows remain public so history joins,
+playback, and downloads can resolve their names and audio. Provider-cost
+reporting retains the retired models' historical rates.
 
 The route enforces model- and tier-specific text limits: 500 characters by
 default and 1,000 for paid Gemini and Grok requests. Gemini accepts style,
@@ -196,14 +227,22 @@ tags. Non-empty edits, including select-all replacement with unrelated text,
 preserve the flag. Clearing the text resets it, and Undo restores its prior
 value. Pending improvements are discarded if the text changes before they
 complete. The route stores the boolean in
-`audio_files.usage.textImproved` for JSON and streaming generations. Omitted or
+`audio_files.usage.textImproved` for generations. Omitted or
 non-boolean values resolve to `false`. Cache hits reuse the existing audio row
 and its original metadata; the flag does not affect cache keys.
 
-The route reserves credits atomically before generation. On success it
-reconciles the estimate with Gemini's token usage when available; on failure
-it restores the reservation. Database and analytics writes run after the
-response, but billing does not.
+The route reserves credits atomically before generation. The reservation, the
+dashboard's **Estimate credits** button, and `/api/v1/speech` share
+`estimateCredits()` in `apps/web/lib/utils.ts`. On success the route settles
+the reservation against Gemini's token usage when available, through
+`settleReservedCredits()`. If usage exceeds the reservation, it collects only
+what the balance covers, so the balance never goes negative. On failure it
+restores the reservation.
+
+The route saves audio history before responding so it can return the audio
+file ID for feedback. Cache hits include the ID when the requester owns an
+active history row for that audio. Usage tracking and analytics for fresh
+generations run after the response.
 
 ## Voice Cloning
 
@@ -332,9 +371,9 @@ provider; `CLONE_MIN_AUDIO_SECONDS` in `lib/clone/constants.ts` sets each one
 separately. Longer references are trimmed to 25 seconds for
 Voxtral or 10 seconds for Chatterbox when conversion permits.
 
-Accepted uploads include MP3, OGG/Opus, M4A, and WAV. Browser-recorded WebM is
-converted to WAV in the client; the route rejects unconverted WebM. The route
-normalizes other supported files to WAV. Only the Replicate path uploads a
+Accepted uploads include MP3, OGG/Opus, M4A, and WAV. The client converts M4A
+uploads to MP3 and browser-recorded WebM to WAV. The route rejects unconverted
+WebM and normalizes supported files to WAV. Only the Replicate path uploads a
 reference file to R2 because Chatterbox requires a fetchable URL; Mistral
 receives reference audio directly.
 
@@ -412,9 +451,12 @@ actions. Reference downloads do not replace a file or recording the user has
 selected while the download was pending.
 
 The landing CTA carries `demo` and `take` into `/[lang]/dashboard/clone`.
-`apps/web/lib/clone/demo-redirect.ts` allows only supported voice/take pairs through
-login, signup, OAuth, and email confirmation. Other signup redirects use the
-default callback. The public cloning page ends with a section that links to
+`apps/web/lib/auth/signup-redirect.ts` decides which `redirect_to` values
+survive login, signup, OAuth, and email confirmation: supported voice/take pairs
+(checked in `apps/web/lib/clone/demo-redirect.ts`) and `/{locale}/dashboard/call`.
+The voice call blog posts send signups to the call page. The voice call landing
+page sends both signups and logins there, instead of text-to-speech. Other email signups return to
+`/{locale}/dashboard` in the signup language. The public cloning page ends with a section that links to
 `/[lang]/voice-call`, and the voice call page links back to it.
 
 ## Real-time AI Voice Calls
@@ -423,18 +465,20 @@ Endpoint: `POST /api/call-token`
 
 ```mermaid
 flowchart TD
-    A["Choose a character or a custom voice and personality"] --> B["POST /api/call-token"]
+    A["Choose a character or a custom voice and personality"] --> MIC["Capture a live, enabled, unmuted microphone track"]
+    MIC --> B["POST /api/call-token"]
     B --> C["Authenticate Supabase session"]
     C --> D["Check minimum credits and free-user lifetime call limit"]
-    D --> E["Validate configuration and normalize the call model"]
-    E --> F["Resolve character prompt from PostgreSQL"]
-    F --> G["Authorize paid custom-character and scene features"]
-    G --> H["Resolve voice ID"]
+    D --> E["Validate request configuration"]
+    E --> F["Load and authorize the selected character, if any"]
+    F --> G["Normalize the model and resolve the voice ID"]
+    G --> H["Check paid access for ad hoc calls, clones, and scenes"]
     H --> I["Mint LiveKit token with server-resolved metadata"]
-    I --> J["Dispatch the sexycall agent"]
-    J --> K["Browser and agent join the WebRTC room"]
-    K --> L["Agent runs Grok realtime or STT + LLM + Inworld/Mistral TTS"]
-    L --> M["Agent meters credits and writes call session, transcript, and usage"]
+    I --> J["Browser joins the WebRTC room"]
+    J --> K["LiveKit dispatches SexyCall"]
+    J --> A1["Browser publishes the captured track"]
+    K --> L["Agent sees the caller, creates a call session, and starts the voice pipeline"]
+    L --> M["Agent meters credits and writes the final session, transcript, and usage"]
     M --> N["Client disconnects and refreshes credit balance"]
     M --> O["Supabase webhook requests analysis for eligible completed calls"]
     O --> P["Store structured Grok analysis"]
@@ -444,22 +488,28 @@ The token route accepts 20 call languages. It requires at least 1,000 credits;
 free users also have a five-minute lifetime call allowance. The current billed
 rate is 1,000 credits per minute.
 
-The call-token request has a 30-second deadline covering the response body;
-expiry aborts the request, shows a localized error, and releases the call button.
-The browser allows another 30 seconds for the initial LiveKit connection, including
-regional retries, after the call token is available. Connecting to the room
-clears the deadline. A deadline expiry or terminal connection error disconnects
-the room, shows a localized message, and resets the call controls so the user can
-try again with a fresh token. An unexpected disconnect after connection also
-resets the controls and refreshes credits; an intentional hangup does not show a
-connection error.
+For a selected character, the token uses the saved prompt, normalized model,
+and voice. Built-in voices use the character's `voice_id`. Cloned voices use
+`session_config.audioReferenceId` and must belong to the caller and match the
+model's provider. An unavailable saved voice returns 404. Language,
+temperature, and maximum output tokens come from the request for all calls.
+Calls without a selected character also use the submitted voice and model.
 
-In this audio-only wrapper, `LiveKitRoom.onError` after connection reports
-microphone acquisition or publishing failures. Every such error shows localized
-microphone guidance and disconnects the room, including publish timeouts,
-negotiation failures, and capture aborts without a recognized device error name.
-Microphone permission, missing-device, busy-device, and constraint errors show
-localized microphone guidance and disconnect the room, including after connection.
+The browser opens the microphone before requesting a token and prefers the
+saved audio input. Capture failures show localized guidance and a retry in the
+call panel. An unanswered permission request times out after 30 seconds, and a
+late capture is released.
+The call-token request has its own 30-second deadline covering the response
+body. The browser allows another 30 seconds to connect to LiveKit and publish
+the captured track, including regional retries. A deadline expiry or terminal
+connection error disconnects the room, shows a localized message, and resets
+the call controls so the user can try again with a fresh token. An unexpected
+disconnect after connection also resets the controls and refreshes credits.
+
+The in-call status reports when the microphone track ends or the device stops
+providing audio, and clears when the device or a replacement track recovers.
+Initial microphone publish failures show localized guidance and disconnect the
+room.
 
 The call page loads predefined character prompts with a session-scoped query for
 paid users so the creator can prefill a private copy. The page supplies only prompt
@@ -470,6 +520,10 @@ from `lib/characters.ts`, shared with the creator, to choose the requested
 nonempty localized prompt, English, then the default. It places the result in
 LiveKit token metadata.
 Custom characters and custom scenes require a paid account.
+
+The token route chooses the call opener with
+`getInitialInstruction(language, model)` from `apps/web/data/playground-state.ts`.
+Openers use the selected language and omit breathy markup for TTS pipeline models.
 
 Every call-token request captures the browser clock as `clientTime`, an ISO
 timestamp, and `timeZone`, an IANA zone such as `Europe/Rome`. The route validates
@@ -500,13 +554,26 @@ request; the agent makes one hybrid RPC call per search. Deploy the dual-scope
 agent before enabling the web metadata, with the RPC migration applied first.
 
 The setting applies when a call starts, across characters and devices. When
-off, the agent neither loads nor saves memories for that call. Stored memories
-remain until erased with the Profile page's delete action, which calls
-`DELETE /api/memories`. Memory controls live only on the Profile page.
-Account deletion also erases every memory row and its embedding across all
-character scopes. Both deletion paths use `lib/supabase/memories.ts` to filter
-by the authenticated user. A failed memory erasure blocks the account-deletion
-success response and is reported to Sentry.
+off, the agent neither loads nor saves memories for that call.
+
+At hang-up the agent queues the call's memory save in `memory_save_jobs`. The
+sexycall memory processor claims saves with `claim_memory_save_job`, one per
+user at a time in call order, and writes the memories after the call. A
+redialing caller can start before the last call's memories are saved.
+
+Stored memories remain until erased with the Profile page's delete action,
+which calls `DELETE /api/memories`. Memory controls live only on the Profile
+page. Account deletion also erases every memory row and its embedding across
+all character scopes. Both deletion paths use `lib/supabase/memories.ts` to
+filter by the authenticated user, and both first cancel the user's queued
+saves with `cancel_memory_saves`; the processor checks its lease before each
+write, so a running save stops too. "Delete all memories" records no erasure
+time, so a call still in progress, or one that queues its save just after
+the cancel, can still save memories afterwards. A failed memory erasure blocks the
+account-deletion success response and is reported to Sentry. A call that was
+running at an account erasure cannot restore its memories or transcript: the
+processor checks `call_session_erased` before each extraction and write, and
+a `call_sessions` trigger keeps that call's transcript empty.
 
 ### Call Setup
 
@@ -521,6 +588,13 @@ During a call the page shows the in-call view; when it ends it
 offers Call again and editing. The in-call timer starts when the agent first
 reports `listening`, `thinking` or `speaking`, which is when the SexyCall agent
 starts billing.
+
+Add `?record=1` to the call page URL to show the Record button on supported
+browsers. The button offers Voice only or Voice and video.
+`hooks/use-call-recording.ts` records in the browser: a stereo audio file (the
+user on the left, the character on the right) and, for video, a square video of
+the avatar, name and timer. A recording stops when the user stops it or the
+call ends. The ended view links the files for download. Nothing is uploaded.
 
 Paid users create, duplicate and edit characters in the creator: name, short
 description, personality (with starter examples) and voice. A name, a
@@ -570,13 +644,43 @@ call-session metadata. Selecting a built-in voice clears the saved reference.
 | Language          | 20 supported call languages; English fallback                                       |
 | Memory            | On by default for all accounts; saved Profile opt-out                               |
 
+### Call attempt diagnostics
+
+Every call, from the call page or a chat, sends one record to
+`POST /api/call-attempt`. `lib/call-attempt.ts` times the attempt from the
+caller's click and ends it once: when the character first speaks (the agent's
+`lk.agent.state` turns `speaking`), when a step fails, or when the caller hangs
+up or closes the page. The route adds the user ID, the browser, and the city,
+region, and country from Vercel's IP headers, then writes the record to the
+Axiom `vercel` dataset with `event == 'call_attempt'`. Without `AXIOM_TOKEN` it
+stores nothing.
+
+- `elapsedMs` holds milliseconds from the click to each step reached:
+  `micReady`, `token`, `signalConnected`, `connected`, `micPublished`,
+  `agentJoined`, and `firstSpeech`. Chat calls publish the microphone after
+  the agent joins.
+- `outcome` is `spoke`, `failed`, or `abandoned`; `reached` is the last step,
+  and `reason` says why it stopped, such as `mic_denied`, `http_402`,
+  `timeout`, a LiveKit connection reason like `ServerUnreachable`,
+  `agent_left`, or `disconnected_<DisconnectReason>`.
+- `network` holds the LiveKit region, the ICE route (`udp`, `tcp`, or
+  `relay-<protocol>` through TURN) and its round trip, reconnects, and the
+  browser's network estimate where Chromium provides one. The route comes
+  from the published microphone's stats, so an attempt that fails before the
+  microphone publishes has none. Chat calls publish it only after the agent
+  accepts, so a missing worker leaves no route.
+
+`room` matches the token route's Sentry log, the "Call agent did not join"
+warning, and the agent's records in the Axiom `livekit-agent` dataset. See
+[call attempt queries](./scripts/README.md#investigate-call-attempts).
+
 ### Call transcript analysis
 
 Completed calls of at least 120 seconds with a transcript are analysed by Grok
 and stored as one `call_session_analysis` row per session. Analysis is
-**asynchronous and best-effort**: nothing in the call UX waits on it, and
-results typically land minutes after the call, bounded by xAI batch processing
-time plus the cron interval.
+**asynchronous and best-effort**. The call experience continues independently
+of analysis. Results typically land minutes after the call, depending on xAI
+batch processing and the next scheduled run.
 
 Flow:
 
@@ -588,10 +692,10 @@ Flow:
    transcript, no existing analysis row) and inserts a `pending` row into
    `call_analysis_queue`, returning `202 { queued: true }`. Duplicate
    deliveries are no-ops thanks to the primary key on `session_id`.
-3. The Vercel cron `GET /api/call-sessions/analyze/batch` (every 15 minutes,
-   `CRON_SECRET`) first reconciles in-flight xAI batches, writing
-   `call_session_analysis` rows for settled ones, then coalesces pending rows
-   (up to 200) into a single new [xAI Batch API](https://docs.x.ai/developers/advanced-api-usage/batch-api)
+3. The `call-analysis-batch` Vercel schedule calls
+   `GET /api/call-sessions/analyze/batch`. The handler reconciles in-flight
+   xAI batches, writes `call_session_analysis` rows for settled ones, and
+   coalesces up to 200 pending rows into one [xAI Batch API](https://docs.x.ai/developers/advanced-api-usage/batch-api)
    request and waits up to a few minutes for it before handing off to the next
    run. Rows are claimed (`submitted`, no batch id yet) with a
    compare-and-set on `status = 'pending'` _before_ the paid xAI call, so
@@ -600,14 +704,24 @@ Flow:
    dies or fails between the claim and that write, the claim is left alone and
    parked as `failed` after 15 minutes (never resubmitted, since the batch may
    already be billed), with the batch id in the Sentry error when it is known.
-4. Failed requests never persist an analysis row. Retryable failures return to
-   `pending` for up to 3 submissions, then park as `failed` with `last_error`.
-   The analysis scripts count their failures in the same `attempts` column and
-   skip parked sessions; `backfill-call-analysis --retry-failed` reprocesses
-   them. Each in-flight batch is reconciled in isolation
-   (one unreadable batch id is reported to Sentry and skipped, not fatal), and
-   a batch that has not settled after 48 hours is abandoned: its rows return
-   to `pending` under the same attempt limit.
+4. The drain saves analyses only on success. `attempts` counts batches xAI
+   accepted. The drain returns retryable failures to `pending` until the
+   third submission, then marks them `failed` and records
+   the reason in `last_error`. It marks empty transcripts as `failed` before
+   submission and stops retrying as soon as xAI returns a recognized batch
+   refusal. The drain log counts these in `emptyTranscripts` and `refused`.
+   Other failures that stop automatic retries are reported to Sentry as
+   `Call analysis sessions parked as failed`, with session IDs and errors.
+   A batch failure only updates rows still submitted to that batch.
+
+   The [analysis scripts](./scripts/README.md#investigate-failed-analyses)
+   skip recognized refusals and sessions that failed three attempts by
+   default. A successful backfill marks an existing queue row `completed`.
+
+   The drain checks each in-flight batch separately. It reports unreadable
+   batches to Sentry and continues. If a batch is still in flight after
+   48 hours, the drain returns its rows to `pending` if they have attempts
+   left.
 
 Shared code: prompt, schema and row mapping in `apps/web/lib/ai/analyze-call.ts`,
 the Batch API client in `apps/web/lib/ai/xai-batch.ts`, and the call-analysis
@@ -619,7 +733,10 @@ scripts import the same modules, so every path writes identical rows.
 
 ### Core PostgreSQL Tables
 
-- `profiles` stores application users linked to Supabase Auth.
+- `profiles` stores application users linked to Supabase Auth. `username` holds
+  the sign-up email, so profile reads are owner-only. Anonymous roles have no
+  table privileges. Owners can update only `avatar_url`; profile creation and
+  Stripe customer links are managed by trusted server code.
 - `voices` stores catalog voices for speech generation and calls, including the
   shared cloned-audio row used by legacy foreign keys.
 - `audio_references` stores owned saved voices, provider IDs, locales, and preview
@@ -640,7 +757,8 @@ scripts import the same modules, so every path writes identical rows.
   `call_session_analytics` stores aggregate analysis runs;
   `call_analysis_queue` tracks pending and in-flight xAI batch analyses.
 - `agent_memories` stores pgvector-backed, per-user call memories with hybrid
-  semantic and keyword retrieval.
+  semantic and keyword retrieval; `memory_save_jobs` queues each call's
+  memory save for the sexycall memory processor.
 
 See `apps/web/supabase/migrations/` and
 `apps/web/lib/supabase/types.d.ts` for the complete schema.
@@ -650,8 +768,8 @@ See `apps/web/supabase/migrations/` and
 - Browser and session-authenticated server code use
   `apps/web/lib/supabase/server.ts` or the browser client and rely on RLS.
 - Trusted server routes use `createAdminClient()` only when a service identity
-  must access another user's rows, such as resolving an API key owner or a
-  protected character prompt.
+  must access another user's rows, such as resolving an API key owner, the user
+  behind a Stripe customer, or a protected character prompt.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is safe for the browser.
   `SUPABASE_SECRET_KEY` bypasses RLS and must remain server-only.
 
@@ -705,13 +823,18 @@ The action's `finally` releases its reservation and block after cleanup succeeds
 or fails; token checks prevent stale requests from releasing another request's
 block.
 
+After the commit, account deletion deletes the user's generated audio from R2. External API audio (`usage.sourceType` is
+`api_tts`) lives in `R2_SPEECH_API_BUCKET_NAME`. Other audio lives in
+`R2_BUCKET_NAME`, and its dashboard cache entries are evicted after deletion.
+
 Auth users remain able to sign in and check out after deletion finishes.
 Inactive profiles removed by the retention script are restored on dashboard
 return through `ensureUserApplicationState`. Billing recovery does not restore
 deleted files or characters.
 
-Account deletion clears `call_sessions.transcript` and revokes every owned API
-key through `lib/supabase/api-keys.ts`. Call-session metering fields and immutable
+Account deletion clears `call_sessions.transcript`, erases the user's feedback,
+and revokes every owned API key through `lib/supabase/api-keys.ts`.
+Call-session metering fields and immutable
 `usage_events` remain available for billing and provider-cost reporting through
 `lib/usage-costs.ts`. API-key rows remain as audit references; setting
 `is_active = false` prevents them from authenticating external API requests.
@@ -785,6 +908,32 @@ query retries. Direct browser reads remain single-attempt. The proxy's
 is best-effort. Read, Auth lookup, and restoration failures are reported to
 Sentry without blocking a claims-authenticated dashboard request.
 
+### Stripe webhooks
+
+`POST /api/stripe/webhook` grants credits for top-ups and subscription payments
+and syncs subscription status to Redis. It returns 400 for a missing or invalid
+signature and 500 when a handled event fails, so Stripe retries the delivery.
+A paid event with an unknown price ID or customer counts as a failure because
+it granted no credits. A top-up session without the expected metadata is
+reported and acknowledged, since a retry cannot repair it. Ignored event types
+return 200. Each failure is reported to Sentry once.
+
+The `grant_purchased_credits` database function records the credit transaction
+and adds its credits in one transaction, so a failed balance update leaves no
+row behind to block the retry. It grants nothing for a payment intent
+(`credit_transactions.reference_id`) that is already recorded, so a retried
+event cannot grant twice.
+
+### Credit purchase information
+
+Paid credit validity and subscription renewal terms are defined in
+`apps/web/policies/terms.mdx`. Localized purchase questions live in the
+`landing.faq` message group `pricingAndAccess`. Both the landing FAQ and
+`CreditsFaq` on the credits page render that group. `FaqGroupAccordion` renders
+the individual questions for both `CreditsFaq` and `CallFaq`. `PricingCards` shows the
+billing commitment for the selected mode and displays the regular renewal
+price alongside an introductory monthly price.
+
 ### Credit balance sync
 
 `CreditsSection` displays the stored balance through `useCreditsQuery` and its
@@ -848,6 +997,10 @@ TTL. Cache hits return the existing URL and consume zero credits.
 - Paid and free dashboard TTS outputs use separate R2 path prefixes.
 - `/api/v1/speech` bypasses this cache and always generates fresh audio.
 
+The Redis key of each entry is the output's main-bucket R2 key, stored as
+`audio_files.storage_key`. History and account deletion evict entries through
+`apps/web/lib/redis/audio-url-cache.ts`.
+
 External API rate limiting uses an Upstash token bucket with a capacity and
 refill rate of 60 requests per minute per API key hash.
 
@@ -865,7 +1018,7 @@ apps/
 │   │   ├── generate-voice/            # Dashboard TTS
 │   │   ├── clone-voice/               # Dashboard voice cloning
 │   │   ├── call-token/                # LiveKit token and agent dispatch
-│   │   ├── call-sessions/analyze/     # Webhook enqueue + batch drain cron
+│   │   ├── call-sessions/analyze/     # Webhook enqueue and scheduled batch drain
 │   │   ├── characters/                # Custom character CRUD
 │   │   ├── memories/                  # User memory erasure
 │   │   ├── api-keys/                  # External API key management

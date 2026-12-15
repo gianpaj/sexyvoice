@@ -1,12 +1,10 @@
 import { captureException } from '@sentry/nextjs';
 import { cache } from 'react';
 
+import { RETIRED_TTS_MODELS_FILTER } from '@/lib/tts/models';
 import { SUBSCRIPTION_BONUS_MULTIPLIER } from '../stripe/pricing';
 import { createAdminClient } from './admin';
-import {
-  FREE_USER_CALL_LIMIT_SECONDS,
-  MAX_FREE_GENERATIONS,
-} from './constants';
+import { FREE_USER_CALL_LIMIT_SECONDS } from './constants';
 import { createClient } from './server';
 
 // Types for usage event tracking
@@ -27,6 +25,34 @@ export async function getCallVoices() {
     .eq('is_public', true)
     .order('sort_order')
     .order('name');
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * A built-in call voice of one provider, by name or ID. Names repeat across
+ * providers and features, and the cloned-voice placeholder is not a call
+ * voice, so both filters apply.
+ */
+export async function getCallVoice(
+  voice: string | { id: string },
+  provider: string,
+) {
+  const supabase = await createClient();
+  const query = supabase
+    .from('voices')
+    .select('id, name')
+    .eq('feature', 'call')
+    .eq('is_public', true)
+    .eq('model', provider);
+  const { data, error } = await (typeof voice === 'string'
+    ? query.eq('name', voice)
+    : query.eq('id', voice.id)
+  )
+    .order('created_at')
+    .order('id')
+    .limit(1)
+    .maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -88,7 +114,7 @@ export async function getUserCallCharacters(userId: string) {
     )
     .eq('is_public', false)
     .eq('user_id', userId)
-    .order('sort_order');
+    .order('created_at', { ascending: false, nullsFirst: false });
   if (error) throw error;
   return data;
 }
@@ -105,10 +131,10 @@ export async function countUserCallCharacters(userId: string): Promise<number> {
   return count ?? 0;
 }
 
-// ─── Prompts (admin — for call-token resolution) ───
+// ─── Characters (admin — for call-token resolution) ───
 
 /**
- * Resolve the prompt for a character by character ID.
+ * Load a character's prompt and voice settings for its call token.
  * Uses admin client to bypass RLS (reads predefined prompt text server-side).
  */
 export async function resolveCharacterPrompt(characterId: string) {
@@ -117,8 +143,7 @@ export async function resolveCharacterPrompt(characterId: string) {
     .from('characters')
     .select(
       `
-      id, is_public, user_id, voice_id,
-      voices ( id, name ),
+      id, is_public, user_id, voice_id, session_config,
       prompts ( prompt, localized_prompts )
     `,
     )
@@ -203,46 +228,20 @@ function toCreditDebitError(error: unknown): unknown {
   });
 }
 
-/**
- * Voice names repeat across models (the same Gemini identity exists as
- * `gpro`, `gpro31`, and `gpro38` rows), so pass `models` whenever the caller
- * knows the model. Without it the oldest matching row wins, which keeps
- * existing name-only callers on the voice they resolved before newer rows
- * were added. Equal timestamps are ordered by ID for a stable result.
- */
-export async function getVoiceIdByName(
-  voiceName: string,
-  isPublic = true,
-  models?: readonly string[],
-): Promise<{ id: string; name: string; language: string; model: string }> {
-  const supabase = await createClient();
-  let query = supabase
-    .from('voices')
-    .select('id, name, language, model')
-    .eq('name', voiceName)
-    .eq('is_public', isPublic);
-  if (models) query = query.in('model', [...models]);
-  const { data, error } = await query
-    .order('created_at', { ascending: true })
-    .order('id', { ascending: true })
-    .limit(1)
-    .single();
-
-  if (error) throw error;
-
-  return data;
-}
-
 export async function getVoiceById(
   voiceId: string,
-): Promise<{ id: string; name: string; language: string; model: string }> {
+): Promise<Pick<
+  Tables<'voices'>,
+  'id' | 'name' | 'language' | 'model'
+> | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('voices')
     .select('id, name, language, model')
+    .not('model', 'in', RETIRED_TTS_MODELS_FILTER)
     .eq('id', voiceId)
     .eq('is_public', true)
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
 
@@ -329,26 +328,65 @@ export async function saveAudioFile({
   duration: string;
   credits_used: number;
   usage?: Record<string, string | number | boolean>;
-}) {
-  const supabase = await createClient();
+}): Promise<string | undefined> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('audio_files')
+      .insert({
+        credits_used,
+        duration: Number.parseFloat(duration),
+        is_public: isPublic,
+        model,
+        prediction_id: predictionId,
+        storage_key: filename,
+        text_content: text,
+        url,
+        usage,
+        user_id: userId,
+        voice_id: voiceId,
+      })
+      .select('id')
+      .single();
+    if (error) throw error;
+    return data?.id;
+  } catch (error) {
+    captureException(error, {
+      extra: { context: 'saveAudioFile', model, voiceId },
+      user: { id: userId },
+    });
+  }
+}
 
-  return supabase
-    .from('audio_files')
-    .insert({
-      credits_used,
-      duration: Number.parseFloat(duration),
-      is_public: isPublic,
-      model,
-      prediction_id: predictionId,
-      storage_key: filename,
-      text_content: text,
-      url,
-      usage,
-      user_id: userId,
-      voice_id: voiceId,
-    })
-    .select('id')
-    .single();
+export async function getActiveOwnedAudioFileId({
+  filename,
+  url,
+  userId,
+}: {
+  filename: string;
+  url: string;
+  userId: string;
+}): Promise<string | undefined> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('audio_files')
+      .select('id')
+      .eq('storage_key', filename)
+      .eq('url', url)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .order('created_at', { ascending: false, nullsFirst: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.id;
+  } catch (error) {
+    captureException(error, {
+      extra: { context: 'getActiveOwnedAudioFileId' },
+      user: { id: userId },
+    });
+  }
 }
 
 /**
@@ -424,7 +462,8 @@ export const getUserByIdWithError = async (userId: string) => {
 };
 
 export const getUserIdByStripeCustomerId = async (customerId: string) => {
-  const supabase = await createClient();
+  // Stripe webhooks have no user session; profile reads are owner-only.
+  const supabase = createAdminClient();
 
   const { data } = await supabase
     .from('profiles')
@@ -437,9 +476,8 @@ export const getUserIdByStripeCustomerId = async (customerId: string) => {
 
 /**
  * Non-blocking duplicate-credit guard. Lookup failures are logged and treated
- * as "no prior credit" because `unique_reference_topup_idx` and
- * `unique_reference_purchase_idx` reject duplicate inserts (see
- * `isCreditTransactionReferenceConflict`).
+ * as "no prior credit" because `grant_purchased_credits` grants nothing for a
+ * payment that is already recorded.
  */
 const findCreditTransactionByReference = async (
   supabase: ReturnType<typeof createAdminClient>,
@@ -503,30 +541,25 @@ export const insertSubscriptionCreditTransaction = async (
   const isFirstSubscription =
     !existingSubscriptions || existingSubscriptions.length === 0;
 
-  // Insert the transaction with reference_id (payment_intent)
-  const { error } = await supabase.from('credit_transactions').insert({
-    amount: creditAmount,
-    description: `Subscription payment - $${dollarAmount} (includes ${Math.round((SUBSCRIPTION_BONUS_MULTIPLIER - 1) * 100)}% bonus)`,
-    metadata: {
-      dollarAmount,
-      isFirstSubscription,
+  // Record the payment (reference_id = payment_intent) and add its credits in
+  // one database transaction
+  const { data: granted, error } = await supabase.rpc(
+    'grant_purchased_credits',
+    {
+      p_amount: creditAmount,
+      p_description: `Subscription payment - $${dollarAmount} (includes ${Math.round((SUBSCRIPTION_BONUS_MULTIPLIER - 1) * 100)}% bonus)`,
+      p_metadata: {
+        dollarAmount,
+        isFirstSubscription,
+      },
+      p_reference_id: paymentIntentId,
+      p_subscription_id: subscriptionId,
+      p_type: 'purchase',
+      p_user_id: userId,
     },
-    reference_id: paymentIntentId,
-    subscription_id: subscriptionId,
-    type: 'purchase',
-    user_id: userId,
-  });
+  );
 
   if (error) {
-    if (isCreditTransactionReferenceConflict(error)) {
-      console.log('Subscription transaction already exists', {
-        paymentIntentId,
-        subscriptionId,
-        userId,
-      });
-      return;
-    }
-
     console.error('Error inserting subscription transaction:', {
       error: error.message,
       paymentIntentId,
@@ -536,8 +569,13 @@ export const insertSubscriptionCreditTransaction = async (
     throw error;
   }
 
-  // Update user's credit balance using the database function
-  await updateUserCredits(userId, creditAmount);
+  if (!granted) {
+    console.log('Subscription transaction already exists', {
+      paymentIntentId,
+      subscriptionId,
+      userId,
+    });
+  }
 };
 
 export const insertTopupCreditTransaction = async (
@@ -576,48 +614,34 @@ export const insertTopupCreditTransaction = async (
 
   const isFirstTopup = !existingTopup || existingTopup.length === 0;
 
-  // Insert the transaction
-  const { error } = await supabase.from('credit_transactions').insert({
-    amount: creditAmount,
-    description: `Credit top-up - $${dollarAmount}`,
-    metadata: {
-      dollarAmount,
-      isFirstTopup,
-      packageId,
-      ...(promo && { promo }),
+  // Record the payment and add its credits in one database transaction
+  const { data: granted, error } = await supabase.rpc(
+    'grant_purchased_credits',
+    {
+      p_amount: creditAmount,
+      p_description: `Credit top-up - $${dollarAmount}`,
+      p_metadata: {
+        dollarAmount,
+        isFirstTopup,
+        packageId,
+        ...(promo && { promo }),
+      },
+      p_reference_id: paymentIntentId,
+      p_type: 'topup',
+      p_user_id: userId,
     },
-    reference_id: paymentIntentId,
-    type: 'topup',
-    user_id: userId,
-  });
+  );
 
   if (error) {
-    if (isCreditTransactionReferenceConflict(error)) {
-      console.log('Topup transaction already exists', {
-        paymentIntentId,
-        userId,
-      });
-      return;
-    }
-
     throw error;
   }
 
-  // Update user's credit balance using the database function
-  await updateUserCredits(userId, creditAmount);
-};
-
-export const isCreditTransactionReferenceConflict = (error: {
-  code?: string;
-  details?: string;
-  message?: string;
-}): boolean => {
-  const conflictContext = `${error.message ?? ''} ${error.details ?? ''}`;
-
-  return (
-    error.code === '23505' &&
-    /unique_reference|reference_id/i.test(conflictContext)
-  );
+  if (!granted) {
+    console.log('Topup transaction already exists', {
+      paymentIntentId,
+      userId,
+    });
+  }
 };
 
 const updateUserCredits = async (userId: string, creditAmount: number) => {
@@ -641,7 +665,8 @@ export const hasUserPaid = cache(async (userId: string): Promise<boolean> => {
       .from('credit_transactions')
       .select('type')
       .eq('user_id', userId)
-      .in('type', ['purchase', 'topup']);
+      .in('type', ['purchase', 'topup'])
+      .limit(1);
 
   if (nonFreemiumError) {
     throw nonFreemiumError;
@@ -733,16 +758,26 @@ export async function getCreditsAdmin(userId: string): Promise<number> {
   return data?.amount ?? 0;
 }
 
-/** Admin variant of {@link getVoiceIdByName}; same model scoping rules. */
+/**
+ * Voice names repeat across models (the same Gemini identity exists as
+ * `gpro`, `gpro31`, and `gpro38` rows), so pass `models` whenever the caller
+ * knows the model. Without it the oldest matching row wins, which keeps
+ * existing name-only callers on the voice they resolved before newer rows
+ * were added. Equal timestamps are ordered by ID for a stable result.
+ */
 export async function getVoiceIdByNameAdmin(
   voiceName: string,
   isPublic = true,
   models?: readonly string[],
-): Promise<{ id: string; name: string; language: string; model: string }> {
+): Promise<Pick<
+  Tables<'voices'>,
+  'id' | 'name' | 'language' | 'model'
+> | null> {
   const admin = createAdminClient();
   let query = admin
     .from('voices')
     .select('id, name, language, model')
+    .not('model', 'in', RETIRED_TTS_MODELS_FILTER)
     .eq('name', voiceName)
     .eq('is_public', isPublic);
   if (models) query = query.in('model', [...models]);
@@ -750,7 +785,7 @@ export async function getVoiceIdByNameAdmin(
     .order('created_at', { ascending: true })
     .order('id', { ascending: true })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
 
@@ -760,15 +795,19 @@ export async function getVoiceIdByNameAdmin(
 export async function getVoiceByIdAdmin(
   voiceId: string,
   isPublic = true,
-): Promise<{ id: string; name: string; language: string; model: string }> {
+): Promise<Pick<
+  Tables<'voices'>,
+  'id' | 'name' | 'language' | 'model'
+> | null> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from('voices')
     .select('id, name, language, model')
+    .not('model', 'in', RETIRED_TTS_MODELS_FILTER)
     .eq('id', voiceId)
     .eq('feature', 'tts')
     .eq('is_public', isPublic)
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
 
@@ -860,22 +899,3 @@ export async function hasUserPaidAdmin(userId: string): Promise<boolean> {
 
   return (data?.length ?? 0) > 0;
 }
-
-export const isFreemiumUserOverLimit = async (
-  userId: string,
-): Promise<boolean> => {
-  const supabase = await createClient();
-  // TODO: use redis instead
-  // If the user is a freemium user, count their voice model 'gpro' audio files.
-  const { count, error } = await supabase
-    .from('audio_files')
-    .select('id, voices!inner(model)', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('voices.model', 'gpro');
-
-  if (error) {
-    throw error;
-  }
-
-  return (count ?? 0) >= MAX_FREE_GENERATIONS;
-};

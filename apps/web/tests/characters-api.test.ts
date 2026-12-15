@@ -272,15 +272,18 @@ vi.mock('@/lib/supabase/queries', () => ({
   countUserCallCharacters: vi.fn(async () => mockCustomCharacterCount),
   // Re-export other functions that might be imported
   getCredits: vi.fn(),
-  getVoiceIdByName: vi.fn(async (name: string, _isPublic: boolean) => {
-    if (!mockVoiceExists) throw new Error('Voice not found');
-    return {
-      id: '76071f55-b9d5-4852-a96e-dbadb7b93e9e',
-      language: 'multiple',
-      model: 'xai',
-      name,
-    };
-  }),
+  // One built-in voice per provider, all named by the request.
+  getCallVoice: vi.fn(async (name: string, provider: string) =>
+    mockVoiceExists
+      ? {
+          id:
+            provider === 'inworld'
+              ? 'ad3a1b5e-0d4c-4a59-9b3e-6b2d0f5e8c71'
+              : '76071f55-b9d5-4852-a96e-dbadb7b93e9e',
+          name,
+        }
+      : null,
+  ),
   hasUserPaid: vi.fn(async () => mockHasUserPaid),
   isFreeUserOverCallLimit: vi.fn(),
   resolveCharacterPrompt: vi.fn(),
@@ -297,7 +300,7 @@ vi.mock('@/lib/supabase/queries', () => ({
 import { DELETE, POST } from '@/app/api/characters/route';
 import {
   countUserCallCharacters,
-  getVoiceIdByName,
+  getCallVoice,
   hasUserPaid,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
@@ -411,6 +414,24 @@ describe('/api/characters', () => {
       }
     },
   );
+
+  it('saves a built-in Inworld voice as its own voices row', async () => {
+    const body = validCreateBody({
+      voiceName: 'Ashley',
+      sessionConfig: {
+        ...validCreateBody().sessionConfig,
+        model: 'inworld-tts',
+        voice: 'Ashley',
+      },
+    });
+    const response = await POST(makeRequest(body));
+    expect(response.status).toBe(201);
+    expect(getCallVoice).toHaveBeenCalledWith('Ashley', 'inworld');
+    expect(insertedCharacters[0]).toMatchObject({
+      voice_id: 'ad3a1b5e-0d4c-4a59-9b3e-6b2d0f5e8c71',
+      session_config: { model: 'inworld-tts', voice: 'Ashley' },
+    });
+  });
 
   // ─── Authentication ────────────────────────────────────────────────
   describe('authentication', () => {
@@ -757,6 +778,6 @@ describe.each([
     expect(from).not.toHaveBeenCalled();
     expect(hasUserPaid).not.toHaveBeenCalled();
     expect(countUserCallCharacters).not.toHaveBeenCalled();
-    expect(getVoiceIdByName).not.toHaveBeenCalled();
+    expect(getCallVoice).not.toHaveBeenCalled();
   });
 });

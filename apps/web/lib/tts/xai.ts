@@ -1,20 +1,3 @@
-import { isTransientProviderFailure } from '@/lib/provider-errors';
-
-export function isTransientXaiTtsFailure(error: unknown): boolean {
-  if (error instanceof TypeError) {
-    const cause: unknown = error.cause;
-    if (
-      Error.isError(cause) &&
-      'code' in cause &&
-      cause.code === 'UND_ERR_HEADERS_TIMEOUT'
-    ) {
-      return true;
-    }
-  }
-
-  return isTransientProviderFailure(error);
-}
-
 export type XaiTtsCodec = 'mp3' | 'wav';
 
 export interface GenerateXaiTtsInput {
@@ -160,11 +143,14 @@ export async function generateXaiTts({
   if (!response.ok) {
     const responseText = await response.text();
 
-    throw new Error(
-      `xAI TTS request failed with status ${response.status}: ${responseText}`,
-      {
-        cause: 'XAI_TTS_ERROR',
-      },
+    throw Object.assign(
+      new Error(
+        `xAI TTS request failed with status ${response.status}: ${responseText}`,
+        {
+          cause: 'XAI_TTS_ERROR',
+        },
+      ),
+      { status: response.status },
     );
   }
 

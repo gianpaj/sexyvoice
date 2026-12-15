@@ -40,10 +40,11 @@ export async function GET(
     const audio = inworld
       ? await getInworldVoiceSample(reference.voice_id)
       : Buffer.from(
-          await getMistralClient().audio.voices.getSampleAudio({
-            voiceId: reference.voice_id,
-          }),
-          'base64',
+          await new Response(
+            await getMistralClient().audio.voices.getSampleAudio({
+              voiceId: reference.voice_id,
+            }),
+          ).arrayBuffer(),
         );
     return new NextResponse(new Uint8Array(audio), {
       headers: {

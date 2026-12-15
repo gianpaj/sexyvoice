@@ -1,5 +1,4 @@
-import { defaultSessionConfig } from '@/data/default-config';
-import { ModelId } from '@/data/models';
+import { DEFAULT_MODEL_ID, ModelId, type ModelIdValue } from '@/data/models';
 import type { Preset } from '@/data/presets';
 import type { SessionConfig } from '@/data/session-config';
 import type { CallCloneProvider } from '@/lib/clone/call-voice-config';
@@ -9,10 +8,30 @@ export type SavedCallVoice = Pick<
   'id' | 'name' | 'locale' | 'provider'
 >;
 
-export function callVoiceProvider(model: string): CallCloneProvider | null {
+/**
+ * Who speaks a call voice. Built-in voices are public `voices` rows whose
+ * `model` names the provider; saved voices are `audio_references` rows.
+ */
+export type CallVoiceProvider = 'xai' | CallCloneProvider;
+
+export function callVoiceProvider(model: string): CallVoiceProvider {
   if (model === ModelId.MISTRAL_TTS) return 'mistral';
   if (model === ModelId.INWORLD_TTS) return 'inworld';
-  return null;
+  return 'xai';
+}
+
+/** The call model that speaks a provider's voices. */
+export function callModel(provider: string): ModelIdValue {
+  if (provider === 'mistral') return ModelId.MISTRAL_TTS;
+  if (provider === 'inworld') return ModelId.INWORLD_TTS;
+  return DEFAULT_MODEL_ID;
+}
+
+/** A voice a character can use: saved by reference ID, built-in by name. */
+interface CallVoiceChoice {
+  name: string;
+  provider: string;
+  savedId?: string;
 }
 
 /** Names of the characters that use each saved voice, by voice ID. */
@@ -40,12 +59,16 @@ export const CLONED_VOICE_ID = '420c4014-7d6d-44ef-b87d-962a3124a170';
  * so it cannot call.
  */
 function savedVoiceMissing(
-  config: Pick<SessionConfig, 'audioReferenceId'>,
-  savedVoices: Pick<SavedCallVoice, 'id'>[],
+  config: Pick<SessionConfig, 'audioReferenceId' | 'model'>,
+  savedVoices: Pick<SavedCallVoice, 'id' | 'provider'>[],
 ) {
   return (
     Boolean(config.audioReferenceId) &&
-    !savedVoices.some(({ id }) => id === config.audioReferenceId)
+    !savedVoices.some(
+      ({ id, provider }) =>
+        id === config.audioReferenceId &&
+        provider === callVoiceProvider(config.model),
+    )
   );
 }
 
@@ -56,7 +79,7 @@ function savedVoiceMissing(
 export function callReadiness(
   preset: Pick<Preset, 'isPublic' | 'sessionConfig'>,
   instructions: string,
-  savedVoices: Pick<SavedCallVoice, 'id'>[],
+  savedVoices: Pick<SavedCallVoice, 'id' | 'provider'>[],
 ) {
   const voiceMissing = savedVoiceMissing(preset.sessionConfig, savedVoices);
   // Public characters keep their prompts on the server.
@@ -68,27 +91,46 @@ export function callReadiness(
   };
 }
 
+/**
+ * Inworld calls share a thread with text chat, so an Inworld character that
+ * can call can also chat. The Call page, its panel, and the chat routes all
+ * use this rule.
+ */
+export function canChat(
+  preset: Pick<Preset, 'instructions' | 'isPublic' | 'sessionConfig'>,
+  savedVoices: Pick<SavedCallVoice, 'id' | 'provider'>[],
+) {
+  return (
+    preset.sessionConfig.model === ModelId.INWORLD_TTS &&
+    callReadiness(preset, preset.instructions, savedVoices).canCall
+  );
+}
+
 /** Owner-checked proxy for a saved voice's reference audio. */
 export const savedVoiceSampleUrl = (id: string) =>
   `/api/audio-references/${id}/sample`;
 
-/**
- * Points a session config at a voice. Saved voices are provider profiles named
- * by their reference ID; built-in voices clear the reference and the model.
- */
+/** Points a session config at a voice. Its provider sets the model. */
 export function withCallVoice(
   config: SessionConfig,
-  voice: { name: string; savedId?: string; provider?: string },
+  voice: CallVoiceChoice,
 ): SessionConfig {
-  let model = defaultSessionConfig.model;
-  if (voice.savedId) {
-    model =
-      voice.provider === 'inworld' ? ModelId.INWORLD_TTS : ModelId.MISTRAL_TTS;
-  }
   return {
     ...config,
     audioReferenceId: voice.savedId,
-    model,
+    model: callModel(voice.provider),
     voice: voice.name,
   };
+}
+
+/** Whether a session config uses this voice. */
+export function usesCallVoice(
+  config: Pick<SessionConfig, 'audioReferenceId' | 'model' | 'voice'>,
+  voice: CallVoiceChoice,
+) {
+  return voice.savedId
+    ? config.audioReferenceId === voice.savedId
+    : !config.audioReferenceId &&
+        config.voice === voice.name &&
+        config.model === callModel(voice.provider);
 }

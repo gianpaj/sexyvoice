@@ -1,4 +1,4 @@
-import { FinishReason } from '@google/genai';
+import { FinishReason, type GenerateContentResponse } from '@google/genai';
 
 export type GeminiTtsResponseOutcome =
   | 'content_blocked'
@@ -67,4 +67,22 @@ export function classifyGeminiTtsResponse({
   }
 
   return 'unexpected';
+}
+
+export function readGeminiTtsResponse(
+  response: GenerateContentResponse | null,
+) {
+  const blockReason = response?.promptFeedback?.blockReason;
+  const finishReason = response?.candidates?.[0]?.finishReason;
+  // A candidate can have a text part before its audio.
+  const part = response?.candidates
+    ?.flatMap((candidate) => candidate.content?.parts ?? [])
+    .find((part) => part.inlineData?.data);
+  const { data, mimeType } = part?.inlineData ?? {};
+  const outcome = classifyGeminiTtsResponse({
+    blockReason,
+    finishReason,
+    hasAudio: Boolean(data && mimeType),
+  });
+  return { blockReason, data, finishReason, mimeType, outcome };
 }

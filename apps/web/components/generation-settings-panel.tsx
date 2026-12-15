@@ -23,11 +23,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type {
-  GenerationSettings,
-  StreamMode,
-} from '@/hooks/use-generation-settings';
-import { GEMINI_STREAMING_ENABLED } from '@/lib/ai';
+import type { GenerationSettings } from '@/hooks/use-generation-settings';
 import { getTtsProvider } from '@/lib/utils';
 
 interface GenerationSettingsPanelProps {
@@ -37,8 +33,6 @@ interface GenerationSettingsPanelProps {
   settings: GenerationSettings;
   updateSettings: (patch: Partial<GenerationSettings>) => void;
 }
-
-const STREAM_MODES: StreamMode[] = ['auto', 'on', 'off'];
 
 /**
  * Wraps a block of premium-only controls: for free users it dims and disables
@@ -91,7 +85,7 @@ function SettingRow({
   return (
     <div className="space-y-2">
       <div>
-        <p className="font-medium text-sm">{title}</p>
+        <p className="text-sm font-medium">{title}</p>
         <p className="text-muted-foreground text-xs">{description}</p>
       </div>
       {children}
@@ -148,7 +142,7 @@ function DraftSlider({
         step={step}
         value={[position]}
       />
-      <span className="w-16 text-right text-muted-foreground text-xs tabular-nums">
+      <span className="text-muted-foreground w-16 text-right text-xs tabular-nums">
         {readout}
       </span>
     </div>
@@ -167,7 +161,6 @@ export function GenerationSettingsPanel({
   const provider = getTtsProvider(selectedVoice?.model);
   const isGeminiVoice = provider === 'gemini';
   const isGrokVoice = provider === 'grok';
-  const isGemini31 = selectedVoice?.model === 'gpro31';
   const upgradeTooltip = t('upgradeToUnlock');
 
   const hasAnySettings = isGeminiVoice || isGrokVoice;
@@ -178,13 +171,6 @@ export function GenerationSettingsPanel({
   if (isGeminiVoice) {
     if (settings.seed !== null) activeCount += 1;
     if (settings.temperature !== null) activeCount += 1;
-    if (
-      isGemini31 &&
-      GEMINI_STREAMING_ENABLED &&
-      settings.streamMode !== 'auto'
-    ) {
-      activeCount += 1;
-    }
   } else if (isGrokVoice && settings.speed !== null) {
     activeCount += 1;
   }
@@ -204,7 +190,7 @@ export function GenerationSettingsPanel({
             <>
               <span
                 aria-hidden="true"
-                className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-medium text-[10px] text-primary-foreground tabular-nums shadow-sm"
+                className="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-medium tabular-nums shadow-sm"
               >
                 {activeCount}
               </span>
@@ -291,33 +277,6 @@ export function GenerationSettingsPanel({
                   />
                 </SettingRow>
               </PremiumField>
-
-              {/* Streaming is a hotfix-disabled feature (GEMINI_STREAMING_ENABLED).
-                  Hide the override while it's off so we don't show a control
-                  that can't do anything; it returns when streaming is re-enabled. */}
-              {isGemini31 && GEMINI_STREAMING_ENABLED && (
-                <SettingRow
-                  description={t('streaming.description')}
-                  title={t('streaming.label')}
-                >
-                  <div className="grid grid-cols-3 gap-2">
-                    {STREAM_MODES.map((mode) => (
-                      <Button
-                        className="h-8"
-                        key={mode}
-                        onClick={() => updateSettings({ streamMode: mode })}
-                        size="sm"
-                        type="button"
-                        variant={
-                          settings.streamMode === mode ? 'default' : 'outline'
-                        }
-                      >
-                        {t(`streaming.${mode}`)}
-                      </Button>
-                    ))}
-                  </div>
-                </SettingRow>
-              )}
             </>
           )}
 

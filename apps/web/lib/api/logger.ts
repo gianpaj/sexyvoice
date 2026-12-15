@@ -1,10 +1,4 @@
-import { Axiom } from '@axiomhq/js';
-
-const axiom = new Axiom({
-  token: process.env.AXIOM_TOKEN ?? '',
-});
-
-const DATASET = 'vercel';
+import { AXIOM_DATASET, axiom } from '@/lib/axiom';
 
 export interface LogFields {
   apiKeyId?: string;
@@ -48,7 +42,7 @@ export function createLogger({
   const startTime = Date.now();
 
   async function log(fields: LogFields): Promise<void> {
-    axiom.ingest(DATASET, {
+    axiom.ingest(AXIOM_DATASET, {
       endpoint,
       requestId,
       ...fields,

@@ -62,7 +62,7 @@ export function AudioPreviewCard({
   return (
     <div className="flex flex-col rounded-xl border border-white/10 bg-white/3 p-6">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-semibold text-lg text-white">{name}</h3>
+        <h3 className="text-lg font-semibold text-white">{name}</h3>
         <Button
           aria-label={isPlaying ? 'Pause' : 'Play'}
           className="hit-area-2 border-none bg-fuchsia-500/15 text-fuchsia-300 hover:bg-fuchsia-500/30 hover:text-fuchsia-100"
@@ -80,7 +80,7 @@ export function AudioPreviewCard({
         </Button>
       </div>
       <div
-        className="line-clamp-5 whitespace-break-spaces text-pretty rounded border-12 border-transparent bg-black/25 text-sm text-zinc-200"
+        className="line-clamp-5 rounded border-12 border-transparent bg-black/25 text-sm text-pretty whitespace-break-spaces text-zinc-200"
         dir={dir}
         lang={lang}
         title={prompt}
