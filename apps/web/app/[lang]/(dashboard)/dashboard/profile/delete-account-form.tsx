@@ -1,6 +1,8 @@
 'use client';
 
+import { captureException } from '@sentry/nextjs';
 import { AlertCircle, OctagonAlert } from 'lucide-react';
+import { unstable_rethrow } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
@@ -27,7 +29,13 @@ export function DeleteAccountForm() {
   const [isDeleting, startTransition] = useTransition();
 
   const handleDeleteAccount = async () => {
-    const result = await handleDeleteAccountAction({ lang: locale });
+    const result = await handleDeleteAccountAction({ lang: locale }).catch(
+      (error) => {
+        unstable_rethrow(error);
+        captureException(error);
+        return { error: 'deletionUnconfirmed' as const };
+      },
+    );
     if (result?.error === 'subscriptionExists') {
       toast.error(t('errors.subscriptionExists'), {
         action: (
