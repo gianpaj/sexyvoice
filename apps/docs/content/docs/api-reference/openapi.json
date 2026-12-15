@@ -100,7 +100,7 @@
                   "summary": "Basic voice generation",
                   "value": {
                     "input": "Hello, world!",
-                    "model": "gpro",
+                    "model": "gpro38",
                     "voice": "achernar"
                   }
                 },
@@ -108,14 +108,14 @@
                   "summary": "Generate with a voice ID from /api/v1/voices",
                   "value": {
                     "input": "Hello, world!",
-                    "voiceId": "390f5864-111b-4795-81ea-7026a1e64cfc"
+                    "voiceId": "1236ed64-eedc-4608-91b8-d545966b3777"
                   }
                 },
                 "gemini_with_temperature": {
                   "summary": "Gemini voice with sampling temperature",
                   "value": {
                     "input": "Hello from SexyVoice API",
-                    "model": "gpro",
+                    "model": "gpro38",
                     "temperature": 1.2,
                     "voice": "achernar"
                   }
@@ -141,7 +141,7 @@
                   "summary": "Voice generation with emotion",
                   "value": {
                     "input": "This is amazing news!",
-                    "model": "gpro",
+                    "model": "gpro38",
                     "style": "happy",
                     "voice": "zephyr"
                   }
@@ -269,9 +269,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "390f5864-111b-4795-81ea-7026a1e64cfc",
+                          "id": "1236ed64-eedc-4608-91b8-d545966b3777",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "achernar",
                           "supports_style": true
                         },
@@ -279,9 +279,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "5797178d-c047-44ea-aef4-94e97fb48663",
+                          "id": "78184293-4058-4a6a-8832-c41edb341fd7",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "aoede",
                           "supports_style": true
                         },
@@ -289,9 +289,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "cd71a399-9c9a-4384-b76e-14e96a45fc8a",
+                          "id": "05eb6904-b8c8-46cd-b86e-96574ec04808",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "autonoe",
                           "supports_style": true
                         },
@@ -299,9 +299,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "c38d0c52-e8c1-404b-9cb1-56d4cf252b9f",
+                          "id": "28a915dd-afa1-4e1c-bd26-663594cbccf5",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "callirrhoe",
                           "supports_style": true
                         },
@@ -309,9 +309,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "f586bd2c-909f-4bf3-a859-4e45e45a22d6",
+                          "id": "ed34a03e-f216-4ee6-8a6f-f1e848f29d42",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "despina",
                           "supports_style": true
                         },
@@ -319,9 +319,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "530c8354-bb32-4231-a9c9-3c05fcdd220b",
+                          "id": "4ae82b29-33e0-46dd-befa-51b2a98b9e48",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "erinome",
                           "supports_style": true
                         },
@@ -329,9 +329,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "3da76670-6fca-435b-b097-eed8cc6f37a5",
+                          "id": "d19ebe92-eb22-4e9c-ae91-64d66c413140",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "gacrux",
                           "supports_style": true
                         },
@@ -339,9 +339,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "5a2bffef-5e60-4fe6-b989-9ed3e68b6c48",
+                          "id": "0ebbd66c-8103-442d-a65e-055fdf086be8",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "kore",
                           "supports_style": true
                         },
@@ -349,9 +349,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "0111e4dd-a38a-48e0-a8bb-a0a057f4cceb",
+                          "id": "005b84ec-6fa6-43a0-a3b6-d5f750efeaaa",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "puck",
                           "supports_style": true
                         },
@@ -359,9 +359,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "a68482ea-c14e-43cf-bf8c-16074bff9f8d",
+                          "id": "e9d93551-ed76-4cdc-9438-d7a614270b18",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "sulafat",
                           "supports_style": true
                         },
@@ -369,9 +369,9 @@
                           "formats": [
                             "wav"
                           ],
-                          "id": "03925a20-4e15-4745-b86c-2c2e9d7de870",
+                          "id": "1269262d-e652-4a8d-b9c9-11dade5a30fb",
                           "language": "multiple",
-                          "model": "gpro",
+                          "model": "gpro38",
                           "name": "zephyr",
                           "supports_style": true
                         },
@@ -490,14 +490,12 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 1000,
-            "description": "The text to synthesize (max 1000 chars for gpro/gpro31/gpro38/xai, 500 for orpheus)"
+            "description": "The text to synthesize (max 1000 chars for gpro38/xai, 500 for orpheus)"
           },
           "model": {
             "description": "The voice model to use when selecting a voice by name. Omit when using voiceId.",
             "type": "string",
             "enum": [
-              "gpro",
-              "gpro31",
               "gpro38",
               "orpheus",
               "xai"
@@ -528,7 +526,7 @@
             "type": "string"
           },
           "temperature": {
-            "description": "Sampling temperature for Gemini voices (gpro/gpro31/gpro38). Range 0-2; higher is more expressive. Ignored by other models.",
+            "description": "Sampling temperature for Gemini voices (gpro38). Range 0-2; higher is more expressive. Ignored by other models.",
             "type": "number",
             "minimum": 0,
             "maximum": 2
@@ -694,8 +692,6 @@
                 "id": {
                   "type": "string",
                   "enum": [
-                    "gpro",
-                    "gpro31",
                     "gpro38",
                     "orpheus",
                     "xai"
@@ -811,8 +807,6 @@
                 "model": {
                   "type": "string",
                   "enum": [
-                    "gpro",
-                    "gpro31",
                     "gpro38",
                     "orpheus",
                     "xai"
