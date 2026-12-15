@@ -51,7 +51,6 @@ function ArtworkPicture({
   return (
     <picture>
       <source media="(width < 40rem)" srcSet={artwork.mobile.src} />
-      {/* biome-ignore lint/performance/noImgElement: next/image cannot swap art-directed sources */}
       <img
         alt=""
         className={className}
@@ -111,45 +110,54 @@ function BannerArtworkLayer({ artwork }: { artwork: BannerArtwork }) {
   );
 }
 
+function getCountdownEndDate(banner: ResolvedBanner) {
+  return banner.countdown?.enabled ? banner.countdown.endDate : undefined;
+}
+
+async function isBannerEligible(banner: ResolvedBanner) {
+  if (isBannerCountdownExpired(getCountdownEndDate(banner))) {
+    return false;
+  }
+
+  return !(banner.dismissible && (await getCookie(banner.dismiss.cookieKey)));
+}
+
+/**
+ * Shows the first of `banners` (highest priority first) that the visitor has
+ * not dismissed and whose countdown has not ended.
+ */
 export function Banner({
-  banner,
+  banners,
   inDashboard,
 }: {
-  banner: ResolvedBanner;
+  banners: ResolvedBanner[];
   inDashboard?: boolean;
 }) {
-  const countdownEndDate = banner.countdown?.enabled
-    ? banner.countdown.endDate
-    : undefined;
-  const [isVisible, setIsVisible] = useState(inDashboard === true);
-  const [timeRemaining, setTimeRemaining] = useState<TimeRemaining | null>(
-    null,
+  // Render the server's first choice so first-time visitors on static pages
+  // get no layout shift. Static pages cannot read cookies on the server, and
+  // cached dashboard navigation can restore stale props, so the effect below
+  // switches to the first eligible banner after hydration.
+  const [selected, setSelected] = useState<ResolvedBanner | null>(
+    banners[0] ?? null,
   );
+  const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
     let isCancelled = false;
 
-    // Fresh dashboard renders are server-filtered, but cached navigation can
-    // restore stale banner props. Recheck cookies without hiding valid banners.
-    setIsVisible(
-      inDashboard === true && !isBannerCountdownExpired(countdownEndDate),
-    );
-
-    const resolveVisibility = async () => {
-      if (!banner.dismissible) {
-        return true;
+    const selectBanner = async () => {
+      for (const banner of banners) {
+        if (await isBannerEligible(banner)) {
+          return banner;
+        }
       }
-
-      const cookieValue = await getCookie(banner.dismiss.cookieKey);
-      return !cookieValue;
+      return null;
     };
 
-    resolveVisibility()
-      .then((visible) => {
-        const shouldShow =
-          visible && !isBannerCountdownExpired(countdownEndDate);
-        if (!(isCancelled || (inDashboard && shouldShow))) {
-          setIsVisible(shouldShow);
+    selectBanner()
+      .then((banner) => {
+        if (!isCancelled) {
+          setSelected(banner);
         }
       })
       .catch(() => undefined);
@@ -157,12 +165,38 @@ export function Banner({
     return () => {
       isCancelled = true;
     };
-  }, [
-    banner.dismiss.cookieKey,
-    banner.dismissible,
-    countdownEndDate,
-    inDashboard,
-  ]);
+  }, [banners]);
+
+  // A dismissal hides every banner for this page view, so a late selection
+  // result cannot bring one back.
+  if (!selected || isDismissed) {
+    return null;
+  }
+
+  return (
+    <BannerContent
+      banner={selected}
+      inDashboard={inDashboard}
+      key={selected.id}
+      onDismiss={() => setIsDismissed(true)}
+    />
+  );
+}
+
+function BannerContent({
+  banner,
+  inDashboard,
+  onDismiss,
+}: {
+  banner: ResolvedBanner;
+  inDashboard?: boolean;
+  onDismiss: () => void;
+}) {
+  // Starts visible to match the server HTML; the countdown effect hides it.
+  const [isVisible, setIsVisible] = useState(true);
+  const [timeRemaining, setTimeRemaining] = useState<TimeRemaining | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!(banner.countdown?.enabled && banner.countdown.endDate)) {
@@ -208,7 +242,7 @@ export function Banner({
       expiryDate.getTime() + banner.dismiss.days * 24 * 60 * 60 * 1000,
     );
 
-    setIsVisible(false);
+    onDismiss();
     await setCookie(banner.dismiss.cookieKey, 'true', {
       expires: expiryDate,
       path: '/',
@@ -222,7 +256,7 @@ export function Banner({
   return (
     <div
       className={cn('w-full', {
-        'shrink-0 border-promo-accent/20 border-b bg-promo-primary-dark/50':
+        'border-promo-accent/20 bg-promo-primary-dark/50 shrink-0 border-b':
           inDashboard,
         'relative isolate': banner.artwork,
       })}
@@ -235,7 +269,7 @@ export function Banner({
           'relative mx-auto flex flex-col items-center gap-3 text-white',
           inDashboard
             ? 'justify-center gap-2 px-4 pt-3 pb-2 sm:flex-row sm:flex-wrap sm:gap-x-6 sm:gap-y-3 sm:px-14 sm:py-[clamp(0.375rem,1.5vw,1rem)]'
-            : 'px-4 lg:container portrait:container sm:grid sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4 lg:grid-cols-[1fr_2fr_1fr]',
+            : 'px-4 sm:grid sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4 lg:container lg:grid-cols-[1fr_2fr_1fr] portrait:container',
         )}
         style={{
           paddingBlock: inDashboard ? undefined : 'clamp(0.5rem, 1.5vw, 1rem)',
@@ -247,31 +281,35 @@ export function Banner({
             inDashboard ? 'px-8 sm:px-0' : 'lg:col-start-2',
           )}
         >
-          <p className="whitespace-pre-line text-wrap font-medium text-sm md:text-base">
+          <p className="text-sm font-medium text-wrap whitespace-pre-line md:text-base">
             {banner.text}
           </p>
 
+          {/* Server HTML has no clock, so the digits start as placeholders
+              that hold the countdown's space until the first tick. */}
           {banner.countdown?.enabled &&
-            timeRemaining &&
-            !timeRemaining.expired && (
+            !Number.isNaN(Date.parse(banner.countdown.endDate)) &&
+            !timeRemaining?.expired && (
               <div className="flex items-center gap-4">
-                <p className="font-semibold text-sm text-white">
+                <p className="text-sm font-semibold text-white">
                   {banner.countdown.labels.prefix}
                 </p>
                 <div className="flex gap-0 font-mono text-xs sm:text-sm">
                   {[
-                    timeRemaining.days,
-                    timeRemaining.hours,
-                    timeRemaining.minutes,
-                    timeRemaining.seconds,
+                    timeRemaining?.days,
+                    timeRemaining?.hours,
+                    timeRemaining?.minutes,
+                    timeRemaining?.seconds,
                   ].map((num, index) => (
                     <Fragment key={`${banner.id}-${index}`}>
                       {index !== 0 && (
-                        <span className="font-bold text-lg sm:text-xl">:</span>
+                        <span className="text-lg font-bold sm:text-xl">:</span>
                       )}
                       <div className="flex flex-col items-center">
-                        <span className="font-bold text-lg sm:text-xl">
-                          {String(num).padStart(2, '0')}
+                        <span className="text-lg font-bold sm:text-xl">
+                          {num === undefined
+                            ? '--'
+                            : String(num).padStart(2, '0')}
                         </span>
                       </div>
                     </Fragment>
@@ -291,21 +329,30 @@ export function Banner({
           <Button
             asChild
             className={cn(
-              'whitespace-nowrap bg-promo-primary-dark font-semibold hover:bg-promo-text-dark hover:ring-promo-text-dark',
+              'bg-promo-primary-dark hover:bg-promo-text-dark hover:ring-promo-text-dark font-semibold whitespace-nowrap',
               inDashboard && 'shrink-0 sm:min-h-10',
             )}
             effect="ringHover"
             size="sm"
             variant="outline"
           >
-            <Link href={banner.ctaLink}>{banner.ctaText}</Link>
+            <Link
+              href={banner.ctaLink}
+              prefetch={
+                /^\/[a-z]{2}\/(login|signup)(?:\/|[?#]|$)/.test(banner.ctaLink)
+                  ? false
+                  : undefined
+              }
+            >
+              {banner.ctaText}
+            </Link>
           </Button>
 
           {banner.dismissible && (
             <Button
               aria-label={banner.ariaLabelDismiss}
               className={cn(
-                'shrink-0 text-white hover:bg-promo-accent/20 hover:text-white focus-visible:ring-promo-accent',
+                'hover:bg-promo-accent/20 focus-visible:ring-promo-accent shrink-0 text-white hover:text-white',
                 inDashboard &&
                   'absolute top-0 right-0 size-11 p-0 lg:top-1/2 lg:right-2 lg:-translate-y-1/2',
               )}

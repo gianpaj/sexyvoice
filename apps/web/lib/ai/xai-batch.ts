@@ -233,7 +233,7 @@ export async function waitForBatch(
   { onPoll, pollIntervalMs = 5000, timeoutMs }: WaitForBatchOptions,
 ): Promise<{ settled: boolean; state: XaiBatchState }> {
   const startedAt = Date.now();
-  for (;;) {
+  while (true) {
     const state = await getBatchState(batchId);
     onPoll?.(state);
     if (isBatchSettled(state)) {

@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import z from 'zod';
 
-import { getCloneDemoRedirect } from '@/lib/clone/demo-redirect';
+import { getSignupRedirect } from '@/lib/auth/signup-redirect';
 import { isDisposableEmail } from '@/lib/disposable-email';
+import { isE2E } from '@/lib/e2e-mode';
+import { i18n, type Locale } from '@/lib/i18n/i18n-config';
+import { getRequestOrigin } from '@/lib/supabase/auth-redirect';
 import { createClient } from '@/lib/supabase/server';
 
 interface ParsedError {
@@ -49,9 +52,13 @@ function parseSignUpError(
   return { message: errorMessage };
 }
 
-export async function POST(request: Request) {
-  const supabase = await createClient();
+const getSignupEmailRedirectTo = (
+  origin: string,
+  lang: Locale,
+  redirectTo: string | null,
+) => new URL(redirectTo ?? `/${lang}/dashboard`, origin).toString();
 
+export async function POST(request: Request) {
   let body: unknown;
   try {
     body = await request.json();
@@ -66,6 +73,7 @@ export async function POST(request: Request) {
     email: z.email(),
     password: z.string().min(6).max(72),
     redirectTo: z.string().max(500).optional(),
+    locale: z.enum(i18n.locales).optional().catch(undefined),
   });
 
   const result = schema.safeParse(body);
@@ -79,9 +87,21 @@ export async function POST(request: Request) {
     );
   }
 
-  const { email, password } = result.data;
-  const redirectTo = getCloneDemoRedirect(result.data.redirectTo);
-  const emailRedirectTo = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback${redirectTo ? `?redirect_to=${encodeURIComponent(redirectTo)}` : ''}`;
+  const { email, locale, password } = result.data;
+  const origin = getRequestOrigin(request);
+  if (!origin) {
+    return NextResponse.json(
+      { error: { message: 'Server configuration error' } },
+      { status: 500 },
+    );
+  }
+
+  const redirectTo = getSignupRedirect(result.data.redirectTo);
+  const emailRedirectTo = getSignupEmailRedirectTo(
+    origin,
+    locale ?? i18n.defaultLocale,
+    redirectTo,
+  );
 
   if (isDisposableEmail(email)) {
     return NextResponse.json(
@@ -90,9 +110,20 @@ export async function POST(request: Request) {
     );
   }
 
+  if (isE2E()) {
+    return NextResponse.json(
+      { data: { message: 'User created', emailRedirectTo } },
+      { status: 201 },
+    );
+  }
+
+  const supabase = await createClient();
+
   const { error: signUpError, data } = await supabase.auth.signUp({
     email,
     options: {
+      // Readers of user_metadata.locale fall back to English when it's absent.
+      ...(locale ? { data: { locale } } : {}),
       emailRedirectTo,
     },
     password,
@@ -122,7 +153,7 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json(
-    { data: { message: 'User created' } },
+    { data: { message: 'User created', emailRedirectTo } },
     { status: 201 },
   );
 }

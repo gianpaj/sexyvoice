@@ -10,12 +10,6 @@ export const createArticleSchema = (
 ): WithContext<Article> => ({
   '@context': 'https://schema.org',
   '@type': 'TechArticle',
-  about: [
-    'Voice Cloning',
-    'Artificial Intelligence',
-    'Speech Synthesis',
-    'Machine Learning',
-  ],
   articleSection: 'Technology',
   author: {
     '@type': 'Organization',
@@ -28,20 +22,6 @@ export const createArticleSchema = (
   headline: title,
   inLanguage: locale,
   isAccessibleForFree: true,
-  keywords: [
-    'AI voice cloning',
-    'voice synthesis',
-    'text-to-speech',
-    'neural networks',
-    'speech generation',
-    'voice technology',
-  ],
-  mainEntity: {
-    '@type': 'Thing',
-    description:
-      'Advanced artificial intelligence technology for replicating and synthesizing human voices',
-    name: 'AI Voice Cloning Technology',
-  },
   publisher: {
     '@type': 'Organization',
     logo: {
@@ -51,7 +31,6 @@ export const createArticleSchema = (
     name: 'SexyVoice.ai',
   },
   url: `https://sexyvoice.ai/${locale}/blog/${slug}`,
-  wordCount: 2000,
 });
 
 // Breadcrumb schema generator

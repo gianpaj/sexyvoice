@@ -29,6 +29,7 @@
 
   --color-brand-purple: hsl(var(--brand-purple));
   --color-brand-red: hsl(var(--brand-red));
+  --color-inworld-call: #060b22;
 
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
@@ -595,6 +596,17 @@
   50% {
     transform: scale(1.08);
     opacity: 1;
+  }
+}
+
+/* Crisp mounts its widget outside the call view and can load its CSS later. */
+body[data-active-call] .crisp-client {
+  display: none !important;
+}
+
+@media (width < 64rem) {
+  body:has([data-inworld-call-frame]) .crisp-client {
+    display: none;
   }
 }
 

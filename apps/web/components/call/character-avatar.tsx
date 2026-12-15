@@ -67,7 +67,7 @@ export function CharacterAvatar({
     <span
       aria-hidden="true"
       className={cn(
-        'flex shrink-0 select-none items-center justify-center rounded-full font-bold',
+        'flex shrink-0 items-center justify-center rounded-full font-bold select-none',
         s.box,
         s.text,
         avatarColorClass(seed ?? name),

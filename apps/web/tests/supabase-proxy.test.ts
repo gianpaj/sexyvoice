@@ -2,8 +2,8 @@ import { captureMessage } from '@sentry/nextjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OAUTH_CALLBACK_COOKIE_NAME } from '@/lib/supabase/constants';
-import { createOauthCallbackMarkerValue } from '@/lib/supabase/oauth-callback-marker';
+import { createAuthCallbackMarkerValue } from '@/lib/supabase/auth-callback-marker';
+import { AUTH_CALLBACK_COOKIE_NAME } from '@/lib/supabase/constants';
 import { updateSession } from '@/lib/supabase/proxy';
 
 vi.unmock('next/server');
@@ -117,6 +117,18 @@ describe('Supabase Proxy', () => {
     );
   });
 
+  it('keeps the call page through login', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    mocks.getClaims.mockResolvedValue(unauthenticatedClaims);
+    const response = await updateSession(
+      createRequest('/de/dashboard/call'),
+      'de',
+    );
+    const location = new URL(redirectLocation(response)!);
+    expect(location.pathname).toBe('/de/login');
+    expect(location.searchParams.get('redirect_to')).toBe('/de/dashboard/call');
+  });
+
   it('treats getClaims errors as unauthenticated', async () => {
     mocks.getClaims.mockResolvedValue({
       data: null,
@@ -136,10 +148,64 @@ describe('Supabase Proxy', () => {
     expect(redirectLocation(response)).toBeNull();
   });
 
-  it('redirects authenticated users away from login', async () => {
-    const response = await updateSession(createRequest('/en/login'), 'en');
+  it('redirects authenticated users away from login and signup directly to generate', async () => {
+    const loginResponse = await updateSession(createRequest('/en/login'), 'en');
+    const signupResponse = await updateSession(
+      createRequest('/en/signup'),
+      'en',
+    );
+    const trailingSlashLoginResponse = await updateSession(
+      createRequest('/en/login/'),
+      'en',
+    );
+    const trailingSlashSignupResponse = await updateSession(
+      createRequest('/en/signup/'),
+      'en',
+    );
 
-    expect(redirectLocation(response)).toBe('https://example.com/en/dashboard');
+    expect(redirectLocation(loginResponse)).toBe(
+      'https://example.com/en/dashboard/generate',
+    );
+    expect(redirectLocation(signupResponse)).toBe(
+      'https://example.com/en/dashboard/generate',
+    );
+    expect(redirectLocation(trailingSlashLoginResponse)).toBe(
+      'https://example.com/en/dashboard/generate',
+    );
+    expect(redirectLocation(trailingSlashSignupResponse)).toBe(
+      'https://example.com/en/dashboard/generate',
+    );
+  });
+
+  it('honors a valid clone demo redirect_to for authenticated users on auth routes', async () => {
+    const validResponse = await updateSession(
+      createRequest(
+        '/de/login?redirect_to=%2Fde%2Fdashboard%2Fclone%3Fdemo%3Dheike%26take%3DcalmSlow',
+      ),
+      'de',
+    );
+    const unsafeResponse = await updateSession(
+      createRequest('/en/login?redirect_to=https%3A%2F%2Fevil.com'),
+      'en',
+    );
+
+    expect(redirectLocation(validResponse)).toBe(
+      'https://example.com/de/dashboard/clone?demo=heike&take=calmSlow',
+    );
+    expect(redirectLocation(unsafeResponse)).toBe(
+      'https://example.com/en/dashboard/generate',
+    );
+  });
+
+  it('sends authenticated users on a call signup link to the call page', async () => {
+    const response = await updateSession(
+      createRequest('/de/signup?redirect_to=%2Fde%2Fdashboard%2Fcall'),
+      'de',
+    );
+
+    expect(redirectLocation(response)).toBe(
+      'https://example.com/de/dashboard/call',
+    );
   });
 
   it('propagates refreshed cookies and preserves next-intl response state', async () => {
@@ -236,39 +302,39 @@ describe('Supabase Proxy', () => {
   it('reports and clears a valid OAuth marker when dashboard claims are missing', async () => {
     process.env.API_KEY_HMAC_SECRET = 'test-oauth-marker-secret';
     mocks.getClaims.mockResolvedValue(unauthenticatedClaims);
-    const marker = createOauthCallbackMarkerValue();
+    const marker = createAuthCallbackMarkerValue();
     const request = createRequest('/en/dashboard');
-    request.cookies.set(OAUTH_CALLBACK_COOKIE_NAME, marker ?? '');
+    request.cookies.set(AUTH_CALLBACK_COOKIE_NAME, marker ?? '');
 
     const response = await updateSession(request, 'en');
 
     expect(captureMessage).toHaveBeenCalledWith(
-      'OAuth callback completed but dashboard session was missing.',
+      'Auth callback completed but dashboard session was missing.',
       expect.objectContaining({
         level: 'error',
         tags: {
           area: 'auth',
-          flow: 'oauth-callback',
+          flow: 'auth-callback',
         },
       }),
     );
     expect(redirectLocation(response)).toBe('https://example.com/en/login');
-    expect(response.cookies.get(OAUTH_CALLBACK_COOKIE_NAME)).toEqual(
+    expect(response.cookies.get(AUTH_CALLBACK_COOKIE_NAME)).toEqual(
       expect.objectContaining({ maxAge: 0, value: '' }),
     );
   });
 
   it('clears the OAuth marker after authenticated dashboard navigation', async () => {
     process.env.API_KEY_HMAC_SECRET = 'test-oauth-marker-secret';
-    const marker = createOauthCallbackMarkerValue();
+    const marker = createAuthCallbackMarkerValue();
     const request = createRequest('/en/dashboard');
-    request.cookies.set(OAUTH_CALLBACK_COOKIE_NAME, marker ?? '');
+    request.cookies.set(AUTH_CALLBACK_COOKIE_NAME, marker ?? '');
 
     const response = await updateSession(request, 'en');
 
     expect(captureMessage).not.toHaveBeenCalled();
     expect(redirectLocation(response)).toBeNull();
-    expect(response.cookies.get(OAUTH_CALLBACK_COOKIE_NAME)).toEqual(
+    expect(response.cookies.get(AUTH_CALLBACK_COOKIE_NAME)).toEqual(
       expect.objectContaining({ maxAge: 0, value: '' }),
     );
   });

@@ -39,7 +39,7 @@ export function FormatSelector({ value, onChange, disabled }: Props) {
       </Label>
       <Select disabled={disabled} onValueChange={onChange} value={value}>
         <SelectTrigger
-          className="h-14 w-full border-border bg-background text-base transition-colors hover:border-brand-purple/50 focus:ring-1 focus:ring-brand-purple"
+          className="border-border bg-background hover:border-brand-purple/50 focus:ring-brand-purple h-14 w-full text-base transition-colors focus:ring-1"
           id="format-select"
         >
           <SelectValue placeholder={t('placeholder')} />
@@ -47,7 +47,7 @@ export function FormatSelector({ value, onChange, disabled }: Props) {
         <SelectContent>
           {formats.map((format) => (
             <SelectItem
-              className="cursor-pointer py-3 focus:bg-muted"
+              className="focus:bg-muted cursor-pointer py-3"
               key={format.value}
               value={format.value}
             >

@@ -30,7 +30,7 @@ export function UpgradeCrown({
         <TooltipTrigger asChild>
           <Link
             aria-label={tooltip}
-            className="inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+            className="focus-visible:outline-ring inline-flex rounded-sm focus-visible:outline-2"
             href="/dashboard/credits"
           >
             <Crown
