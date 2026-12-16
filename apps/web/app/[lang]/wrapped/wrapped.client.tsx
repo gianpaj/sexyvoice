@@ -319,16 +319,16 @@ function CTASection() {
 
 export const WRAPPED_YEAR = 2026;
 const periodStart = new Date(Date.UTC(WRAPPED_YEAR, 0, 1));
-const periodEnd = new Date(Date.UTC(WRAPPED_YEAR, 11, 10));
+const periodEnd = new Date(Date.UTC(WRAPPED_YEAR, 11, 15));
 const launchDate = new Date('2025-04-25T00:00:00Z');
 const daysSinceLaunch =
   (periodEnd.getTime() - launchDate.getTime()) / (1000 * 60 * 60 * 24);
 
-// Production snapshot through Dec 10 UTC. Usage events fill in audio rows
+// Production snapshot through Dec 15 UTC. Usage events fill in audio rows
 // removed by retention. The voice ranking includes only public voices.
 // Call totals use completed sessions over 10 seconds, grouped by start month.
 const stats = {
-  averageTextLength: 470,
+  averageTextLength: 465,
   monthlyStats: [
     {
       audioCount: 3966,
@@ -397,26 +397,26 @@ const stats = {
       month: '2026-11',
     },
     {
-      audioCount: 3587,
-      callSeconds: 47_308,
-      clonedCount: 146,
+      audioCount: 5673,
+      callSeconds: 68_135,
+      clonedCount: 236,
       month: '2026-12',
     },
   ],
-  newUsers: 33_886,
+  newUsers: 34_224,
   topVoices: [
-    { count: 24_397, name: 'achernar' },
-    { count: 10_104, name: 'aoede' },
-    { count: 5898, name: 'zephyr' },
-    { count: 5612, name: 'eve' },
-    { count: 4762, name: 'callirrhoe' },
+    { count: 25_506, name: 'achernar' },
+    { count: 10_337, name: 'aoede' },
+    { count: 5906, name: 'zephyr' },
+    { count: 5620, name: 'eve' },
+    { count: 4807, name: 'callirrhoe' },
   ],
-  totalAudioFiles: 97_517,
+  totalAudioFiles: 99_603,
   totalCatalogVoicesUsed: 38,
-  totalCharactersGenerated: 45_881_134,
-  totalClonedAudioFiles: 11_773,
-  totalCompletedCalls: 6669,
-  totalPaidUsers: 544,
+  totalCharactersGenerated: 46_284_724,
+  totalClonedAudioFiles: 11_863,
+  totalCompletedCalls: 6804,
+  totalPaidUsers: 548,
 };
 
 export function PlatformWrappedClient() {
