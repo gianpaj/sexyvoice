@@ -5,6 +5,7 @@ import {
   createPythonCallDispatchMetadata,
   PYTHON_CALL_RUNTIME,
 } from '@sexyvoice/voice-chat/dispatch';
+import { characterPrompt } from '@sexyvoice/voice-chat/history';
 import { isCallMemoryEnabled } from '@sexyvoice/voice-chat/memory';
 import { AccessToken } from 'livekit-server-sdk';
 import { NextResponse } from 'next/server';
@@ -21,7 +22,6 @@ import {
   type CallTokenPlaygroundState,
   callTokenPlaygroundStateSchema,
 } from '@/lib/call-token-schema';
-import { getPresetInstructions } from '@/lib/characters';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { resolveCallVoice } from '@/lib/supabase/call-voices';
@@ -219,13 +219,7 @@ export async function POST(request: Request) {
           prompt: string;
           localized_prompts: Record<string, string> | null;
         } | null;
-        const prompt = getPresetInstructions(
-          {
-            instructions: prompts?.prompt ?? '',
-            localizedInstructions: prompts?.localized_prompts ?? {},
-          },
-          selectedLanguage,
-        );
+        const prompt = characterPrompt(prompts, selectedLanguage);
         if (!prompt) {
           return APIErrorResponse('Character prompt not found', 404);
         }

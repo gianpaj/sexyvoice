@@ -510,10 +510,11 @@ The call page loads predefined character prompts with a session-scoped query for
 paid users so the creator can prefill a private copy. The page supplies only prompt
 metadata to free users. Public prompt rows retain the catalog's public-read RLS;
 the paid gate controls creator access, custom-character writes and calls.
-The token route independently loads the prompt and uses `getPresetInstructions`
-from `lib/characters.ts`, shared with the creator, to choose the requested
-nonempty localized prompt, English, then the default. It places the result in
-LiveKit token metadata.
+The token route independently loads the prompt. `characterPrompt` in
+`packages/voice-chat/src/history.ts` resolves the requested nonempty localized
+prompt, English, then the default for calls, text chat and the local JS worker.
+The creator uses the same resolver through `getPresetInstructions`. The token route
+places the result in LiveKit token metadata.
 Custom characters and custom scenes require a paid account.
 LiveKit participant metadata carries
 `character_name` separately from `instructions`. The token is signed and

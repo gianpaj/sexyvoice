@@ -1,3 +1,5 @@
+import { characterPrompt } from '@sexyvoice/voice-chat/history';
+
 import { normalizeModelId } from '@/data/models';
 import type { Preset } from '@/data/presets';
 import { savedVoiceSampleUrl } from '@/lib/call-voices';
@@ -178,10 +180,15 @@ export function getPresetInstructions(
   language: string,
 ): string {
   return (
-    preset?.localizedInstructions?.[language]?.trim() ||
-    preset?.localizedInstructions?.en?.trim() ||
-    preset?.instructions?.trim() ||
-    ''
+    characterPrompt(
+      preset
+        ? {
+            prompt: preset.instructions,
+            localized_prompts: preset.localizedInstructions ?? null,
+          }
+        : null,
+      language,
+    ) ?? ''
   );
 }
 
