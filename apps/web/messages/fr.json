@@ -379,12 +379,20 @@
           "category": "API pour les développeurs",
           "questions": [
             {
+              "question": "Faut-il un abonnement pour créer une clé API ?",
+              "answer": "Non. Vous pouvez créer des clés API après un achat ponctuel de crédits ou le paiement d’un abonnement. Les crédits offerts à l’inscription ne donnent pas accès à l’API."
+            },
+            {
               "question": "Avez-vous une API pour les développeurs ?",
               "answer": "Oui. Notre API ajoute la génération vocale aux applications, sites web et jeux avec les mêmes crédits que votre tableau de bord. Le clonage et les appels en direct sont disponibles dans l'application web. Consultez la {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "documentation"
               }
+            },
+            {
+              "question": "Puis-je revoir ma clé API ?",
+              "answer": "La clé complète ne s’affiche qu’à sa création. Si vous la perdez, créez-en une autre, mettez à jour vos applications, puis révoquez l’ancienne clé."
             }
           ]
         }
@@ -1066,7 +1074,6 @@
       "newKey": "Nouvelle clé",
       "createDialogTitle": "Créer une clé API",
       "createDialogDescription": "La clé n'est affichée qu'une seule fois. Sauvegardez-la en lieu sûr.",
-      "nameLabel": "Description",
       "namePlaceholder": "ex. Backend de production",
       "createButton": "Créer",
       "newKeyBanner": "Nouvelle clé API (affichée une seule fois)",
