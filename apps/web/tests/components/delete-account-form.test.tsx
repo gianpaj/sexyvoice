@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
+import { captureException } from '@sentry/nextjs';
 import {
   cleanup,
   render,
@@ -32,6 +33,58 @@ describe('DeleteAccountForm', () => {
   });
 
   afterEach(cleanup);
+
+  it('keeps the profile usable when the deletion request throws', async () => {
+    const error = new Error('Failed to fetch');
+    vi.mocked(handleDeleteAccountAction).mockRejectedValueOnce(error);
+    const user = userEvent.setup();
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <DeleteAccountForm />
+      </NextIntlClientProvider>,
+    );
+
+    const trigger = screen.getByRole('button', {
+      name: 'Delete account or content',
+    });
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: 'Delete content' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        messages.profile.dangerZone.deleteAccount.errors.deletionUnconfirmed,
+      ),
+    );
+    expect(captureException).toHaveBeenCalledWith(error);
+    await user.click(trigger);
+    expect(screen.getByRole('alertdialog')).toBeVisible();
+  });
+
+  it('blocks another confirmation until a failed deletion can be retried', async () => {
+    const pending = Promise.withResolvers<{ error: 'accountBillingBusy' }>();
+    vi.mocked(handleDeleteAccountAction).mockReturnValueOnce(pending.promise);
+    const user = userEvent.setup();
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <DeleteAccountForm />
+      </NextIntlClientProvider>,
+    );
+
+    const trigger = screen.getByRole('button', {
+      name: 'Delete account or content',
+    });
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: 'Delete content' }));
+    expect(trigger).toBeDisabled();
+    await user.click(trigger);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    pending.resolve({ error: 'accountBillingBusy' });
+    await waitFor(() => expect(trigger).toBeEnabled());
+    await user.click(trigger);
+    expect(screen.getByRole('alertdialog')).toBeVisible();
+    expect(handleDeleteAccountAction).toHaveBeenCalledOnce();
+  });
 
   it.each([
     'subscriptionExists',

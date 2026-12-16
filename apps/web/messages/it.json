@@ -379,12 +379,20 @@
           "category": "API per sviluppatori",
           "questions": [
             {
+              "question": "Serve un abbonamento per creare una chiave API?",
+              "answer": "No. Puoi creare chiavi API dopo un acquisto singolo di crediti o il pagamento di un abbonamento. I crediti gratuiti della registrazione non danno accesso all’API."
+            },
+            {
               "question": "Avete un'API per sviluppatori?",
               "answer": "Sì. La nostra API aggiunge la generazione vocale ad app, siti web e giochi con gli stessi crediti della dashboard. La clonazione e le chiamate live sono disponibili nell'app web. Consulta la {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "documentazione"
               }
+            },
+            {
+              "question": "Posso rivedere la mia chiave API?",
+              "answer": "La chiave completa appare solo quando la crei. Se la perdi, crea una nuova chiave, aggiorna le tue app e poi revoca la vecchia chiave."
             }
           ]
         }
@@ -1054,6 +1062,7 @@
           "manageBilling": "Gestisci fatturazione",
           "subscriptionExists": "Il tuo account ha ancora un abbonamento Stripe. Annullalo nel portale di fatturazione e attendi che termini prima di eliminare i tuoi contenuti.",
           "subscriptionCheckFailed": "Non è stato possibile verificare lo stato del tuo abbonamento. I tuoi contenuti non sono stati eliminati. Riprova.",
+          "deletionUnconfirmed": "Non è stato possibile verificare se i tuoi contenuti sono stati eliminati. Ricarica la pagina e controlla i tuoi contenuti.",
           "accountBillingBlocked": "Una precedente richiesta di eliminazione sta bloccando l'eliminazione dei tuoi contenuti. Contatta l'assistenza tramite la chat nella dashboard o info@sexyvoice.ai.",
           "accountBillingBusy": "Un'altra richiesta di fatturazione o eliminazione è in corso. Riprova più tardi.",
           "chatSettlementPending": "Attendi che la risposta in chat sia completa, poi riprova."
@@ -1066,7 +1075,6 @@
       "newKey": "Nuova chiave",
       "createDialogTitle": "Crea chiave API",
       "createDialogDescription": "La chiave viene mostrata una sola volta. Salvala in modo sicuro.",
-      "nameLabel": "Descrizione",
       "namePlaceholder": "es. Backend di produzione",
       "createButton": "Crea",
       "newKeyBanner": "Nuova chiave API (mostrata una sola volta)",
@@ -1266,6 +1274,40 @@
     "audioJoiner": "Unione audio gratuita",
     "voiceCalling": "Chiamate Vocali IA",
     "voiceCloning": "Clonazione vocale"
+  },
+  "wrapped": {
+    "yearInReview": "L'anno in cifre",
+    "reportingPeriod": "{range} UTC",
+    "audioFiles": "File audio",
+    "generatedThisYear": "Generati nel {year, number, ::group-off}",
+    "joinedThisYear": "Iscritti nel {year, number, ::group-off}",
+    "charactersGenerated": "Caratteri generati",
+    "clonedAudioFiles": "Audio con voci clonate",
+    "generatedWithClones": "Generati con voci clonate",
+    "averageTextLength": "Lunghezza media del testo",
+    "charactersPerGeneration": "Caratteri per generazione",
+    "paidUsers": "Utenti paganti",
+    "purchasedThisYear": "Hanno effettuato un acquisto nel {year, number, ::group-off}",
+    "platformLaunch": "Lancio della piattaforma",
+    "topVoices": "Voci più usate",
+    "voiceUses": "{count} utilizzi",
+    "ctaTitle": "Vuoi creare la tua voce?",
+    "ctaDescription": "Unisciti alle migliaia di creator che usano SexyVoice.ai",
+    "ctaButton": "Inizia gratis",
+    "footer": "SexyVoice.ai. Voci espressive, possibilità illimitate.",
+    "title": "Wrapped {year, number, ::group-off}",
+    "audioBreakdown": "{catalog, number} con voci del catalogo, {cloned, number} con voci clonate",
+    "catalogVoices": "Voci del catalogo",
+    "catalogVoicesUsed": "Voci del catalogo utilizzate",
+    "clonedVoices": "Voci clonate",
+    "completedCalls": "Chiamate completate",
+    "description": "Audio generati, nuovi utenti e chiamate vocali su SexyVoice.ai nel {year, number, ::group-off}.",
+    "hoursInConversation": "Ore di conversazione",
+    "monthlyAudio": "File audio per mese",
+    "monthlyCallHours": "Ore di chiamata per mese",
+    "voiceCalls": "Chiamate vocali",
+    "newUsers": "Nuovi utenti",
+    "sinceLaunch": "{days, plural, one {# giorno dal lancio} other {# giorni dal lancio}}"
   },
   "reportAbuse": {
     "title": "Segnala l'uso improprio di una voce",

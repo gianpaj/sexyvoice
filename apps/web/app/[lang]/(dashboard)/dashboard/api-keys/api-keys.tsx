@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { DashboardFaq } from '@/components/dashboard-faq';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,6 +54,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Link as LocaleLink } from '@/lib/i18n/navigation';
 
 interface ApiKeyRow {
   created_at: string;
@@ -74,6 +76,7 @@ function DateCell({ value }: { value: string }) {
 
 export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
   const t = useTranslations('profile.apiKeys');
+  const credits = useTranslations('creditsSection');
   const [apiKeys, setApiKeys] = useState<ApiKeyRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -160,7 +163,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
           </div>
           <Dialog onOpenChange={setDialogOpen} open={dialogOpen}>
             <DialogTrigger asChild>
-              <Button disabled={!isPaidUser}>
+              <Button>
                 <Plus className="mr-2 h-4 w-4" />
                 {t('newKey')}
               </Button>
@@ -169,27 +172,37 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
               <DialogHeader>
                 <DialogTitle>{t('createDialogTitle')}</DialogTitle>
                 <DialogDescription>
-                  {t('createDialogDescription')}
+                  {isPaidUser ? t('createDialogDescription') : t('unpaidEmpty')}
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-2">
-                <Label htmlFor="api-key-name">{t('nameLabel')}</Label>
-                <Input
-                  id="api-key-name"
-                  maxLength={100}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder={t('namePlaceholder')}
-                  value={name}
-                />
-              </div>
+              {isPaidUser && (
+                <div className="space-y-2">
+                  <Label htmlFor="api-key-name">{t('table.name')}</Label>
+                  <Input
+                    id="api-key-name"
+                    maxLength={100}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder={t('namePlaceholder')}
+                    value={name}
+                  />
+                </div>
+              )}
               <DialogFooter>
-                <Button
-                  disabled={loading || !name.trim()}
-                  onClick={createKey}
-                  type="button"
-                >
-                  {t('createButton')}
-                </Button>
+                {isPaidUser ? (
+                  <Button
+                    disabled={loading || !name.trim()}
+                    onClick={createKey}
+                    type="button"
+                  >
+                    {t('createButton')}
+                  </Button>
+                ) : (
+                  <Button asChild>
+                    <LocaleLink href="/dashboard/credits">
+                      {credits('topupButton')}
+                    </LocaleLink>
+                  </Button>
+                )}
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -344,6 +357,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
           </p>
         </CardContent>
       </Card>
+      <DashboardFaq groupId="developers" />
     </>
   );
 }

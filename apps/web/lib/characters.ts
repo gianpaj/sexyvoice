@@ -178,9 +178,9 @@ export function getPresetInstructions(
   language: string,
 ): string {
   return (
-    preset?.localizedInstructions?.[language] ||
-    preset?.localizedInstructions?.en ||
-    preset?.instructions ||
+    preset?.localizedInstructions?.[language]?.trim() ||
+    preset?.localizedInstructions?.en?.trim() ||
+    preset?.instructions?.trim() ||
     ''
   );
 }

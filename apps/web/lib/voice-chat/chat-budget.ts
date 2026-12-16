@@ -19,6 +19,7 @@ export function fitChatBudget(
   systemPrompts: string[],
   turns: Turn[],
   budget: Budget,
+  profile?: Turn,
 ):
   | { messages: Turn[]; maxOutputTokens: number }
   | typeof CHAT_BALANCE_ERROR
@@ -37,6 +38,7 @@ export function fitChatBudget(
   const latest = turns.at(-1);
   if (latest?.role !== 'user') return null;
   inputTokens += upperBound(latest);
+  if (profile) inputTokens += upperBound(profile);
 
   const available = budget.reservedCredits * 1_000_000;
   const inputLimit = Math.min(
@@ -64,7 +66,7 @@ export function fitChatBudget(
     }
   }
   return {
-    messages: turns.slice(start),
+    messages: profile ? [profile, ...turns.slice(start)] : turns.slice(start),
     maxOutputTokens: Math.min(
       budget.outputTokenLimit,
       Math.floor(

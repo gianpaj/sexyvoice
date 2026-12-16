@@ -195,7 +195,7 @@ Reason:
 
 The call page and layout use server-side fixtures from `lib/e2e-mocks.ts`
 when `isE2E()` is true. These fix public character order and descriptions,
-call voices, saved Mistral and Inworld voices for paid users, and credit
+call voices, saved Inworld voices for paid users, and credit
 transactions. Paid users receive synthetic localized Lily instructions for
 the featured character creator; free users receive no character prompt text.
 Custom characters start empty. Authentication still runs.
@@ -341,6 +341,7 @@ explicit audio extensions in the rendered file filter, open each chooser from
 the page, and confirm the app accepts an MP3 fixture.
 
 CI runs this spec in Chromium, Firefox, and WebKit with an iPhone profile.
+Firefox and WebKit run in their own `firefox-webkit` job.
 E2E mode omits CSP's HTTPS upgrade directive so WebKit can load the local
 HTTP test server.
 Playwright supplies the file directly. Verify whether an MP3 can be tapped
@@ -513,7 +514,8 @@ It conditionally includes `monthlySummary` and `allTimeSummary` only when reques
 - destructive styling/text is present
 - delete confirmation dialog opens
 - delete confirmation dialog closes on cancel
-- deletion is **not** completed in tests
+- a pending deletion blocks a second confirmation
+- successful deletion sends one action, redirects home, and signs the user out
 - password inputs are type `password`
 - password inputs are marked `required`
 
@@ -523,8 +525,9 @@ It conditionally includes `monthlySummary` and `allTimeSummary` only when reques
 
 ### Safety guarantees
 
-- tests never confirm account deletion
-- the dialog is opened and verified, then always canceled
+- Tests with the shared account always cancel the dialog.
+- Only the local success test confirms deletion. It requires local Next.js and
+  Supabase, creates a disposable user, and checks the profile email first.
 
 ---
 
@@ -573,7 +576,7 @@ Examples:
 
 Examples:
 
-- no real account deletion
+- no deletion on shared accounts
 - no real Stripe checkout session in the E2E environment
 - no real voice-call connection
 
@@ -634,7 +637,7 @@ providers in Chromium, Firefox, desktop WebKit, and mobile WebKit. It uses an
 authenticated local account. The test drops the first SSE stream, checks that
 both modes remember the same conversation, plays Inworld audio, toggles mute,
 and verifies that the saved thread reloads after hangup. Real Safari devices are
-also required for browser acceptance. See the [worker runbook](../../voice-agent/README.md).
+also required for browser acceptance. See the [worker runbook](../../voice-agent-experiment/README.md).
 
 The same live configuration covers the Python-backed Inworld call page. It
 dials from a character card and the character panel, opens chat from the call

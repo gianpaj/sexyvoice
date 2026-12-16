@@ -23,11 +23,20 @@ before merging to `main` and after deploying.
   the web app or a build input in its `changes` filter changed, so a docs-only
   PR shows `e2e` as skipped. A PR compares with `main`; a push to `main`
   compares with the previous commit and never cancels another `main` run. Run
-  the workflow manually to test regardless of changes.
+  the workflow manually to test regardless of changes. The `chromium` job runs
+  the suite and uploads to Argos; the `firefox-webkit` job runs only the audio
+  file picker spec. Download the `playwright-report-<job>` artifact from the
+  workflow run to inspect the HTML report. GitHub retains it for 14 days, even
+  when Argos skips visual comparisons.
 - Argos screenshot uploads count against the plan's monthly quota. A PR
   uploads only when the `ui` filter in the same workflow matches, so a PR whose
   web app changes are only API routes, migrations, server jobs, tests, or
-  Markdown runs E2E without an Argos build. Pushes to `main` and manual runs always upload.
+  Markdown runs E2E without an Argos build. Pushes to `main` and manual runs always
+  attempt an upload. If Argos rejects the build because the Hobby plan has
+  reached its screenshot limit, the patched Playwright reporter posts a GitHub
+  Actions warning and job summary. The run keeps its Playwright result without
+  a visual comparison. Other upload errors still fail the job. The next eligible
+  run attempts another upload.
 - For deployable changes, verify the affected app's build and exercise the changed
   flow on its preview deployment. Check authentication, billing, generation, and
   storage when the change touches those integrations. For call dashboard
@@ -202,38 +211,17 @@ without the column, the call page fails to load.
   project returns `404 NOT_FOUND` for them. See
   [custom Gemini 3.8 voices](../scripts/README.md#custom-gemini-38-voices).
 - `MISTRAL_API_KEY`: required for the Voxtral cloning path.
-- `CALL_CLONE_PROVIDER`: `inworld` (default) or `mistral` for new saved call
-  voices. Existing profiles retain their provider. This is a server-side
-  variable; do not prefix it with `NEXT_PUBLIC_`.
 - `INWORLD_API_KEY`: the Basic credential exactly as Inworld shows it, with
   read and write access for call voice cloning and previews. It is already
   Base64; encoding it again makes Inworld reject the key as nonexistent. The Fly SexyCall agent must have access to
-  the same workspace. An unset `CALL_CLONE_PROVIDER` activates Inworld on web
-  deployment. Deploy agent support for `model=inworld-tts` and set its credentials
-  before releasing the web app. To stage the rollout, set
-  `CALL_CLONE_PROVIDER=mistral` in Vercel before deploying, then change it to
-  `inworld` and redeploy when both deployments are ready.
+  the same workspace.
   The agent uses `INWORLD_TTS_MODEL=inworld-tts-2`
-  by default; `inworld-tts-2-flash` is an optional agent override. Keep the
-  agent's `MISTRAL_API_KEY` configured while saved Mistral voices are in use.
+  by default. The agent also supports the optional override `inworld-tts-2-flash`.
 - `REPLICATE_API_TOKEN`
 - `XAI_API_KEY`: Grok TTS and call transcript analysis.
 - `XAI_SUMMARY_MODEL`: optional call-analysis model override; default `grok-4.3`.
 - `XAI_API_BASE_URL`: optional xAI Batch API REST host override; default
   `https://api.x.ai`.
-
-### Next.js WebSocket voice comparison
-
-The probe reuses `XAI_API_KEY` and `INWORLD_API_KEY` and charges no customer
-credits. Local access requires Supabase sign-in. For a dedicated Preview test,
-set `VOICE_WEBSOCKET_PROBE_ENABLED=true` on that branch and add test users to
-`VOICE_CHAT_PREVIEW_USER_IDS`. Production is blocked.
-
-Local WebSocket tests require Vercel CLI 54.14.2+ and
-`vercel dev`; `next dev` cannot run the upgrade helper. The probe uses a
-300-second function limit and 10–240 second leases. It does not resume after a
-lease expires. See [the runbook](../apps/web/lib/voice-websocket/README.md) and
-[the long-call experiments](../plans/2026-11-16-nextjs-voice-websocket.md).
 
 ### LiveKit voice chat
 
@@ -248,7 +236,7 @@ keep the isolated project's keys. Next.js permits the configured hostname for
 dev assets. The JS token handler accepts the exact configured origin only in
 development, alongside the direct request origin, so a TLS-terminating proxy
 can pass the origin check without trusting arbitrary forwarded headers. See
-[remote access](../apps/voice-agent/README.md#access-from-another-device).
+[remote access](../apps/voice-agent-experiment/README.md#access-from-another-device).
 
 `/{lang}/dashboard/voice-spike` requires sign-in in local Next.js development.
 Set
@@ -269,7 +257,7 @@ Chat records token usage and calls log projected credits. A hosted pilot
 requires a dedicated worker deployment, a server-side allowlist, and a decision
 on credit settlement and spend limits. If pilot accounts can also use the
 Python call path, enforce one active interaction across both runtimes. See the
-[runbook](../apps/voice-agent/README.md).
+[runbook](../apps/voice-agent-experiment/README.md).
 
 ### Python calls and Next.js chat
 

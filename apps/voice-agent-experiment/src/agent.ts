@@ -16,7 +16,7 @@ import {
 } from '@sexyvoice/voice-chat';
 import {
   loadThreadCharacter,
-  replyInstructions,
+  replyContext,
 } from '@sexyvoice/voice-chat/history';
 import { loadMemory } from '@sexyvoice/voice-chat/memory';
 import { createClient } from '@supabase/supabase-js';
@@ -26,7 +26,7 @@ import { closeCall } from './call-cleanup.ts';
 import { parseJob } from './config.ts';
 import { CallMemoryAgent } from './memory.ts';
 import { TanStackLLM } from './tanstack-llm.ts';
-import { CallThread } from './thread.ts';
+import { CallThread, seedProfile } from './thread.ts';
 
 if (
   process.env.VOICE_CHAT_WORKER_ENABLED !== 'true' ||
@@ -113,12 +113,14 @@ export default defineAgent({
       throw new Error('Voice chat history unavailable');
     });
     const memory = await loadMemory(db, job.userId, opened.thread.character_id);
+    const { instructions, profile } = replyContext(
+      opened.thread,
+      character,
+      memory?.instructions,
+    );
     const agentOptions = {
-      chatCtx: opened.chatCtx,
-      instructions: replyInstructions(opened.thread, {
-        character: character?.instructions,
-        memory: memory?.instructions,
-      }).join('\n'),
+      chatCtx: seedProfile(opened.chatCtx, profile),
+      instructions: instructions.join('\n'),
     };
     const agent = memory?.recall
       ? new CallMemoryAgent(agentOptions, memory.recall)

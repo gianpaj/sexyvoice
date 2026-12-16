@@ -55,17 +55,12 @@ Rules:
 }
 
 export async function POST(request: Request) {
-  const {
-    prompt,
-    selectedVoiceLanguage,
-    ttsProvider,
-    voiceModel,
-  }: {
-    prompt: string;
-    selectedVoiceLanguage: string;
-    ttsProvider?: string;
-    voiceModel?: string;
-  } = await request.json();
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return APIErrorResponse('Invalid request body', 400);
+  }
+
+  const { prompt, selectedVoiceLanguage, ttsProvider, voiceModel } = body;
   let user: { id: string; email?: string } | null = null;
   try {
     const supabase = await createClient();
@@ -88,6 +83,13 @@ export async function POST(request: Request) {
         'Text exceeds maximum length of 1000 characters',
         400,
       );
+    }
+
+    if (
+      typeof selectedVoiceLanguage !== 'string' ||
+      !selectedVoiceLanguage.trim()
+    ) {
+      return APIErrorResponse('Voice language is required', 400);
     }
 
     const system = buildSystemPrompt({

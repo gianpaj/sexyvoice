@@ -90,11 +90,7 @@ export async function POST(request: Request) {
   let inworldVoiceId: string | undefined;
   if (audioReferenceId) {
     try {
-      const reference = await getOwnedCallVoice(
-        audioReferenceId,
-        claims.sub,
-        'inworld',
-      );
+      const reference = await getOwnedCallVoice(audioReferenceId, claims.sub);
       inworldVoiceId = reference?.voice_id?.trim();
       if (!inworldVoiceId) return APIErrorResponse('Voice not found', 404);
     } catch {
