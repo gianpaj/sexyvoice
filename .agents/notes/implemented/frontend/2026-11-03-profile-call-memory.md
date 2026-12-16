@@ -8,7 +8,8 @@ existing Voice Call Memory card, above the separate delete action. Keep the
 call page and its modals free of memory controls.
 
 Save `call_memory_enabled` through the browser client's `auth.updateUser()`.
-Resolve it with `lib/call-memory.ts`. Auth metadata stores a user preference;
+Resolve it with `isCallMemoryEnabled()` in `packages/voice-chat/src/memory.ts`,
+which calls and chat share. Auth metadata stores a user preference;
 paid entitlements and ownership checks remain separate.
 
 Read current Auth data when issuing a memory-enabled call token. A stale

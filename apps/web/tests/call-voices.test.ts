@@ -27,7 +27,10 @@ import {
   withCallVoice,
   withOfferedCallVoice,
 } from '@/lib/call-voices';
-import { resolveCallVoice } from '@/lib/supabase/call-voices';
+import {
+  getOwnedCallVoice,
+  resolveCallVoice,
+} from '@/lib/supabase/call-voices';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -38,6 +41,22 @@ beforeEach(() => {
 });
 
 describe('call voice resolution', () => {
+  it('allows the owner to delete a legacy profile', async () => {
+    const legacy = { id: 'legacy', provider: 'mistral', voice_id: 'mi-voice' };
+    maybeSingle.mockResolvedValueOnce({ data: legacy, error: null });
+    expect(await getOwnedCallVoice('legacy', 'owner', 'delete')).toEqual(
+      legacy,
+    );
+    expect(eq.mock.calls).toEqual([
+      ['id', 'legacy'],
+      ['user_id', 'owner'],
+    ]);
+    expect(providerFilter).toHaveBeenCalledWith('provider', [
+      'inworld',
+      'mistral',
+    ]);
+  });
+
   it('rejects a saved voice for Grok', async () => {
     expect(
       await resolveCallVoice(
@@ -53,75 +72,67 @@ describe('call voice resolution', () => {
     expect(select).not.toHaveBeenCalled();
   });
 
-  it.each(['mistral', 'inworld'])(
-    'resolves only the requested owner and %s provider',
-    async (provider) => {
-      maybeSingle.mockResolvedValue({
-        data: {
-          id: 'reference',
-          name: 'My voice',
-          voice_id: 'provider-id',
-          provider,
+  it('resolves only the requested owner and Inworld provider', async () => {
+    const provider = 'inworld';
+    maybeSingle.mockResolvedValue({
+      data: {
+        id: 'reference',
+        name: 'My voice',
+        voice_id: 'provider-id',
+        provider,
+      },
+      error: null,
+    });
+    expect(
+      await resolveCallVoice(
+        {
+          model: `${provider}-tts`,
+          voice: 'My voice',
+          audioReferenceId: 'reference',
         },
-        error: null,
-      });
-      expect(
-        await resolveCallVoice(
-          {
-            model: `${provider}-tts`,
-            voice: 'My voice',
-            audioReferenceId: 'reference',
-          },
-          'owner',
-        ),
-      ).toEqual({ id: 'reference', name: 'My voice' });
-      expect(eq.mock.calls).toEqual([
-        ['id', 'reference'],
-        ['user_id', 'owner'],
-        ['provider', provider],
-      ]);
-    },
-  );
+        'owner',
+      ),
+    ).toEqual({ id: 'reference', name: 'My voice' });
+    expect(eq.mock.calls).toEqual([
+      ['id', 'reference'],
+      ['user_id', 'owner'],
+      ['provider', provider],
+    ]);
+  });
 
-  it.each(['mistral', 'inworld'])(
-    'rejects a %s voice selected with the other provider mode',
-    async (provider) => {
-      const other = provider === 'mistral' ? 'inworld' : 'mistral';
-      expect(
-        await resolveCallVoice(
-          {
-            model: `${other}-tts`,
-            voice: 'My voice',
-            audioReferenceId: 'reference',
-          },
-          'owner',
-        ),
-      ).toBeNull();
-      expect(eq).toHaveBeenCalledWith('provider', other);
-    },
-  );
+  it('rejects retired Mistral profiles before lookup', async () => {
+    expect(
+      await resolveCallVoice(
+        {
+          model: 'mistral-tts',
+          voice: 'My voice',
+          audioReferenceId: 'reference',
+        },
+        'owner',
+      ),
+    ).toBeNull();
+    expect(select).not.toHaveBeenCalled();
+  });
 
-  it.each(['mistral', 'inworld'])(
-    'selects the saved %s profile independently of the new-clone default',
-    (provider) => {
-      expect(
-        withCallVoice(defaultSessionConfig, {
-          name: 'My voice',
-          savedId: 'reference',
-          provider,
-        }),
-      ).toMatchObject({
-        model: `${provider}-tts`,
-        audioReferenceId: 'reference',
-      });
-    },
-  );
+  it('selects a saved Inworld profile', () => {
+    const provider = 'inworld';
+    expect(
+      withCallVoice(defaultSessionConfig, {
+        name: 'My voice',
+        savedId: 'reference',
+        provider,
+      }),
+    ).toMatchObject({
+      model: `${provider}-tts`,
+      audioReferenceId: 'reference',
+    });
+  });
 
   it('rejects unavailable or inaccessible profiles', async () => {
     expect(
       await resolveCallVoice(
         {
-          model: 'mistral-tts',
+          model: 'inworld-tts',
           voice: 'My voice',
           audioReferenceId: 'reference',
         },
@@ -133,7 +144,6 @@ describe('call voice resolution', () => {
   it.each([
     ['grok-voice-think-fast-2.0', 'xai'],
     ['inworld-tts', 'inworld'],
-    ['mistral-tts', 'mistral'],
   ])(
     'looks up a built-in voice of the %s provider without a reference',
     async (model, provider) => {

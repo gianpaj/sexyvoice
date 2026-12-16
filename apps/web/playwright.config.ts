@@ -51,11 +51,11 @@ export default defineConfig({
   // Use more workers in CI (production server handles concurrency well) and
   // a conservative count locally (dev server is single-threaded for compiles).
   workers: process.env.CI ? 4 : 2,
-  // reporter: 'html',
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: [
-    // Use "dot" reporter on CI, "list" otherwise (Playwright default).
-    process.env.CI ? ['dot'] : ['list'],
+    ...(process.env.CI
+      ? ([['dot'], ['html', { open: 'never' }]] as const)
+      : ([['list']] as const)),
     // Add Argos reporter.
     [
       '@argos-ci/playwright/reporter',

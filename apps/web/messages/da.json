@@ -379,12 +379,20 @@
           "category": "API til udviklere",
           "questions": [
             {
+              "question": "Skal jeg have et abonnement for at oprette en API-nøgle?",
+              "answer": "Nej. Du kan oprette API-nøgler, når du har købt kreditter som et engangskøb eller betalt for et abonnement. De gratis kreditter, du får ved oprettelsen, giver ikke adgang til API’et."
+            },
+            {
               "question": "Har I en API til udviklere?",
               "answer": "Ja. Vores API giver dig stemmegenerering i apps, hjemmesider og spil med de samme kreditter som dit dashboard. Stemmekloning og liveopkald findes i webappen. Se {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "dokumentationen"
               }
+            },
+            {
+              "question": "Kan jeg se min API-nøgle igen?",
+              "answer": "Du ser kun hele nøglen, når du opretter den. Hvis du mister den, skal du oprette en ny nøgle, opdatere dine apps og derefter tilbagekalde den gamle nøgle."
             }
           ]
         }
@@ -1054,6 +1062,7 @@
           "manageBilling": "Administrer fakturering",
           "subscriptionExists": "Din konto har stadig et Stripe-abonnement. Opsig det i faktureringsportalen, og vent, til det udløber, før du sletter dit indhold.",
           "subscriptionCheckFailed": "Vi kunne ikke kontrollere status for dit abonnement. Dit indhold er ikke blevet slettet. Prøv igen.",
+          "deletionUnconfirmed": "Vi kunne ikke bekræfte, om dit indhold blev slettet. Genindlæs siden, og tjek dit indhold.",
           "accountBillingBlocked": "Sletning af indhold er blokeret af en tidligere sletteanmodning. Kontakt support via chatten i dashboardet eller info@sexyvoice.ai.",
           "accountBillingBusy": "En anden fakturerings- eller sletteanmodning er i gang. Prøv igen senere.",
           "chatSettlementPending": "Vent på, at chatsvaret er færdigt, og prøv igen."
@@ -1066,7 +1075,6 @@
       "newKey": "Ny nøgle",
       "createDialogTitle": "Opret API-nøgle",
       "createDialogDescription": "Nøglen vises kun én gang. Gem den sikkert.",
-      "nameLabel": "Beskrivelse",
       "namePlaceholder": "f.eks. Produktions-backend",
       "createButton": "Opret",
       "newKeyBanner": "Ny API-nøgle (vises én gang)",
@@ -1266,6 +1274,40 @@
     "audioJoiner": "Gratis lydsammenfletning",
     "voiceCalling": "AI-stemmeopkald",
     "voiceCloning": "Stemmekloning"
+  },
+  "wrapped": {
+    "yearInReview": "Året i tal",
+    "reportingPeriod": "{range} UTC",
+    "audioFiles": "Lydfiler",
+    "generatedThisYear": "Genereret i {year, number, ::group-off}",
+    "joinedThisYear": "Oprettede en konto i {year, number, ::group-off}",
+    "charactersGenerated": "Genererede tegn",
+    "clonedAudioFiles": "Lydfiler med klonede stemmer",
+    "generatedWithClones": "Genereret med klonede stemmer",
+    "averageTextLength": "Gennemsnitlig tekstlængde",
+    "charactersPerGeneration": "Tegn pr. generering",
+    "paidUsers": "Betalende brugere",
+    "purchasedThisYear": "Foretog et køb i {year, number, ::group-off}",
+    "platformLaunch": "Platformens lancering",
+    "topVoices": "Mest brugte stemmer",
+    "voiceUses": "Brugt {count} gange",
+    "ctaTitle": "Klar til at skabe din egen stemme?",
+    "ctaDescription": "Slut dig til de tusindvis af skabere, der bruger SexyVoice.ai",
+    "ctaButton": "Kom gratis i gang",
+    "footer": "SexyVoice.ai. Udtryksfulde stemmer, ubegrænsede muligheder.",
+    "title": "Wrapped {year, number, ::group-off}",
+    "audioBreakdown": "{catalog, number} med katalogstemmer, {cloned, number} med klonede stemmer",
+    "catalogVoices": "Katalogstemmer",
+    "catalogVoicesUsed": "Brugte katalogstemmer",
+    "clonedVoices": "Klonede stemmer",
+    "completedCalls": "Gennemførte opkald",
+    "description": "Genererede lydfiler, nye brugere og stemmeopkald på SexyVoice.ai i {year, number, ::group-off}.",
+    "hoursInConversation": "Timers samtale",
+    "monthlyAudio": "Lydfiler pr. måned",
+    "monthlyCallHours": "Samtaletimer pr. måned",
+    "voiceCalls": "Stemmeopkald",
+    "newUsers": "Nye brugere",
+    "sinceLaunch": "{days, plural, one {# dag siden lanceringen} other {# dage siden lanceringen}}"
   },
   "reportAbuse": {
     "title": "Anmeld misbrug af en stemme",

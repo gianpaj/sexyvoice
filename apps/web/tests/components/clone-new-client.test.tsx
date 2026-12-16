@@ -266,7 +266,6 @@ let queryClient: QueryClient;
 const renderClone = (
   props: {
     savedVoices?: SavedCallVoice[];
-    callCloneProvider?: 'inworld' | 'mistral';
     cloneMessages?: AbstractIntlMessages;
     hasEnoughCredits?: boolean;
     initialSaveForCalls?: boolean;
@@ -293,7 +292,6 @@ const renderClone = (
         }}
       >
         <NewVoiceClient
-          callCloneProvider={props.callCloneProvider}
           hasEnoughCredits={props.hasEnoughCredits ?? true}
           initialDemo={props.initialDemo}
           initialSaveForCalls={props.initialSaveForCalls}
@@ -391,19 +389,13 @@ describe('NewVoiceClient', () => {
     locale: 'en',
     provider: 'inworld',
   };
-  const mistralVoice: SavedCallVoice = {
-    id: 'mistral-reference',
-    name: 'My Mistral voice',
-    locale: 'pl',
-    provider: 'mistral',
-  };
 
   it('generates speech with a selected saved voice instead of a recording', async () => {
     mockUpload.files = [];
     const user = userEvent.setup();
     renderClone({
       cloneMessages: enMessages.clone,
-      savedVoices: [inworldVoice, mistralVoice],
+      savedVoices: [inworldVoice],
       userHasPaid: true,
     });
     expect(
@@ -442,7 +434,7 @@ describe('NewVoiceClient', () => {
     const user = userEvent.setup();
     renderClone({
       cloneMessages: enMessages.clone,
-      savedVoices: [inworldVoice, mistralVoice],
+      savedVoices: [inworldVoice],
       userHasPaid: true,
     });
     const effects = { name: enMessages.ttsEditor.effects };
@@ -452,7 +444,7 @@ describe('NewVoiceClient', () => {
     expect(screen.queryByRole('button', effects)).not.toBeInTheDocument();
     expect(screen.getByTestId('clone-text-input').tagName).toBe('TEXTAREA');
 
-    await user.click(screen.getByRole('radio', { name: /My Mistral voice/ }));
+    await user.click(screen.getByRole('radio', { name: /My Inworld voice/ }));
     expect(await screen.findByRole('button', effects)).toBeInTheDocument();
   });
 
@@ -460,14 +452,9 @@ describe('NewVoiceClient', () => {
     const user = userEvent.setup();
     renderClone({
       cloneMessages: enMessages.clone,
-      savedVoices: [inworldVoice, mistralVoice],
+      savedVoices: [inworldVoice],
       userHasPaid: true,
     });
-
-    await user.click(screen.getByRole('radio', { name: /My Mistral voice/ }));
-    expect(
-      screen.queryByTestId('clone-language-select'),
-    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: /My Inworld voice/ }));
     const select = mockLanguageSelect.mock.lastCall?.[0] as {
@@ -495,8 +482,6 @@ describe('NewVoiceClient', () => {
   it('offers Inworld accents only while a saved Inworld voice speaks', async () => {
     const user = userEvent.setup();
     renderClone({
-      // New voices save with Mistral; the saved Inworld voice keeps Inworld.
-      callCloneProvider: 'mistral',
       cloneMessages: enMessages.clone,
       savedVoices: [inworldVoice],
       userHasPaid: true,
@@ -528,40 +513,6 @@ describe('NewVoiceClient', () => {
 
     expect(select().selectedLocaleCode).toBe('pt');
     expect(renderedLocaleCodes()).not.toContain('pt-PT');
-  });
-
-  it('drops an Inworld accent for a saved voice without a language', async () => {
-    const user = userEvent.setup();
-    renderClone({
-      cloneMessages: enMessages.clone,
-      savedVoices: [inworldVoice, { ...mistralVoice, locale: null }],
-      userHasPaid: true,
-    });
-    await user.click(screen.getByRole('radio', { name: /My Inworld voice/ }));
-    const select = () =>
-      mockLanguageSelect.mock.lastCall?.[0] as {
-        dispatch: (action: unknown) => void;
-        selectedLocaleCode: string;
-      };
-    act(() =>
-      select().dispatch({
-        patch: { selectedLocaleCode: 'pt-PT' },
-        type: 'patch',
-      }),
-    );
-
-    await user.click(screen.getByRole('radio', { name: /My Mistral voice/ }));
-    await user.type(
-      screen.getByLabelText(enMessages.clone.textToConvertLabel),
-      'Olá',
-    );
-    await user.click(screen.getByTestId('clone-legal-consent'));
-    await user.click(screen.getByTestId('clone-generate-button'));
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    const body = fetchMock.mock.calls[0][1].body as FormData;
-    expect(body.get('savedVoiceId')).toBe('mistral-reference');
-    expect(body.get('locale')).toBe('pt');
   });
 
   it('never carries free noise removal over to paid cleanup', async () => {
@@ -708,7 +659,6 @@ describe('NewVoiceClient', () => {
   it('moves off a language the call provider cannot save', async () => {
     const user = userEvent.setup();
     renderClone({
-      callCloneProvider: 'mistral',
       cloneMessages: enMessages.clone,
       userHasPaid: true,
     });
@@ -718,7 +668,10 @@ describe('NewVoiceClient', () => {
         selectedLocaleCode: string;
       };
     act(() =>
-      select().dispatch({ patch: { selectedLocaleCode: 'da' }, type: 'patch' }),
+      select().dispatch({
+        patch: { selectedLocaleCode: 'en-multi' },
+        type: 'patch',
+      }),
     );
 
     await user.click(
@@ -726,7 +679,7 @@ describe('NewVoiceClient', () => {
     );
 
     expect(select().selectedLocaleCode).toBe('en');
-    expect(renderedLocaleCodes()).not.toContain('da');
+    expect(renderedLocaleCodes()).not.toContain('en-multi');
   });
 
   it('unselects a saved voice when it is clicked again', async () => {
@@ -786,7 +739,7 @@ describe('NewVoiceClient', () => {
     const user = userEvent.setup();
     renderClone({
       cloneMessages: enMessages.clone,
-      savedVoices: [inworldVoice, mistralVoice],
+      savedVoices: [inworldVoice],
       userHasPaid: true,
       voiceUsers: { 'inworld-reference': ['Max', 'Lily'] },
     });

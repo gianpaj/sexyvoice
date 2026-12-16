@@ -379,12 +379,20 @@
           "category": "API for Developers",
           "questions": [
             {
+              "question": "Do I need a subscription to create an API key?",
+              "answer": "No. You can create API keys after a one-time credit purchase or a subscription payment. Free signup credits alone don’t unlock API access."
+            },
+            {
               "question": "Do you have an API for developers?",
               "answer": "Yes. Our API lets you add voice generation to apps, websites, and games using the same credits as your dashboard. Voice cloning and live calls are available in the web app. See the {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "documentation"
               }
+            },
+            {
+              "question": "Can I see my API key again?",
+              "answer": "The full key appears only once, when you create it. If you lose it, create a new key, update your apps, then revoke the old key."
             }
           ]
         }
@@ -1054,6 +1062,7 @@
           "manageBilling": "Manage billing",
           "subscriptionExists": "Your account still has a Stripe subscription. Cancel it in the billing portal and wait until it ends before deleting your content.",
           "subscriptionCheckFailed": "We could not check your subscription status. Your content has not been deleted. Please try again.",
+          "deletionUnconfirmed": "We couldn't confirm whether your content was deleted. Refresh the page and check your content.",
           "accountBillingBlocked": "Content deletion is blocked by an earlier deletion request. Contact support via the dashboard chat or info@sexyvoice.ai.",
           "accountBillingBusy": "Another billing or deletion request is in progress. Please try again later.",
           "chatSettlementPending": "Wait for your chat reply to finish, then try again."
@@ -1066,7 +1075,6 @@
       "newKey": "New Key",
       "createDialogTitle": "Create API Key",
       "createDialogDescription": "The key is shown only once. Save it securely.",
-      "nameLabel": "Description",
       "namePlaceholder": "e.g. Production backend",
       "createButton": "Create",
       "newKeyBanner": "New API key (shown once)",
@@ -1266,6 +1274,40 @@
     "audioJoiner": "Free Audio Joiner",
     "voiceCalling": "AI Voice Calling",
     "voiceCloning": "Voice cloning"
+  },
+  "wrapped": {
+    "yearInReview": "Platform Year in Review",
+    "reportingPeriod": "{range} UTC",
+    "audioFiles": "Audio files",
+    "generatedThisYear": "Generated in {year, number, ::group-off}",
+    "joinedThisYear": "Signed up in {year, number, ::group-off}",
+    "charactersGenerated": "Characters Generated",
+    "clonedAudioFiles": "Cloned Audio Files",
+    "generatedWithClones": "Generated with cloned voices",
+    "averageTextLength": "Avg Text Length",
+    "charactersPerGeneration": "Characters per generation",
+    "paidUsers": "Paid Users",
+    "purchasedThisYear": "Made a purchase in {year, number, ::group-off}",
+    "platformLaunch": "Platform Launch",
+    "topVoices": "Top Voices",
+    "voiceUses": "{count} uses",
+    "ctaTitle": "Ready to create your own voice?",
+    "ctaDescription": "Join thousands of creators using SexyVoice.ai",
+    "ctaButton": "Get Started Free",
+    "footer": "SexyVoice.ai. Expressive voices, limitless possibilities.",
+    "title": "{year, number, ::group-off} Wrapped",
+    "audioBreakdown": "{catalog, number} with catalog voices, {cloned, number} with cloned voices",
+    "catalogVoices": "Catalog voices",
+    "catalogVoicesUsed": "Catalog voices used",
+    "clonedVoices": "Cloned voices",
+    "completedCalls": "Completed calls",
+    "description": "Audio generated, new users, and voice calls on SexyVoice.ai in {year, number, ::group-off}.",
+    "hoursInConversation": "Hours in conversation",
+    "monthlyAudio": "Audio files by month",
+    "monthlyCallHours": "Call hours by month",
+    "voiceCalls": "Voice calls",
+    "newUsers": "New users",
+    "sinceLaunch": "{days, plural, one {# day since launch} other {# days since launch}}"
   },
   "reportAbuse": {
     "title": "Report voice misuse",

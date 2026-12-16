@@ -26,6 +26,28 @@ describe('/api/generate-text', () => {
     });
   });
 
+  it.each(['{', 'null'])('rejects an invalid request body %s', async (body) => {
+    const response = await POST(
+      new Request('http://localhost/api/generate-text', {
+        body,
+        method: 'POST',
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(streamText).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, 42, '  '])(
+    'rejects an invalid voice language %s before generation',
+    async (selectedVoiceLanguage) => {
+      const response = await enhance({ selectedVoiceLanguage });
+
+      expect(response.status).toBe(400);
+      expect(streamText).not.toHaveBeenCalled();
+    },
+  );
+
   it('uses the Gemini 3.8 vocal tags without bracket directions', async () => {
     await enhance({
       selectedVoiceLanguage: 'es-ES 🇪🇸',

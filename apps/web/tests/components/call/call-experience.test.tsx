@@ -140,7 +140,7 @@ const savedVoice: SavedCallVoice = {
   id: '6f1d9c2a-0000-4000-8000-0000000000aa',
   locale: 'en',
   name: 'My voice',
-  provider: 'mistral',
+  provider: 'inworld',
 };
 
 const clonedVoiceId = '6f1d9c2a-0000-4000-8000-0000000000bb';
@@ -645,7 +645,7 @@ describe('CallExperience creator', () => {
       name: 'Max',
       sessionConfig: {
         audioReferenceId: savedVoice.id,
-        model: ModelId.MISTRAL_TTS,
+        model: ModelId.INWORLD_TTS,
         voice: 'My voice',
       },
       voiceName: 'My voice',
@@ -855,7 +855,7 @@ describe('CallExperience creator', () => {
           sessionConfig: {
             ...own.sessionConfig,
             audioReferenceId: savedVoice.id,
-            model: ModelId.MISTRAL_TTS,
+            model: ModelId.INWORLD_TTS,
             voice: savedVoice.name,
           },
         },

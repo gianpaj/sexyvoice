@@ -12,8 +12,21 @@ interface CallKey {
   userId: string;
 }
 
+const PROFILE_ID = 'sexycall_character_context';
+
+export function seedProfile(
+  history: llm.ChatContext,
+  profile?: { role: 'user'; content: string },
+) {
+  if (!profile) return history;
+  return new llm.ChatContext([
+    llm.ChatMessage.create({ id: PROFILE_ID, ...profile }),
+    ...history.items,
+  ]);
+}
+
 export function committedTurn(item: llm.ChatItem) {
-  if (item.type !== 'message') return null;
+  if (item.type !== 'message' || item.id === PROFILE_ID) return null;
   const role = roleSchema.safeParse(item.role);
   const text = item.textContent?.trim();
   if (!(role.success && text)) return null;

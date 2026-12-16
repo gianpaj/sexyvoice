@@ -311,7 +311,7 @@ describe('GET /api/daily-stats cache', () => {
         },
         {
           character_id: 'mine',
-          model: ModelId.MISTRAL_TTS,
+          model: 'mistral-tts',
           voice_id: CLONED_VOICE_ID,
           started_at: '2026-09-11T00:00:00Z',
           status: 'completed',

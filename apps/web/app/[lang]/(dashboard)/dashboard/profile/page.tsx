@@ -1,3 +1,4 @@
+import { isCallMemoryEnabled } from '@sexyvoice/voice-chat/memory';
 import { getTranslations } from 'next-intl/server';
 
 import {
@@ -7,7 +8,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { isCallMemoryEnabled } from '@/lib/call-memory';
 import { createDashboardMetadata } from '@/lib/dashboard-metadata';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { createClient } from '@/lib/supabase/server';

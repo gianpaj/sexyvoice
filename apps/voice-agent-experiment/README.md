@@ -1,4 +1,4 @@
-# LiveKit voice chat
+# Local LiveKit voice experiment
 
 A short LiveKit Agents JS call runs in this monorepo with xAI streaming STT,
 Grok 4.20 through TanStack AI and the xAI API, and streaming Inworld TTS. Next.js issues
@@ -6,8 +6,7 @@ a token; media goes through LiveKit to a persistent Node worker.
 
 Open `/{lang}/dashboard/voice-spike`, then press the phone button. Speak, or
 send text from the composer during the call. Both inputs reach the same agent
-session. Replies appear as transcripts and audio. The normal dashboard Call
-page remains the Python call flow.
+session. Replies appear as transcripts and audio. Dashboard calls run in the [SexyCall Python worker](https://github.com/gianpaj/sexycall).
 
 ## Local setup
 
@@ -15,7 +14,7 @@ Use Node 24 and pnpm from the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
-cp apps/voice-agent/.env.example apps/voice-agent/.env.local
+cp apps/voice-agent-experiment/.env.example apps/voice-agent-experiment/.env.local
 ```
 
 Fill the worker file with credentials for a test LiveKit project, xAI, and
@@ -38,7 +37,7 @@ Keep xAI and Inworld credentials server-side. The JS route ignores
 In separate terminals, from the repository root:
 
 ```sh
-pnpm --filter @sexyvoice/voice-agent start
+pnpm --filter @sexyvoice/voice-agent-experiment start
 pnpm --filter @sexyvoice/web exec next dev --port 3007
 ```
 
@@ -63,7 +62,7 @@ shadow usage without creating `call_sessions` or charging credits.
 ## Supabase memory
 
 The worker reads the caller's saved `call_memory_enabled` preference and loads
-memory only when it is explicitly enabled. It uses shared slots and, for a
+memory unless the caller switched it off. It uses shared slots and, for a
 thread with a character, that character's slots from `agent_memories`.
 
 The preload keeps pinned slots and fills a 4,000-character budget with recent
@@ -82,7 +81,7 @@ Run the local worker at info level to collect one structured
 `Voice call shadow accounting` event per finalized call:
 
 ```sh
-cd apps/voice-agent
+cd apps/voice-agent-experiment
 node --env-file-if-exists=.env.local src/agent.ts start --log-level info
 ```
 
@@ -242,7 +241,7 @@ mute/unmute, hangup, and network recovery before browser support is accepted.
 ## Verification
 
 ```sh
-pnpm --filter @sexyvoice/voice-agent test
+pnpm --filter @sexyvoice/voice-agent-experiment test
 pnpm --filter @sexyvoice/web test tests/voice-chat tests/components/call/livekit-voice-chat.test.tsx
 pnpm type-check
 pnpm fixall

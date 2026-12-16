@@ -5,6 +5,8 @@ import {
   createPythonCallDispatchMetadata,
   PYTHON_CALL_RUNTIME,
 } from '@sexyvoice/voice-chat/dispatch';
+import { characterPrompt } from '@sexyvoice/voice-chat/history';
+import { isCallMemoryEnabled } from '@sexyvoice/voice-chat/memory';
 import { AccessToken } from 'livekit-server-sdk';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -16,7 +18,6 @@ import {
   getInitialInstruction,
   languageInitialInstructions,
 } from '@/data/playground-state';
-import { isCallMemoryEnabled } from '@/lib/call-memory';
 import {
   type CallTokenPlaygroundState,
   callTokenPlaygroundStateSchema,
@@ -188,6 +189,7 @@ export async function POST(request: Request) {
 
     // A selected character supplies the prompt, model, and voice together.
     let resolvedInstructions = clientInstructions;
+    let characterName: string | undefined;
     let isPaidUser: boolean | undefined;
     let voiceId: string | undefined;
 
@@ -217,11 +219,12 @@ export async function POST(request: Request) {
           prompt: string;
           localized_prompts: Record<string, string> | null;
         } | null;
-        if (!prompts?.prompt) {
+        const prompt = characterPrompt(prompts, selectedLanguage);
+        if (!prompt) {
           return APIErrorResponse('Character prompt not found', 404);
         }
-        resolvedInstructions =
-          prompts.localized_prompts?.[selectedLanguage] || prompts.prompt;
+        resolvedInstructions = prompt;
+        characterName = character.name;
       } catch (error) {
         captureException(error, {
           extra: {
@@ -307,6 +310,7 @@ export async function POST(request: Request) {
     // Create metadata for agent to start with
     const metadata = {
       character_id: selectedPresetId,
+      character_name: characterName,
       client_time: clientTime,
       time_zone: timeZone,
       initial_instruction: getInitialInstruction(selectedLanguage, model),
@@ -336,7 +340,8 @@ export async function POST(request: Request) {
       canPublish: true,
       canPublishData: true,
       canSubscribe: true,
-      canUpdateOwnMetadata: !linked,
+      // The worker trusts the character, voice and owner signed into this token.
+      canUpdateOwnMetadata: false,
       room: roomName,
       roomJoin: true,
     });

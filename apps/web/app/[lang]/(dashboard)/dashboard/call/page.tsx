@@ -13,7 +13,6 @@ import { ConnectionProvider } from '@/hooks/use-connection';
 import { PlaygroundStateProvider } from '@/hooks/use-playground-state';
 import { type CharacterRow, mapCharacterToPreset } from '@/lib/call-presets';
 import { canChat } from '@/lib/call-voices';
-import { getCallCloneProvider } from '@/lib/clone/call-clone-provider';
 import { createDashboardMetadata } from '@/lib/dashboard-metadata';
 import { getE2ECallUser } from '@/lib/e2e-call-user';
 import {
@@ -146,7 +145,6 @@ export default async function Call(props: {
         <TooltipProvider>
           <RoomWrapper>
             <CallExperience
-              callCloneProvider={getCallCloneProvider()}
               callVoices={callVoices}
               e2eFixtures={Boolean(e2e)}
               isPaidUser={isPaidUser}

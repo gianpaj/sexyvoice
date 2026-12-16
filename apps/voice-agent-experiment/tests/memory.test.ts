@@ -76,15 +76,18 @@ describe('Python-compatible memory retrieval', () => {
     ).toBe(true);
   });
 
-  it('checks the saved opt-in before accessing memory and skips search for a complete preload', async () => {
+  it('checks the saved opt-out before accessing memory and skips search for a complete preload', async () => {
     const optedOut = database([], false);
     expect(await loadMemory(optedOut.db, 'user', null)).toBeNull();
     expect(optedOut.from).not.toHaveBeenCalled();
-    optedOut.getUserById.mockResolvedValueOnce({
+
+    const unset = database([slot('profile:identity', 'Calls me Alex')]);
+    unset.getUserById.mockResolvedValueOnce({
       data: { user: { id: 'user', user_metadata: {} } },
     });
-    expect(await loadMemory(optedOut.db, 'user', null)).toBeNull();
-    expect(optedOut.from).not.toHaveBeenCalled();
+    expect((await loadMemory(unset.db, 'user', null))?.instructions).toContain(
+      'Calls me Alex',
+    );
 
     const optedIn = database([slot('profile:identity', 'Calls me Alex')]);
     const memory = await loadMemory(optedIn.db, 'user', null);

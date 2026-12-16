@@ -38,7 +38,6 @@ import {
   getPresetInstructions,
   saveCharacter,
 } from '@/lib/characters';
-import type { CallCloneProvider } from '@/lib/clone/call-voice-config';
 import { cn } from '@/lib/utils';
 import { CharacterAvatar } from './character-avatar';
 import { CloneVoiceDialog } from './clone-voice-dialog';
@@ -55,7 +54,6 @@ export type CreatorIntent =
   | { kind: 'edit' | 'duplicate' | 'remix'; presetId: string };
 
 interface CharacterCreatorProps {
-  callCloneProvider: CallCloneProvider;
   callVoices: DBVoice[];
   intent: CreatorIntent;
   /** Starts a call with a saved character, like its card's Call. */
@@ -101,7 +99,6 @@ function StepBadge({ step }: { step: number }) {
 }
 
 export function CharacterCreator({
-  callCloneProvider,
   callVoices,
   intent,
   onCall,
@@ -607,7 +604,6 @@ export function CharacterCreator({
       </div>
 
       <CloneVoiceDialog
-        callCloneProvider={callCloneProvider}
         language={language}
         onCreated={onVoiceCreated}
         onOpenChange={setCloneOpen}

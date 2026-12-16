@@ -28,15 +28,14 @@ describe('getInitialInstruction', () => {
     },
   );
 
-  it.each(
-    [ModelId.INWORLD_TTS, ModelId.MISTRAL_TTS].flatMap((model) =>
-      languages.map((language) => [model, language] as const),
-    ),
-  )('drops the angle-bracket cue for %s in %s', (model, language) => {
-    const instruction = getInitialInstruction(language, model);
-    expect(instruction).toBe(
-      languageInitialInstructions[language].replace(/<\/?breathy>/g, ''),
-    );
-    expect(instruction).toMatch(/^SYSTEM: [^<>]+$/);
-  });
+  it.each(languages)(
+    'drops the angle-bracket cue for Inworld in %s',
+    (language) => {
+      const instruction = getInitialInstruction(language, ModelId.INWORLD_TTS);
+      expect(instruction).toBe(
+        languageInitialInstructions[language].replace(/<\/?breathy>/g, ''),
+      );
+      expect(instruction).toMatch(/^SYSTEM: [^<>]+$/);
+    },
+  );
 });
