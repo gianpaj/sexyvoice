@@ -1,10 +1,10 @@
+import { FaqAnswer, type FaqLink } from '@/components/faq-answer';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { faqAnswerText } from '@/lib/faq';
 
 export function FaqGroupAccordion({
   questions,
@@ -12,7 +12,7 @@ export function FaqGroupAccordion({
   itemClassName,
   defaultOpen = false,
 }: {
-  questions: readonly { question: string; answer: string }[];
+  questions: readonly { question: string; answer: string; link?: FaqLink }[];
   className?: string;
   itemClassName?: string;
   defaultOpen?: boolean;
@@ -34,7 +34,7 @@ export function FaqGroupAccordion({
             {faq.question}
           </AccordionTrigger>
           <AccordionContent className="text-muted-foreground whitespace-pre-wrap">
-            {faqAnswerText(faq.answer)}
+            <FaqAnswer {...faq} />
           </AccordionContent>
         </AccordionItem>
       ))}

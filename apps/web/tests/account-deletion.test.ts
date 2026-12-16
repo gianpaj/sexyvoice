@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { handleDeleteAccountAction } from '@/app/actions';
 import { deleteInworldVoice } from '@/lib/clone/inworld';
-import { deleteMistralVoice } from '@/lib/clone/mistral';
 import { evictAudioUrlCache } from '@/lib/redis/audio-url-cache';
 import { deleteFileFromR2 } from '@/lib/storage/upload';
 import {
@@ -28,7 +27,12 @@ vi.mock('@/lib/redis/audio-url-cache', () => ({
   evictAudioUrlCache: vi.fn(),
 }));
 vi.mock('@/lib/clone/inworld', () => ({ deleteInworldVoice: vi.fn() }));
-vi.mock('@/lib/clone/mistral', () => ({ deleteMistralVoice: vi.fn() }));
+const deleteMistralVoice = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/clone/mistral', () => ({
+  getMistralClient: () => ({
+    audio: { voices: { delete: deleteMistralVoice } },
+  }),
+}));
 
 vi.mock('@/lib/stripe/stripe-admin', () => ({
   expireOpenCheckoutSessions: vi.fn(),
@@ -200,7 +204,6 @@ describe('account deletion', () => {
     vi.mocked(expireOpenCheckoutSessions).mockResolvedValue(undefined);
     vi.mocked(deleteFileFromR2).mockResolvedValue(undefined);
     vi.mocked(deleteInworldVoice).mockResolvedValue(undefined);
-    vi.mocked(deleteMistralVoice).mockResolvedValue(undefined);
     vi.mocked(getUserByIdWithError).mockResolvedValue({
       data: { stripe_id: 'cus_123' },
       error: null,
@@ -750,7 +753,7 @@ describe('account deletion', () => {
     expect(referenceRead.eq).toHaveBeenCalledWith('user_id', 'user-1');
     expect(deleteFileFromR2).toHaveBeenCalledWith(key);
     expect(deleteInworldVoice).toHaveBeenCalledWith('iw-voice');
-    expect(deleteMistralVoice).toHaveBeenCalledWith('mi-voice');
+    expect(deleteMistralVoice).toHaveBeenCalledWith({ voiceId: 'mi-voice' });
     expect(referenceRead.delete).toHaveBeenCalledTimes(2);
     expect(referenceUpdate.eq.mock.calls).toEqual([
       ['id', id],
@@ -759,6 +762,28 @@ describe('account deletion', () => {
       ['user_id', 'user-1'],
     ]);
   });
+
+  it.each([404, 503])(
+    'handles Mistral cleanup status %i on account deletion',
+    async (statusCode) => {
+      const { referenceRead } = setupAccountDeletion({
+        references: [
+          {
+            id: 'legacy',
+            sample_url: null,
+            provider: 'mistral',
+            voice_id: 'mi-voice',
+          },
+        ],
+      });
+      deleteMistralVoice.mockRejectedValueOnce({ statusCode });
+      await handleDeleteAccountAction({ lang: 'en' });
+      expect(deleteMistralVoice).toHaveBeenCalledWith({ voiceId: 'mi-voice' });
+      expect(referenceRead.delete).toHaveBeenCalledTimes(
+        statusCode === 404 ? 1 : 0,
+      );
+    },
+  );
 
   it('retains the sample URL for cleanup retry if R2 deletion fails', async () => {
     const id = '11111111-1111-4111-8111-111111111111';
@@ -799,12 +824,12 @@ describe('account deletion', () => {
         {
           id,
           sample_url: `https://files.sexyvoice.ai/${key}`,
-          provider: 'mistral',
-          voice_id: 'mi-voice',
+          provider: 'inworld',
+          voice_id: 'iw-voice',
         },
       ],
     });
-    vi.mocked(deleteMistralVoice).mockRejectedValueOnce(
+    vi.mocked(deleteInworldVoice).mockRejectedValueOnce(
       new Error('Provider unavailable'),
     );
     await handleDeleteAccountAction({ lang: 'en' });

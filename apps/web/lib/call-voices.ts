@@ -1,7 +1,6 @@
 import { DEFAULT_MODEL_ID, ModelId, type ModelIdValue } from '@/data/models';
 import type { Preset } from '@/data/presets';
 import type { SessionConfig } from '@/data/session-config';
-import type { CallCloneProvider } from '@/lib/clone/call-voice-config';
 
 export type SavedCallVoice = Pick<
   Tables<'audio_references'>,
@@ -12,17 +11,15 @@ export type SavedCallVoice = Pick<
  * Who speaks a call voice. Built-in voices are public `voices` rows whose
  * `model` names the provider; saved voices are `audio_references` rows.
  */
-export type CallVoiceProvider = 'xai' | CallCloneProvider;
+export type CallVoiceProvider = 'xai' | 'inworld';
 
 export function callVoiceProvider(model: string): CallVoiceProvider {
-  if (model === ModelId.MISTRAL_TTS) return 'mistral';
   if (model === ModelId.INWORLD_TTS) return 'inworld';
   return 'xai';
 }
 
 /** The call model that speaks a provider's voices. */
 export function callModel(provider: string): ModelIdValue {
-  if (provider === 'mistral') return ModelId.MISTRAL_TTS;
   if (provider === 'inworld') return ModelId.INWORLD_TTS;
   return DEFAULT_MODEL_ID;
 }

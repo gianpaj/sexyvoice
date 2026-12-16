@@ -35,7 +35,6 @@ import {
   withCallVoice,
 } from '@/lib/call-voices';
 import { MAX_CUSTOM_CHARACTERS } from '@/lib/characters';
-import type { CallCloneProvider } from '@/lib/clone/call-voice-config';
 import { useRouter } from '@/lib/i18n/navigation';
 import { conversationCallHref } from '@/lib/voice-chat/protocol';
 import { CallEndedView } from './call-ended-view';
@@ -52,7 +51,6 @@ const InCallView = dynamic(
 );
 
 interface CallExperienceProps {
-  callCloneProvider?: CallCloneProvider;
   callVoices: DBVoice[];
   /** Notices and FAQ shown under the character picker. */
   children?: ReactNode;
@@ -107,7 +105,6 @@ function returnedCloneDraft(
 }
 
 function CallExperienceScreens({
-  callCloneProvider = 'inworld',
   callVoices,
   openConversation,
   children,
@@ -373,7 +370,6 @@ function CallExperienceScreens({
   } else if (view.name === 'creator') {
     screen = (
       <CharacterCreator
-        callCloneProvider={callCloneProvider}
         callVoices={callVoices}
         intent={view.intent}
         onCall={(presetId) => {

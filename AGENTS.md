@@ -89,9 +89,14 @@ and `SUPABASE_SECRET_KEY` for privileged server operations. Email confirmation
 requires `OAUTH_CALLBACK_MARKER_SECRET` or its `API_KEY_HMAC_SECRET` fallback
 for browser-bound pending confirmation signatures.
 
-The internal JS voice worker uses the isolated local Supabase project.
-See [its runbook](apps/voice-agent/README.md) for its server-only Supabase
-settings and optional `OPENAI_API_KEY` for memory embeddings.
+**Production calls run in [SexyCall](https://github.com/gianpaj/sexycall), a
+separate Python repository.** Start there for call behavior, greetings,
+memory, voice providers and metering. SexyVoice owns the call UI, character
+selection, token issuance and text chat.
+
+[The JS worker](apps/voice-agent-experiment/README.md) runs only in local
+development against isolated Supabase. Edit it for the experiment or when
+shared chat behavior changes.
 
 Runtime and tooling:
 
@@ -283,12 +288,9 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
   [call flow](ARCHITECTURE.md#real-time-ai-voice-calls).
 - `LIVEKIT_AGENT_NAME` defaults to `sexycall` and must match the deployed
   worker's registered agent name. See `docs/devops.md` for dispatch setup.
-- The call agent lives in the `gianpaj/sexycall` repo (Python, LiveKit
-  Agents). Call features often change both repos: deploy the agent before
+- Deploy the SexyCall agent before
   merging a web change that depends on it.
-- `CALL_CLONE_PROVIDER=inworld|mistral` selects new saved call voice providers
-  and defaults to Inworld. Existing profiles retain their provider and matching
-  call model. `INWORLD_API_KEY` must access the same workspace as the SexyCall
+- Saved call voices use Inworld. The web app needs access to the same Inworld workspace as the SexyCall
   agent. See `ARCHITECTURE.md` for saved voices and `docs/devops.md` for setup.
 - Keep [call transcript analysis](./ARCHITECTURE.md#call-transcript-analysis)
   asynchronous. `scripts/` imports the shared modules in `apps/web/lib/ai/`
@@ -303,19 +305,17 @@ See the [voice chat deployment guide](docs/devops.md#python-calls-and-nextjs-cha
 allowed origin for the internal call-token route behind an HTTPS proxy.
 Remote browser tests also need a reachable `NEXT_PUBLIC_SUPABASE_URL`;
 localhost addresses refer to the browser's device. Setup belongs in the
-[JS call runbook](apps/voice-agent/README.md#access-from-another-device).
+[JS call runbook](apps/voice-agent-experiment/README.md#access-from-another-device).
 
 The internal `/dashboard/voice-spike` chat uses `XAI_API_KEY` in Next.js
 and requires a loopback Supabase API. Set `VOICE_CHAT_LOCAL_SUPABASE_URL`
 to that API when the browser uses a Tailnet proxy.
 
-The unbilled WebSocket comparison requires a Supabase sign-in. Preview tests
-also need `VOICE_WEBSOCKET_PROBE_ENABLED=true` and `VOICE_CHAT_PREVIEW_USER_IDS`.
 The JS browser demo at `/{lang}/dashboard/voice-spike` is local only and uses
 the `sexyvoice-voice-chat` worker. Enable that worker with
 `VOICE_CHAT_WORKER_ENABLED=true` and configure the test LiveKit project, xAI,
 Inworld, and local Supabase credentials.
-See the [JS call runbook](apps/voice-agent/README.md) and [Next.js probe runbook](apps/web/lib/voice-websocket/README.md).
+See the [JS call runbook](apps/voice-agent-experiment/README.md).
 
 ## Voice misuse reports
 

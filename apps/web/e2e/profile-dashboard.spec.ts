@@ -1,17 +1,11 @@
+import { isE2E } from '@/lib/e2e-mode';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { argosScreenshot } from './argos-screenshot';
+import { setE2ECallUser } from './e2e-call-user';
 import { expect, test } from './fixtures';
 import { ProfilePage } from './pages/profile.page';
 
-/**
- * Profile Dashboard E2E Tests
- *
- * These tests verify the profile/settings page functionality:
- * 1. Security section: email display, password change form
- * 2. Danger zone: account deletion flow (WITHOUT actually deleting)
- *
- * All tests use the authenticated state from auth.setup.ts.
- */
-
+// Never confirm deletion with the shared account from auth.setup.ts.
 test.describe('Profile Dashboard - Authenticated User', () => {
   let profilePage: ProfilePage;
 
@@ -120,7 +114,6 @@ test.describe('Profile Dashboard - Authenticated User', () => {
     const dialogContent = profilePage.confirmationDialog;
     await expect(dialogContent).toContainText(/delete|remove|permanent/i);
 
-    // Close without confirming - NEVER click continue/confirm in tests
     await profilePage.cancelDeleteAccount();
     await profilePage.expectConfirmationDialogHidden();
 
@@ -155,6 +148,102 @@ test.describe('Profile Dashboard - Authenticated User', () => {
       '',
     );
   });
+});
+
+test.describe('Profile Dashboard - Disposable local user', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  for (const plan of ['free', 'paid'] as const) {
+    test(`deletes content once and signs out (${plan})`, async ({
+      page,
+      baseURL,
+    }) => {
+      const local = (url?: string) =>
+        url &&
+        ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(url).hostname);
+      // biome-ignore lint/suspicious/noSkippedTests: deletion requires a disposable local account.
+      test.skip(
+        !(
+          isE2E() &&
+          local(baseURL) &&
+          local(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+          process.env.SUPABASE_SECRET_KEY
+        ),
+        'Requires local Next.js in E2E mode and local Supabase with an admin key',
+      );
+      const admin = createAdminClient();
+      const email = `delete-${crypto.randomUUID()}@example.com`;
+      const password = crypto.randomUUID();
+      const { data, error } = await admin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+      });
+      if (error) throw error;
+
+      const pending = Promise.withResolvers<void>();
+      try {
+        await setE2ECallUser(page, baseURL, plan);
+        await page.goto('/en/login?redirect_to=/en/dashboard/profile');
+        await page.getByLabel(/email/i).fill(email);
+        await page.getByLabel(/password/i).fill(password);
+        await page
+          .getByRole('button', { exact: true, name: 'Sign in' })
+          .click();
+        const profile = new ProfilePage(page);
+        await profile.expectEmailValue(email);
+        await profile.clickDeleteAccount();
+
+        const actions: string[] = [];
+        page.on('request', (request) => {
+          if (request.headers()['next-action']) {
+            actions.push(new URL(request.url()).pathname);
+          }
+        });
+        await page.route('**/en/dashboard/profile', async (route) => {
+          if (route.request().method() === 'POST') await pending.promise;
+          await route.continue();
+        });
+        // Keep the closing dialog mounted while we attempt a second click.
+        const pauseExit = await page.addStyleTag({
+          content:
+            '[data-testid="delete-account-dialog"][data-state="closed"] { animation-play-state: paused !important; }',
+        });
+        const confirm = profile.confirmationContinueButton;
+        await confirm.click();
+        await expect(confirm).toBeDisabled();
+        await confirm.evaluate((button: HTMLButtonElement) => button.click());
+        await pauseExit.evaluate((style) => style.remove());
+        await profile.expectConfirmationDialogHidden();
+        const blockedRepeat = await profile.deleteAccountButton.isDisabled();
+        pending.resolve();
+
+        await expect(page).toHaveURL(/\/en\/?\?success=$/);
+        const account = await admin.auth.admin.getUserById(data.user.id);
+        const deletedAt = account.data.user?.user_metadata.deleted;
+        expect(deletedAt).toEqual(expect.any(String));
+        expect(Date.parse(deletedAt)).not.toBeNaN();
+        await page.goto('/en/dashboard/profile');
+        await expect(page).toHaveURL(/\/en\/login/);
+        expect(blockedRepeat).toBe(true);
+        expect(actions).toEqual(['/en/dashboard/profile']);
+      } finally {
+        pending.resolve();
+        await admin
+          .from('credits')
+          .delete()
+          .eq('user_id', data.user.id)
+          .throwOnError();
+        await admin
+          .from('profiles')
+          .delete()
+          .eq('id', data.user.id)
+          .throwOnError();
+        const { error } = await admin.auth.admin.deleteUser(data.user.id);
+        expect.soft(error).toBeNull();
+      }
+    });
+  }
 });
 
 test.describe('Profile Dashboard - Unauthenticated', () => {

@@ -25,6 +25,13 @@ const embeddingSchema = z.object({
 type Slot = z.infer<typeof slotSchema>;
 type Embed = (text: string) => Promise<number[] | null>;
 
+/** Memory is on for calls and chat unless the user switches it off. */
+export function isCallMemoryEnabled(
+  metadata: Record<string, unknown> | null | undefined,
+): boolean {
+  return metadata?.call_memory_enabled !== false;
+}
+
 function slotKey(slot: Slot) {
   return JSON.stringify([slot.character_id, slot.memory_type]);
 }
@@ -101,7 +108,7 @@ export async function loadMemory(
     if (
       consent.error ||
       consent.data.user?.id !== userId ||
-      consent.data.user.user_metadata.call_memory_enabled !== true
+      !isCallMemoryEnabled(consent.data.user.user_metadata)
     )
       return null;
 

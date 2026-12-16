@@ -2,36 +2,11 @@
 
 import { useConnectionState } from '@livekit/components-react';
 import { ConnectionState } from 'livekit-client';
-import { useMessages } from 'next-intl';
 
-import { FaqGroupAccordion } from '@/components/faq-group-accordion';
+import { DashboardFaq } from '@/components/dashboard-faq';
 
 export function CallFaq() {
   const connectionState = useConnectionState();
-  const messages = useMessages();
-  const callFaq = messages.landing?.faq?.groups?.find(
-    (group) => group.id === 'liveCalling',
-  );
-
-  // Hide the FAQ while a call is connecting or in progress.
-  if (connectionState !== ConnectionState.Disconnected || !callFaq) {
-    return null;
-  }
-
-  return (
-    <section
-      className="mx-auto w-full max-w-2xl px-4 pb-8"
-      data-testid="call-faq"
-    >
-      <h2 className="text-foreground mb-4 text-center text-lg font-semibold">
-        {callFaq.category}
-      </h2>
-      <FaqGroupAccordion
-        className="border-border w-full rounded-md border"
-        defaultOpen
-        itemClassName="border-border px-5"
-        questions={callFaq.questions}
-      />
-    </section>
-  );
+  if (connectionState !== ConnectionState.Disconnected) return null;
+  return <DashboardFaq groupId="liveCalling" testId="call-faq" />;
 }

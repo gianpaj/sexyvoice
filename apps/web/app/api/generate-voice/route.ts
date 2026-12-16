@@ -68,6 +68,13 @@ interface GenerationIdentity {
   id: string;
 }
 
+function getGeminiStylePreset(style: string) {
+  if (!style) return 'none';
+  return style === process.env.NEXT_PUBLIC_STYLE_PROMPT_VARIANT_MOAN
+    ? 'moan'
+    : 'custom';
+}
+
 function providerUnavailableResponse(provider: ProviderId): Response {
   return APIErrorResponse(
     getProviderUnavailableMessage(provider),
@@ -555,8 +562,11 @@ export async function POST(request: Request) {
         } else if (responseOutcome === 'output_limit') {
           logger.warn('Gemini voice generation reached the output limit', {
             extra: {
+              hasSeed: seed !== undefined,
+              hasTemperature: temperature !== undefined,
               model: modelUsed,
               responseId: genAIResponse?.responseId,
+              stylePreset: getGeminiStylePreset(styleVariant),
               textLength: text.length,
               voice: voiceObj.name,
             },
