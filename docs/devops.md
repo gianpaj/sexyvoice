@@ -23,9 +23,11 @@ before merging to `main` and after deploying.
   the web app or a build input in its `changes` filter changed, so a docs-only
   PR shows `e2e` as skipped. A PR compares with `main`; a push to `main`
   compares with the previous commit and never cancels another `main` run. Run
-  the workflow manually to test regardless of changes. Download the
-  `playwright-report` artifact from the workflow run to inspect the HTML report.
-  GitHub retains it for 14 days, even when Argos skips visual comparisons.
+  the workflow manually to test regardless of changes. The `chromium` job runs
+  the suite and uploads to Argos; the `firefox-webkit` job runs only the audio
+  file picker spec. Download the `playwright-report-<job>` artifact from the
+  workflow run to inspect the HTML report. GitHub retains it for 14 days, even
+  when Argos skips visual comparisons.
 - Argos screenshot uploads count against the plan's monthly quota. A PR
   uploads only when the `ui` filter in the same workflow matches, so a PR whose
   web app changes are only API routes, migrations, server jobs, tests, or

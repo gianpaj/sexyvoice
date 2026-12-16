@@ -338,6 +338,7 @@ explicit audio extensions in the rendered file filter, open each chooser from
 the page, and confirm the app accepts an MP3 fixture.
 
 CI runs this spec in Chromium, Firefox, and WebKit with an iPhone profile.
+Firefox and WebKit run in their own `firefox-webkit` job.
 E2E mode omits CSP's HTTPS upgrade directive so WebKit can load the local
 HTTP test server.
 Playwright supplies the file directly. Verify whether an MP3 can be tapped
