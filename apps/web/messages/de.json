@@ -379,12 +379,20 @@
           "category": "API für Entwickler",
           "questions": [
             {
+              "question": "Brauche ich ein Abo, um einen API-Schlüssel zu erstellen?",
+              "answer": "Nein. Sie können API-Schlüssel erstellen, sobald Sie einmalig Credits gekauft oder ein Abo bezahlt haben. Die kostenlosen Credits bei der Anmeldung reichen dafür nicht aus."
+            },
+            {
               "question": "Haben Sie eine API für Entwickler?",
               "answer": "Ja. Unsere API ermöglicht Stimmgenerierung in Apps, Websites und Spielen mit denselben Credits wie Ihr Dashboard. Stimmklonen und Live-Anrufe sind in der Web-App verfügbar. Lesen Sie die {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "Dokumentation"
               }
+            },
+            {
+              "question": "Kann ich meinen API-Schlüssel erneut anzeigen?",
+              "answer": "Der vollständige Schlüssel erscheint nur beim Erstellen. Wenn Sie ihn verlieren, erstellen Sie einen neuen Schlüssel, aktualisieren Sie Ihre Anwendungen und widerrufen Sie dann den alten Schlüssel."
             }
           ]
         }

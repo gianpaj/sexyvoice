@@ -379,12 +379,20 @@
           "category": "API para desarrolladores",
           "questions": [
             {
+              "question": "¿Necesito una suscripción para crear una clave API?",
+              "answer": "No. Puedes crear claves API después de comprar créditos una vez o pagar una suscripción. Los créditos gratuitos de registro no dan acceso a la API."
+            },
+            {
               "question": "¿Tenéis una API para desarrolladores?",
               "answer": "Sí. Nuestra API permite añadir generación de voz a apps, sitios web y juegos con los mismos créditos de tu panel. La clonación y las llamadas en directo están disponibles en la aplicación web. Consulta la {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "documentación"
               }
+            },
+            {
+              "question": "¿Puedo volver a ver mi clave API?",
+              "answer": "La clave completa solo se muestra al crearla. Si la pierdes, crea otra, actualiza tus aplicaciones y revoca la anterior."
             }
           ]
         }

@@ -379,12 +379,20 @@
           "category": "API per sviluppatori",
           "questions": [
             {
+              "question": "Serve un abbonamento per creare una chiave API?",
+              "answer": "No. Puoi creare chiavi API dopo un acquisto singolo di crediti o il pagamento di un abbonamento. I crediti gratuiti della registrazione non danno accesso all’API."
+            },
+            {
               "question": "Avete un'API per sviluppatori?",
               "answer": "Sì. La nostra API aggiunge la generazione vocale ad app, siti web e giochi con gli stessi crediti della dashboard. La clonazione e le chiamate live sono disponibili nell'app web. Consulta la {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "documentazione"
               }
+            },
+            {
+              "question": "Posso rivedere la mia chiave API?",
+              "answer": "La chiave completa appare solo quando la crei. Se la perdi, crea una nuova chiave, aggiorna le tue app e poi revoca la vecchia chiave."
             }
           ]
         }

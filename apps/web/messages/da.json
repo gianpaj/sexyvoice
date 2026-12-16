@@ -379,12 +379,20 @@
           "category": "API til udviklere",
           "questions": [
             {
+              "question": "Skal jeg have et abonnement for at oprette en API-nøgle?",
+              "answer": "Nej. Du kan oprette API-nøgler, når du har købt kreditter som et engangskøb eller betalt for et abonnement. De gratis kreditter, du får ved oprettelsen, giver ikke adgang til API’et."
+            },
+            {
               "question": "Har I en API til udviklere?",
               "answer": "Ja. Vores API giver dig stemmegenerering i apps, hjemmesider og spil med de samme kreditter som dit dashboard. Stemmekloning og liveopkald findes i webappen. Se {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "dokumentationen"
               }
+            },
+            {
+              "question": "Kan jeg se min API-nøgle igen?",
+              "answer": "Du ser kun hele nøglen, når du opretter den. Hvis du mister den, skal du oprette en ny nøgle, opdatere dine apps og derefter tilbagekalde den gamle nøgle."
             }
           ]
         }
