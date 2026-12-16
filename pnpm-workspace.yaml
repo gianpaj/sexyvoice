@@ -95,5 +95,6 @@ allowBuilds:
   sharp: true
 
 patchedDependencies:
+  '@argos-ci/playwright@6.6.4': patches/@argos-ci__playwright@6.6.4.patch
   "@ffmpeg/ffmpeg@0.12.15": patches/@ffmpeg__ffmpeg@0.12.15.patch
   '@livekit/agents-plugin-xai@1.10.0': patches/@livekit__agents-plugin-xai@1.10.0.patch

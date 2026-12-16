@@ -27,7 +27,12 @@ before merging to `main` and after deploying.
 - Argos screenshot uploads count against the plan's monthly quota. A PR
   uploads only when the `ui` filter in the same workflow matches, so a PR whose
   web app changes are only API routes, migrations, server jobs, tests, or
-  Markdown runs E2E without an Argos build. Pushes to `main` and manual runs always upload.
+  Markdown runs E2E without an Argos build. Pushes to `main` and manual runs always
+  attempt an upload. If Argos rejects the build because the Hobby plan has
+  reached its screenshot limit, the patched Playwright reporter posts a GitHub
+  Actions warning and job summary. The run keeps its Playwright result without
+  a visual comparison. Other upload errors still fail the job. The next eligible
+  run attempts another upload.
 - For deployable changes, verify the affected app's build and exercise the changed
   flow on its preview deployment. Check authentication, billing, generation, and
   storage when the change touches those integrations. For call dashboard
