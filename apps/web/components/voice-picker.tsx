@@ -392,7 +392,7 @@ export function VoicePicker({
         )}
 
         {/* Constrain Radix's content wrapper so descriptions can truncate. */}
-        <ScrollArea className="h-64 min-h-16 sm:h-72 [&_[data-slot=scroll-area-viewport]>div]:block!">
+        <ScrollArea className="h-64 min-h-16 sm:h-72 pointer-coarse:min-h-36 [&_[data-slot=scroll-area-viewport]>div]:block!">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-1 px-4 py-10 text-center">
               <Search className="text-muted-foreground size-5" />
@@ -459,7 +459,7 @@ export function VoicePicker({
                           </span>
                           {voice.description && (
                             <span
-                              className="text-muted-foreground max-w-full min-w-0 truncate text-xs"
+                              className="text-muted-foreground max-w-full min-w-0 truncate text-xs pointer-coarse:break-words pointer-coarse:whitespace-normal"
                               title={voice.description}
                             >
                               {voice.description}
