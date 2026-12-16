@@ -1074,7 +1074,6 @@
       "newKey": "Nouvelle clé",
       "createDialogTitle": "Créer une clé API",
       "createDialogDescription": "La clé n'est affichée qu'une seule fois. Sauvegardez-la en lieu sûr.",
-      "nameLabel": "Description",
       "namePlaceholder": "ex. Backend de production",
       "createButton": "Créer",
       "newKeyBanner": "Nouvelle clé API (affichée une seule fois)",

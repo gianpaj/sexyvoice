@@ -50,7 +50,7 @@ it('directs free users to credits without offering key creation', async () => {
 
 it('lets paid users name a new key', async () => {
   const dialog = await openNewKey(true);
-  fireEvent.change(dialog.getByLabelText('Description'), {
+  fireEvent.change(dialog.getByLabelText('Name'), {
     target: { value: 'Backend' },
   });
   expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled();

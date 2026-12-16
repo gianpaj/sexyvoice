@@ -70,7 +70,7 @@ test.describe('API Keys Dashboard - Authenticated User', () => {
       return;
     }
 
-    await expect(dialog.getByLabel(/description/i)).toBeVisible();
+    await expect(dialog.getByLabel('Name', { exact: true })).toBeVisible();
     await expect(
       dialog.getByRole('button', { name: /^create$/i }),
     ).toBeVisible();

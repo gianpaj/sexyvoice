@@ -1074,7 +1074,6 @@
       "newKey": "Ny nøgle",
       "createDialogTitle": "Opret API-nøgle",
       "createDialogDescription": "Nøglen vises kun én gang. Gem den sikkert.",
-      "nameLabel": "Beskrivelse",
       "namePlaceholder": "f.eks. Produktions-backend",
       "createButton": "Opret",
       "newKeyBanner": "Ny API-nøgle (vises én gang)",

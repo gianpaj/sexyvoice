@@ -177,7 +177,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
               </DialogHeader>
               {isPaidUser && (
                 <div className="space-y-2">
-                  <Label htmlFor="api-key-name">{t('nameLabel')}</Label>
+                  <Label htmlFor="api-key-name">{t('table.name')}</Label>
                   <Input
                     id="api-key-name"
                     maxLength={100}

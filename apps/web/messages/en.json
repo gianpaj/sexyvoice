@@ -1074,7 +1074,6 @@
       "newKey": "New Key",
       "createDialogTitle": "Create API Key",
       "createDialogDescription": "The key is shown only once. Save it securely.",
-      "nameLabel": "Description",
       "namePlaceholder": "e.g. Production backend",
       "createButton": "Create",
       "newKeyBanner": "New API key (shown once)",

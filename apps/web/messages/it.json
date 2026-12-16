@@ -1074,7 +1074,6 @@
       "newKey": "Nuova chiave",
       "createDialogTitle": "Crea chiave API",
       "createDialogDescription": "La chiave viene mostrata una sola volta. Salvala in modo sicuro.",
-      "nameLabel": "Descrizione",
       "namePlaceholder": "es. Backend di produzione",
       "createButton": "Crea",
       "newKeyBanner": "Nuova chiave API (mostrata una sola volta)",
