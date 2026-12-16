@@ -230,7 +230,7 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
-  apps/voice-agent:
+  apps/voice-agent-experiment:
     dependencies:
       '@livekit/agents':
         specifier: 1.10.0
@@ -545,9 +545,6 @@ importers:
       wavesurfer.js:
         specifier: 7.12.12
         version: 7.12.12
-      ws:
-        specifier: 8.23.1
-        version: 8.23.1
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -582,9 +579,6 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.2.4(@types/react@19.2.18)
-      '@types/ws':
-        specifier: 8.18.2
-        version: 8.18.2
       '@vitest/coverage-v8':
         specifier: 4.1.12
         version: 4.1.12(vitest@4.1.12)
@@ -5706,9 +5700,6 @@ packages:
 
   '@types/use-sync-external-store@0.0.6':
     resolution: {integrity: sha512-zFDAD+tlpf2r4asuHEj0XH6pY6i0g5NeAHPn+15wk3BV6JA69eERFXC1gyGThDkVa1zCyKr5jox1+2LbV/AMLg==}
-
-  '@types/ws@8.18.2':
-    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
   '@types/yauzl@2.10.3':
     resolution: {integrity: sha512-oJoftv0LSuaDZE3Le4DbKX+KS9G36NzOeSap90UIK0yMA/NhKJhqlSGtNDORNRaIbQfzjXDrQa0ytJ6mNRGz/Q==}
@@ -15374,10 +15365,6 @@ snapshots:
   '@types/unist@3.0.3': {}
 
   '@types/use-sync-external-store@0.0.6': {}
-
-  '@types/ws@8.18.2':
-    dependencies:
-      '@types/node': 25.9.3
 
   '@types/yauzl@2.10.3':
     dependencies:

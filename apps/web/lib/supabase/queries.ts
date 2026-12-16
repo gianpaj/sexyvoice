@@ -134,7 +134,7 @@ export async function resolveCharacterPrompt(characterId: string) {
     .from('characters')
     .select(
       `
-      id, is_public, user_id, voice_id, session_config,
+      id, name, is_public, user_id, voice_id, session_config,
       prompts ( prompt, localized_prompts )
     `,
     )

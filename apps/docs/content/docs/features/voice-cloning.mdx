@@ -64,12 +64,10 @@ voice provider retains the reference sample so you can reuse them.
 | ------------------------- | ----------------------------------------------------- |
 | Recording with Voxtral    | 1,000 characters for free users; 4,000 for paid users |
 | Recording with Chatterbox | 300 characters                                        |
-| Saved Inworld voice       | 2,000 characters                                      |
-| Saved Mistral voice       | 4,000 characters                                      |
+| Saved voice               | 2,000 characters                                      |
 
 The language determines which model handles generation from a recording.
-Inworld saved voices can generate speech in the language you select. Mistral
-saved voices use the language they were saved with.
+You can change the language each time you generate speech with a saved voice.
 
 ## Supported languages
 
@@ -82,9 +80,9 @@ saved voices use the language they were saved with.
   </Accordion>
 </Accordions>
 
-The save mode shows languages supported by the configured voice provider.
-Reference audio is trimmed to the first 30 seconds for saved Inworld voices,
-25 seconds for Mistral, or 10 seconds for Chatterbox when audio conversion permits.
+When you save a voice, you can choose any language Inworld supports in the app.
+When audio conversion permits, the app trims your recording to the first
+30 seconds for saved voices, 25 seconds for Voxtral, or 10 seconds for Chatterbox.
 
 ## Audio cleanup and credits
 
@@ -95,6 +93,5 @@ voice you choose. All use your existing credit balance.
 
 When generating from a recording, optional **Clean up the reference audio**
 costs 10 credits per second of trimmed reference audio when cleanup succeeds.
-When saving an Inworld voice, that option removes background noise for free.
-Use it for noisy recordings; it can make clean audio sound worse. It is not
-offered when saving a Mistral voice.
+When you save a voice, that option removes background noise for free.
+Use it for noisy recordings. It can make clean audio sound worse.

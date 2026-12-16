@@ -5,7 +5,6 @@ import { CreditBalanceError } from '@/components/credit-balance-error';
 import CreditsSection from '@/components/credits-section';
 import { getDemoCloneSelection } from '@/data/demo-clone';
 import { savedVoiceUsers } from '@/lib/call-voices';
-import { getCallCloneProvider } from '@/lib/clone/call-clone-provider';
 import { createDashboardMetadata } from '@/lib/dashboard-metadata';
 import { getE2ECallUser } from '@/lib/e2e-call-user';
 import { E2E_SAVED_CALL_VOICES } from '@/lib/e2e-mocks';
@@ -89,7 +88,6 @@ export default async function NewVoicePage(props: {
         <CreditBalanceError />
       ) : (
         <NewVoiceClient
-          callCloneProvider={getCallCloneProvider()}
           hasEnoughCredits={creditBalance >= 10}
           initialDemo={
             selection

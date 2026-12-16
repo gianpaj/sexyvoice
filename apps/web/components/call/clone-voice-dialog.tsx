@@ -20,10 +20,7 @@ import {
   CLONE_FORM_FIELDS,
   type SaveVoiceSuccessResponse,
 } from '@/lib/clone/api-types';
-import {
-  type CallCloneProvider,
-  supportsCallCloneLocale,
-} from '@/lib/clone/call-voice-config';
+import { supportsCallCloneLocale } from '@/lib/clone/call-voice-config';
 import {
   CLONE_AUDIO_FILE_ACCEPT,
   CLONE_MIN_AUDIO_SECONDS,
@@ -42,7 +39,6 @@ type Step = 'record' | 'confirm' | 'processing' | 'ready';
 type Source = 'record' | 'upload';
 
 interface CloneVoiceDialogProps {
-  callCloneProvider: CallCloneProvider;
   /** Call language; fall back to English if the clone provider cannot use it. */
   language: string;
   /** The voice is saved on the server once this runs. */
@@ -63,7 +59,6 @@ const primaryButton =
   'h-11 rounded-[10px] bg-violet-700 px-[22px] font-semibold text-[15px] text-white hover:bg-violet-600 disabled:pointer-events-none disabled:opacity-50';
 
 export function CloneVoiceDialog({
-  callCloneProvider,
   language,
   onCreated,
   onOpenChange,
@@ -73,7 +68,7 @@ export function CloneVoiceDialog({
 }: CloneVoiceDialogProps) {
   const t = useTranslations('call.clone');
   const tClone = useTranslations('clone');
-  const minRecordingSeconds = CLONE_MIN_AUDIO_SECONDS[callCloneProvider];
+  const minRecordingSeconds = CLONE_MIN_AUDIO_SECONDS.inworld;
   const translateErrorCode = useTranslations('errorCodes');
   const player = useSamplePlayer();
   const { convert, ensureLoaded } = useFFmpeg({ lazyLoad: true });
@@ -234,9 +229,7 @@ export function CloneVoiceDialog({
     requestRef.current += 1;
     const request = requestRef.current;
     const current = () => requestRef.current === request;
-    const locale = supportsCallCloneLocale(callCloneProvider, language)
-      ? language
-      : 'en';
+    const locale = supportsCallCloneLocale(language) ? language : 'en';
     try {
       let audio = file
         ? await prepareReferenceUpload(

@@ -16,6 +16,22 @@ const assistant = (content: string) => ({
 });
 
 describe('fitChatBudget', () => {
+  it('reserves the character data once before trimming turns', () => {
+    const profile = user('Mira');
+    const latest = user('Latest');
+    const budget = { ...rate, reservedCredits: 50 };
+    expect(
+      fitChatBudget(
+        [],
+        [user('a'.repeat(2000)), assistant('Reply'), latest],
+        budget,
+        profile,
+      ),
+    ).toMatchObject({ messages: [profile, latest] });
+    expect(fitChatBudget([], [latest], budget, user('x'.repeat(2000)))).toBe(
+      CHAT_BALANCE_ERROR,
+    );
+  });
   it('fits a useful reply within the 780-credit remainder', () => {
     const turns = [user('a'), assistant('x'.repeat(13_500)), user('b')];
     const budget = fitChatBudget(['Character instructions'], turns, {

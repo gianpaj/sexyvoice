@@ -193,7 +193,7 @@ Reason:
 
 The call page and layout use server-side fixtures from `lib/e2e-mocks.ts`
 when `isE2E()` is true. These fix public character order and descriptions,
-call voices, saved Mistral and Inworld voices for paid users, and credit
+call voices, saved Inworld voices for paid users, and credit
 transactions.
 Custom characters start empty. Authentication still runs.
 
@@ -631,7 +631,7 @@ providers in Chromium, Firefox, desktop WebKit, and mobile WebKit. It uses an
 authenticated local account. The test drops the first SSE stream, checks that
 both modes remember the same conversation, plays Inworld audio, toggles mute,
 and verifies that the saved thread reloads after hangup. Real Safari devices are
-also required for browser acceptance. See the [worker runbook](../../voice-agent/README.md).
+also required for browser acceptance. See the [worker runbook](../../voice-agent-experiment/README.md).
 
 The same live configuration covers the Python-backed Inworld call page. It
 dials from a character card and the character panel, opens chat from the call
