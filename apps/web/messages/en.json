@@ -379,12 +379,20 @@
           "category": "API for Developers",
           "questions": [
             {
+              "question": "Do I need a subscription to create an API key?",
+              "answer": "No. You can create API keys after a one-time credit purchase or a subscription payment. Free signup credits alone don’t unlock API access."
+            },
+            {
               "question": "Do you have an API for developers?",
               "answer": "Yes. Our API lets you add voice generation to apps, websites, and games using the same credits as your dashboard. Voice cloning and live calls are available in the web app. See the {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "documentation"
               }
+            },
+            {
+              "question": "Can I see my API key again?",
+              "answer": "The full key appears only once, when you create it. If you lose it, create a new key, update your apps, then revoke the old key."
             }
           ]
         }
@@ -1066,7 +1074,6 @@
       "newKey": "New Key",
       "createDialogTitle": "Create API Key",
       "createDialogDescription": "The key is shown only once. Save it securely.",
-      "nameLabel": "Description",
       "namePlaceholder": "e.g. Production backend",
       "createButton": "Create",
       "newKeyBanner": "New API key (shown once)",

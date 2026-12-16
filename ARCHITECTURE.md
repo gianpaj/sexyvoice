@@ -540,8 +540,9 @@ independent of the selected language and long-term memory preference.
 
 Long-term memory is on by default for free and paid accounts. The Profile
 page's Voice Call Memory switch saves `call_memory_enabled` in Auth
-`user_metadata` through `auth.updateUser()`. `lib/call-memory.ts` resolves an
-absent preference to enabled. The call-token route reads the current preference
+`user_metadata` through `auth.updateUser()`. `isCallMemoryEnabled()` in
+`packages/voice-chat/src/memory.ts` resolves an absent preference to enabled
+for calls and chat. The call-token route reads the current preference
 with `getUser()` for each memory-enabled request; JWT metadata is a snapshot
 and cannot override a saved opt-out. The lookup overlaps voice and character
 resolution. A failed lookup logs a warning and starts the call without memory.

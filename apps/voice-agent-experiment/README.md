@@ -62,7 +62,7 @@ shadow usage without creating `call_sessions` or charging credits.
 ## Supabase memory
 
 The worker reads the caller's saved `call_memory_enabled` preference and loads
-memory only when it is explicitly enabled. It uses shared slots and, for a
+memory unless the caller switched it off. It uses shared slots and, for a
 thread with a character, that character's slots from `agent_memories`.
 
 The preload keeps pinned slots and fills a 4,000-character budget with recent

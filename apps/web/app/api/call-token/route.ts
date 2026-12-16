@@ -6,6 +6,7 @@ import {
   PYTHON_CALL_RUNTIME,
 } from '@sexyvoice/voice-chat/dispatch';
 import { characterPrompt } from '@sexyvoice/voice-chat/history';
+import { isCallMemoryEnabled } from '@sexyvoice/voice-chat/memory';
 import { AccessToken } from 'livekit-server-sdk';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -17,7 +18,6 @@ import {
   getInitialInstruction,
   languageInitialInstructions,
 } from '@/data/playground-state';
-import { isCallMemoryEnabled } from '@/lib/call-memory';
 import {
   type CallTokenPlaygroundState,
   callTokenPlaygroundStateSchema,
