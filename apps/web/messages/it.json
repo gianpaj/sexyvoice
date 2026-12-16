@@ -1062,6 +1062,7 @@
           "manageBilling": "Gestisci fatturazione",
           "subscriptionExists": "Il tuo account ha ancora un abbonamento Stripe. Annullalo nel portale di fatturazione e attendi che termini prima di eliminare i tuoi contenuti.",
           "subscriptionCheckFailed": "Non è stato possibile verificare lo stato del tuo abbonamento. I tuoi contenuti non sono stati eliminati. Riprova.",
+          "deletionUnconfirmed": "Non è stato possibile verificare se i tuoi contenuti sono stati eliminati. Ricarica la pagina e controlla i tuoi contenuti.",
           "accountBillingBlocked": "Una precedente richiesta di eliminazione sta bloccando l'eliminazione dei tuoi contenuti. Contatta l'assistenza tramite la chat nella dashboard o info@sexyvoice.ai.",
           "accountBillingBusy": "Un'altra richiesta di fatturazione o eliminazione è in corso. Riprova più tardi.",
           "chatSettlementPending": "Attendi che la risposta in chat sia completa, poi riprova."

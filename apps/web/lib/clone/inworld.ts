@@ -20,7 +20,10 @@ function toInworldLanguage(locale: string) {
   return language === 'no' ? 'nb' : language;
 }
 
-/** A request Inworld answered with an error; `status` is its HTTP status. */
+/**
+ * Inworld rejected the request or returned an unusable clone response.
+ * `status` holds the HTTP status, including 2xx for an invalid response body.
+ */
 export class InworldRequestError extends Error {
   readonly status: number;
 
@@ -87,7 +90,16 @@ export async function saveInworldVoice(
       audioProcessingConfig: { removeBackgroundNoise },
     }),
   });
-  const { voice } = cloneResponse.parse(await response.json());
+  const parsed = cloneResponse.safeParse(
+    await response.json().catch(() => null),
+  );
+  if (!parsed.success) {
+    throw new InworldRequestError(
+      'Inworld returned an invalid clone response',
+      response.status,
+    );
+  }
+  const { voice } = parsed.data;
   return saveCallVoiceProfile({
     voiceId: voice.voiceId,
     name,

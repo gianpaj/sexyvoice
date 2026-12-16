@@ -71,6 +71,13 @@ interface GenerationIdentity {
   id: string;
 }
 
+function getGeminiStylePreset(style: string) {
+  if (!style) return 'none';
+  return style === process.env.NEXT_PUBLIC_STYLE_PROMPT_VARIANT_MOAN
+    ? 'moan'
+    : 'custom';
+}
+
 /**
  * The Google AI SDK wraps native AbortError into a generic Error whose name
  * stays "Error" but whose message contains "AbortError" or "aborted".
@@ -576,8 +583,11 @@ export async function POST(request: Request) {
         } else if (responseOutcome === 'output_limit') {
           logger.warn('Gemini voice generation reached the output limit', {
             extra: {
+              hasSeed: geminiTTSConfig.seed !== undefined,
+              hasTemperature: geminiTTSConfig.temperature !== undefined,
               model: modelUsed,
               responseId: genAIResponse?.responseId,
+              stylePreset: getGeminiStylePreset(styleVariant),
               textLength: text.length,
               voice: voiceObj.name,
             },

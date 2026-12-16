@@ -213,10 +213,10 @@ function createProviderUnavailableRouteError(provider: ProviderId): RouteError {
  */
 function rethrowInworldError(error: unknown): never {
   if (!(error instanceof InworldRequestError)) throw error;
-  logger.warn('Inworld rejected a voice request', {
+  logger.warn('Inworld voice request failed', {
     extra: { errorMessage: error.message, status: error.status },
   });
-  if (error.status === 429 || error.status >= 500) {
+  if (error.status < 300 || error.status === 429 || error.status >= 500) {
     throw createProviderUnavailableRouteError('inworld');
   }
   if (error.status === 400 || error.status === 422) {
