@@ -1,16 +1,17 @@
 ---
-title: 'Voice Call'
-description: 'Talk to AI characters in real time, with built-in voices or your own cloned voice'
+title: "Voice Call"
+description: "Talk to AI characters in real time, with built-in voices or your own cloned voice"
 ---
 
-import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Step, Steps } from "fumadocs-ui/components/steps";
 
 Choose an AI character and talk in real time. Each character combines a prompt
 that defines its personality with a voice that determines how it sounds.
 
 ## Before you start
 
-- Use a working microphone and allow microphone access in your browser.
+- Allow microphone access in your browser. **Start call** checks your
+  microphone first and does not connect without one.
 - Keep at least 1,000 credits in your balance to start a call.
 - Free users have a total allowance of five minutes across all calls. A
   one-time purchase or subscription payment removes that limit and unlocks
@@ -26,8 +27,7 @@ that defines its personality with a voice that determines how it sounds.
   </Step>
   <Step title="Check your call settings">
     Open the character to choose a language and an optional scene. A scene adds
-    a situation for this call, separately from the saved character. Check that
-    your microphone is ready.
+    a situation for this call, separately from the saved character.
   </Step>
   <Step title="Start talking">
     Click **Start call**. You can also use **Call** on a character card to start
@@ -36,7 +36,7 @@ that defines its personality with a voice that determines how it sounds.
   </Step>
   <Step title="End the call">
     Click **End call**. The ended screen lets you call again, edit your custom
-    character, or return to the character list.
+    character, open **Chat**, or return to the character list.
   </Step>
 </Steps>
 
@@ -50,7 +50,8 @@ coach. Save the character before calling.
 To clone a voice in the creator, choose **Clone a voice**, record or upload at
 least 10 seconds of speech, name it, and confirm that you have permission to use
 it. Saving the voice is free. See [Voice Cloning](./voice-cloning) for reuse and
-deletion details.
+deletion details. To report a voice used without permission, use
+[Report voice misuse](https://sexyvoice.ai/en/report-abuse).
 
 You can edit or duplicate your custom characters. **Make your own version** of
 a featured character copies its name, description, and voice; you supply your
@@ -65,8 +66,31 @@ own personality prompt.
 Set the character, voice, language, and scene before starting. To change them,
 end the call and adjust the settings before calling again.
 
+## Chat with a character
+
+Some characters also support text chat; whether one does depends on its voice.
+Free accounts can chat with featured characters that support it. Custom
+characters need a paid account, as they do for calls.
+
+- During a call, click the message button to type. Your microphone turns off
+  while you type, and the character still replies aloud. Click it again to
+  return to voice.
+- After a call, click **Chat** to continue the same conversation by text.
+
+Calls and chats with a character share one conversation history.
+
+## Memory
+
+Characters remember details from your calls and use them in later calls. To
+stop this, turn off **Remember between calls** on your profile page. Existing
+memories stay until you click **Delete all memories** there.
+
 ## Credits
 
 Calls cost 1,000 credits per minute, whether you use a built-in or cloned voice.
 The timer starts when the character is ready to talk, and your credit balance
 refreshes after the call ends.
+
+Chat is charged by the text each reply reads and writes: 75 credits per 1,000
+input tokens (12 for cached input) and 150 credits per 1,000 output tokens. If
+your balance runs low, add credits to continue.
