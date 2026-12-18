@@ -1,3 +1,4 @@
+import { captureException } from '@sentry/nextjs';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
@@ -36,6 +37,14 @@ import { createClient } from '@/lib/supabase/server';
 import { openCallConversation } from './actions';
 
 export const generateMetadata = createDashboardMetadata('/dashboard/call');
+
+/** `/api/call-token` enforces the block, so a failed check leaves Call shown. */
+function readCallBlock(userId: string) {
+  return getCallBlock(userId).catch((error: unknown) => {
+    captureException(error, { extra: { context: 'getCallBlock' } });
+    return null;
+  });
+}
 
 export default async function Call(props: {
   params: Promise<{ lang: Locale }>;
@@ -90,7 +99,8 @@ export default async function Call(props: {
         getCallVoices(),
         getSavedCallVoices(userId),
         getPublicCallCharacters(),
-        getCallBlock(userId),
+        // The chat view learns about a block from its token request.
+        conversation === undefined ? readCallBlock(userId) : null,
       ]);
   const userCharacters =
     !e2e && isPaidUser ? await getUserCallCharacters(userId) : [];

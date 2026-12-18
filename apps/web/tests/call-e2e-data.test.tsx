@@ -1,3 +1,4 @@
+import { captureException } from '@sentry/nextjs';
 import { prefetchQuery } from '@supabase-cache-helpers/postgrest-react-query';
 import { cookies } from 'next/headers';
 import type { ComponentProps, ReactNode } from 'react';
@@ -519,5 +520,19 @@ describe.each([
     expect(getCallBlock).toHaveBeenCalledExactlyOnceWith(userId);
     expect(getCallVoices).toHaveBeenCalledOnce();
     expectPageProps(liveCredits, voices, true);
+  });
+
+  it('shows Call when the call block check fails', async () => {
+    const error = new Error('Credits unavailable');
+    vi.mocked(getCallBlock).mockRejectedValue(error);
+
+    renderToStaticMarkup(
+      await CallPage({ params: params(), searchParams: Promise.resolve({}) }),
+    );
+
+    expect(vi.mocked(CallExperience).mock.calls[0][0].callBlock).toBeNull();
+    expect(captureException).toHaveBeenCalledWith(error, {
+      extra: { context: 'getCallBlock' },
+    });
   });
 });
