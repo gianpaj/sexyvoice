@@ -558,6 +558,14 @@ describe('CallExperience panel', () => {
     expect(within(panel).getByRole('alert')).toHaveTextContent(
       messages.call.microphone.denied,
     );
+
+    await userEvent
+      .setup()
+      .click(within(panel).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(prepareCall).toHaveBeenCalledTimes(2));
+    expect(
+      within(panel).getByRole('button', { name: 'Try again' }),
+    ).toBeEnabled();
   });
 
   it('explains a microphone the browser already blocks', async () => {
