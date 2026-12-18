@@ -545,6 +545,38 @@ describe('CallExperience panel', () => {
     expect(connection.connect).not.toHaveBeenCalled();
   });
 
+  it('explains the block before a conversation call asks for the microphone', async () => {
+    const openConversation = vi.fn();
+    renderExperience({
+      callBlock: 'credits',
+      customCharacters: [
+        {
+          ...own,
+          name: 'Inworld companion',
+          sessionConfig: {
+            ...own.sessionConfig,
+            model: ModelId.INWORLD_TTS,
+            audioReferenceId: savedVoice.id,
+          },
+        },
+      ],
+      openConversation,
+      savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+    });
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Call Inworld companion' }));
+
+    const panel = await screen.findByTestId('call-panel');
+    expect(within(panel).getByRole('status')).toHaveTextContent(
+      "You don't have enough credits. The minimum required is 1000",
+    );
+    expect(prepareCall).not.toHaveBeenCalled();
+    expect(openConversation).not.toHaveBeenCalled();
+    expect(routerPush).not.toHaveBeenCalled();
+  });
+
   it('keeps the credits block a refused call reports', async () => {
     const user = userEvent.setup();
     connection.connect.mockResolvedValueOnce('credits');
