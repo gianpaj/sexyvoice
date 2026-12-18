@@ -469,6 +469,16 @@ describe('Generation route claims authentication', () => {
     },
   );
 
+  it('refuses low credits before the free call limit', async () => {
+    vi.mocked(queries.getCredits).mockResolvedValue(999);
+    vi.mocked(queries.isFreeUserOverCallLimit).mockResolvedValue(true);
+
+    const response = await callToken(jsonRequest('call-token', callBody));
+
+    expect(response.status).toBe(402);
+    expect(await response.json()).toMatchObject({ code: 'credits' });
+  });
+
   it('reads a changed profile preference for the next call with the same claims', async () => {
     vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
     await callToken(jsonRequest('call-token', callBody));
