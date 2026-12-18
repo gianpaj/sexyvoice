@@ -679,7 +679,7 @@
     "microphone": {
       "checkFailed": "Tjek mislykkedes",
       "denied": "Mikrofonadgangen blev afvist, eller dialogen blev lukket. Tillad adgang i webstedets indstillinger ved adresselinjen, og prøv igen.",
-      "deniedIos": "Mikrofonadgangen er blokeret. I Safari skal du trykke på aA i adresselinjen og derefter Indstillinger for websted → Mikrofon → Tillad. I Chrome eller andre browsere skal du åbne appen Indstillinger → din browser → slå Mikrofon til. Genindlæs derefter siden.",
+      "deniedIos": "Mikrofonadgangen er blokeret. Åbn appen Indstillinger → Apps → din browser (Safari, Chrome …), tillad Mikrofon, og genindlæs derefter siden.",
       "dismissed": "Tillad mikrofonadgang, når browseren spørger, og prøv igen.",
       "missing": "Der blev ikke fundet en mikrofon. Tilslut en mikrofon, eller slå den til i enhedens lydindstillinger.",
       "busy": "Mikrofonen kunne ikke åbnes. Luk andre apps, der bruger den, og tjek lydindstillingerne.",

@@ -679,7 +679,7 @@
     "microphone": {
       "checkFailed": "Prüfung fehlgeschlagen",
       "denied": "Der Mikrofonzugriff wurde abgelehnt oder der Dialog geschlossen. Erlaube den Zugriff in den Website-Einstellungen neben der Adressleiste und versuche es erneut.",
-      "deniedIos": "Der Mikrofonzugriff ist blockiert. Tippe in Safari in der Adressleiste auf aA, dann auf Website-Einstellungen → Mikrofon → Erlauben. Öffne bei Chrome und anderen Browsern die Einstellungen-App → deinen Browser → aktiviere Mikrofon. Lade die Seite danach neu.",
+      "deniedIos": "Der Mikrofonzugriff ist blockiert. Öffne die Einstellungen-App → Apps → deinen Browser (Safari, Chrome …), erlaube das Mikrofon und lade die Seite danach neu.",
       "dismissed": "Erlaube den Mikrofonzugriff, wenn dein Browser danach fragt, und versuche es erneut.",
       "missing": "Kein Mikrofon gefunden. Schließe ein Mikrofon an oder aktiviere es in den Toneinstellungen deines Geräts.",
       "busy": "Das Mikrofon konnte nicht geöffnet werden. Schließe andere Apps, die es verwenden, und prüfe deine Toneinstellungen.",

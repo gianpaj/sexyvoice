@@ -679,7 +679,7 @@
     "microphone": {
       "checkFailed": "Error de comprobación",
       "denied": "Se ha denegado el acceso al micrófono o se ha cerrado el aviso. Permite el acceso en la configuración del sitio junto a la barra de direcciones e inténtalo de nuevo.",
-      "deniedIos": "El acceso al micrófono está bloqueado. En Safari, toca aA en la barra de direcciones y luego Ajustes del sitio web → Micrófono → Permitir. En Chrome u otros navegadores, abre la app Ajustes → tu navegador → activa Micrófono. Después, recarga esta página.",
+      "deniedIos": "El acceso al micrófono está bloqueado. Abre la app Ajustes → Apps → tu navegador (Safari, Chrome…), permite el Micrófono y recarga esta página.",
       "dismissed": "Permite el acceso al micrófono cuando te lo pida el navegador e inténtalo de nuevo.",
       "missing": "No se encontró ningún micrófono. Conecta uno o actívalo en los ajustes de sonido de tu dispositivo.",
       "busy": "No se pudo abrir el micrófono. Cierra las demás aplicaciones que lo usan y revisa los ajustes de sonido.",
