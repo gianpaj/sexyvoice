@@ -109,8 +109,21 @@ export const ConnectionProvider = ({
     let tokenTimedOut = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
-      const result = await acquireCallMicrophone(request.signal);
+      // Ask for the microphone first, then fetch the token while the browser
+      // prompt is open. The room, which brings in the agent, waits for both,
+      // so a refused microphone only wastes a token.
+      const microphoneReady = acquireCallMicrophone(request.signal);
+      const tokenResponse = fetch('/api/call-token', {
+        body: JSON.stringify({ ...resolvedState, ...getCallerTime() }),
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        signal: request.signal,
+      });
+      // A call that ends at the microphone never reads the token.
+      tokenResponse.catch(() => undefined);
+      const result = await microphoneReady;
       if (typeof result === 'string') {
+        request.abort();
         if (result === 'denied') setMicrophoneStatus('blocked');
         attempt.fail(`mic_${result}`);
         return result;
@@ -118,6 +131,7 @@ export const ConnectionProvider = ({
       track = result;
       request.signal.throwIfAborted();
       if (!isUsableMicrophone(track)) {
+        request.abort();
         attempt.fail('mic_unavailable');
         return 'unavailable';
       }
@@ -128,12 +142,7 @@ export const ConnectionProvider = ({
         tokenTimedOut = true;
         request.abort();
       }, TOKEN_REQUEST_TIMEOUT_MS);
-      const response = await fetch('/api/call-token', {
-        body: JSON.stringify({ ...resolvedState, ...getCallerTime() }),
-        headers: { 'Content-Type': 'application/json' },
-        method: 'POST',
-        signal: request.signal,
-      });
+      const response = await tokenResponse;
 
       if (!response.ok) {
         attempt.fail(`http_${response.status}`);

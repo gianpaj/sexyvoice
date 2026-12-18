@@ -199,6 +199,10 @@ beforeEach(() => {
   });
 });
 
+function tokenSignal() {
+  return vi.mocked(fetch).mock.calls[0]?.[1]?.signal;
+}
+
 describe('microphone pre-check', () => {
   async function clickStart() {
     await act(async () => {
@@ -206,7 +210,7 @@ describe('microphone pre-check', () => {
     });
   }
 
-  it('waits for capture before requesting a token and publishes that same track once', async () => {
+  it('requests a token during capture, joins after it and publishes that same track once', async () => {
     const { stream, track } = mockCapture();
     const capture = Promise.withResolvers<MediaStream>();
     const getUserMedia = vi.mocked(navigator.mediaDevices.getUserMedia);
@@ -215,7 +219,8 @@ describe('microphone pre-check', () => {
 
     await clickStart();
     expect(getUserMedia).toHaveBeenCalledExactlyOnceWith({ audio: true });
-    expect(fetch).not.toHaveBeenCalled();
+    expect(getUserMedia).toHaveBeenCalledBefore(vi.mocked(fetch));
+    expect(fetch).toHaveBeenCalledOnce();
     expect(mocks.roomProps?.connect).toBe(false);
 
     await act(async () => capture.resolve(stream));
@@ -261,19 +266,22 @@ describe('microphone pre-check', () => {
     ['AbortError', 'unavailable'],
     ['SecurityError', 'unsupported'],
     ['OverconstrainedError', 'unavailable'],
-  ])('does not request a token after %s', async (name, reason) => {
-    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
-      new DOMException('', name),
-    );
-    render(<TestCall />);
-    await clickStart();
-    expect(screen.getByRole('alert')).toHaveTextContent(reason);
-    expect(fetch).not.toHaveBeenCalled();
-    expect(mocks.roomProps?.connect).toBe(false);
-  });
+  ])(
+    'cancels the token and stays out of the room after %s',
+    async (name, reason) => {
+      vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
+        new DOMException('', name),
+      );
+      render(<TestCall />);
+      await clickStart();
+      expect(screen.getByRole('alert')).toHaveTextContent(reason);
+      expect(tokenSignal()?.aborted).toBe(true);
+      expect(mocks.roomProps?.connect).toBe(false);
+    },
+  );
 
   it.each(['insecure context', 'unsupported browser'])(
-    'does not request a token in an %s',
+    'stays out of the room in an %s',
     async (environment) => {
       if (environment === 'insecure context') {
         vi.stubGlobal('isSecureContext', false);
@@ -283,7 +291,8 @@ describe('microphone pre-check', () => {
       render(<TestCall />);
       await clickStart();
       expect(screen.getByRole('alert')).toHaveTextContent('unsupported');
-      expect(fetch).not.toHaveBeenCalled();
+      expect(tokenSignal()?.aborted).toBe(true);
+      expect(mocks.roomProps?.connect).toBe(false);
     },
   );
 
@@ -302,7 +311,8 @@ describe('microphone pre-check', () => {
       await clickStart();
       expect(screen.getByRole('alert')).toHaveTextContent('unavailable');
       expect(track.stop).toHaveBeenCalledOnce();
-      expect(fetch).not.toHaveBeenCalled();
+      expect(tokenSignal()?.aborted).toBe(true);
+      expect(mocks.roomProps?.connect).toBe(false);
     },
   );
 
@@ -316,12 +326,12 @@ describe('microphone pre-check', () => {
     await clickStart();
     await act(async () => vi.advanceTimersByTime(30_000));
     expect(screen.getByRole('alert')).toHaveTextContent('dismissed');
-    expect(fetch).not.toHaveBeenCalled();
+    expect(tokenSignal()?.aborted).toBe(true);
     await startCall();
     const { stream, track } = mockCapture();
     await act(async () => capture.resolve(stream));
     expect(track.stop).toHaveBeenCalledOnce();
-    expect(fetch).toHaveBeenCalledOnce();
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('does not join if capture ends while waiting for the token', async () => {
@@ -352,10 +362,10 @@ describe('microphone pre-check', () => {
     const { unmount } = render(<TestCall />);
     await clickStart();
     unmount();
+    expect(tokenSignal()?.aborted).toBe(true);
     const { stream, track } = mockCapture();
     await act(async () => capture.resolve(stream));
     expect(track.stop).toHaveBeenCalledOnce();
-    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

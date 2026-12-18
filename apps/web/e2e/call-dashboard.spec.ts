@@ -299,10 +299,11 @@ for (const user of ['free', 'paid'] as const) {
         throw new DOMException('Permission denied', 'NotAllowedError');
       };
     });
-    const tokenRequests: string[] = [];
-    page.on('request', (request) => {
-      if (new URL(request.url()).pathname === '/api/call-token') {
-        tokenRequests.push(request.url());
+    // The token may arrive during the prompt; the room must not open.
+    const roomSockets: string[] = [];
+    page.on('websocket', (socket) => {
+      if (socket.url().startsWith('wss://mock-livekit.example.com')) {
+        roomSockets.push(socket.url());
       }
     });
     const callPage = await setupCallPage(page, baseURL, user);
@@ -315,7 +316,7 @@ for (const user of ['free', 'paid'] as const) {
     await expect(
       panel.getByRole('button', { name: en.call.panel.tryAgain }),
     ).toBeEnabled();
-    expect(tokenRequests).toHaveLength(0);
+    expect(roomSockets).toHaveLength(0);
     await argosScreenshot(
       page,
       `call-microphone-denied-${user}-${testInfo.project.name}`,
