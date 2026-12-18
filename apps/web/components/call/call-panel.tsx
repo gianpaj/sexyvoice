@@ -45,7 +45,6 @@ import {
   MAX_CUSTOM_CHARACTERS,
 } from '@/lib/characters';
 import { getTranslatedLanguages } from '@/lib/i18n/get-translated-languages';
-import { isIosDevice } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { UpgradeCrown } from '../upgrade-crown';
 import { CharacterAvatar } from './character-avatar';
@@ -122,12 +121,15 @@ export function CallPanel({
   const canRemix =
     isPaidUser && pgState.customCharacters.length < MAX_CUSTOM_CHARACTERS;
   let microphoneHelp: string | null = null;
-  if (microphoneError)
-    microphoneHelp = tCall(`microphone.${microphoneHelpKey(microphoneError)}`);
-  else if (microphone === 'blocked')
-    microphoneHelp = isIosDevice()
-      ? tCall('microphone.deniedIos')
-      : t('micBlockedHelp', { name });
+  const microphoneProblem =
+    microphoneError ?? (microphone === 'blocked' ? 'blocked' : null);
+  if (microphoneProblem) {
+    const key = microphoneHelpKey(microphoneProblem);
+    microphoneHelp =
+      key === 'blocked'
+        ? t('micBlockedHelp', { name })
+        : tCall(`microphone.${key}`);
+  }
   const startLabel = microphoneError
     ? t('tryAgain')
     : tCall(isOwn ? 'picker.call' : 'startCall');

@@ -12,6 +12,8 @@ const macSafari =
 const android =
   'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('isIosDevice', () => {
   it.each([
     ['iPhone Safari', iphoneSafari, 5, true],
@@ -24,21 +26,22 @@ describe('isIosDevice', () => {
   });
 
   it('returns false without a browser navigator', () => {
-    expect(isIosDevice(undefined)).toBe(false);
+    vi.stubGlobal('navigator', undefined);
+    expect(isIosDevice()).toBe(false);
   });
 });
 
 describe('microphoneHelpKey', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('gives iOS its own denial steps', () => {
+  it('gives iOS its own steps for a denied or blocked microphone', () => {
     vi.stubGlobal('navigator', { maxTouchPoints: 5, userAgent: iphoneChrome });
     expect(microphoneHelpKey('denied')).toBe('deniedIos');
+    expect(microphoneHelpKey('blocked')).toBe('deniedIos');
     expect(microphoneHelpKey('dismissed')).toBe('dismissed');
   });
 
   it('keeps the browser site-settings steps elsewhere', () => {
     vi.stubGlobal('navigator', { maxTouchPoints: 0, userAgent: macSafari });
     expect(microphoneHelpKey('denied')).toBe('denied');
+    expect(microphoneHelpKey('blocked')).toBe('blocked');
   });
 });

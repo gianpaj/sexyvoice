@@ -12,12 +12,15 @@ export type MicrophoneError =
   | 'unavailable';
 
 /**
- * The `call.microphone` message key for an error. iOS never asks again after
- * a denial and has no site settings next to the address bar, so it gets its
- * own steps.
+ * The help for a capture error, or for a microphone the browser reports as
+ * `blocked` before any call. iOS never asks again after a denial and has no
+ * site settings next to the address bar, so it gets its own steps.
  */
-export function microphoneHelpKey(error: MicrophoneError) {
-  return error === 'denied' && isIosDevice() ? 'deniedIos' : error;
+export function microphoneHelpKey<T extends MicrophoneError | 'blocked'>(
+  error: T,
+): T | 'deniedIos' {
+  const denied = error === 'denied' || error === 'blocked';
+  return denied && isIosDevice() ? 'deniedIos' : error;
 }
 
 export function isUsableMicrophone(track: MediaStreamTrack) {
