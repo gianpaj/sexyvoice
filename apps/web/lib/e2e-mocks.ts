@@ -90,6 +90,18 @@ export const E2E_CALL_VOICES = [
     sort_order: 4,
     type: 'Male',
   },
+  // Not captured: production has no Gemini Live voice rows until release.
+  {
+    description: 'Warm and inviting (Gemini Live)',
+    feature: 'call',
+    id: '5d0c2a8e-3f4b-4c1e-9a6d-7b2e8f1c4a30',
+    language: 'multiple',
+    model: 'gemini-live',
+    name: 'Sulafat',
+    sample_url: 'https://files.sexyvoice.ai/gemini-live/sulafat.mp3',
+    sort_order: 5,
+    type: 'Female',
+  },
 ] satisfies NonNullable<Awaited<ReturnType<typeof getCallVoices>>>;
 
 export const E2E_SAVED_CALL_VOICES = [

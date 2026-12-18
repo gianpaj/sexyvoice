@@ -222,6 +222,8 @@ Microphone denial screenshots use `call-microphone-denied-{user}-{project}`.
 
 Character and voice fixtures are a one-time snapshot of the linked database's
 public query results, including localized descriptions and voice assignments.
+The Gemini Live voice is the exception: it mirrors the production row added at
+release.
 They contain no user IDs or prompt text. Credits are synthetic test data,
 not captured account data.
 

@@ -32,7 +32,7 @@ Calls split two ways, and both splits include every session status:
   call is custom, including unsaved custom prompts with no character. Custom
   calls split by voice: saved cloned voices (Inworld or Mistral), which
   SexyCall records as the shared cloned-voice row in `call_sessions.voice_id`,
-  and built-in Grok or Inworld voices.
+  and built-in Grok, Gemini Live or Inworld voices.
 
 The completed-call line matches the admin dashboard: `status = 'completed'`
 and `duration_seconds > 10`, regardless of end reason. Short calls alone do not

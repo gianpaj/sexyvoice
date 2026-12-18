@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { callScenes } from '@/data/call-scenes';
 import { normalizeModelId } from '@/data/models';
+import { type CallLanguage, callLanguages } from '@/data/playground-state';
 
 const sessionConfigSchema = z.object({
   audioReferenceId: z.uuid().optional(),
@@ -20,28 +21,12 @@ export const callTokenPlaygroundStateSchema = z.object({
   instructions: z.string(),
   conversationId: z.uuid().optional(),
   language: z
-    .enum([
-      'ar',
-      'cs',
-      'da',
-      'de',
-      'en',
-      'es',
-      'fi',
-      'fr',
-      'hi',
-      'it',
-      'ja',
-      'ko',
-      'nl',
-      'no',
-      'pl',
-      'pt',
-      'ru',
-      'sv',
-      'tr',
-      'zh',
-    ] as const)
+    .enum(
+      callLanguages.map(({ value }) => value) as [
+        CallLanguage,
+        ...CallLanguage[],
+      ],
+    )
     .optional(),
   // The saved profile preference applies even when the client requests memory.
   memory: z.boolean().default(true),

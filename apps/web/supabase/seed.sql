@@ -76,6 +76,21 @@ values
    'Decisive and commanding, suitable for instructional content', 4)
 on conflict (id) do nothing;
 
+-- Built-in Gemini Live call voices. `name` is the Gemini voice name.
+insert into public.voices
+  (id, user_id, name, language, model, feature, is_public, type, description, sort_order)
+values
+  ('00000000-0000-4000-a000-000000000306', '00000000-0000-4000-a000-000000000001',
+   'Sulafat', 'multiple', 'gemini-live', 'call', true, 'Female',
+   'Warm and inviting (Gemini Live)', 5),
+  ('00000000-0000-4000-a000-000000000307', '00000000-0000-4000-a000-000000000001',
+   'Achernar', 'multiple', 'gemini-live', 'call', true, 'Female',
+   'Soft and soothing (Gemini Live)', 6),
+  ('00000000-0000-4000-a000-000000000308', '00000000-0000-4000-a000-000000000001',
+   'Enceladus', 'multiple', 'gemini-live', 'call', true, 'Male',
+   'Breathy and intimate (Gemini Live)', 7)
+on conflict (id) do nothing;
+
 -- Shared row that characters and call sessions with a saved voice point
 -- to (CLONED_VOICE_ID in lib/call-voices.ts). Not public, so it stays out
 -- of the voice picker.
