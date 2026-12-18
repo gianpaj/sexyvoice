@@ -872,7 +872,9 @@ failures there first:
 For attempts with a room, check that the agent received the job. Use
 `received job request`, not `reply_latency`: the agent logs `reply_latency`
 only for replies to caller speech, so a call that ends after the greeting has
-none.
+none. LiveKit dispatches the agent when the browser joins the room, so an
+attempt that stopped at `token` has no job either. Only `noJob` on rows that
+reached `signalConnected` or later points at the agent.
 
 ```kusto
 let agentJobs = ['livekit-agent']
@@ -882,7 +884,7 @@ let agentJobs = ['livekit-agent']
 | where event == 'call_attempt' and _time > ago(7d) and isnotempty(room)
 | join kind=leftouter agentJobs on room
 | summarize attempts = count(), noJob = countif(isnull(jobRequests))
-  by view, outcome
+  by view, outcome, reached
 ```
 
 For one failed attempt, look up the agent's side by its `room`:
