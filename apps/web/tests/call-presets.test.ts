@@ -33,6 +33,13 @@ describe('character samples', () => {
     expect(getPresetSampleUrl(lily, 'de')).toBe(INTROS.de);
   });
 
+  it('plays the base language intro for a regional language', () => {
+    const preset = mapCharacterToPreset(
+      row({ localized_sample_urls: { ...INTROS, pt: 'pt.mp3' } }),
+    );
+    expect(getPresetSampleUrl(preset, 'pt-PT')).toBe('pt.mp3');
+  });
+
   it('falls back to the English intro', () => {
     expect(getPresetSampleUrl(lily, 'ja')).toBe(INTROS.en);
   });

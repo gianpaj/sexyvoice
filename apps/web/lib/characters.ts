@@ -1,3 +1,5 @@
+import { localizedValue } from '@sexyvoice/voice-chat/language';
+
 import { normalizeModelId } from '@/data/models';
 import type { Preset } from '@/data/presets';
 import { savedVoiceSampleUrl } from '@/lib/call-voices';
@@ -178,7 +180,9 @@ export function getPresetInstructions(
   language: string,
 ): string {
   return (
-    preset?.localizedInstructions?.[language] ?? preset?.instructions ?? ''
+    localizedValue(preset?.localizedInstructions, language) ??
+    preset?.instructions ??
+    ''
   );
 }
 
@@ -193,7 +197,7 @@ export function getPresetSampleUrl(
   const { audioReferenceId } = preset.sessionConfig;
   if (audioReferenceId) return savedVoiceSampleUrl(audioReferenceId);
   return (
-    preset.localizedSampleUrls?.[language] ??
+    localizedValue(preset.localizedSampleUrls, language) ??
     preset.localizedSampleUrls?.en ??
     preset.voiceSampleUrl ??
     null

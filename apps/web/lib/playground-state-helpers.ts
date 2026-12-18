@@ -1,3 +1,5 @@
+import { localizedValue } from '@sexyvoice/voice-chat/language';
+
 import type { PlaygroundState } from '@/data/playground-state';
 import type { Preset } from '@/data/presets';
 import type { SessionConfig } from '@/data/session-config';
@@ -74,8 +76,12 @@ export const createPlaygroundStateHelpers = (defaultPresets: Preset[] = []) => {
       let instructions = state.instructions;
 
       // 1. Character localizedInstructions
-      if (preset?.localizedInstructions?.[state.language] !== undefined) {
-        instructions = preset.localizedInstructions[state.language] as string;
+      const localized = localizedValue(
+        preset?.localizedInstructions,
+        state.language,
+      );
+      if (localized !== undefined) {
+        instructions = localized;
       } else if (preset) {
         // 2. Fallback to preset's default instructions
         instructions = preset.instructions;

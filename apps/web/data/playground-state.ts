@@ -20,6 +20,7 @@ export type CallLanguage =
   | 'no'
   | 'pl'
   | 'pt'
+  | 'pt-PT'
   | 'ru'
   | 'sv'
   | 'tr'
@@ -41,7 +42,8 @@ export const callLanguages: Array<{ value: CallLanguage; label: string }> = [
   { label: 'Dutch', value: 'nl' },
   { label: 'Norwegian', value: 'no' },
   { label: 'Polish', value: 'pl' },
-  { label: 'Portuguese', value: 'pt' },
+  { label: 'Portuguese (Brazil)', value: 'pt' },
+  { label: 'Portuguese (Portugal)', value: 'pt-PT' },
   { label: 'Russian', value: 'ru' },
   { label: 'Swedish', value: 'sv' },
   { label: 'Turkish', value: 'tr' },
@@ -64,7 +66,9 @@ export const languageInitialInstructions: Record<CallLanguage, string> = {
   nl: 'SYSTEM: <breathy>Begin het gesprek als je personage. Als er een scène is ingesteld, begin dan midden in die scène. Wissel je opening af: een begroeting, een observatie, een passende vraag of een zin die meteen de scène in springt. Vermijd afgezaagde clichés. Houd het kort, een of twee zinnen, en spreek Nederlands. Als de gebruiker niet veel praat, wees proactief en probeer hem/haar in te schakelen.</breathy>',
   no: 'SYSTEM: <breathy>Start samtalen som karakteren din. Hvis det er valgt en scene, begynn inne i den. Varier åpningen din: en hilsen, en observasjon, et passende spørsmål eller en replikk som går rett inn i scenen. Unngå oppbrukte fraser. Hold det kort, én eller to setninger, og snakk norsk. Hvis brukeren ikke snakker mye, vær proaktiv og prøv å få dem til å engasjere seg.</breathy>',
   pl: 'SYSTEM: <breathy>Zacznij rozmowę w roli swojej postaci. Jeśli ustawiona jest scena, zacznij od jej wnętrza. Zmieniaj sposób rozpoczęcia: powitanie, obserwacja, pasujące pytanie albo kwestia, która od razu wchodzi w scenę. Unikaj oklepanych frazesów. Mów krótko, jedno lub dwa zdania, po polsku. Jeśli użytkownik nie mówi wiele, bądź proaktywny i spróbuj go zaangażować.</breathy>',
-  pt: 'SYSTEM: <breathy>Comece a chamada como o seu personagem. Se houver uma cena definida, comece de dentro dela. Varie a forma de começar: um cumprimento, uma observação, uma pergunta que combine ou uma fala que entre direto na cena. Evite bordões genéricos. Seja breve, uma ou duas frases, e fale em português. Se o usuário não está falando muito, seja proativo e tente envolvê-lo.</breathy>',
+  pt: 'SYSTEM: <breathy>Comece a chamada como o seu personagem. Se houver uma cena definida, comece de dentro dela. Varie a forma de começar: um cumprimento, uma observação, uma pergunta que combine ou uma fala que entre direto na cena. Evite bordões genéricos. Seja breve, uma ou duas frases, e fale em português do Brasil. Se o usuário não está falando muito, seja proativo e tente envolvê-lo.</breathy>',
+  'pt-PT':
+    'SYSTEM: <breathy>Começa a chamada como a tua personagem. Se houver uma cena definida, começa a partir de dentro dela. Varia a forma de começar: um cumprimento, uma observação, uma pergunta que encaixe ou uma fala que entre diretamente na cena. Evita frases feitas. Sê breve, uma ou duas frases, e fala em português de Portugal. Se o utilizador não estiver a falar muito, sê proativo e tenta envolvê-lo.</breathy>',
   ru: 'SYSTEM: <breathy>Начни звонок от лица своего персонажа. Если задана сцена, начни изнутри неё. Меняй начало: приветствие, наблюдение, уместный вопрос или реплика, которая сразу погружает в сцену. Избегай избитых шаблонных фраз. Будь краток, одно-два предложения, и говори по-русски. Если пользователь мало говорит, будь инициативным и попробуй его вовлечь.</breathy>',
   sv: 'SYSTEM: <breathy>Börja samtalet som din karaktär. Om en scen är vald, börja inifrån den. Variera hur du börjar: en hälsning, en iakttagelse, en passande fråga eller en replik som går rakt in i scenen. Undvik slitna fraser. Håll det kort, en eller två meningar, och prata svenska. Om användaren inte pratar mycket, var proaktiv och försök få dem att engagera sig.</breathy>',
   tr: 'SYSTEM: <breathy>Aramaya karakterin olarak başla. Bir sahne belirlenmişse, sahnenin içinden başla. Açılışını çeşitlendir: bir selam, bir gözlem, uygun bir soru ya da doğrudan sahnenin içine giren bir replik. Klişe kalıp sözlerden kaçın. Kısa tut, bir ya da iki cümle, ve Türkçe konuş. Eğer kullanıcı fazla konuşmuyorsa, proaktif ol ve onu katılımı sağlamaya çalış.</breathy>',

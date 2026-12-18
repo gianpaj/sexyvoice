@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
+import { localizedValue } from './language.ts';
+
 export const roleSchema = z.enum(['user', 'assistant']);
 export const historySchema = z.array(
   z.object({
@@ -47,7 +49,8 @@ export function characterPrompt(
   language: string,
 ) {
   return (
-    prompts?.localized_prompts?.[language]?.trim() || prompts?.prompt.trim()
+    localizedValue(prompts?.localized_prompts, language)?.trim() ||
+    prompts?.prompt.trim()
   );
 }
 

@@ -480,7 +480,9 @@ flowchart TD
     O --> P["Store structured Grok analysis"]
 ```
 
-The token route accepts 20 call languages. It requires at least 1,000 credits;
+The token route accepts 21 call languages: `pt` is Brazilian Portuguese and
+`pt-PT` European Portuguese. A regional language without its own character
+prompt or intro uses the base language's. It requires at least 1,000 credits;
 free users also have a five-minute lifetime call allowance. The current billed
 rate is 1,000 credits per minute.
 
@@ -643,7 +645,7 @@ call-session metadata. Selecting a built-in voice clears the saved reference.
 | Temperature       | Defaults to `0.8`; accepted range is `0`–`1.2`                              |
 | Max output tokens | Nullable; defaults to the agent's model behavior                            |
 | Instructions      | Server-resolved database prompt for the selected character                  |
-| Language          | 20 supported call languages; English fallback                               |
+| Language          | 21 supported call languages; English fallback                               |
 | Memory            | On by default for all accounts; saved Profile opt-out                       |
 
 ### Call attempt diagnostics
