@@ -291,10 +291,23 @@ describe('microphone pre-check', () => {
       render(<TestCall />);
       await clickStart();
       expect(screen.getByRole('alert')).toHaveTextContent('unsupported');
-      expect(tokenSignal()?.aborted).toBe(true);
+      expect(fetch).not.toHaveBeenCalled();
       expect(mocks.roomProps?.connect).toBe(false);
     },
   );
+
+  it('waits for the microphone before requesting a token once it is blocked', async () => {
+    const getUserMedia = vi.mocked(navigator.mediaDevices.getUserMedia);
+    getUserMedia.mockRejectedValue(new DOMException('', 'NotAllowedError'));
+    render(<TestCall />);
+    await clickStart();
+    expect(fetch).toHaveBeenCalledOnce();
+
+    await clickStart();
+    expect(screen.getByRole('alert')).toHaveTextContent('denied');
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
 
   it.each([
     { enabled: false },
