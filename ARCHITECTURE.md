@@ -500,6 +500,8 @@ agent joins the room. A microphone that is already blocked, or a page that
 cannot capture one, gets no early token request. Capture failures show localized
 guidance and a retry in the call panel. An unanswered permission request times
 out after 30 seconds, and a late capture is released.
+An account below the call minimum or over the free call limit sees the reason
+and Add credits instead, with no microphone prompt or token request.
 Once the microphone is ready, the call-token request has 30 seconds to finish,
 including the response body. The browser allows another 30 seconds to connect to LiveKit and publish
 the captured track, including regional retries. A deadline expiry or terminal
@@ -595,7 +597,8 @@ and "Featured" grids. A card opens the call panel, a side sheet (bottom sheet
 on phones) with the voice sample, language, scene, microphone status and
 Start call. A card's Call, and Call in the creator preview of an unchanged
 saved character, start the call directly. They open the panel instead when
-the character has no voice or personality, or the microphone is blocked.
+the character has no voice or personality, the microphone is blocked, or the
+account cannot call yet (credits below the minimum or the free limit used).
 During a call the page shows the in-call view; when it ends it
 offers Call again and editing. The in-call timer starts when the agent first
 reports `listening`, `thinking` or `speaking`, which is when the SexyCall agent
@@ -669,6 +672,9 @@ stores nothing.
   `http_403_free_call_limit` (a refused token: status and `code`),
   `timeout`, a LiveKit connection reason like `ServerUnreachable`,
   `agent_left`, or `disconnected_<DisconnectReason>`.
+  The call view checks credits and the free limit on page load and never
+  starts an attempt for a blocked account, so `http_402_credits` and
+  `http_403_free_call_limit` come only from stale pages and chat calls.
 - `network` holds the LiveKit region, the ICE route (`udp`, `tcp`, or
   `relay-<protocol>` through TURN) and its round trip, reconnects, and the
   browser's network estimate where Chromium provides one. The route comes
