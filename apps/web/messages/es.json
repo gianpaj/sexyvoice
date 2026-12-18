@@ -667,6 +667,7 @@
     "scenePlaceholder": "Elige una escena",
     "sceneNone": "Sin escena",
     "sceneUpgradeRequired": "Mejora tu plan para usar escenas",
+    "customCharacterUpgradeRequired": "Mejora tu plan para llamar a tus propios personajes",
     "sceneTextLabel": "Texto de la escena",
     "startCall": "Llamar",
     "connecting": "Conectando",

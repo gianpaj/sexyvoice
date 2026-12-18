@@ -775,6 +775,23 @@ describe('Python Inworld call on the chat page', () => {
     );
   });
 
+  it('explains the free call limit when the call token is refused', async () => {
+    renderPythonCall();
+    await screen.findByText('Earlier text');
+    const chat = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      url === '/api/call-token'
+        ? Response.json({ code: 'free_call_limit' }, { status: 403 })
+        : (chat?.(url, init) ?? Response.error()),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
+
+    expect(
+      await screen.findByText(messages.call.freeUserCallLimitExceeded),
+    ).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled();
+  });
+
   it('releases a microphone granted after hanging up during the prompt', async () => {
     const capture =
       Promise.withResolvers<ReturnType<typeof microphoneStream>>();
