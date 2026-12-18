@@ -15,7 +15,7 @@ model, as it does today. Gemini Live never speaks saved (cloned) voices.
 - The call page offers Brazilian Portuguese (`pt`) and European Portuguese
   (`pt-PT`). `pt-PT` uses a character's `pt` prompt and intro until it has its
   own.
-- The Google account is on a paid tier.
+- The Google account is on paid Tier 3.
 
 ## What Gemini Live 1 does that shapes the code
 
@@ -83,7 +83,8 @@ Check the cached share in Daily Stats after the first week.
    row and `session_config.model = 'gemini-live-1'`, named "… (Gemini Live)".
 2. Upload the three samples (`test-results/gemini-live-samples/`) to R2 and
    use their URLs below.
-3. Set `GOOGLE_API_KEY` on the SexyCall Fly app.
+3. `GOOGLE_API_KEY` is staged on the SexyCall Fly app; the next deploy
+   applies it.
 4. Test a real call from a local worker with its own `LIVEKIT_AGENT_NAME`:
    a 20-minute call, a muted mic for 3 minutes, and a returning caller with
    memories.
@@ -108,7 +109,5 @@ values
   and the account also serves production TTS. Custom characters can carry
   explicit prompts onto Gemini Live voices. Untested; the existing explicit
   prompts were deliberately not sent to Gemini.
-- **Spend cap.** Paid Tier 1 stops all requests after $10 in any 10 minutes
-  across Gemini TTS and Live. Check the tier in AI Studio.
 - **PR #809.** Once merged, its `offeredCallVoices` offers new characters only
   Inworld voices. It must keep `gemini-live` voices too.
