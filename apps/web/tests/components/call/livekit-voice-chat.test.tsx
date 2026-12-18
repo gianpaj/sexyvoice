@@ -790,6 +790,7 @@ describe('Python Inworld call on the chat page', () => {
       await screen.findByText(messages.call.freeUserCallLimitExceeded),
     ).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled();
+    expect(attempt.fail).toHaveBeenCalledWith('http_403_free_call_limit');
   });
 
   it('releases a microphone granted after hanging up during the prompt', async () => {
