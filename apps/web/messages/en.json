@@ -679,6 +679,7 @@
     "microphone": {
       "checkFailed": "Check failed",
       "denied": "Microphone access was denied or dismissed. Open this site’s settings next to the address bar, allow microphone access, then try again.",
+      "deniedIos": "Microphone access is blocked. In Safari, tap aA in the address bar, then Website Settings → Microphone → Allow. In Chrome or other browsers, open the Settings app → your browser → turn on Microphone. Then reload this page.",
       "dismissed": "Allow microphone access when your browser asks, then try again.",
       "missing": "No microphone found. Connect a microphone or enable one in your system sound settings.",
       "busy": "Couldn’t open the microphone. Close other apps using it and check your system sound settings.",

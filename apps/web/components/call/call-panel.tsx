@@ -33,7 +33,7 @@ import type { MicrophoneStatus } from '@/hooks/use-microphone-permission';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePlaygroundState } from '@/hooks/use-playground-state';
 import { useSamplePlayer } from '@/hooks/use-sample-player';
-import type { MicrophoneError } from '@/lib/call-microphone';
+import { type MicrophoneError, microphoneHelpKey } from '@/lib/call-microphone';
 import {
   callReadiness,
   type SavedCallVoice,
@@ -45,6 +45,7 @@ import {
   MAX_CUSTOM_CHARACTERS,
 } from '@/lib/characters';
 import { getTranslatedLanguages } from '@/lib/i18n/get-translated-languages';
+import { isIosDevice } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { UpgradeCrown } from '../upgrade-crown';
 import { CharacterAvatar } from './character-avatar';
@@ -121,9 +122,12 @@ export function CallPanel({
   const canRemix =
     isPaidUser && pgState.customCharacters.length < MAX_CUSTOM_CHARACTERS;
   let microphoneHelp: string | null = null;
-  if (microphoneError) microphoneHelp = tCall(`microphone.${microphoneError}`);
+  if (microphoneError)
+    microphoneHelp = tCall(`microphone.${microphoneHelpKey(microphoneError)}`);
   else if (microphone === 'blocked')
-    microphoneHelp = t('micBlockedHelp', { name });
+    microphoneHelp = isIosDevice()
+      ? tCall('microphone.deniedIos')
+      : t('micBlockedHelp', { name });
   const startLabel = microphoneError
     ? t('tryAgain')
     : tCall(isOwn ? 'picker.call' : 'startCall');

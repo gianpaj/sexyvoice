@@ -1,4 +1,5 @@
 import { getPreferredAudioInput } from '@/lib/audio-input-preference';
+import { isIosDevice } from '@/lib/platform';
 
 const PERMISSION_TIMEOUT_MS = 30_000;
 
@@ -9,6 +10,15 @@ export type MicrophoneError =
   | 'busy'
   | 'unsupported'
   | 'unavailable';
+
+/**
+ * The `call.microphone` message key for an error. iOS never asks again after
+ * a denial and has no site settings next to the address bar, so it gets its
+ * own steps.
+ */
+export function microphoneHelpKey(error: MicrophoneError) {
+  return error === 'denied' && isIosDevice() ? 'deniedIos' : error;
+}
 
 export function isUsableMicrophone(track: MediaStreamTrack) {
   return track.readyState === 'live' && track.enabled && !track.muted;

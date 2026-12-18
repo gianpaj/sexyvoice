@@ -757,23 +757,34 @@ describe('Python Inworld call on the chat page', () => {
     );
   });
 
-  it('leaves chat available and skips the call when permission is denied', async () => {
-    sdk.getUserMedia.mockRejectedValueOnce(
-      new DOMException('Denied', 'NotAllowedError'),
-    );
-    renderPythonCall();
-    await screen.findByText('Earlier text');
-    fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
+  it.each([
+    [
+      'Mozilla/5.0 Chrome/142.0.0.0 Safari/537.36',
+      messages.call.microphone.denied,
+    ],
+    [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1',
+      messages.call.microphone.deniedIos,
+    ],
+  ])(
+    'leaves chat available and skips the call when permission is denied on %s',
+    async (userAgent, help) => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+      sdk.getUserMedia.mockRejectedValueOnce(
+        new DOMException('Denied', 'NotAllowedError'),
+      );
+      renderPythonCall();
+      await screen.findByText('Earlier text');
+      fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
 
-    expect(
-      await screen.findByText(messages.call.microphone.denied),
-    ).toBeVisible();
-    expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled();
-    expect(fetch).not.toHaveBeenCalledWith(
-      '/api/call-token',
-      expect.anything(),
-    );
-  });
+      expect(await screen.findByText(help)).toBeVisible();
+      expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled();
+      expect(fetch).not.toHaveBeenCalledWith(
+        '/api/call-token',
+        expect.anything(),
+      );
+    },
+  );
 
   it('releases a microphone granted after hanging up during the prompt', async () => {
     const capture =
@@ -865,6 +876,28 @@ describe('Python Inworld call on the chat page', () => {
       window.history.replaceState(null, '', '/');
     },
   );
+
+  it('keeps a call again denial on screen with iOS steps', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1',
+    );
+    const openConversation = vi.fn();
+    const { room } = await startPythonCall(true, { openConversation });
+    await admitPythonAgent(room);
+    fireEvent.click(screen.getByRole('button', { name: 'End call' }));
+    const callAgain = await screen.findByRole('button', { name: 'Call again' });
+    await waitFor(() => expect(callAgain).toBeEnabled());
+    sdk.getUserMedia.mockRejectedValueOnce(
+      new DOMException('Denied', 'NotAllowedError'),
+    );
+    fireEvent.click(callAgain);
+
+    expect(
+      await screen.findByText(messages.call.microphone.deniedIos),
+    ).toBeVisible();
+    expect(openConversation).not.toHaveBeenCalled();
+    window.history.replaceState(null, '', '/');
+  });
 
   it('keeps the ended room and note when call feedback needs a retry', async () => {
     const { room } = await startPythonCall();

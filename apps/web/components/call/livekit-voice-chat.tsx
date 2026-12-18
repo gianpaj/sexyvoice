@@ -42,6 +42,7 @@ import {
   callErrorReason,
   startCallAttempt,
 } from '@/lib/call-attempt';
+import { microphoneHelpKey } from '@/lib/call-microphone';
 import { getCallerTime } from '@/lib/caller-time';
 import { useRouter } from '@/lib/i18n/navigation';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
@@ -474,7 +475,7 @@ export function LiveKitVoiceChat({
       if (preflight) {
         const microphone = await preflight.microphoneReady;
         if (typeof microphone === 'string') {
-          failWithMessage(tCall(`microphone.${microphone}`));
+          failWithMessage(tCall(`microphone.${microphoneHelpKey(microphone)}`));
           return;
         }
         if (active.current !== current) {
@@ -737,7 +738,7 @@ export function LiveKitVoiceChat({
       if (!mounted.current || typeof microphone === 'string') {
         prepared.discard();
         if (mounted.current && typeof microphone === 'string') {
-          toast.error(tCall(`microphone.${microphone}`));
+          setError(tCall(`microphone.${microphoneHelpKey(microphone)}`));
           setCallingAgain(false);
         }
         return;

@@ -518,6 +518,64 @@ describe('CallExperience panel', () => {
     );
   });
 
+  describe('on iOS', () => {
+    beforeEach(() => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1',
+      );
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('gives iOS Settings steps when a Call finds the microphone blocked', async () => {
+      connection.connect.mockResolvedValueOnce('denied');
+      renderExperience();
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Call Lily' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        messages.call.microphone.deniedIos,
+      );
+    });
+
+    it('keeps a conversation call denial in the panel instead of a toast', async () => {
+      prepareCall.mockReturnValue({
+        attempt: { fail: vi.fn() },
+        discard: vi.fn(),
+        handOff,
+        microphoneReady: Promise.resolve('denied'),
+      });
+      const openConversation = vi.fn();
+      renderExperience({
+        customCharacters: [
+          {
+            ...own,
+            name: 'Inworld companion',
+            sessionConfig: {
+              ...own.sessionConfig,
+              model: ModelId.INWORLD_TTS,
+              audioReferenceId: savedVoice.id,
+            },
+          },
+        ],
+        openConversation,
+        savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+      });
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Call Inworld companion' }));
+
+      const panel = await screen.findByTestId('call-panel');
+      expect(within(panel).getByRole('alert')).toHaveTextContent(
+        messages.call.microphone.deniedIos,
+      );
+      expect(toastMock.error).not.toHaveBeenCalled();
+      expect(openConversation).not.toHaveBeenCalled();
+    });
+  });
+
   it('explains a capture failure and retries from the call panel', async () => {
     const user = userEvent.setup();
     const capture = Promise.withResolvers<string>();

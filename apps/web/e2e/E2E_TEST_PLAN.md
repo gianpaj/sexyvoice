@@ -173,6 +173,8 @@ Reason:
 - free and paid users see microphone permission guidance and a retry button
   when capture is denied after the call token arrives, and the call never
   connects to LiveKit
+- an iPhone sees iOS Settings steps instead of the address bar steps when
+  capture is denied
 - notice text and FAQ are visible
 - paid users see the Create card; the creator reports missing fields, fills
   an example personality and selects a saved voice
@@ -219,7 +221,8 @@ for free users and enabled for paid users. "No scene" stays enabled for both.
 Capture precedes interaction so hover and keyboard-focus styles do not alter
 the at-rest screenshots.
 
-Microphone denial screenshots use `call-microphone-denied-{user}-{project}`.
+Microphone denial screenshots use `call-microphone-denied-{user}-{project}`
+and `call-microphone-denied-ios-{project}`.
 
 Character and voice fixtures are a one-time snapshot of the linked database's
 public query results, including localized descriptions and voice assignments.

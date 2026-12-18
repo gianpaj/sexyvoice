@@ -226,6 +226,7 @@ function CallExperienceScreens({
   const dialLinkedConversation = async (presetId: string) => {
     if (connecting || linkedDial.current || !openConversation) return;
     setConnecting(true);
+    setMicrophoneError(null);
     player.stop();
     const prepared = prepareCallFromCard({
       characterId: presetId,
@@ -237,7 +238,8 @@ function CallExperienceScreens({
       const microphone = await prepared.microphoneReady;
       if (linkedDial.current !== prepared) return;
       if (typeof microphone === 'string') {
-        toast.error(t(`microphone.${microphone}`));
+        setMicrophoneError(microphone);
+        setPanelOpen(true);
         return;
       }
       const id = await openConversation({
