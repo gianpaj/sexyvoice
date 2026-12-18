@@ -2,6 +2,7 @@
 
 import {
   AlertCircle,
+  Coins,
   Copy,
   Loader2,
   Mic,
@@ -11,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import {
   Select,
@@ -34,6 +36,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { usePlaygroundState } from '@/hooks/use-playground-state';
 import { useSamplePlayer } from '@/hooks/use-sample-player';
 import { type MicrophoneError, microphoneHelpKey } from '@/lib/call-microphone';
+import { CALL_REFUSAL_MESSAGE, type CallBlock } from '@/lib/call-refusal';
 import {
   callReadiness,
   type SavedCallVoice,
@@ -45,6 +48,8 @@ import {
   MAX_CUSTOM_CHARACTERS,
 } from '@/lib/characters';
 import { getTranslatedLanguages } from '@/lib/i18n/get-translated-languages';
+import { Link } from '@/lib/i18n/navigation';
+import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
 import { cn } from '@/lib/utils';
 import { UpgradeCrown } from '../upgrade-crown';
 import { CharacterAvatar } from './character-avatar';
@@ -52,6 +57,7 @@ import { ListenButton } from './listen-button';
 import { SceneSelector } from './scene-selector';
 
 interface CallPanelProps {
+  callBlock: CallBlock | null;
   callVoices: DBVoice[];
   connecting: boolean;
   isPaidUser: boolean;
@@ -74,6 +80,7 @@ const MICROPHONE_LABEL = {
 } as const;
 
 export function CallPanel({
+  callBlock,
   callVoices,
   connecting,
   isPaidUser,
@@ -89,6 +96,7 @@ export function CallPanel({
 }: CallPanelProps) {
   const t = useTranslations('call.panel');
   const tCall = useTranslations('call');
+  const tCredits = useTranslations('creditsSection');
   const locale = useLocale();
   const isMobile = useIsMobile();
   const { pgState, dispatch, helpers } = usePlaygroundState();
@@ -139,6 +147,40 @@ export function CallPanel({
     'flex h-[54px] items-center justify-center gap-2.5 rounded-xl bg-linear-to-r from-violet-600 via-indigo-600 to-blue-600 font-semibold text-base text-white transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50';
   const secondaryButton =
     'inline-flex h-11 flex-[1_1_140px] items-center justify-center gap-2 rounded-[10px] border border-slate-700/70 px-4 font-semibold text-sm transition-colors';
+
+  // The primary button fixes what stops the call, or starts it.
+  let primaryAction: ReactNode;
+  if (callBlock) {
+    primaryAction = (
+      <Link className={primaryButton} href="/dashboard/credits">
+        <Coins aria-hidden="true" className="size-[18px]" />
+        {tCredits('topupButton')}
+      </Link>
+    );
+  } else if (voiceMissing) {
+    primaryAction = (
+      <button className={primaryButton} onClick={onEdit} type="button">
+        <Mic aria-hidden="true" className="size-[18px]" />
+        {t('chooseVoice')}
+      </button>
+    );
+  } else {
+    primaryAction = (
+      <button
+        className={primaryButton}
+        disabled={connecting || missingPersonality}
+        onClick={onStartCall}
+        type="button"
+      >
+        {connecting ? (
+          <Loader2 aria-hidden="true" className="size-[18px] animate-spin" />
+        ) : (
+          <PhoneCall aria-hidden="true" className="size-[18px]" />
+        )}
+        {connecting ? tCall('connecting') : startLabel}
+      </button>
+    );
+  }
 
   return (
     <Sheet onOpenChange={onOpenChange} open={open}>
@@ -295,30 +337,15 @@ export function CallPanel({
               {t('noVoiceHelp', { name })}
             </p>
           )}
-
-          {voiceMissing ? (
-            <button className={primaryButton} onClick={onEdit} type="button">
-              <Mic aria-hidden="true" className="size-[18px]" />
-              {t('chooseVoice')}
-            </button>
-          ) : (
-            <button
-              className={primaryButton}
-              disabled={connecting || missingPersonality}
-              onClick={onStartCall}
-              type="button"
-            >
-              {connecting ? (
-                <Loader2
-                  aria-hidden="true"
-                  className="size-[18px] animate-spin"
-                />
-              ) : (
-                <PhoneCall aria-hidden="true" className="size-[18px]" />
-              )}
-              {connecting ? tCall('connecting') : startLabel}
-            </button>
+          {callBlock && (
+            <p className="text-sm text-amber-300" role="status">
+              {tCall(CALL_REFUSAL_MESSAGE[callBlock], {
+                count: MINIMUM_CREDITS_FOR_CALL,
+              })}
+            </p>
           )}
+
+          {primaryAction}
 
           {isOwn ? (
             <div className="flex flex-wrap gap-2.5">

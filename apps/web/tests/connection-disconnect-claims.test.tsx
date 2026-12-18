@@ -5,11 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectionProvider, useConnection } from '@/hooks/use-connection';
 
 const mocks = vi.hoisted(() => ({
+  fail: vi.fn(),
   getClaims: vi.fn(),
   getUser: vi.fn(),
   invalidateQueries: vi.fn(() => Promise.resolve()),
   refetchQueries: vi.fn(),
+  toastError: vi.fn(),
 }));
+vi.mock('sonner', () => ({ toast: { error: mocks.toastError } }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => mocks }));
 vi.mock('@/lib/supabase/client', () => ({ default: () => ({ auth: mocks }) }));
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
@@ -31,7 +34,7 @@ vi.mock('@/lib/call-attempt', () => ({
   failCallAttempt: vi.fn(),
   startCallAttempt: () => ({
     abandon: vi.fn(),
-    fail: vi.fn(),
+    fail: mocks.fail,
     mark: vi.fn(),
     watch: vi.fn(),
   }),
@@ -108,16 +111,55 @@ it('refreshes credits when a call is rejected for insufficient balance', async (
   );
   const { result } = renderHook(useConnection, { wrapper: ConnectionProvider });
   await act(async () => {
-    await expect(result.current.connect()).rejects.toThrow(
-      'Failed to fetch token',
-    );
+    await expect(result.current.connect()).resolves.toBe('credits');
   });
+  expect(mocks.fail).toHaveBeenCalledExactlyOnceWith('http_402_credits');
+  expect(mocks.toastError).not.toHaveBeenCalled();
   expect(mocks.invalidateQueries).toHaveBeenCalledExactlyOnceWith({
     queryKey: ['credits'],
   });
   expect(mocks.refetchQueries).not.toHaveBeenCalled();
   expect(result.current.shouldConnect).toBe(false);
   expect(result.current.microphoneStatus).toBe('ready');
+});
+
+it('returns the free call limit without a toast or a refresh', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ code: 'free_call_limit' }, { status: 403 }),
+      ),
+  );
+  const { result } = renderHook(useConnection, { wrapper: ConnectionProvider });
+  await act(async () => {
+    await expect(result.current.connect()).resolves.toBe('free_call_limit');
+  });
+  expect(mocks.fail).toHaveBeenCalledExactlyOnceWith(
+    'http_403_free_call_limit',
+  );
+  expect(mocks.toastError).not.toHaveBeenCalled();
+  expect(mocks.invalidateQueries).not.toHaveBeenCalled();
+  expect(result.current.shouldConnect).toBe(false);
+});
+
+it.each([
+  ['paid_scene', 'sceneUpgradeRequired'],
+  ['paid_character', 'customCharacterUpgradeRequired'],
+])('names the %s upgrade a refused call needs', async (code, message) => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(Response.json({ code }, { status: 403 })),
+  );
+  const { result } = renderHook(useConnection, { wrapper: ConnectionProvider });
+  await act(async () => {
+    await expect(result.current.connect()).rejects.toThrow(
+      'Failed to fetch token',
+    );
+  });
+  expect(mocks.fail).toHaveBeenCalledWith(`http_403_${code}`);
+  expect(mocks.toastError).toHaveBeenCalledExactlyOnceWith(message);
 });
 
 it('sends a fresh browser timestamp and time zone on every connection', async () => {

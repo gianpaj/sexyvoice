@@ -667,6 +667,7 @@
     "scenePlaceholder": "Vælg scene",
     "sceneNone": "Ingen scene",
     "sceneUpgradeRequired": "Opgrader for at bruge scener",
+    "customCharacterUpgradeRequired": "Opgrader for at ringe til dine egne karakterer",
     "sceneTextLabel": "Scenetekst",
     "startCall": "Start et opkald",
     "connecting": "Forbinder",

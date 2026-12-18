@@ -23,6 +23,7 @@ import {
 } from '@/lib/e2e-mocks';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
+import { getCallBlock } from '@/lib/supabase/call-block';
 import { getSavedCallVoices } from '@/lib/supabase/call-voices';
 import {
   getCallVoices,
@@ -73,6 +74,7 @@ export default async function Call(props: {
     callVoices,
     savedVoices,
     publicCharacters,
+    callBlock,
   ] = e2e
     ? [
         E2E_CREDIT_TRANSACTIONS,
@@ -80,6 +82,7 @@ export default async function Call(props: {
         E2E_CALL_VOICES,
         e2e.isPaidUser ? E2E_SAVED_CALL_VOICES : [],
         E2E_PUBLIC_CALL_CHARACTERS,
+        e2e.callBlock,
       ]
     : await Promise.all([
         getCreditTransactionAmounts(userId),
@@ -87,6 +90,7 @@ export default async function Call(props: {
         getCallVoices(),
         getSavedCallVoices(userId),
         getPublicCallCharacters(),
+        getCallBlock(userId),
       ]);
   const userCharacters =
     !e2e && isPaidUser ? await getUserCallCharacters(userId) : [];
@@ -145,6 +149,7 @@ export default async function Call(props: {
         <TooltipProvider>
           <RoomWrapper>
             <CallExperience
+              callBlock={callBlock}
               callVoices={callVoices}
               e2eFixtures={Boolean(e2e)}
               isPaidUser={isPaidUser}

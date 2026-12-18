@@ -20,6 +20,7 @@ import {
   isE2E,
 } from '@/lib/e2e-mocks';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
+import { getCallBlock } from '@/lib/supabase/call-block';
 import {
   getCallVoices,
   getCreditTransactionAmounts,
@@ -61,6 +62,7 @@ vi.mock('@/lib/supabase/call-voices', () => ({
   getSavedCallVoices: vi.fn(async () => []),
 }));
 vi.mock('@/lib/supabase/auth', () => ({ getVerifiedClaims: vi.fn() }));
+vi.mock('@/lib/supabase/call-block', () => ({ getCallBlock: vi.fn() }));
 vi.mock('@/lib/supabase/queries', () => ({
   getCallVoices: vi.fn(),
   getCreditTransactionAmounts: vi.fn(),
@@ -136,6 +138,7 @@ function expectNoDataCalls() {
     getPublicCallCharacters,
     getUserCallCharacters,
     hasUserPaid,
+    getCallBlock,
     getCreditTransactionAmounts,
     getCreditsQuery,
     prefetchQuery,
@@ -179,6 +182,7 @@ beforeEach(() => {
     Awaited<ReturnType<typeof getVerifiedClaims>>
   >);
   vi.mocked(hasUserPaid).mockResolvedValue(true);
+  vi.mocked(getCallBlock).mockResolvedValue(null);
   vi.mocked(getPublicCallCharacters).mockResolvedValue([]);
   vi.mocked(getUserCallCharacters).mockResolvedValue([]);
   vi.mocked(getCallVoices).mockResolvedValue([]);
@@ -188,18 +192,25 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe('call E2E data', () => {
   it.each([
-    ['free', false],
-    ['paid', true],
-    [undefined, false],
-    ['invalid', false],
-  ] as const)('resolves cookie=%s to paid=%s', async (cookie, isPaidUser) => {
-    setCallUserCookie(cookie);
+    ['free', false, null],
+    ['paid', true, null],
+    ['free-limit', false, 'free_call_limit'],
+    [undefined, false, null],
+    ['invalid', false, null],
+  ] as const)(
+    'resolves cookie=%s to paid=%s, block=%s',
+    async (cookie, isPaidUser, callBlock) => {
+      setCallUserCookie(cookie);
 
-    await expect(getE2ECallUser()).resolves.toEqual({ isPaidUser });
-    expect(cookies).toHaveBeenCalledOnce();
-    expect(cookieStore.get).toHaveBeenCalledExactlyOnceWith('e2e-call-user');
-    expectNoDataCalls();
-  });
+      await expect(getE2ECallUser()).resolves.toEqual({
+        callBlock,
+        isPaidUser,
+      });
+      expect(cookies).toHaveBeenCalledOnce();
+      expect(cookieStore.get).toHaveBeenCalledExactlyOnceWith('e2e-call-user');
+      expectNoDataCalls();
+    },
+  );
 
   it.each([
     ['free', false],
@@ -505,6 +516,7 @@ describe.each([
     expectAuthenticated();
     expect(getCreditTransactionAmounts).toHaveBeenCalledExactlyOnceWith(userId);
     expect(hasUserPaid).toHaveBeenCalledExactlyOnceWith(userId);
+    expect(getCallBlock).toHaveBeenCalledExactlyOnceWith(userId);
     expect(getCallVoices).toHaveBeenCalledOnce();
     expectPageProps(liveCredits, voices, true);
   });

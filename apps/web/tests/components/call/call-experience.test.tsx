@@ -12,6 +12,7 @@ import { ModelId } from '@/data/models';
 import type { Preset } from '@/data/presets';
 import type { DBVoice } from '@/data/voices';
 import { PlaygroundStateProvider } from '@/hooks/use-playground-state';
+import type { CallBlock } from '@/lib/call-refusal';
 import type { SavedCallVoice } from '@/lib/call-voices';
 import messages from '@/messages/en.json';
 
@@ -149,6 +150,7 @@ const clonedVoiceId = '6f1d9c2a-0000-4000-8000-0000000000bb';
 let fetchMock: ReturnType<typeof vi.fn>;
 
 function renderExperience({
+  callBlock = null,
   customCharacters = [own],
   isPaidUser = true,
   openConversation,
@@ -156,6 +158,7 @@ function renderExperience({
   returnFromClone = null,
   savedVoices = [savedVoice],
 }: {
+  callBlock?: CallBlock | null;
   customCharacters?: Preset[];
   isPaidUser?: boolean;
   openConversation?: ComponentProps<typeof CallExperience>['openConversation'];
@@ -171,6 +174,7 @@ function renderExperience({
         initialState={{ selectedPresetId: featured.id }}
       >
         <CallExperience
+          callBlock={callBlock}
           callVoices={callVoices}
           isPaidUser={isPaidUser}
           openConversation={openConversation}
@@ -459,6 +463,7 @@ describe('CallExperience panel', () => {
           initialState={{ selectedPresetId: featured.id }}
         >
           <CallExperience
+            callBlock={null}
             callVoices={callVoices}
             isPaidUser
             savedVoices={[savedVoice]}
@@ -651,6 +656,47 @@ describe('CallExperience panel', () => {
       expect(toastMock.error).not.toHaveBeenCalled();
       expect(openConversation).not.toHaveBeenCalled();
     });
+  });
+
+  it('explains the free call limit before asking for the microphone', async () => {
+    const user = userEvent.setup();
+    renderExperience({ callBlock: 'free_call_limit', isPaidUser: false });
+
+    await user.click(screen.getByRole('button', { name: 'Call Lily' }));
+
+    const panel = await screen.findByTestId('call-panel');
+    expect(within(panel).getByRole('status')).toHaveTextContent(
+      messages.call.freeUserCallLimitExceeded,
+    );
+    expect(
+      within(panel).getByRole('link', {
+        name: messages.creditsSection.topupButton,
+      }),
+    ).toHaveAttribute('href', '/dashboard/credits');
+    expect(
+      within(panel).queryByRole('button', { name: 'Start call' }),
+    ).not.toBeInTheDocument();
+    expect(connection.connect).not.toHaveBeenCalled();
+  });
+
+  it('keeps the credits block a refused call reports', async () => {
+    const user = userEvent.setup();
+    connection.connect.mockResolvedValueOnce('credits');
+    renderExperience();
+
+    await user.click(screen.getByRole('button', { name: 'Call Lily' }));
+
+    const panel = await screen.findByTestId('call-panel');
+    expect(within(panel).getByRole('status')).toHaveTextContent(
+      "You don't have enough credits. The minimum required is 1000",
+    );
+    expect(within(panel).queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      within(panel).getByRole('link', {
+        name: messages.creditsSection.topupButton,
+      }),
+    ).toBeInTheDocument();
+    expect(connection.connect).toHaveBeenCalledOnce();
   });
 
   it('explains a capture failure and retries from the call panel', async () => {

@@ -665,7 +665,8 @@ stores nothing.
   `agentJoined`, and `firstSpeech`. Chat calls publish the microphone after
   the agent joins.
 - `outcome` is `spoke`, `failed`, or `abandoned`; `reached` is the last step,
-  and `reason` says why it stopped, such as `mic_denied`, `http_402`,
+  and `reason` says why it stopped, such as `mic_denied`,
+  `http_403_free_call_limit` (a refused token: status and `code`),
   `timeout`, a LiveKit connection reason like `ServerUnreachable`,
   `agent_left`, or `disconnected_<DisconnectReason>`.
 - `network` holds the LiveKit region, the ICE route (`udp`, `tcp`, or

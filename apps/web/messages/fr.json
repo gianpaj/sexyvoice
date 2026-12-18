@@ -667,6 +667,7 @@
     "scenePlaceholder": "Choisir une scène",
     "sceneNone": "Aucune scène",
     "sceneUpgradeRequired": "Passez à une offre supérieure pour utiliser les scènes",
+    "customCharacterUpgradeRequired": "Passez à une offre supérieure pour appeler vos propres personnages",
     "sceneTextLabel": "Texte de la scène",
     "startCall": "Démarrer un appel",
     "connecting": "Connexion en cours",
