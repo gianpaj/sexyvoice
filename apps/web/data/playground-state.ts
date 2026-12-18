@@ -73,7 +73,7 @@ export const languageInitialInstructions: Record<CallLanguage, string> = {
 
 export const defaultLanguage: CallLanguage = 'en';
 
-// Grok interprets <breathy> as a delivery cue. Inworld can read it aloud.
+// Grok interprets <breathy> as a delivery cue. Other models can read it aloud.
 const BREATHY_TAG = /<\/?breathy>/g;
 
 /** The greeting instruction sent to the agent for a call. */
@@ -84,9 +84,9 @@ export function getInitialInstruction(
   const instruction =
     languageInitialInstructions[language] ||
     languageInitialInstructions[defaultLanguage];
-  return model === ModelId.INWORLD_TTS
-    ? instruction.replace(BREATHY_TAG, '')
-    : instruction;
+  return model === ModelId.GROK_VOICE_THINK_FAST_2_0
+    ? instruction
+    : instruction.replace(BREATHY_TAG, '');
 }
 
 /** Unsaved character fields in the creator. */

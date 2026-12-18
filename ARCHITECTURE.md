@@ -23,7 +23,7 @@ flowchart LR
     SessionRoutes --> Supabase["Supabase Auth + PostgreSQL"]
     V1 --> Supabase
     Token --> LiveKit["LiveKit room"]
-    LiveKit --> Agent["sexycall agent<br/>Grok realtime or Inworld TTS"]
+    LiveKit --> Agent["sexycall agent<br/>Grok realtime, Gemini Live or Inworld TTS"]
     Agent --> Supabase
     Supabase --> Analysis["Call-analysis webhook"]
     Analysis --> XAI["xAI structured analysis"]
@@ -46,7 +46,8 @@ The repository has three main workspaces:
 - **Supabase** provides Google OAuth, PostgreSQL, RLS-protected user data, and
   privileged server access through `SUPABASE_SECRET_KEY`.
 - **Google Generative AI** provides Gemini 3.8 TTS, text
-  enhancement, and emotion tagging.
+  enhancement, and emotion tagging. SexyCall uses Gemini Live 1 for calls
+  with Gemini Live voices.
 - **xAI** provides Grok TTS, the real-time call model, and structured call
   transcript analysis.
 - **Replicate** runs Orpheus TTS and Chatterbox Multilingual voice cloning.
@@ -65,14 +66,14 @@ The repository has three main workspaces:
 
 ## Provider and Model Map
 
-| Feature                  | Public or stored ID                        | Runtime provider/model                                              | Notes                                                           |
-| ------------------------ | ------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Dashboard and API TTS    | `gpro38`                                   | `gemini-3.8-flash-tts`                                              | WAV; no provider-model fallback                                 |
-| Dashboard and API TTS    | `xai`                                      | xAI TTS API                                                         | Supports MP3/WAV and a `0.7`–`1.5` speed setting                |
-| Dashboard and API TTS    | `orpheus`                                  | Replicate Orpheus                                                   | External API aliases supported Orpheus model paths to `orpheus` |
-| Voice cloning            | Locale-dependent                           | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual | See the cloning locale table below                              |
-| Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts` | Grok realtime, or STT + LLM + Inworld TTS                           | Built-in voices use Grok and saved voices use Inworld           |
-| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`          | xAI Batch API (JSON-schema prompt)                                  | Webhook enqueues analysis for the scheduled batch drain         |
+| Feature                  | Public or stored ID                                         | Runtime provider/model                                              | Notes                                                                 |
+| ------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Dashboard and API TTS    | `gpro38`                                                    | `gemini-3.8-flash-tts`                                              | WAV; no provider-model fallback                                       |
+| Dashboard and API TTS    | `xai`                                                       | xAI TTS API                                                         | Supports MP3/WAV and a `0.7`–`1.5` speed setting                      |
+| Dashboard and API TTS    | `orpheus`                                                   | Replicate Orpheus                                                   | External API aliases supported Orpheus model paths to `orpheus`       |
+| Voice cloning            | Locale-dependent                                            | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual | See the cloning locale table below                                    |
+| Real-time calls          | `grok-voice-think-fast-2.0`, `gemini-live-1`, `inworld-tts` | Grok realtime, Gemini Live realtime, or STT + LLM + Inworld TTS     | A built-in voice's provider picks the model; saved voices use Inworld |
+| Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`                           | xAI Batch API (JSON-schema prompt)                                  | Webhook enqueues analysis for the scheduled batch drain               |
 
 ## External REST API
 
@@ -528,7 +529,7 @@ prompt falls back to another language.
 
 The token route chooses the call opener with
 `getInitialInstruction(language, model)` from `apps/web/data/playground-state.ts`.
-Openers use the selected language and omit Grok delivery markup for Inworld TTS.
+Openers use the selected language and keep Grok delivery markup only for Grok.
 
 Every call-token request captures the browser clock as `clientTime`, an ISO
 timestamp, and `timeZone`, an IANA zone such as `Europe/Rome`. The route validates
@@ -622,7 +623,9 @@ as `returnFromClone`. `PlaygroundStateProvider` rewrites the URL on mount,
 before `LiveKitRoom` renders its children. Prompt text never enters the URL;
 only `?preset=<id>` is written.
 
-Built-in voices use Grok or Inworld. Saved voices set `sessionConfig.model=inworld-tts`
+Built-in voices use Grok, Gemini Live or Inworld; the `voices.model` of a
+public call voice (`xai`, `gemini-live` or `inworld`) picks the call model.
+Gemini Live never speaks saved voices. Saved voices set `sessionConfig.model=inworld-tts`
 and `sessionConfig.audioReferenceId` to an
 owned `audio_references` row. The token route rechecks ownership and provider,
 then sends the reference row ID as the LiveKit `voice` metadata value. The
@@ -635,7 +638,7 @@ call-session metadata. Selecting a built-in voice clears the saved reference.
 
 | Setting           | Current behavior                                                            |
 | ----------------- | --------------------------------------------------------------------------- |
-| Model             | `grok-voice-think-fast-2.0` or `inworld-tts`                                |
+| Model             | `grok-voice-think-fast-2.0`, `gemini-live-1` or `inworld-tts`               |
 | Voice             | Public call voice or an owned Inworld profile; retained in saved characters |
 | Temperature       | Defaults to `0.8`; accepted range is `0`–`1.2`                              |
 | Max output tokens | Nullable; defaults to the agent's model behavior                            |

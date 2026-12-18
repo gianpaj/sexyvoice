@@ -286,6 +286,13 @@ among the caller's saved voices. Apply
 `20261204193000_drop_voice_owner_updates.sql` before deploying SexyCall, so
 the owner of a `voices` row cannot turn it into a public Inworld voice.
 
+A Gemini Live voice is a public `voices` row with `feature = 'call'` and
+`model = 'gemini-live'`, whose `name` is the Gemini voice name, such as
+`Sulafat`. Deploy SexyCall with `GOOGLE_API_KEY` before adding one: older
+workers run unknown models as Grok calls. The Google account's tier sets the
+Gemini Live spend cap and concurrent session limit; see Google's
+[rate limits](https://ai.google.dev/gemini-api/docs/rate-limits).
+
 ### LiveKit and call analysis
 
 - `LIVEKIT_URL`: server URL returned by `/api/call-token`.

@@ -10,6 +10,10 @@ describe('normalizeModelId', () => {
     );
   });
 
+  it('keeps the Gemini Live model id', () => {
+    expect(normalizeModelId('gemini-live-1')).toBe(ModelId.GEMINI_LIVE_1);
+  });
+
   it('upgrades the retired grok-voice-think-fast-1.0 id', () => {
     expect(normalizeModelId('grok-voice-think-fast-1.0')).toBe(
       'grok-voice-think-fast-2.0',
