@@ -168,7 +168,7 @@ export async function saveCharacter(
 /** The character's description in `language`, falling back to English. */
 export function getPresetDescription(preset: Preset, language: string): string {
   return (
-    preset.localizedDescriptions?.[language] ??
+    localizedValue(preset.localizedDescriptions, language) ??
     preset.localizedDescriptions?.en ??
     ''
   );

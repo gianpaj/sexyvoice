@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { type CharacterRow, mapCharacterToPreset } from '@/lib/call-presets';
-import { getPresetSampleUrl } from '@/lib/characters';
+import { getPresetDescription, getPresetSampleUrl } from '@/lib/characters';
 
 const VOICE_SAMPLE = 'https://files.example/ara.mp3';
 const INTROS = {
@@ -25,6 +25,15 @@ const row = (overrides: Record<string, unknown> = {}) =>
     voices: { name: 'Ara', sample_url: VOICE_SAMPLE },
     ...overrides,
   }) as unknown as CharacterRow;
+
+describe('character descriptions', () => {
+  it('shows the base language description for a regional language', () => {
+    const preset = mapCharacterToPreset(
+      row({ localized_descriptions: { en: 'Kind', pt: 'Gentil' } }),
+    );
+    expect(getPresetDescription(preset, 'pt-PT')).toBe('Gentil');
+  });
+});
 
 describe('character samples', () => {
   const lily = mapCharacterToPreset(row({ localized_sample_urls: INTROS }));
