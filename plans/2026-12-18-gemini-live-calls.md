@@ -43,7 +43,9 @@ Verified against the live API and `livekit-plugins-google` 1.9.5.
 
 ## Cost per minute
 
-Grok costs us $0.08 per connected minute; customers pay $0.50. Gemini's audio
+Grok costs us $0.08 per connected minute. A minute costs the caller 1,000
+credits, which bring in $0.50 on the starter pack, $0.40 on standard, $0.25 on
+pro and about $0.22 on a pro subscription, less with promos. Gemini's audio
 alone is about $0.023/min, and context re-reads add more. Estimate, assuming
 about 3,000 tokens of conversation and 6 replies per minute:
 
@@ -52,9 +54,11 @@ about 3,000 tokens of conversation and 6 replies per minute:
 | 10 min | about $0.05/min                   | about $0.31/min |
 | 60 min | about $0.07/min                   | about $0.54/min |
 
-SexyCall records the real cost per call in `usage_events.dollar_amount`, with
-the breakdown in `metadata.provider_cost` (`strategy = gemini_live_usage`).
-Check the cached share in Daily Stats after the first week.
+Without cache hits, Gemini loses money on pro credits, and on every package
+past an hour. SexyCall records the real cost per call in
+`usage_events.dollar_amount`, with the breakdown, cached tokens included, in
+`metadata.provider_cost` (`strategy = gemini_live_usage`). Daily Stats does not
+split call cost by model, so query those rows.
 
 ## Built
 
@@ -75,7 +79,7 @@ Check the cached share in Daily Stats after the first week.
 - Openers drop Grok's `<breathy>` markup for every model except Grok.
 - `pt-PT` call language with its own opener, and a base-language fallback for
   prompts and intros.
-- Daily Stats label, local seed voices, ARCHITECTURE.md and devops docs.
+- Local seed voices, an e2e mock voice, ARCHITECTURE.md and devops docs.
 
 ## Left to do
 
@@ -87,8 +91,9 @@ Check the cached share in Daily Stats after the first week.
 3. `GOOGLE_API_KEY` is staged on the SexyCall Fly app; the next deploy
    applies it.
 4. Test a real call from a local worker with its own `LIVEKIT_AGENT_NAME`:
-   a 20-minute call, a muted mic for 3 minutes, and a returning caller with
-   memories.
+   a Gemini call past 15 minutes, a muted mic for 3 minutes, and a returning
+   caller with memories. Check the long call's cached share in its
+   `usage_events` row before step 5.
 5. Deploy SexyCall, then merge SexyVoice, then insert the voice rows. They
    take their owner from the Ara call voice:
 
@@ -108,6 +113,14 @@ cross join (values
   ('Enceladus', 'Male',   'Breathy and intimate (Gemini Live)',
    'https://files.sexyvoice.ai/gemini-live/enceladus.mp3', 7)
 ) as v(name, type, description, sample_url, sort_order);
+```
+
+Once public, the voices are open to every paid user's custom characters, not
+only the curated one. To take them down, hide them; SexyCall and the web app
+only use public rows:
+
+```sql
+update public.voices set is_public = false where model = 'gemini-live';
 ```
 
 ## Risks
