@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps, ReactNode } from 'react';
@@ -32,6 +32,7 @@ const toastMock = vi.hoisted(() =>
   }),
 );
 const routerPush = vi.hoisted(() => vi.fn());
+const routerRefresh = vi.hoisted(() => vi.fn());
 const handOff = vi.hoisted(() => vi.fn());
 const prepareCall = vi.hoisted(() => vi.fn());
 vi.mock('@/components/call/voice-chat-room', () => ({
@@ -99,7 +100,7 @@ vi.mock('@/lib/i18n/navigation', () => ({
       {children}
     </a>
   ),
-  useRouter: () => ({ push: routerPush }),
+  useRouter: () => ({ push: routerPush, refresh: routerRefresh }),
 }));
 
 const featured: Preset = {
@@ -697,6 +698,26 @@ describe('CallExperience panel', () => {
       }),
     ).toBeInTheDocument();
     expect(connection.connect).toHaveBeenCalledOnce();
+  });
+
+  it('rechecks a refused block when the caller returns to the tab', async () => {
+    const user = userEvent.setup();
+    connection.connect.mockResolvedValueOnce('credits');
+    renderExperience();
+    await user.click(screen.getByRole('button', { name: 'Call Lily' }));
+    const panel = await screen.findByTestId('call-panel');
+    expect(within(panel).getByRole('status')).toBeInTheDocument();
+    routerRefresh.mockClear();
+
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(routerRefresh).toHaveBeenCalledOnce();
+    expect(within(panel).queryByRole('status')).not.toBeInTheDocument();
+    expect(
+      within(panel).getByRole('button', { name: 'Start call' }),
+    ).toBeInTheDocument();
   });
 
   it('explains a capture failure and retries from the call panel', async () => {

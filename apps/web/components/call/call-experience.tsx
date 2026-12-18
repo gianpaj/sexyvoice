@@ -151,8 +151,21 @@ function CallExperienceScreens({
   );
   const [microphoneError, setMicrophoneError] =
     useState<MicrophoneError | null>(null);
-  // A refused token request updates the block a stale page load missed.
-  const [callBlock, setCallBlock] = useState(initialCallBlock);
+  // A refused token request reports a block the page load missed. The server
+  // value wins again once the page refreshes on return to the tab, which
+  // catches credits bought in another tab.
+  const [refusedBlock, setRefusedBlock] = useState<CallBlock | null>(null);
+  const callBlock = refusedBlock ?? initialCallBlock;
+  useEffect(() => {
+    if (!callBlock) return;
+    const recheck = () => {
+      if (document.visibilityState !== 'visible') return;
+      setRefusedBlock(null);
+      router.refresh();
+    };
+    document.addEventListener('visibilitychange', recheck);
+    return () => document.removeEventListener('visibilitychange', recheck);
+  }, [callBlock, router]);
   const [savedVoices, setSavedVoices] = useState(initialSavedVoices);
   const [voiceToDeleteId, setVoiceToDeleteId] = useState<string | null>(null);
   const voiceToDelete =
@@ -304,7 +317,7 @@ function CallExperienceScreens({
       const error = await connect();
       if (error) {
         if (isCallBlock(error)) {
-          setCallBlock(error);
+          setRefusedBlock(error);
           setEnded(null);
           setPanelOpen(true);
         } else {
