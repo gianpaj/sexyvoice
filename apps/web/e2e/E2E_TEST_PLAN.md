@@ -171,7 +171,8 @@ Reason:
 - the call panel opens from a card, with an enabled Start call, language
   options and scene options gated by plan
 - free and paid users see microphone permission guidance and a retry button
-  when capture is denied, and the call never connects to LiveKit
+  when capture is denied after the call token arrives, and the call never
+  connects to LiveKit
 - notice text and FAQ are visible
 - paid users see the Create card; the creator reports missing fields, fills
   an example personality and selects a saved voice
