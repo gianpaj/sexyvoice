@@ -302,7 +302,7 @@ for (const user of ['free', 'paid'] as const) {
     // The token may arrive during the prompt; the room must not open.
     const roomSockets: string[] = [];
     page.on('websocket', (socket) => {
-      if (socket.url().startsWith('wss://mock-livekit.example.com')) {
+      if (new URL(socket.url()).hostname === 'mock-livekit.example.com') {
         roomSockets.push(socket.url());
       }
     });
