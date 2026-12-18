@@ -81,26 +81,33 @@ Check the cached share in Daily Stats after the first week.
 
 1. Your Gemini Live character prompt. It goes in a migration with its prompt
    row and `session_config.model = 'gemini-live-1'`, named "… (Gemini Live)".
-2. Upload the three samples (`test-results/gemini-live-samples/`) to R2 and
-   use their URLs below.
+2. The samples are on R2 at `files.sexyvoice.ai/gemini-live/<name>.mp3`.
+   They sit in a folder because `sulafat.mp3` at the root is the Gemini TTS
+   voice's sample.
 3. `GOOGLE_API_KEY` is staged on the SexyCall Fly app; the next deploy
    applies it.
 4. Test a real call from a local worker with its own `LIVEKIT_AGENT_NAME`:
    a 20-minute call, a muted mic for 3 minutes, and a returning caller with
    memories.
-5. Deploy SexyCall, then merge SexyVoice, then insert the voice rows:
+5. Deploy SexyCall, then merge SexyVoice, then insert the voice rows. They
+   take their owner from the Ara call voice:
 
 ```sql
 insert into public.voices
   (user_id, name, language, model, feature, is_public, type, description,
    sample_url, sort_order)
-values
-  ('<owner>', 'Sulafat', 'multiple', 'gemini-live', 'call', true, 'Female',
-   'Warm and inviting (Gemini Live)', '<sulafat.mp3 URL>', 5),
-  ('<owner>', 'Achernar', 'multiple', 'gemini-live', 'call', true, 'Female',
-   'Soft and soothing (Gemini Live)', '<achernar.mp3 URL>', 6),
-  ('<owner>', 'Enceladus', 'multiple', 'gemini-live', 'call', true, 'Male',
-   'Breathy and intimate (Gemini Live)', '<enceladus.mp3 URL>', 7);
+select ara.user_id, v.name, 'multiple', 'gemini-live', 'call', true,
+       v.type, v.description, v.sample_url, v.sort_order
+from (select user_id from public.voices
+      where model = 'xai' and feature = 'call' and name = 'Ara' limit 1) ara
+cross join (values
+  ('Sulafat',   'Female', 'Warm and inviting (Gemini Live)',
+   'https://files.sexyvoice.ai/gemini-live/sulafat.mp3', 5),
+  ('Achernar',  'Female', 'Soft and soothing (Gemini Live)',
+   'https://files.sexyvoice.ai/gemini-live/achernar.mp3', 6),
+  ('Enceladus', 'Male',   'Breathy and intimate (Gemini Live)',
+   'https://files.sexyvoice.ai/gemini-live/enceladus.mp3', 7)
+) as v(name, type, description, sample_url, sort_order);
 ```
 
 ## Risks
