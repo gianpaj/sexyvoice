@@ -119,7 +119,8 @@ function CallExperienceScreens({
   const chat = useTranslations('voiceChat');
   const router = useRouter();
   const { pgState, dispatch, helpers, selectPreset } = usePlaygroundState();
-  const { connect, microphoneStatus, shouldConnect } = useConnection();
+  const { connect, microphoneStatus, reportMicrophoneError, shouldConnect } =
+    useConnection();
   const connectionState = useConnectionState();
   const { formattedTime } = useCallTimer(connectionState);
   const player = useSamplePlayer();
@@ -223,6 +224,14 @@ function CallExperienceScreens({
     if (findPreset(presetId)) setPanelOpen(true);
   }, []);
 
+  // Both dialing paths explain a capture failure in the panel.
+  const showMicrophoneError = (error: MicrophoneError) => {
+    reportMicrophoneError(error);
+    setMicrophoneError(error);
+    setEnded(null);
+    setPanelOpen(true);
+  };
+
   const dialLinkedConversation = async (presetId: string) => {
     if (connecting || linkedDial.current || !openConversation) return;
     setConnecting(true);
@@ -238,8 +247,7 @@ function CallExperienceScreens({
       const microphone = await prepared.microphoneReady;
       if (linkedDial.current !== prepared) return;
       if (typeof microphone === 'string') {
-        setMicrophoneError(microphone);
-        setPanelOpen(true);
+        showMicrophoneError(microphone);
         return;
       }
       const id = await openConversation({
@@ -279,9 +287,7 @@ function CallExperienceScreens({
     try {
       const error = await connect();
       if (error) {
-        setMicrophoneError(error);
-        setEnded(null);
-        setPanelOpen(true);
+        showMicrophoneError(error);
         return;
       }
       setCallPresetId(presetId);
