@@ -231,6 +231,7 @@ export function CallPanel({
               </SelectTrigger>
               <SelectContent className="max-h-72 overflow-y-auto">
                 {getTranslatedLanguages(locale, LANGUAGE_CODES, {
+                  languageDisplay: 'standard',
                   nameOf: languageName,
                 }).map(({ value, label }) => (
                   <SelectItem key={value} value={value}>
