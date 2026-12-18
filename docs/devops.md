@@ -289,8 +289,10 @@ the owner of a `voices` row cannot turn it into a public Inworld voice.
 A Gemini Live voice is a public `voices` row with `feature = 'call'` and
 `model = 'gemini-live'`, whose `name` is the Gemini voice name, such as
 `Sulafat`. Deploy SexyCall with `GOOGLE_API_KEY` before adding one: older
-workers run unknown models as Grok calls. The Google account's tier sets the
-Gemini Live spend cap and concurrent session limit; see Google's
+workers run unknown models as Grok calls. `GOOGLE_API_KEY` belongs to the
+same Google project as production TTS (`GOOGLE_GENERATIVE_AI_API_KEY`), so
+Gemini Live calls and Gemini TTS share its rate limits and spend cap. The
+project's tier sets them; see Google's
 [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits).
 
 ### LiveKit and call analysis
