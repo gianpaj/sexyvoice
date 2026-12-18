@@ -856,6 +856,35 @@ Time to first speech and failure rate by country and ICE route:
 | order by attempts desc
 ```
 
+An attempt has a `room` only once `/api/call-token` returns one. Failures
+without a room stopped in the browser or at the token route, such as
+`mic_denied` or `http_403_free_call_limit`, so no agent could join them. Split
+failures there first:
+
+```kusto
+['vercel']
+| where event == 'call_attempt' and _time > ago(7d)
+| summarize attempts = count(), failed = countif(outcome == 'failed')
+  by view, stage = iff(isempty(room), 'before room', 'after room')
+| order by failed desc
+```
+
+For attempts with a room, check that the agent received the job. Use
+`received job request`, not `reply_latency`: the agent logs `reply_latency`
+only for replies to caller speech, so a call that ends after the greeting has
+none.
+
+```kusto
+let agentJobs = ['livekit-agent']
+  | where message == 'received job request' and _time > ago(7d)
+  | summarize jobRequests = count() by room;
+['vercel']
+| where event == 'call_attempt' and _time > ago(7d) and isnotempty(room)
+| join kind=leftouter agentJobs on room
+| summarize attempts = count(), noJob = countif(isnull(jobRequests))
+  by view, outcome
+```
+
 For one failed attempt, look up the agent's side by its `room`:
 
 ```kusto
