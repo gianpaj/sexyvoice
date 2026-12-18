@@ -494,8 +494,10 @@ Calls without a selected character also use the submitted voice and model.
 The browser asks for the microphone, preferring the saved audio input, and
 requests the token while the permission prompt is open. It joins the room only
 once it has both, so a refused microphone never dispatches the agent; the
-browser cancels the token request instead. The token route writes nothing, and
-billing starts at the agent's first speech. Capture failures show localized
+browser aborts the token request or discards a token that already arrived.
+The token route writes no database rows, and billing cannot start until the
+agent joins the room. A microphone that is already blocked, or a page that
+cannot capture one, gets no early token request. Capture failures show localized
 guidance and a retry in the call panel. An unanswered permission request times
 out after 30 seconds, and a late capture is released.
 Once the microphone is ready, the call-token request has 30 seconds to finish,
@@ -674,7 +676,9 @@ stores nothing.
   accepts, so a missing worker leaves no route.
 
 `room` matches the token route's Sentry log, the "Call agent did not join"
-warning, and the agent's records in the Axiom `livekit-agent` dataset. See
+warning, and the agent's records in the Axiom `livekit-agent` dataset. A token
+log with no matching attempt or agent records is a call that stopped at the
+microphone. See
 [call attempt queries](./scripts/README.md#investigate-call-attempts).
 
 ### Call transcript analysis
