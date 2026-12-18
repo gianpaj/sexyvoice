@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { type CharacterRow, mapCharacterToPreset } from '@/lib/call-presets';
-import { getPresetDescription, getPresetSampleUrl } from '@/lib/characters';
+import {
+  getPresetDescription,
+  getPresetInstructions,
+  getPresetSampleUrl,
+} from '@/lib/characters';
 
 const VOICE_SAMPLE = 'https://files.example/ara.mp3';
 const INTROS = {
@@ -32,6 +36,29 @@ describe('character descriptions', () => {
       row({ localized_descriptions: { en: 'Kind', pt: 'Gentil' } }),
     );
     expect(getPresetDescription(preset, 'pt-PT')).toBe('Gentil');
+  });
+});
+
+describe('character prompts', () => {
+  const preset = (localized: Record<string, string>) => ({
+    ...mapCharacterToPreset(row()),
+    instructions: 'Default prompt',
+    localizedInstructions: localized,
+  });
+
+  it('prefers the exact regional prompt', () => {
+    expect(
+      getPresetInstructions(
+        preset({ pt: 'Brasil', 'pt-PT': 'Portugal' }),
+        'pt-PT',
+      ),
+    ).toBe('Portugal');
+  });
+
+  it('skips a blank regional prompt', () => {
+    expect(
+      getPresetInstructions(preset({ pt: 'Brasil', 'pt-PT': ' ' }), 'pt-PT'),
+    ).toBe('Brasil');
   });
 });
 
