@@ -1,3 +1,4 @@
+import { captureException } from '@sentry/nextjs';
 import { prefetchQuery } from '@supabase-cache-helpers/postgrest-react-query';
 import { cookies } from 'next/headers';
 import type { ComponentProps, ReactNode } from 'react';
@@ -23,6 +24,7 @@ import { getVerifiedClaims } from '@/lib/supabase/auth';
 import {
   getCallVoices,
   getCreditTransactionAmounts,
+  getPublicCallCharacterPrompts,
   getPublicCallCharacters,
   getUserCallCharacters,
   hasUserPaid,
@@ -31,6 +33,10 @@ import { getCreditsQuery } from '@/lib/supabase/queries.client';
 import { createClient } from '@/lib/supabase/server';
 
 vi.mock('server-only', () => ({}));
+vi.mock('@sentry/nextjs', () => ({
+  captureException: vi.fn(),
+  captureMessage: vi.fn(),
+}));
 vi.mock('@livekit/components-styles', () => ({}));
 vi.mock('next/headers', () => ({ cookies: vi.fn() }));
 vi.mock('@supabase-cache-helpers/postgrest-react-query', () => ({
@@ -65,6 +71,7 @@ vi.mock('@/lib/supabase/queries', () => ({
   getCallVoices: vi.fn(),
   getCreditTransactionAmounts: vi.fn(),
   getPublicCallCharacters: vi.fn(),
+  getPublicCallCharacterPrompts: vi.fn(),
   getUserCallCharacters: vi.fn(),
   hasUserPaid: vi.fn(),
 }));
@@ -134,6 +141,7 @@ function expectNoDataCalls() {
   for (const mock of [
     getCallVoices,
     getPublicCallCharacters,
+    getPublicCallCharacterPrompts,
     getUserCallCharacters,
     hasUserPaid,
     getCreditTransactionAmounts,
@@ -180,6 +188,7 @@ beforeEach(() => {
   >);
   vi.mocked(hasUserPaid).mockResolvedValue(true);
   vi.mocked(getPublicCallCharacters).mockResolvedValue([]);
+  vi.mocked(getPublicCallCharacterPrompts).mockResolvedValue([]);
   vi.mocked(getUserCallCharacters).mockResolvedValue([]);
   vi.mocked(getCallVoices).mockResolvedValue([]);
 });
@@ -236,6 +245,16 @@ describe('call E2E data', () => {
         userId,
       });
       expect(providerProps().initialCustomCharacters).toEqual([]);
+      expect(providerProps().defaultPresets?.[0]).toMatchObject(
+        isPaidUser
+          ? {
+              instructions: 'You are Lily, a warm conversation partner.',
+              localizedInstructions: {
+                de: 'Du bist Lily, eine freundliche Gesprächspartnerin.',
+              },
+            }
+          : { instructions: '', localizedInstructions: {} },
+      );
       expect(createClient).toHaveBeenCalledTimes(2);
       expect(getVerifiedClaims).toHaveBeenCalledTimes(2);
       expectNoDataCalls();
@@ -413,14 +432,16 @@ describe.each([
   });
 
   it('loads and maps public and paid custom characters with live instructions', async () => {
+    const prompts = {
+      localized_prompts: { de: 'Lokalisierte Anweisung' },
+      prompt: 'Public prompt',
+    };
     const publicCharacter = {
       ...E2E_PUBLIC_CALL_CHARACTERS[0],
       id: 'live-public',
       localized_descriptions: { de: 'Beschreibung', invalid: 42 },
       name: 'Live public',
       prompts: {
-        localized_prompts: { de: 'Lokalisierte Anweisung' },
-        prompt: 'Public prompt',
         type: 'call' as const,
       },
       session_config: {
@@ -435,9 +456,13 @@ describe.each([
       id: 'live-custom',
       is_public: false,
       name: 'Paid custom',
+      prompts,
       session_config: {},
     };
     vi.mocked(getPublicCallCharacters).mockResolvedValue([publicCharacter]);
+    vi.mocked(getPublicCallCharacterPrompts).mockResolvedValue([
+      { id: publicCharacter.id, prompts },
+    ]);
     vi.mocked(getUserCallCharacters).mockResolvedValue([customCharacter]);
 
     renderToStaticMarkup(
@@ -448,6 +473,7 @@ describe.each([
     expect(getPublicCallCharacters).toHaveBeenCalledOnce();
     expect(hasUserPaid).toHaveBeenCalledExactlyOnceWith(userId);
     expect(getUserCallCharacters).toHaveBeenCalledExactlyOnceWith(userId);
+    expect(getPublicCallCharacterPrompts).toHaveBeenCalledOnce();
     const props = providerProps();
     expect(props.defaultPresets).toHaveLength(1);
     expect(props.defaultPresets?.[0]).toMatchObject({
@@ -476,6 +502,46 @@ describe.each([
     });
   });
 
+  it('loads the call page when optional public prompt prefills fail', async () => {
+    const error = new Error('Public prompts unavailable');
+    vi.mocked(getPublicCallCharacterPrompts).mockRejectedValueOnce(error);
+    vi.mocked(getPublicCallCharacters).mockResolvedValue([
+      E2E_PUBLIC_CALL_CHARACTERS[0],
+    ]);
+
+    renderToStaticMarkup(
+      await CallPage({ params: params(), searchParams: Promise.resolve({}) }),
+    );
+
+    expectPageProps(liveCredits, [], true);
+    expect(getUserCallCharacters).toHaveBeenCalledExactlyOnceWith(userId);
+    expect(providerProps().defaultPresets?.[0]).toMatchObject({
+      id: E2E_PUBLIC_CALL_CHARACTERS[0].id,
+      instructions: '',
+      localizedInstructions: {},
+    });
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(error, {
+      tags: { area: 'call-character-prefill' },
+    });
+  });
+
+  it('keeps public prompt text out of free-user presets', async () => {
+    vi.mocked(hasUserPaid).mockResolvedValue(false);
+    vi.mocked(getPublicCallCharacters).mockResolvedValue([
+      { ...E2E_PUBLIC_CALL_CHARACTERS[0], id: 'live-public' },
+    ]);
+
+    renderToStaticMarkup(
+      await CallPage({ params: params(), searchParams: Promise.resolve({}) }),
+    );
+
+    expect(getPublicCallCharacterPrompts).not.toHaveBeenCalled();
+    expect(providerProps().defaultPresets?.[0]).toMatchObject({
+      instructions: '',
+      localizedInstructions: {},
+    });
+  });
+
   it('skips custom characters for unpaid users and handles empty public presets', async () => {
     vi.mocked(hasUserPaid).mockResolvedValue(false);
     renderToStaticMarkup(
@@ -484,6 +550,7 @@ describe.each([
 
     expect(hasUserPaid).toHaveBeenCalledExactlyOnceWith(userId);
     expect(getUserCallCharacters).not.toHaveBeenCalled();
+    expect(getPublicCallCharacterPrompts).not.toHaveBeenCalled();
     expect(providerProps()).toMatchObject({
       defaultPresets: [],
       initialCustomCharacters: [],
