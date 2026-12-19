@@ -52,11 +52,11 @@ cookie.
 
 ## Offer behavior and expiry
 
-| Control                           | Effect                                                                                                               |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_PROMO_ENABLED`       | Enables promo banner selection, bonus-credit pricing, and promo metadata; does not control announcements.            |
-| `NEXT_PUBLIC_ACTIVE_PROMO_BANNER` | Selects the banner, not the financial offer.                                                                         |
-| `NEXT_PUBLIC_PROMO_BONUS_*`       | Adds credits without reducing the payment amount.                                                                    |
+| Control                           | Effect                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_PROMO_ENABLED`       | Enables promo banner selection, bonus-credit pricing, and promo metadata; does not control announcements.               |
+| `NEXT_PUBLIC_ACTIVE_PROMO_BANNER` | Selects the banner, not the financial offer.                                                                            |
+| `NEXT_PUBLIC_PROMO_BONUS_*`       | Adds credits without reducing the payment amount.                                                                       |
 | Stripe first-month coupon         | Separately discounts eligible subscribers' checkout prices; see [Stripe configuration](../../../docs/devops.md#stripe). |
 
 Banner absence or dismissal does not disable bonus-credit pricing. The Stripe
