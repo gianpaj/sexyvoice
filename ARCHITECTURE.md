@@ -60,6 +60,8 @@ The repository has three main workspaces:
 - **Upstash Redis** caches dashboard TTS and cloned output and rate-limits
   external API keys.
 - **Stripe** manages subscriptions and one-time credit purchases.
+  Subscription credits are awarded by `invoice.payment_succeeded` for initial
+  payments and renewals. Subscription checkout completion only syncs Redis.
 - **Sentry**, **PostHog**, and **Axiom** provide error tracking, product
   analytics, and external API request logs.
 
