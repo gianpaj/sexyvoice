@@ -80,7 +80,7 @@ export async function readCreditTransactions(
 export async function readUsageEvents(
   supabase: ScriptSupabaseClient,
   userIds: readonly string[],
-  { until }: { until?: string } = {},
+  { eventKind, until }: { eventKind?: 'customer_usage'; until?: string } = {},
 ): Promise<UsageEvent[]> {
   const rows = await readForUsers('usage events', userIds, (chunk, afterId) => {
     let query = supabase
@@ -91,6 +91,7 @@ export async function readUsageEvents(
       .in('user_id', chunk)
       .order('id')
       .limit(PAGE_SIZE);
+    if (eventKind) query = query.eq('event_kind', eventKind);
     if (until) query = query.lte('created_at', until);
     if (afterId) query = query.gt('id', afterId);
     return query;

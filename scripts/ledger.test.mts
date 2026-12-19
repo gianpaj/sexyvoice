@@ -12,6 +12,7 @@ import {
   paidBefore,
   readCreditTransactions,
   readPaidUserIds,
+  readUsageEvents,
   summarizeLedger,
 } from './lib/ledger.mts';
 import type { ScriptSupabaseClient } from './lib/supabase.mts';
@@ -496,4 +497,29 @@ test('rejects invalid adjustments before any request', async () => {
     /Invalid user ID/,
   );
   assert.equal(tables.credit_transactions, undefined);
+});
+
+test('reads customer usage without counting provider-only attempts', async () => {
+  const base = {
+    created_at: '2026-12-01T00:00:00Z',
+    occurred_at: '2026-12-01T00:00:00Z',
+    quantity: 1,
+    source_type: 'tts',
+    user_id: USER,
+  };
+  const { client } = fakeSupabase({
+    usage_events: [
+      { ...base, credits_used: 50, event_kind: 'customer_usage', id: 'a' },
+      { ...base, credits_used: 0, event_kind: 'provider_attempt', id: 'b' },
+    ],
+  });
+  const customerRows = await readUsageEvents(client, [USER], {
+    eventKind: 'customer_usage',
+    until: '2026-12-02T00:00:00Z',
+  });
+  assert.deepEqual(
+    customerRows.map((row) => row.id),
+    ['a'],
+  );
+  assert.equal((await readUsageEvents(client, [USER])).length, 2);
 });

@@ -651,6 +651,7 @@ describe('Generate Voice API Route', () => {
         model:
           'lucataco/xtts-v2:684bc3855b37866c0c65add2ff39c78f3dea3f4ff103a436465326e0f438d55e',
         quantity: 11, // "Hello world".length
+        requestId: expect.any(String),
         sourceId: 'test-audio-file-id',
         sourceType: 'tts',
         unit: 'chars',
@@ -835,6 +836,7 @@ describe('Generate Voice API Route', () => {
         },
         model: 'xai',
         quantity: 13,
+        requestId: expect.any(String),
         sourceId: 'test-audio-file-id',
         sourceType: 'tts',
         unit: 'chars',
@@ -1171,10 +1173,19 @@ describe('Generate Voice API Route', () => {
         voiceId: 'voice-kore-id',
       });
 
+      expect(insertUsageEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          creditsUsed: 0,
+          dollarAmount: 0.000_114,
+          eventKind: 'provider_attempt',
+          inputTokens: 11,
+          outputTokens: 12,
+          totalTokens: 23,
+        }),
+      );
       // Verify usage event was logged for Gemini voice
       expect(insertUsageEvent).toHaveBeenCalledWith({
         creditsUsed: 26,
-        dollarAmount: 0.000_114,
         inputChars: 11,
         metadata: {
           candidatesTokenCount: '12',
@@ -1193,6 +1204,7 @@ describe('Generate Voice API Route', () => {
         },
         model: 'gemini-3.8-flash-tts',
         quantity: text.length,
+        requestId: expect.any(String),
         sourceId: 'test-audio-file-id',
         sourceType: 'tts',
         unit: 'chars',
@@ -1493,9 +1505,8 @@ describe('Generate Voice API Route', () => {
       expect(insertUsageEvent).toHaveBeenCalledWith(
         expect.objectContaining({
           dollarAmount: 0.000_114,
-          metadata: expect.objectContaining({
-            model: 'gemini-3.8-flash-tts',
-          }),
+          eventKind: 'provider_attempt',
+          model: 'gemini-3.8-flash-tts',
         }),
       );
 

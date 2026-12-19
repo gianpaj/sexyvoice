@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { type GenerateContentResponse, GoogleGenAI } from '@google/genai';
 // biome-ignore lint/performance/noNamespaceImport: keep Sentry imports consistent with its Next.js integration
 import * as Sentry from '@sentry/nextjs';
@@ -45,6 +46,7 @@ import {
   geminiOutcomeToErrorCode,
   readGeminiTtsResponse,
 } from '@/lib/tts/gemini-response';
+import { trackGeminiGeneration } from '@/lib/tts/gemini-usage';
 import { isActiveTtsModel } from '@/lib/tts/models';
 import { requestReplicateTts } from '@/lib/tts/replicate';
 import { generateXaiTts, normalizeXaiTtsSpeed } from '@/lib/tts/xai';
@@ -289,6 +291,7 @@ export const maxDuration = 600; // seconds - fluid compute is enabled
 const redis = Redis.fromEnv();
 
 export async function POST(request: Request) {
+  const requestId = randomUUID();
   let text = '';
   let voiceId = '';
   let voiceName = '';
@@ -531,15 +534,26 @@ export async function POST(request: Request) {
       });
 
       modelUsed = resolveGeminiTtsModel({ model: voiceObj.model });
-      genAIResponse = await ai.models.generateContent({
-        config: geminiTTSConfig,
-        contents: buildGeminiTtsContents({
-          model: voiceObj.model,
-          styleVariant,
-          text,
-        }),
-        model: modelUsed,
-      });
+      genAIResponse = await trackGeminiGeneration(
+        {
+          inputChars: text.length,
+          model: modelUsed,
+          requestId,
+          signal: request.signal,
+          sourceType: 'tts',
+          userId: user.id,
+        },
+        () =>
+          ai.models.generateContent({
+            config: geminiTTSConfig,
+            contents: buildGeminiTtsContents({
+              model: voiceObj.model,
+              styleVariant,
+              text,
+            }),
+            model: modelUsed,
+          }),
+      );
       const {
         blockReason,
         data,
@@ -789,10 +803,8 @@ export async function POST(request: Request) {
       replicateResponse,
     );
 
-    if (isGeminiVoice && usage) {
-      creditsUsed = calculateCreditsFromTokens(
-        Number.parseInt(usage.totalTokenCount, 10),
-      );
+    if (isGeminiVoice && Number(usage?.totalTokenCount) > 0) {
+      creditsUsed = calculateCreditsFromTokens(Number(usage?.totalTokenCount));
     }
 
     creditsDebited = await reconcileReservedCredits({
@@ -810,15 +822,6 @@ export async function POST(request: Request) {
         inputChars: text.length,
         model: modelUsed,
         provider: 'xai',
-        sourceType: 'tts',
-      });
-    } else if (isGeminiVoice && usage && 'promptTokenCount' in usage) {
-      dollarAmount = calculateGenerateApiDollarAmount({
-        candidatesTokenCount: usage.candidatesTokenCount,
-        inputChars: text.length,
-        model: modelUsed,
-        promptTokenCount: usage.promptTokenCount,
-        provider: 'google',
         sourceType: 'tts',
       });
     }
@@ -854,6 +857,7 @@ export async function POST(request: Request) {
         inputChars: text.length,
         model: modelUsed,
         quantity: text.length,
+        requestId,
         sourceId: audioFileId,
         sourceType: 'tts',
         unit: 'chars',
