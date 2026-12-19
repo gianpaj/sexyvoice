@@ -52,12 +52,12 @@ cookie.
 
 ## Offer behavior and expiry
 
-| Control                           | Effect                                                                                                               |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_PROMO_ENABLED`       | Enables promo banner selection, bonus-credit pricing, and promo metadata; does not control announcements.            |
-| `NEXT_PUBLIC_ACTIVE_PROMO_BANNER` | Selects the banner, not the financial offer.                                                                         |
-| `NEXT_PUBLIC_PROMO_BONUS_*`       | Adds credits without reducing the payment amount.                                                                    |
-| Stripe first-month coupon         | Separately discounts eligible subscribers' checkout prices; see [Stripe configuration](../../docs/devops.md#stripe). |
+| Control                           | Effect                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_PROMO_ENABLED`       | Enables promo banner selection, bonus-credit pricing, and promo metadata; does not control announcements.               |
+| `NEXT_PUBLIC_ACTIVE_PROMO_BANNER` | Selects the banner, not the financial offer.                                                                            |
+| `NEXT_PUBLIC_PROMO_BONUS_*`       | Adds credits without reducing the payment amount.                                                                       |
+| Stripe first-month coupon         | Separately discounts eligible subscribers' checkout prices; see [Stripe configuration](../../../docs/devops.md#stripe). |
 
 Banner absence or dismissal does not disable bonus-credit pricing. The Stripe
 coupon is independent of the promo flag; verify its validity and eligibility
@@ -83,7 +83,7 @@ not the financial offer.
 Confirm the shutdown procedure: disable the promo flag in the target environment
 to stop promo bonuses and banner selection, and end any Stripe coupon offer
 independently. Follow the deployment workflow for environment changes
-in [deployment guidance](../../docs/devops.md). Do not promise automatic expiry
+in [deployment guidance](../../../docs/devops.md). Do not promise automatic expiry
 unless the billing path enforces it.
 
 ## Register the banner
