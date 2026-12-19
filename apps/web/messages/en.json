@@ -667,6 +667,7 @@
     "scenePlaceholder": "Choose scene",
     "sceneNone": "No scene",
     "sceneUpgradeRequired": "Upgrade to use scenes",
+    "customCharacterUpgradeRequired": "Upgrade to call your own characters",
     "sceneTextLabel": "Scene text",
     "startCall": "Start call",
     "connecting": "Connecting",

@@ -24,7 +24,7 @@ import { CallPage } from './pages/call.page';
 async function setupCallPage(
   page: Page,
   baseURL: string | undefined,
-  user: 'free' | 'paid' = 'free',
+  user: 'free' | 'paid' | 'free-limit' = 'free',
   locale: 'en' | 'de' = 'en',
 ) {
   await setE2ECallUser(page, baseURL, user);
@@ -167,6 +167,27 @@ test.describe('Call Dashboard - Authenticated User', () => {
     await argosScreenshot(page, `call-panel-desktop-${testInfo.project.name}`);
     await callPage.expectLanguageOptions();
     await callPage.expectSceneOptionsEnabled(false);
+  });
+
+  test('should explain the free call limit instead of starting a call', async ({
+    baseURL,
+    page,
+  }, testInfo) => {
+    callPage = await setupCallPage(page, baseURL, 'free-limit');
+    await callPage.openCharacter('Lily');
+    await expect(callPage.panel.getByRole('status')).toHaveText(
+      en.call.freeUserCallLimitExceeded,
+    );
+    await expect(
+      callPage.panel.getByRole('link', { name: en.creditsSection.topupButton }),
+    ).toHaveAttribute('href', '/en/dashboard/credits');
+    await expect(
+      callPage.panel.getByRole('button', { name: en.call.startCall }),
+    ).toHaveCount(0);
+    await argosScreenshot(
+      page,
+      `call-panel-free-limit-desktop-${testInfo.project.name}`,
+    );
   });
 
   test('should display notice text and FAQ', async () => {
