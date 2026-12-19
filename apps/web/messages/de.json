@@ -591,6 +591,7 @@
       "featuredGroupLabel": "Empfohlen",
       "multilingualGroupLabel": "Mehrsprachig 🌍",
       "selectStyleTextareaPlaceholder": "Beschreiben Sie den Stil Ihres Dialogs, z.B. \"Lesen Sie dies in einem dramatischen Flüstern\"",
+      "geminiPromptTip": "Mit Grok oder ChatGPT können Sie Ihren Stil-Prompt und den Text für die Sprachausgabe verfeinern. Sie können Ihnen helfen, Ton und Sprechtempo klarer zu beschreiben und Ihren Text so umzuformulieren, dass er gesprochen natürlicher klingt. Tipps für Prompts finden Sie im <skill>Gemini TTS Skill</skill>.",
       "toolTipEmotionTags": "Unterstützte Emotions-Tags:",
       "geminiInfo": "Gemini 3.8 TTS unterstützt über 130 Sprachen. Stilanweisungen steuern Tonfall und Tempo; eingefügte Tags ergänzen stimmliche Laute.",
       "grokInfo": "Unterstützt ausdrucksstarke Tags wie [laugh] und\numschließende Tags wie <fast>...</fast> und unterstützt 24 Sprachen:\n🇪🇬 Arabisch (Ägypten, Saudi-Arabien und VAE),\n🇧🇩 Bengali,\n🇳🇱 Niederländisch (Niederlande),\n🇨🇳 Chinesisch (vereinfacht),\n🇺🇸 Englisch,\n🇫🇷 Französisch,\n🇩🇪 Deutsch,\n🇮🇳 Hindi,\n🇮🇩 Indonesisch,\n🇮🇹 Italienisch,\n🇯🇵 Japanisch,\n🇰🇷 Koreanisch,\n🇧🇷 Portugiesisch (Brasilien, Portugal),\n🇷🇺 Russisch,\n🇪🇸 Spanisch (Mexiko, Spanien),\n🇹🇷 Türkisch,\n🇺🇦 Ukrainisch,\n🇻🇳 Vietnamesisch",
