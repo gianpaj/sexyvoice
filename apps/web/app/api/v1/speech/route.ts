@@ -40,11 +40,12 @@ import {
   restoreCredits,
   saveAudioFileAdmin,
 } from '@/lib/supabase/queries';
-import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
 import {
-  buildGeminiTtsContents,
-  resolveGeminiTtsModel,
-} from '@/lib/tts/gemini-prompt';
+  generateGeminiAudio,
+  getGeminiProviderFailure,
+  isAbortError,
+} from '@/lib/tts/gemini';
+import { resolveGeminiTtsModel } from '@/lib/tts/gemini-prompt';
 import {
   geminiOutcomeToErrorCode,
   readGeminiTtsResponse,
@@ -54,7 +55,7 @@ import {
   resolveTtsCatalogModel,
 } from '@/lib/tts/model-catalog';
 import { isActiveTtsModel } from '@/lib/tts/models';
-import { requestReplicateTts } from '@/lib/tts/replicate';
+import { generateReplicateAudio } from '@/lib/tts/replicate';
 import { generateXaiTts, normalizeXaiTtsCodec } from '@/lib/tts/xai';
 import {
   calculateCreditsFromTokens,
@@ -64,50 +65,8 @@ import {
   getErrorMessage,
   getTtsProvider,
 } from '@/lib/utils';
-import { parseGoogleApiError } from '@/utils/google-errors';
-import {
-  getGoogleApiErrorStatus,
-  isGoogleQuotaError,
-  isGoogleTransientProviderError,
-} from '@/utils/google-rpc-status';
 
 const ENDPOINT = '/api/v1/speech';
-
-interface GeminiProviderFailure {
-  googleCode?: number;
-  googleStatus?: string;
-  key: 'provider_quota_exceeded' | 'provider_unavailable';
-  message: string;
-}
-
-function getGeminiProviderFailure(
-  error: unknown,
-): GeminiProviderFailure | null {
-  const finalGoogleError = parseGoogleApiError(error);
-
-  if (finalGoogleError && isGoogleQuotaError(finalGoogleError)) {
-    return {
-      googleCode: finalGoogleError.code,
-      googleStatus: getGoogleApiErrorStatus(finalGoogleError),
-      key: 'provider_quota_exceeded',
-      message: getErrorMessage(
-        ERROR_CODES.THIRD_P_QUOTA_EXCEEDED,
-        'voice-generation',
-      ),
-    };
-  }
-
-  if (finalGoogleError && isGoogleTransientProviderError(finalGoogleError)) {
-    return {
-      googleCode: finalGoogleError.code,
-      googleStatus: getGoogleApiErrorStatus(finalGoogleError),
-      key: 'provider_unavailable',
-      message: getProviderUnavailableMessage('gemini'),
-    };
-  }
-
-  return null;
-}
 
 function resolveProviderName({
   isGeminiVoice,
@@ -479,14 +438,6 @@ export async function POST(request: Request) {
       const ai = new GoogleGenAI({
         apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
       });
-      const config = buildGeminiTtsConfig({
-        model,
-        seed,
-        temperature,
-        text: input,
-        voiceName: voice,
-      });
-
       const respondToGeminiProviderFailure = async (error: unknown) => {
         const providerFailure = getGeminiProviderFailure(error);
         if (!providerFailure) return null;
@@ -515,16 +466,19 @@ export async function POST(request: Request) {
       };
 
       try {
-        modelUsed = resolveGeminiTtsModel({ model });
-        geminiResponse = await ai.models.generateContent({
-          config,
-          contents: buildGeminiTtsContents({
-            model,
-            styleVariant: style,
-            text: input,
-          }),
-          model: modelUsed,
+        modelUsed = resolveGeminiTtsModel({ model: voiceObj.model });
+        const generated = await generateGeminiAudio({
+          ai,
+          abortSignal: request.signal,
+          model: voiceObj.model,
+          voiceName: voice,
+          text: input,
+          styleVariant: style,
+          seed,
+          temperature,
         });
+        modelUsed = generated.modelUsed;
+        geminiResponse = generated.response;
       } catch (error) {
         const failureResponse = await respondToGeminiProviderFailure(error);
         if (failureResponse) return failureResponse;
@@ -633,16 +587,17 @@ export async function POST(request: Request) {
         process.env.R2_SPEECH_API_PUBLIC_URL,
       );
     } else {
-      let output: ReadableStream;
+      let audioBuffer: Buffer;
       try {
-        output = await requestReplicateTts({
+        ({ buffer: audioBuffer } = await generateReplicateAudio({
           model: voiceObj.model,
           text: input,
           voiceName: voice,
+          signal: request.signal,
           onProgress: (prediction) => {
             replicateResponse = prediction;
           },
-        });
+        }));
       } catch (error) {
         if (!isTransientProviderFailure(error)) {
           throw error;
@@ -655,7 +610,6 @@ export async function POST(request: Request) {
         );
       }
 
-      const audioBuffer = Buffer.from(await new Response(output).arrayBuffer());
       generatedAudioBuffer = audioBuffer;
       generatedAudioMimeType = 'audio/mpeg';
       uploadUrl = await uploadFileToR2(
@@ -796,6 +750,10 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     await refundReservedCredits('speech_failure');
+
+    if (request.signal.aborted || isAbortError(error)) {
+      return new Response(null, { status: 499 });
+    }
 
     if (
       Error.isError(error) &&

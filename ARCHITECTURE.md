@@ -74,6 +74,13 @@ The repository has three main workspaces:
 | Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts` | Grok realtime, or STT + LLM + Inworld TTS                           | Built-in voices use Grok and saved voices use Inworld           |
 | Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`          | xAI Batch API (JSON-schema prompt)                                  | Webhook enqueues analysis for the scheduled batch drain         |
 
+Both generation routes use `apps/web/lib/tts/gemini.ts` for Gemini generation
+and provider errors. `gemini-config.ts` supplies request configuration and output
+limits; `gemini-prompt.ts` supplies model selection and speech metadata.
+`gemini-response.ts` reads audio and classifies provider responses. Replicate
+requests, prediction deadlines, and stream conversion live in
+`apps/web/lib/tts/replicate.ts`.
+
 ## External REST API
 
 Base path: `/api/v1/`

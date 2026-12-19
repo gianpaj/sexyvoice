@@ -36,17 +36,14 @@ import {
   saveAudioFile,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import { buildGeminiTtsConfig } from '@/lib/tts/gemini-config';
-import {
-  buildGeminiTtsContents,
-  resolveGeminiTtsModel,
-} from '@/lib/tts/gemini-prompt';
+import { generateGeminiAudio, isAbortError } from '@/lib/tts/gemini';
+import { resolveGeminiTtsModel } from '@/lib/tts/gemini-prompt';
 import {
   geminiOutcomeToErrorCode,
   readGeminiTtsResponse,
 } from '@/lib/tts/gemini-response';
 import { isActiveTtsModel } from '@/lib/tts/models';
-import { requestReplicateTts } from '@/lib/tts/replicate';
+import { generateReplicateAudio } from '@/lib/tts/replicate';
 import { generateXaiTts, normalizeXaiTtsSpeed } from '@/lib/tts/xai';
 import {
   calculateCreditsFromTokens,
@@ -76,18 +73,6 @@ function getGeminiStylePreset(style: string) {
   return style === process.env.NEXT_PUBLIC_STYLE_PROMPT_VARIANT_MOAN
     ? 'moan'
     : 'custom';
-}
-
-/**
- * The Google AI SDK wraps native AbortError into a generic Error whose name
- * stays "Error" but whose message contains "AbortError" or "aborted".
- * This helper covers both the native case and the SDK-wrapped case.
- */
-function isAbortError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  if (error.name === 'AbortError') return true;
-  const msg = error.message.toLowerCase();
-  return /\babort(?:ed| ?error)\b/.test(msg);
 }
 
 function providerUnavailableResponse(provider: ProviderId): Response {
@@ -521,25 +506,19 @@ export async function POST(request: Request) {
         apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
       });
 
-      const geminiTTSConfig = buildGeminiTtsConfig({
+      modelUsed = effectiveModel;
+      const generated = await generateGeminiAudio({
+        ai,
         abortSignal: abortController.signal,
         model: voiceObj.model,
         seed,
         temperature,
         text,
+        styleVariant,
         voiceName: voiceObj.name,
       });
-
-      modelUsed = resolveGeminiTtsModel({ model: voiceObj.model });
-      genAIResponse = await ai.models.generateContent({
-        config: geminiTTSConfig,
-        contents: buildGeminiTtsContents({
-          model: voiceObj.model,
-          styleVariant,
-          text,
-        }),
-        model: modelUsed,
-      });
+      modelUsed = generated.modelUsed;
+      genAIResponse = generated.response;
       const {
         blockReason,
         data,
@@ -583,8 +562,8 @@ export async function POST(request: Request) {
         } else if (responseOutcome === 'output_limit') {
           logger.warn('Gemini voice generation reached the output limit', {
             extra: {
-              hasSeed: geminiTTSConfig.seed !== undefined,
-              hasTemperature: geminiTTSConfig.temperature !== undefined,
+              hasSeed: seed !== undefined,
+              hasTemperature: temperature !== undefined,
               model: modelUsed,
               responseId: genAIResponse?.responseId,
               stylePreset: getGeminiStylePreset(styleVariant),
@@ -740,15 +719,15 @@ export async function POST(request: Request) {
       const onProgress = (prediction: Prediction) => {
         replicateResponse = prediction;
       };
-      let output: ReadableStream;
+      let audioBuffer: Buffer;
       try {
-        output = await requestReplicateTts({
+        ({ buffer: audioBuffer } = await generateReplicateAudio({
           model: voiceObj.model,
           text,
           voiceName: voiceObj.name,
           signal: request.signal,
           onProgress,
-        });
+        }));
       } catch (error) {
         if (isTransientProviderFailure(error)) {
           logger.warn('Replicate voice generation provider unavailable', {
@@ -771,8 +750,6 @@ export async function POST(request: Request) {
         );
       }
 
-      // Convert ReadableStream to Buffer before uploading
-      const audioBuffer = Buffer.from(await new Response(output).arrayBuffer());
       generatedAudioBuffer = audioBuffer;
       generatedAudioMimeType = 'audio/mpeg';
 
