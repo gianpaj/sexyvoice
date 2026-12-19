@@ -461,7 +461,7 @@ outside calls. Only the local `/dashboard/voice-spike` page uses the
 ```mermaid
 flowchart TD
     A["Choose a character or a custom voice and personality"] --> MIC["Capture a live, enabled, unmuted microphone track"]
-    MIC --> B["POST /api/call-token"]
+    A --> B["POST /api/call-token"]
     B --> C["Authenticate Supabase session"]
     C --> D["Check minimum credits and free-user lifetime call limit"]
     D --> E["Validate request configuration"]
@@ -470,6 +470,7 @@ flowchart TD
     G --> H["Check paid access for ad hoc calls, clones, and scenes"]
     H --> I["Mint LiveKit token with server-resolved metadata"]
     I --> J["Browser joins the WebRTC room"]
+    MIC --> J
     J --> K["LiveKit dispatches SexyCall"]
     J --> A1["Browser publishes the captured track"]
     K --> L["Agent sees the caller, creates a call session, and starts the voice pipeline"]
@@ -490,12 +491,17 @@ model's provider. An unavailable saved voice returns 404. Language,
 temperature, and maximum output tokens come from the request for all calls.
 Calls without a selected character also use the submitted voice and model.
 
-The browser opens the microphone before requesting a token and prefers the
-saved audio input. Capture failures show localized guidance and a retry in the
-call panel. An unanswered permission request times out after 30 seconds, and a
-late capture is released.
-The call-token request has its own 30-second deadline covering the response
-body. The browser allows another 30 seconds to connect to LiveKit and publish
+The browser asks for the microphone, preferring the saved audio input, and
+requests the token while the permission prompt is open. It joins the room only
+once it has both, so a refused microphone never dispatches the agent; the
+browser aborts the token request or discards a token that already arrived.
+The token route writes no database rows, and billing cannot start until the
+agent joins the room. A microphone that is already blocked, or a page that
+cannot capture one, gets no early token request. Capture failures show localized
+guidance and a retry in the call panel. An unanswered permission request times
+out after 30 seconds, and a late capture is released.
+Once the microphone is ready, the call-token request has 30 seconds to finish,
+including the response body. The browser allows another 30 seconds to connect to LiveKit and publish
 the captured track, including regional retries. A deadline expiry or terminal
 connection error disconnects the room, shows a localized message, and resets
 the call controls so the user can try again with a fresh token. An unexpected
@@ -670,7 +676,9 @@ stores nothing.
   accepts, so a missing worker leaves no route.
 
 `room` matches the token route's Sentry log, the "Call agent did not join"
-warning, and the agent's records in the Axiom `livekit-agent` dataset. See
+warning, and the agent's records in the Axiom `livekit-agent` dataset. A token
+log with no matching attempt or agent records is a call that stopped at the
+microphone. See
 [call attempt queries](./scripts/README.md#investigate-call-attempts).
 
 ### Call transcript analysis

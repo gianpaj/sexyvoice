@@ -294,28 +294,39 @@ for (const user of ['free', 'paid'] as const) {
     page,
     baseURL,
   }, testInfo) => {
+    // The prompt stays open until the test denies it, so the token arrives
+    // first. The room must still not open.
     await page.addInitScript(() => {
-      navigator.mediaDevices.getUserMedia = async () => {
-        throw new DOMException('Permission denied', 'NotAllowedError');
-      };
+      navigator.mediaDevices.getUserMedia = () =>
+        new Promise((_resolve, reject) => {
+          Object.assign(window, {
+            denyMicrophone: () =>
+              reject(new DOMException('Permission denied', 'NotAllowedError')),
+          });
+        });
     });
-    const tokenRequests: string[] = [];
-    page.on('request', (request) => {
-      if (new URL(request.url()).pathname === '/api/call-token') {
-        tokenRequests.push(request.url());
+    const roomSockets: string[] = [];
+    page.on('websocket', (socket) => {
+      if (new URL(socket.url()).hostname === 'mock-livekit.example.com') {
+        roomSockets.push(socket.url());
       }
     });
     const callPage = await setupCallPage(page, baseURL, user);
     await callPage.openCharacter('Lily');
     const panel = callPage.panel;
+    const token = page.waitForResponse('**/api/call-token');
     await panel.getByRole('button', { name: en.call.startCall }).click();
+    await token;
+    await page.evaluate(() =>
+      (window as unknown as { denyMicrophone: () => void }).denyMicrophone(),
+    );
     await expect(panel.getByRole('alert')).toHaveText(
       en.call.microphone.denied,
     );
     await expect(
       panel.getByRole('button', { name: en.call.panel.tryAgain }),
     ).toBeEnabled();
-    expect(tokenRequests).toHaveLength(0);
+    expect(roomSockets).toHaveLength(0);
     await argosScreenshot(
       page,
       `call-microphone-denied-${user}-${testInfo.project.name}`,

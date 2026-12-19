@@ -14,12 +14,19 @@ export function isUsableMicrophone(track: MediaStreamTrack) {
   return track.readyState === 'live' && track.enabled && !track.muted;
 }
 
+/** Whether this page can ask for a microphone at all. */
+export function canCaptureMicrophone() {
+  return (
+    window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia)
+  );
+}
+
 export async function acquireCallMicrophone(
   signal: AbortSignal,
   audioOptions?: MediaTrackConstraints,
 ): Promise<MediaStreamTrack | MicrophoneError> {
   signal.throwIfAborted();
-  if (!(window.isSecureContext && navigator.mediaDevices?.getUserMedia)) {
+  if (!canCaptureMicrophone()) {
     return 'unsupported';
   }
 

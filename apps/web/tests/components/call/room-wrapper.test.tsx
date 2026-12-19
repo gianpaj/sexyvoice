@@ -199,6 +199,19 @@ beforeEach(() => {
   });
 });
 
+function tokenSignal() {
+  return vi.mocked(fetch).mock.calls[0]?.[1]?.signal;
+}
+
+/** A token request that never answers and rejects once aborted, like fetch. */
+function pendingToken(_url: unknown, options?: RequestInit) {
+  return new Promise<never>((_resolve, reject) => {
+    options?.signal?.addEventListener('abort', () =>
+      reject(new DOMException('Aborted', 'AbortError')),
+    );
+  });
+}
+
 describe('microphone pre-check', () => {
   async function clickStart() {
     await act(async () => {
@@ -206,7 +219,7 @@ describe('microphone pre-check', () => {
     });
   }
 
-  it('waits for capture before requesting a token and publishes that same track once', async () => {
+  it('requests a token during capture, joins after it and publishes that same track once', async () => {
     const { stream, track } = mockCapture();
     const capture = Promise.withResolvers<MediaStream>();
     const getUserMedia = vi.mocked(navigator.mediaDevices.getUserMedia);
@@ -215,7 +228,8 @@ describe('microphone pre-check', () => {
 
     await clickStart();
     expect(getUserMedia).toHaveBeenCalledExactlyOnceWith({ audio: true });
-    expect(fetch).not.toHaveBeenCalled();
+    expect(getUserMedia).toHaveBeenCalledBefore(vi.mocked(fetch));
+    expect(fetch).toHaveBeenCalledOnce();
     expect(mocks.roomProps?.connect).toBe(false);
 
     await act(async () => capture.resolve(stream));
@@ -261,19 +275,23 @@ describe('microphone pre-check', () => {
     ['AbortError', 'unavailable'],
     ['SecurityError', 'unsupported'],
     ['OverconstrainedError', 'unavailable'],
-  ])('does not request a token after %s', async (name, reason) => {
-    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
-      new DOMException('', name),
-    );
-    render(<TestCall />);
-    await clickStart();
-    expect(screen.getByRole('alert')).toHaveTextContent(reason);
-    expect(fetch).not.toHaveBeenCalled();
-    expect(mocks.roomProps?.connect).toBe(false);
-  });
+  ])(
+    'cancels the token and stays out of the room after %s',
+    async (name, reason) => {
+      vi.mocked(fetch).mockImplementationOnce(pendingToken);
+      vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
+        new DOMException('', name),
+      );
+      render(<TestCall />);
+      await clickStart();
+      expect(screen.getByRole('alert')).toHaveTextContent(reason);
+      expect(tokenSignal()?.aborted).toBe(true);
+      expect(mocks.roomProps?.connect).toBe(false);
+    },
+  );
 
   it.each(['insecure context', 'unsupported browser'])(
-    'does not request a token in an %s',
+    'stays out of the room in an %s',
     async (environment) => {
       if (environment === 'insecure context') {
         vi.stubGlobal('isSecureContext', false);
@@ -284,8 +302,83 @@ describe('microphone pre-check', () => {
       await clickStart();
       expect(screen.getByRole('alert')).toHaveTextContent('unsupported');
       expect(fetch).not.toHaveBeenCalled();
+      expect(mocks.roomProps?.connect).toBe(false);
     },
   );
+
+  it('handles the cancelled token when the microphone fails', async () => {
+    // A vi.fn records its promises' outcomes, which handles their
+    // rejections, so this stub is a plain function.
+    let signal: AbortSignal | undefined;
+    vi.stubGlobal('fetch', (url: unknown, options?: RequestInit) => {
+      signal = options?.signal ?? undefined;
+      return pendingToken(url, options);
+    });
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(
+      new DOMException('', 'NotAllowedError'),
+    );
+    render(<TestCall />);
+    await clickStart();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.off('unhandledRejection', unhandled);
+
+    expect(signal?.aborted).toBe(true);
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+
+  it('waits for the microphone before requesting a token once it is blocked', async () => {
+    const getUserMedia = vi.mocked(navigator.mediaDevices.getUserMedia);
+    getUserMedia.mockRejectedValue(new DOMException('', 'NotAllowedError'));
+    render(<TestCall />);
+    await clickStart();
+    expect(fetch).toHaveBeenCalledOnce();
+
+    await clickStart();
+    expect(screen.getByRole('alert')).toHaveTextContent('denied');
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it('reports a token refused during the prompt once the microphone is granted', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const capture = Promise.withResolvers<MediaStream>();
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValueOnce(
+      capture.promise,
+    );
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 402 }));
+    render(<TestCall />);
+    await clickStart();
+    expect(attempt.fail).not.toHaveBeenCalled();
+
+    const { stream, track } = mockCapture();
+    await act(async () => capture.resolve(stream));
+
+    expect(attempt.fail).toHaveBeenNthCalledWith(1, 'http_402');
+    expect(mocks.toastError).toHaveBeenCalledOnce();
+    expect(track.stop).toHaveBeenCalledOnce();
+    expect(mocks.roomProps?.connect).toBe(false);
+    expect(screen.getByRole('button', { name: 'Start call' })).toBeEnabled();
+  });
+
+  it('reports only the microphone when it is denied after a refused token', async () => {
+    const capture = Promise.withResolvers<MediaStream>();
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValueOnce(
+      capture.promise,
+    );
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 402 }));
+    render(<TestCall />);
+    await clickStart();
+
+    await act(async () =>
+      capture.reject(new DOMException('', 'NotAllowedError')),
+    );
+
+    expect(attempt.fail).toHaveBeenCalledExactlyOnceWith('mic_denied');
+    expect(mocks.toastError).not.toHaveBeenCalled();
+    expect(mocks.roomProps?.connect).toBe(false);
+  });
 
   it.each([
     { enabled: false },
@@ -302,7 +395,8 @@ describe('microphone pre-check', () => {
       await clickStart();
       expect(screen.getByRole('alert')).toHaveTextContent('unavailable');
       expect(track.stop).toHaveBeenCalledOnce();
-      expect(fetch).not.toHaveBeenCalled();
+      expect(tokenSignal()?.aborted).toBe(true);
+      expect(mocks.roomProps?.connect).toBe(false);
     },
   );
 
@@ -316,12 +410,12 @@ describe('microphone pre-check', () => {
     await clickStart();
     await act(async () => vi.advanceTimersByTime(30_000));
     expect(screen.getByRole('alert')).toHaveTextContent('dismissed');
-    expect(fetch).not.toHaveBeenCalled();
+    expect(tokenSignal()?.aborted).toBe(true);
     await startCall();
     const { stream, track } = mockCapture();
     await act(async () => capture.resolve(stream));
     expect(track.stop).toHaveBeenCalledOnce();
-    expect(fetch).toHaveBeenCalledOnce();
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('does not join if capture ends while waiting for the token', async () => {
@@ -352,10 +446,10 @@ describe('microphone pre-check', () => {
     const { unmount } = render(<TestCall />);
     await clickStart();
     unmount();
+    expect(tokenSignal()?.aborted).toBe(true);
     const { stream, track } = mockCapture();
     await act(async () => capture.resolve(stream));
     expect(track.stop).toHaveBeenCalledOnce();
-    expect(fetch).not.toHaveBeenCalled();
   });
 });
 
@@ -368,6 +462,26 @@ afterEach(() => {
 
 describe('call connection deadline', () => {
   beforeEach(() => vi.useFakeTimers());
+
+  it('starts the token deadline when the microphone is ready', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const capture = Promise.withResolvers<MediaStream>();
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValueOnce(
+      capture.promise,
+    );
+    vi.mocked(fetch).mockImplementationOnce(pendingToken);
+    render(<TestCall />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
+    });
+    await act(async () => vi.advanceTimersByTime(20_000));
+    await act(async () => capture.resolve(mockCapture().stream));
+
+    await act(async () => vi.advanceTimersByTime(29_999));
+    expect(tokenSignal()?.aborted).toBe(false);
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(tokenSignal()?.aborted).toBe(true);
+  });
 
   it.each(['request', 'response body'])(
     'aborts a stalled token %s and allows a fresh retry',
