@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { collectTopups } from '@/lib/collect-topup';
+import { collectPurchases } from '@/lib/collect-purchase';
 
 vi.mock('server-only', () => ({}));
 
@@ -29,7 +29,7 @@ function setup() {
   const createOrder = vi.fn().mockResolvedValue(invoice);
   const checkOrder = vi.fn().mockResolvedValue(paid);
   const grant = vi.fn().mockResolvedValue(true);
-  const adapter = collectTopups({ createOrder, checkOrder }, treasury);
+  const adapter = collectPurchases({ createOrder, checkOrder }, treasury);
   return { adapter, createOrder, checkOrder, grant, invoice, paid };
 }
 
@@ -37,12 +37,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('Base USDC top-ups', () => {
+describe('Base USDC one-time purchases', () => {
   it('uses server pricing and preserves the quoted promo across retries', async () => {
     vi.stubEnv('NEXT_PUBLIC_PROMO_ENABLED', 'true');
     vi.stubEnv('NEXT_PUBLIC_PROMO_BONUS_STANDARD', '500');
     const { adapter, grant, createOrder } = setup();
-    const purchase = await adapter.create('standard', channel);
+    const purchase = await adapter.create(adapter.quote('standard', channel));
     expect(createOrder).toHaveBeenCalledWith({ channel, amount: '10' });
     vi.stubEnv('NEXT_PUBLIC_PROMO_ENABLED', 'false');
     const seen = new Set<string>();
@@ -65,13 +65,13 @@ describe('Base USDC top-ups', () => {
 
   it('rejects invalid channels before calling the provider', async () => {
     const { adapter, createOrder } = setup();
-    await expect(
-      adapter.create('standard', 'public-user-id'),
-    ).rejects.toThrow();
+    expect(() => adapter.quote('standard', 'public-user-id')).toThrow();
     expect(createOrder).not.toHaveBeenCalled();
   });
 
   it.each([
+    { baseline: '-1' },
+    { baseline: '1.5' },
     { chainId: 1 },
     { token: treasury },
     { decimals: 18 },
@@ -82,34 +82,65 @@ describe('Base USDC top-ups', () => {
   ])('rejects mismatched or stale invoices %o', async (fields) => {
     const { adapter, invoice } = setup();
     Object.assign(invoice, fields);
-    await expect(adapter.create('standard', channel)).rejects.toThrow();
+    await expect(
+      adapter.create(adapter.quote('standard', channel)),
+    ).rejects.toThrow();
   });
 
   it.each(['pending', 'expired', 'review'])(
     'does not grant on %s',
     async (status) => {
       const { adapter, checkOrder, grant } = setup();
-      const purchase = await adapter.create('standard', channel);
+      const purchase = await adapter.create(adapter.quote('standard', channel));
       checkOrder.mockResolvedValue({ paid: false, status, received: '0' });
       expect(await adapter.reconcile(purchase, grant)).toBe(status);
       expect(grant).not.toHaveBeenCalled();
     },
   );
 
-  it.each(['9007199264740992', '9007199264740994'])(
-    'holds an inexact total of %s for review',
-    async (received) => {
-      const { adapter, paid, grant } = setup();
-      const purchase = await adapter.create('standard', channel);
-      paid.received = received;
-      expect(await adapter.reconcile(purchase, grant)).toBe('review');
-      expect(grant).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    '-1',
+    '1.5',
+    ' 9007199264740993',
+    '9007199264740992',
+    '9007199264740994',
+  ])('holds an inexact total of %s for review', async (received) => {
+    const { adapter, paid, grant } = setup();
+    const purchase = await adapter.create(adapter.quote('standard', channel));
+    paid.received = received;
+    expect(await adapter.reconcile(purchase, grant)).toBe('review');
+    expect(grant).not.toHaveBeenCalled();
+  });
+
+  it('reuses the stored quote after a lost create response', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PROMO_ENABLED', 'true');
+    vi.stubEnv('NEXT_PUBLIC_PROMO_BONUS_STANDARD', '500');
+    const { adapter, createOrder } = setup();
+    const saved = adapter.quote('standard', channel);
+    createOrder.mockRejectedValueOnce(new Error('timeout'));
+    await expect(adapter.create(saved)).rejects.toThrow('timeout');
+    vi.stubEnv('NEXT_PUBLIC_PROMO_ENABLED', 'false');
+    expect((await adapter.create(saved)).credits).toBe(25_500);
+  });
+
+  it('honors the provider verdict when a check finishes across the expiry boundary', async () => {
+    const { adapter, grant, invoice, checkOrder, paid } = setup();
+    const purchase = await adapter.create(adapter.quote('standard', channel));
+    vi.useFakeTimers();
+    try {
+      checkOrder.mockImplementationOnce(async () => {
+        vi.setSystemTime(invoice.expiresAt + 1);
+        return paid;
+      });
+      expect(await adapter.reconcile(purchase, grant)).toBe('credited');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('propagates provider failure without crediting', async () => {
     const { adapter, checkOrder, grant } = setup();
-    const purchase = await adapter.create('standard', channel);
+    const purchase = await adapter.create(adapter.quote('standard', channel));
     checkOrder.mockRejectedValue(new Error('timeout'));
     await expect(adapter.reconcile(purchase, grant)).rejects.toThrow('timeout');
     expect(grant).not.toHaveBeenCalled();

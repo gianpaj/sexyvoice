@@ -27,19 +27,26 @@ interface Collect<T extends Invoice> {
   createOrder: (request: { channel: string; amount: string }) => Promise<T>;
 }
 
-interface Purchase<T extends Invoice> {
+interface Quote {
   amount: string;
   channel: string;
   credits: number;
-  invoice: T;
   packageId: Exclude<PackageType, 'free'>;
+}
+
+interface Purchase<T extends Invoice> extends Quote {
+  invoice: T;
+}
+
+function validUnits(value: string) {
+  return typeof value === 'string' && /^(0|[1-9]\d{0,77})$/.test(value);
 }
 
 function validAddress(address: string) {
   return /^0x[0-9a-f]{40}$/i.test(address) && !/^0x0{40}$/i.test(address);
 }
 
-export function collectTopups<T extends Invoice>(
+export function collectPurchases<T extends Invoice>(
   client: Collect<T>,
   treasury: string,
 ) {
@@ -49,6 +56,7 @@ export function collectTopups<T extends Invoice>(
 
   function validate({ invoice, amount, channel, credits }: Purchase<T>) {
     if (
+      !validUnits(invoice.baseline) ||
       invoice.chainId !== 8453 ||
       invoice.token.toLowerCase() !== BASE_USDC ||
       invoice.decimals !== 6 ||
@@ -63,18 +71,18 @@ export function collectTopups<T extends Invoice>(
       credits <= 0 ||
       !Number.isSafeInteger(invoice.expiresAt)
     ) {
-      throw new Error('Invalid Base USDC top-up');
+      throw new Error('Invalid Base USDC one-time purchase');
     }
   }
 
-  async function create(packageId: Purchase<T>['packageId'], channel: string) {
+  function quote(packageId: Quote['packageId'], channel: string): Quote {
     if (
       !(
         ['starter', 'standard', 'pro'].includes(packageId) &&
         /^[a-f0-9]{32}$/.test(channel)
       )
     ) {
-      throw new Error('Invalid top-up request');
+      throw new Error('Invalid one-time purchase request');
     }
     const { dollarAmount, credits } = getTopupPackages('en')[packageId];
     if (
@@ -85,7 +93,20 @@ export function collectTopups<T extends Invoice>(
     ) {
       throw new Error('Invalid package');
     }
-    const amount = String(dollarAmount);
+    return { amount: String(dollarAmount), channel, credits, packageId };
+  }
+
+  async function create({ amount, channel, credits, packageId }: Quote) {
+    if (
+      !(
+        /^[a-f0-9]{32}$/.test(channel) &&
+        /^[1-9]\d*$/.test(amount) &&
+        Number.isSafeInteger(credits)
+      ) ||
+      credits <= 0
+    ) {
+      throw new Error('Invalid saved quote');
+    }
     const invoice = await client.createOrder({ channel, amount });
     const purchase = { invoice, channel, amount, credits, packageId };
     validate(purchase);
@@ -110,8 +131,7 @@ export function collectTopups<T extends Invoice>(
       return result.paid ? 'review' : result.status;
     }
     if (
-      !result.paid ||
-      Date.now() >= invoice.expiresAt ||
+      !(result.paid && validUnits(result.received)) ||
       BigInt(result.received) !== BigInt(invoice.baseline) + BigInt(invoice.due)
     ) {
       return 'review';
@@ -124,5 +144,5 @@ export function collectTopups<T extends Invoice>(
     return granted ? 'credited' : 'already-credited';
   }
 
-  return { create, reconcile };
+  return { quote, create, reconcile };
 }
