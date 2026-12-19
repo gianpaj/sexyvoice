@@ -262,9 +262,12 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
 
 ## Voice and Call Flows
 
-- For Gemini TTS error or credit complaints, follow
-  `skills/investigate-gemini-tts-credit-report/SKILL.md`; keep the investigation
-  read-only and require separate human approval for any refund.
+- Production investigation skills live in
+  [gianpaj/sexyvoice-tools](https://github.com/gianpaj/sexyvoice-tools), which
+  shows how to install them. Use `investigate-gemini-tts-credit-report` for
+  Gemini TTS error or credit complaints, `investigate-voice-call` for a call
+  that went wrong, and `measure-call-latency` for call startup timings. Keep
+  investigations read-only and require separate human approval for any refund.
 - Dashboard TTS may use Redis URL caching; external API speech must not. R2
   cleanup deletion must evict the matching dashboard Redis cache key after it
   deletes a main-bucket object.
@@ -333,7 +336,7 @@ See the [JS call runbook](apps/voice-agent-experiment/README.md).
   `apps/web/lib/cookies.ts` from `apps/web/components/banner.tsx`.
 - Localized copy lives under `promos` or `announcements` in every
   `apps/web/messages/*.json` file.
-- Promo setup guidance lives in `skills/promo-banner/SKILL.md`.
+- Promo setup guidance lives in `.agents/skills/promo-banner/SKILL.md`.
 - Only one banner should be visible at a time.
 
 ## Documentation Rules

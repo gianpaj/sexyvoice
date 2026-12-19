@@ -868,8 +868,9 @@ For one failed attempt, look up the agent's side by its `room`:
 
 Use this runbook when a user reports that Gemini speech requests failed,
 returned defective audio, or consumed credits unexpectedly. It is the canonical
-workflow for humans and coding agents. The companion agent instructions are in
-`skills/investigate-gemini-tts-credit-report/SKILL.md`.
+workflow for humans and coding agents. The companion agent instructions are the
+`investigate-gemini-tts-credit-report` skill in
+[gianpaj/sexyvoice-tools](https://github.com/gianpaj/sexyvoice-tools).
 
 The investigation is read-only. Do not run refund scripts, database mutations,
 Supabase RPCs, or any other production write while following it. A refund is a
