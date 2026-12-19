@@ -149,6 +149,33 @@ describe('VoicePicker', () => {
     );
   });
 
+  it('shows a cloned Inworld voice by name, not by its voice ID', () => {
+    const id = 'default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d';
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <SamplePlayerProvider>
+          <VoicePicker
+            callVoices={[
+              {
+                ...builtIn[0],
+                id: 'inworld-eve',
+                model: 'inworld',
+                name: id,
+                sample_url: 'https://files.sexyvoice.ai/inworld-eve.mp3',
+              },
+            ]}
+            config={defaultSessionConfig}
+            onChange={vi.fn()}
+            savedVoices={[]}
+          />
+        </SamplePlayerProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByRole('radio', { name: /^Eve/ })).toBeInTheDocument();
+    expect(screen.queryByText(id)).not.toBeInTheDocument();
+  });
+
   it('has no toggle when every voice fits', () => {
     renderPicker('Voice 1', saved.slice(0, 3));
 
