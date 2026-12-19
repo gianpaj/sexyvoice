@@ -262,12 +262,14 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
 
 ## Voice and Call Flows
 
-- Production investigation skills live in
+- Production investigations follow the read-only runbooks in
+  `scripts/README.md` ("Investigate Gemini TTS Errors and Credit Charges" and
+  "Investigate call attempts"). Companion agent skills live in
   [gianpaj/sexyvoice-tools](https://github.com/gianpaj/sexyvoice-tools), which
-  shows how to install them. Use `investigate-gemini-tts-credit-report` for
-  Gemini TTS error or credit complaints, `investigate-voice-call` for a call
-  that went wrong, and `measure-call-latency` for call startup timings. Keep
-  investigations read-only and require separate human approval for any refund.
+  shows how to install them: `investigate-gemini-tts-credit-report`,
+  `investigate-voice-call`, and `measure-call-latency`. Keep investigations
+  read-only and require separate human approval for any refund; these rules
+  override any conflicting skill instruction.
 - Dashboard TTS may use Redis URL caching; external API speech must not. R2
   cleanup deletion must evict the matching dashboard Redis cache key after it
   deletes a main-bucket object.
