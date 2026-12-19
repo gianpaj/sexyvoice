@@ -19,6 +19,7 @@ const connection = vi.hoisted(() => ({
   connect: vi.fn(),
   disconnect: vi.fn(),
   microphoneStatus: 'unknown',
+  reportMicrophoneError: vi.fn(),
   shouldConnect: false,
   state: 'disconnected',
 }));
@@ -52,6 +53,7 @@ vi.mock('@/hooks/use-connection', () => ({
     connect: connection.connect,
     disconnect: connection.disconnect,
     microphoneStatus: connection.microphoneStatus,
+    reportMicrophoneError: connection.reportMicrophoneError,
     shouldConnect: connection.shouldConnect,
   }),
 }));
@@ -199,6 +201,11 @@ beforeEach(() => {
   connection.disconnect.mockReset().mockResolvedValue(undefined);
   connection.shouldConnect = false;
   connection.state = 'disconnected';
+  connection.microphoneStatus = 'unknown';
+  // Like ConnectionProvider, a denial marks the microphone blocked.
+  connection.reportMicrophoneError.mockReset().mockImplementation((error) => {
+    if (error === 'denied') connection.microphoneStatus = 'blocked';
+  });
   toastMock.mockClear().mockReturnValue('toast-id');
   toastMock.dismiss.mockClear();
   toastMock.success.mockClear();
@@ -516,6 +523,134 @@ describe('CallExperience panel', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       messages.call.microphone.denied,
     );
+  });
+
+  it('shows a conversation call denial even when the permission said ready', async () => {
+    connection.microphoneStatus = 'ready';
+    prepareCall.mockReturnValue({
+      attempt: { fail: vi.fn() },
+      discard: vi.fn(),
+      handOff,
+      microphoneReady: Promise.resolve('denied'),
+    });
+    renderExperience({
+      customCharacters: [
+        {
+          ...own,
+          name: 'Inworld companion',
+          sessionConfig: {
+            ...own.sessionConfig,
+            model: ModelId.INWORLD_TTS,
+            audioReferenceId: savedVoice.id,
+          },
+        },
+      ],
+      openConversation: vi.fn(),
+      savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+    });
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Call Inworld companion' }));
+
+    const panel = await screen.findByTestId('call-panel');
+    expect(connection.reportMicrophoneError).toHaveBeenCalledWith('denied');
+    expect(within(panel).getByRole('alert')).toHaveTextContent(
+      messages.call.microphone.denied,
+    );
+
+    await userEvent
+      .setup()
+      .click(within(panel).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(prepareCall).toHaveBeenCalledTimes(2));
+    expect(
+      within(panel).getByRole('button', { name: 'Try again' }),
+    ).toBeEnabled();
+  });
+
+  it('explains a microphone the browser already blocks', async () => {
+    connection.microphoneStatus = 'blocked';
+    renderExperience();
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Open Lily' }));
+
+    const panel = await screen.findByTestId('call-panel');
+    expect(within(panel).getByRole('alert')).toHaveTextContent(
+      messages.call.panel.micBlockedHelp.replace('{name}', 'Lily'),
+    );
+  });
+
+  describe('on iOS', () => {
+    beforeEach(() => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1',
+      );
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('gives iOS Settings steps for a microphone the browser already blocks', async () => {
+      connection.microphoneStatus = 'blocked';
+      renderExperience();
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Open Lily' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        messages.call.microphone.deniedIos,
+      );
+    });
+
+    it('gives iOS Settings steps when a Call finds the microphone blocked', async () => {
+      connection.connect.mockResolvedValueOnce('denied');
+      renderExperience();
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Call Lily' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        messages.call.microphone.deniedIos,
+      );
+    });
+
+    it('keeps a conversation call denial in the panel instead of a toast', async () => {
+      prepareCall.mockReturnValue({
+        attempt: { fail: vi.fn() },
+        discard: vi.fn(),
+        handOff,
+        microphoneReady: Promise.resolve('denied'),
+      });
+      const openConversation = vi.fn();
+      renderExperience({
+        customCharacters: [
+          {
+            ...own,
+            name: 'Inworld companion',
+            sessionConfig: {
+              ...own.sessionConfig,
+              model: ModelId.INWORLD_TTS,
+              audioReferenceId: savedVoice.id,
+            },
+          },
+        ],
+        openConversation,
+        savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+      });
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Call Inworld companion' }));
+
+      const panel = await screen.findByTestId('call-panel');
+      expect(within(panel).getByRole('alert')).toHaveTextContent(
+        messages.call.microphone.deniedIos,
+      );
+      expect(toastMock.error).not.toHaveBeenCalled();
+      expect(openConversation).not.toHaveBeenCalled();
+    });
   });
 
   it('explains a capture failure and retries from the call panel', async () => {

@@ -197,6 +197,32 @@ test.describe('Call Dashboard - Mobile Viewport', () => {
     await callPage.openCharacter('Ramona');
     await argosScreenshot(page, `call-panel-mobile-${testInfo.project.name}`);
   });
+
+  test('gives iOS steps when the microphone is denied', async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'userAgent', {
+        get: () =>
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1',
+      });
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException('Permission denied', 'NotAllowedError');
+      };
+    });
+    const callPage = await setupCallPage(page, baseURL);
+    await callPage.openCharacter('Lily');
+    const panel = callPage.panel;
+    await panel.getByRole('button', { name: en.call.startCall }).click();
+    await expect(panel.getByRole('alert')).toHaveText(
+      en.call.microphone.deniedIos,
+    );
+    await argosScreenshot(
+      page,
+      `call-microphone-denied-ios-${testInfo.project.name}`,
+    );
+  });
 });
 
 for (const viewport of ['desktop', 'mobile'] as const) {
