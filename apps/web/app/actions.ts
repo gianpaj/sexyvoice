@@ -1,7 +1,6 @@
 'use server';
 // biome-ignore lint/performance/noNamespaceImport: keep Sentry imports consistent with its Next.js integration
 import * as Sentry from '@sentry/nextjs';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
@@ -21,7 +20,8 @@ import {
 } from '@/lib/stripe/stripe-admin';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revokeApiKeys } from '@/lib/supabase/api-keys';
-import { deleteUserMemories } from '@/lib/supabase/memories';
+import { getSiteUrlOrigin } from '@/lib/supabase/auth-redirect';
+import { cancelMemorySaves, deleteUserMemories } from '@/lib/supabase/memories';
 import { getUserByIdWithError } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
 import { encodedRedirect } from '@/lib/utils';
@@ -49,11 +49,16 @@ export const forgotPasswordAction = async (formData: FormData) => {
   }
 
   const supabase = await createClient();
-  const origin = (await headers()).get('origin');
+  const origin = getSiteUrlOrigin();
   const callbackUrl = formData.get('callbackUrl')?.toString();
+  const updatePasswordPath = `/${lang}/protected/update-password?email=${encodeURIComponent(email)}`;
+
+  if (!origin) {
+    return encodedRedirect('error', `/${lang}/reset-password`, 'generic_error');
+  }
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/auth/callback?redirect_to=/${lang}/protected/update-password&email=${encodeURIComponent(email)}`,
+    redirectTo: new URL(updatePasswordPath, origin).toString(),
   });
 
   if (error) {
@@ -213,6 +218,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
       { count: retainedUsageEventsCount, error: usageEventsError },
       { data: voiceReferences, error: voiceReferencesError },
       { data: deletedMemories, error: memoriesDeleteError },
+      { error: memorySavesCancelError },
       { data: clearedCallTranscripts, error: transcriptsClearError },
       { error: feedbackDeleteError },
     ] = await Promise.all([
@@ -231,6 +237,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
         .select('id, sample_url, provider, voice_id')
         .eq('user_id', user.id),
       deleteUserMemories(supabase, user.id),
+      cancelMemorySaves(admin, user.id),
       // Users cannot write call_sessions, so the verified user's transcripts
       // are cleared with the admin client.
       admin
@@ -252,6 +259,14 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
     if (transcriptsClearError) {
       captureException(transcriptsClearError, {
         extra: { context: 'call_transcript_account_cleanup' },
+        user: { id: user.id },
+      });
+      throw new Error('User deletion failed');
+    }
+
+    if (memorySavesCancelError) {
+      captureException(memorySavesCancelError, {
+        extra: { context: 'call_memory_save_account_cleanup' },
         user: { id: user.id },
       });
       throw new Error('User deletion failed');

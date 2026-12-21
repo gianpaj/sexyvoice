@@ -51,17 +51,18 @@ export default defineConfig({
   // Use more workers in CI (production server handles concurrency well) and
   // a conservative count locally (dev server is single-threaded for compiles).
   workers: process.env.CI ? 4 : 2,
-  // reporter: 'html',
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: [
-    // Use "dot" reporter on CI, "list" otherwise (Playwright default).
-    process.env.CI ? ['dot'] : ['list'],
+    ...(process.env.CI
+      ? ([['dot'], ['html', { open: 'never' }]] as const)
+      : ([['list']] as const)),
     // Add Argos reporter.
     [
       '@argos-ci/playwright/reporter',
       createArgosReporterOptions({
-        // Upload to Argos on CI only.
-        uploadToArgos: !!process.env.CI,
+        // Upload to Argos on CI only. The E2E workflow sets ARGOS_UPLOAD=false
+        // for PRs that change no rendered code.
+        uploadToArgos: !!process.env.CI && process.env.ARGOS_UPLOAD !== 'false',
 
         // Set your Argos token (required if not using GitHub Actions).
         token: process.env.ARGOS_TOKEN,
@@ -141,6 +142,12 @@ export default defineConfig({
     timeout: 300 * 1000,
     // Pin Node process TZ so RSC date formatting (date-fns runs in the
     // server process) matches the browser timezoneId pinned above.
-    env: { TZ: 'UTC' },
+    env: {
+      TZ: 'UTC',
+      OAUTH_CALLBACK_MARKER_SECRET:
+        process.env.OAUTH_CALLBACK_MARKER_SECRET ??
+        process.env.API_KEY_HMAC_SECRET ??
+        'test-secret',
+    },
   },
 });

@@ -37,6 +37,7 @@ import { type CallRecording, canRecordCalls } from '@/hooks/use-call-recording';
 import { useConnection } from '@/hooks/use-connection';
 import { usePersistentMediaDevice } from '@/hooks/use-persistent-media-device';
 import { reportAgentUnavailable } from '@/lib/call-agent-unavailable';
+import { failCallAttempt } from '@/lib/call-attempt';
 import { CharacterAvatar } from './character-avatar';
 import {
   enableKrispNoiseFilterIfReady,
@@ -69,6 +70,7 @@ function useAgentWatchdog() {
     const timer = setTimeout(() => {
       // Keep hasSeenAgent set: clearing it would re-arm this watchdog while
       // disconnect() is pending and report a lost agent as one that never joined.
+      failCallAttempt(hasSeenAgent ? 'agent_left' : 'timeout');
       disconnect();
       if (hasSeenAgent) {
         toast.info(t('disconnected'));
@@ -127,7 +129,7 @@ export function AudioSettingsMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" className="w-[320px]">
-        <DropdownMenuLabel className="text-xs uppercase tracking-widest">
+        <DropdownMenuLabel className="text-xs tracking-widest uppercase">
           {t('availableInputs')}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -144,7 +146,7 @@ export function AudioSettingsMenu({
           </DropdownMenuCheckboxItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs uppercase tracking-widest">
+        <DropdownMenuLabel className="text-xs tracking-widest uppercase">
           {t('audioSettings')}
         </DropdownMenuLabel>
         <DropdownMenuCheckboxItem
@@ -258,7 +260,7 @@ export function InCallView({
   /** Formatted call duration. */
   elapsed: string;
   preset: Preset;
-  recording: CallRecording;
+  recording?: CallRecording;
 }) {
   const t = useTranslations('call.inCall');
   const connectionState = useConnectionState();
@@ -309,7 +311,7 @@ export function InCallView({
           size="3xl"
         />
       </div>
-      <h1 className="mt-[18px] font-bold text-[32px] leading-tight">
+      <h1 className="mt-[18px] text-[32px] leading-tight font-bold">
         {preset.name}
       </h1>
       <p aria-live="polite" className="text-base text-violet-300">
@@ -331,7 +333,7 @@ export function InCallView({
             <Mic aria-hidden="true" className="size-6" />
           )}
         </button>
-        {canRecordCalls() && (
+        {recording && canRecordCalls() && (
           <RecordButton disabled={!connected} recording={recording} />
         )}
         <button

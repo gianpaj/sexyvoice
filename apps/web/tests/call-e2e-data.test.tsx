@@ -310,6 +310,23 @@ describe('call E2E data', () => {
     ).toEqual({ voiceId: 'voice-id' });
   });
 
+  it.each([
+    [undefined, false],
+    ['0', false],
+    ['1', true],
+  ] as const)('sets recording for record=%s to %s', async (record, enabled) => {
+    renderToStaticMarkup(
+      await CallPage({
+        params: params(),
+        searchParams: Promise.resolve({ record }),
+      }),
+    );
+
+    expect(vi.mocked(CallExperience).mock.lastCall?.[0].recordingEnabled).toBe(
+      enabled,
+    );
+  });
+
   it('passes fixture credits and voices with unpaid entitlement to the page', async () => {
     const html = renderToStaticMarkup(
       await CallPage({ params: params(), searchParams: Promise.resolve({}) }),

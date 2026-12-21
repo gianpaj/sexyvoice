@@ -94,7 +94,7 @@ export function CloneTextField({
       </div>
       <div
         className={cn(
-          '-mt-2 flex items-center justify-end gap-1.5 text-right text-muted-foreground text-sm',
+          'text-muted-foreground -mt-2 flex items-center justify-end gap-1.5 text-right text-sm',
           [textIsOverLimit ? 'font-bold text-red-500' : ''],
         )}
         data-testid="clone-character-count"

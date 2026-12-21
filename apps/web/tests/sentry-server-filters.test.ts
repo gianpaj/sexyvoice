@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
-import type { ErrorEvent } from '@sentry/nextjs';
+import type { ErrorEvent, Event } from '@sentry/nextjs';
 import { describe, expect, it } from 'vitest';
 
 import {
+  AUTH_CALLBACK_FLOW,
   CANCELLED_CHARGE_FLOW,
   filterServerLog,
+  filterServerTransaction,
   ignoredServerSpans,
   sanitizeServerEvent,
 } from '@/lib/sentry/server-filters';
@@ -57,6 +59,25 @@ describe('sanitizeServerEvent', () => {
     expect(JSON.stringify(result)).not.toContain('Private');
   });
 
+  it('drops the request URL, which holds the email, from auth callback events', () => {
+    const event: ErrorEvent = {
+      extra: { redirectPath: '/it/protected/update-password' },
+      level: 'warning',
+      message: 'OAuth callback missing PKCE code verifier.',
+      request: {
+        query_string: 'code=abc&email=private%40example.com',
+        url: 'https://sexyvoice.ai/auth/callback?code=abc&email=private%40example.com',
+      },
+      tags: { area: 'auth', flow: AUTH_CALLBACK_FLOW },
+      type: undefined,
+    };
+
+    const result = sanitizeServerEvent(event);
+    expect(result.request).toBeUndefined();
+    expect(result.extra).toEqual(event.extra);
+    expect(JSON.stringify(result)).not.toContain('private');
+  });
+
   it('leaves unrelated events unchanged', () => {
     const event: ErrorEvent = {
       message: 'Other error',
@@ -64,6 +85,54 @@ describe('sanitizeServerEvent', () => {
       type: undefined,
     };
     expect(sanitizeServerEvent(event)).toBe(event);
+  });
+});
+
+describe('filterServerTransaction', () => {
+  const transaction = (
+    name: string,
+    url = 'https://sexyvoice.ai/x',
+  ): Event => ({
+    request: { url },
+    transaction: name,
+    type: 'transaction',
+  });
+
+  it('drops auth callback transactions, whose URL holds the email', () => {
+    expect(
+      filterServerTransaction(
+        transaction(
+          'GET /auth/callback',
+          'https://sexyvoice.ai/auth/callback?code=abc&email=private%40example.com',
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      filterServerTransaction(
+        transaction(
+          'GET /[lang]/x',
+          'https://sexyvoice.ai/auth/callback?email=private%40example.com',
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      filterServerTransaction(
+        transaction(
+          'GET /auth/callback/',
+          'https://sexyvoice.ai/auth/callback/?code=abc&email=private%40example.com',
+        ),
+      ),
+    ).toBeNull();
+  });
+
+  it('keeps other transactions', () => {
+    const event = transaction(
+      'GET /auth/callback-other',
+      'https://sexyvoice.ai/auth/callback-other',
+    );
+    expect(filterServerTransaction(event)).toBe(event);
+    const dashboard = transaction('GET /[lang]/dashboard');
+    expect(filterServerTransaction(dashboard)).toBe(dashboard);
   });
 });
 

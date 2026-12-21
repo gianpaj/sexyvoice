@@ -2,7 +2,6 @@ import { NonRetriableError } from 'inngest';
 
 import { decodeMp3 } from '@/lib/audio/mp3';
 import { findWavChunk, isWav } from '@/lib/audio/wav';
-import { parseSampleRate } from '@/lib/pcm-wav';
 import {
   MAX_SPEECH_GENERATION_PCM_BYTES,
   SPEECH_GENERATION_SAMPLE_RATE,
@@ -102,7 +101,8 @@ export async function normalizeSpeechAudio(
   let samples: SpeechSamples;
   switch (format) {
     case 'audio/l16': {
-      const sampleRate = parseSampleRate(normalizedType);
+      const rate = normalizedType.match(/rate=(\d+)/);
+      const sampleRate = rate ? Number.parseInt(rate[1], 10) : 24_000;
       const channels = Number(normalizedType.match(/channels=(\d+)/)?.[1] ?? 1);
       samples = readPcm16(buffer, sampleRate, channels);
       break;

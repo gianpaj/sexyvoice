@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode, Ref } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { Preset } from '@/data/presets';
 import {
   type CallRecordingFiles,
@@ -51,6 +52,7 @@ interface InworldCallViewProps {
   onType: () => void;
   preset: Preset;
   ready: boolean;
+  recordingEnabled?: boolean;
   renderIdle: (recording: CallRecordingFiles) => ReactNode;
   sendDisabled: boolean;
   sendWithMic: boolean;
@@ -63,11 +65,14 @@ interface InworldCallViewProps {
 const round =
   'flex size-[clamp(44px,15vw,58px)] shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 disabled:opacity-50';
 const control = `${round} border border-[#242c52] bg-[#161d3b] text-slate-100 hover:bg-[#242c52]`;
+const headerControl =
+  'size-11 shrink-0 rounded-full border border-[#c3b6ff]/30 bg-[#c3b6ff]/10 text-[#c3b6ff] hover:bg-[#c3b6ff]/20 hover:text-[#c3b6ff] [&_svg]:size-5';
 
 export function InworldCallView({
   active,
   preset,
   ready,
+  recordingEnabled,
   renderIdle,
   status,
   error,
@@ -98,30 +103,32 @@ export function InworldCallView({
   const disabled = !ready || changingMute;
   const unmutedStatus = sendWithMic ? 'micOn' : 'muteToType';
   const elapsed = (
-    <time className="text-slate-400 text-sm tabular-nums">{formattedTime}</time>
+    <time className="text-sm text-slate-400 tabular-nums">{formattedTime}</time>
   );
 
   return (
     <InworldCallFrame
-      className={cn(
-        'max-lg:px-3',
-        typing
-          ? 'max-lg:pb-3'
-          : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]',
-      )}
+      className={
+        typing ? 'max-lg:pb-3' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+      }
       testId="inworld-call-view"
     >
       <header
         className={cn(
-          'flex shrink-0 items-center justify-end gap-2 px-4 max-lg:-mx-3 max-lg:border-b max-lg:py-3',
+          'flex shrink-0 items-center justify-end gap-2 px-4 max-lg:border-b max-lg:py-2',
           typing
-            ? 'border-[#3c3270] border-b text-[#c3b6ff] lg:bg-[#1b1636]'
+            ? 'border-b border-[#3c3270] text-[#c3b6ff] lg:bg-[#1b1636]'
             : 'max-lg:border-transparent',
         )}
+        data-inworld-call-header
       >
+        <SidebarTrigger
+          className={cn(headerControl, 'lg:hidden', !typing && 'mr-auto')}
+          type="button"
+        />
         {typing ? (
           <span
-            className="mr-auto inline-flex items-center gap-2 text-xs"
+            className="mr-auto inline-flex min-w-0 items-center gap-2 text-xs"
             role="status"
           >
             {muted ? (
@@ -136,7 +143,7 @@ export function InworldCallView({
         )}
         <Button
           aria-label={t(typing ? 'closeChat' : 'switchToChat')}
-          className="size-11 shrink-0 rounded-full border border-[#c3b6ff]/30 bg-[#c3b6ff]/10 text-[#c3b6ff] hover:bg-[#c3b6ff]/20 hover:text-[#c3b6ff] [&_svg]:size-5"
+          className={headerControl}
           disabled={disabled}
           onClick={typing ? onReturnToVoice : onType}
           size="icon"
@@ -161,7 +168,7 @@ export function InworldCallView({
         </Button>
       </header>
       {typing ? (
-        <div className="flex shrink-0 items-center gap-3 px-5 py-4">
+        <div className="flex shrink-0 items-center gap-3 p-4 lg:px-5">
           <CharacterAvatar
             image={preset.image}
             name={preset.name}
@@ -169,11 +176,11 @@ export function InworldCallView({
             size="md"
           />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-bold text-lg">{preset.name}</h1>
+            <h1 className="truncate text-lg font-bold">{preset.name}</h1>
             {ready ? (
               elapsed
             ) : (
-              <p aria-live="polite" className="text-[#b9aeff] text-sm">
+              <p aria-live="polite" className="text-sm text-[#b9aeff]">
                 {status}
               </p>
             )}
@@ -188,14 +195,14 @@ export function InworldCallView({
             seed={preset.id}
             size="3xl"
           />
-          <h1 className="font-bold text-3xl">{preset.name}</h1>
-          <p aria-live="polite" className="text-[#b9aeff] text-sm">
+          <h1 className="text-3xl font-bold">{preset.name}</h1>
+          <p aria-live="polite" className="text-sm text-[#b9aeff]">
             {ready && thinking ? t('thinking') : status}
           </p>
         </div>
       )}
       {error && (
-        <p className="px-4 py-2 text-red-300 text-sm" role="alert">
+        <p className="px-4 py-2 text-sm text-red-300" role="alert">
           {error}
         </p>
       )}
@@ -221,7 +228,7 @@ export function InworldCallView({
           />
         </>
       ) : (
-        <div className="flex shrink-0 items-center justify-center gap-1.5 px-3 py-3 sm:gap-3 sm:px-5 min-[360px]:gap-2">
+        <div className="flex shrink-0 items-center justify-center gap-1.5 px-3 py-3 min-[360px]:gap-2 sm:gap-3 sm:px-5">
           <button
             aria-label={t(muted ? 'unmute' : 'mute')}
             aria-pressed={muted}
@@ -241,7 +248,7 @@ export function InworldCallView({
           >
             <Keyboard aria-hidden="true" />
           </button>
-          {canRecordCalls() && (
+          {recordingEnabled && canRecordCalls() && (
             <RecordButton
               buttonClass={round}
               disabled={!ready}

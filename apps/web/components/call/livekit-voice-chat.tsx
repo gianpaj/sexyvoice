@@ -37,10 +37,15 @@ import { useActiveCall } from '@/hooks/use-active-call';
 import type { CallRecordingFiles } from '@/hooks/use-call-recording';
 import { formatTime } from '@/hooks/use-call-timer';
 import { reportAgentUnavailable } from '@/lib/call-agent-unavailable';
+import {
+  type CallAttemptHandle,
+  callErrorReason,
+  startCallAttempt,
+} from '@/lib/call-attempt';
 import { getCallerTime } from '@/lib/caller-time';
 import { useRouter } from '@/lib/i18n/navigation';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
-import { CHAT_ROUTE } from '@/lib/voice-chat/protocol';
+import { CHAT_ROUTE, conversationCallHref } from '@/lib/voice-chat/protocol';
 import { VoiceChatComposer } from './voice-chat-composer';
 import {
   audioCaptureDefaults,
@@ -88,6 +93,7 @@ export function LiveKitVoiceChat({
     language: string;
     openConversation: () => Promise<string | null>;
     preset: Preset;
+    recordingEnabled?: boolean;
   };
 }) {
   const router = useRouter();
@@ -98,6 +104,7 @@ export function LiveKitVoiceChat({
   const runtime = isPythonCall ? PYTHON_CALL_RUNTIME : RUNTIME;
   const [room, setRoom] = useState<Room | null>(null);
   const active = useRef<Room | null>(null);
+  const activeAttempt = useRef<CallAttemptHandle | null>(null);
   const pendingMicrophone = useRef<LocalAudioTrack | null>(null);
   const releasePendingMicrophone = useCallback(() => {
     pendingMicrophone.current?.stop();
@@ -151,6 +158,9 @@ export function LiveKitVoiceChat({
       const current = active.current;
       active.current = null;
       releasePendingMicrophone();
+      // A room that has not connected yet emits no disconnect to record.
+      activeAttempt.current?.abandon('left');
+      activeAttempt.current = null;
       current?.disconnect().catch(() => undefined);
     };
   }, [releasePendingMicrophone]);
@@ -196,6 +206,9 @@ export function LiveKitVoiceChat({
   const stop = async () => {
     const current = active.current;
     active.current = null;
+    // Failures report their reason first; otherwise the caller hung up.
+    activeAttempt.current?.abandon('hangup');
+    activeAttempt.current = null;
     releasePendingMicrophone();
     agent.current = null;
     if (deadline.current) clearTimeout(deadline.current);
@@ -213,8 +226,13 @@ export function LiveKitVoiceChat({
       prepared?.discard();
       return;
     }
+    const context = {
+      characterId: pythonCall?.preset.id ?? null,
+      model: pythonCall?.preset.sessionConfig.model ?? null,
+      view: pythonCall ? 'chat' : 'voice-spike',
+    } as const;
     const preflight =
-      prepared ?? (pythonCall ? prepareVoiceChatCall() : undefined);
+      prepared ?? (pythonCall ? prepareVoiceChatCall(context) : undefined);
     setError(null);
     unconfirmedTurns.current.clear();
     setSending(false);
@@ -231,6 +249,9 @@ export function LiveKitVoiceChat({
     const firefox = /Firefox\//.test(navigator.userAgent);
     const current = preflight?.room ?? createVoiceChatRoom();
     active.current = current;
+    const attempt = preflight?.attempt ?? startCallAttempt(context);
+    activeAttempt.current = attempt;
+    attempt.watch(current);
     current.registerTextStreamHandler(
       'lk.transcription',
       async (reader, participant) => {
@@ -269,6 +290,8 @@ export function LiveKitVoiceChat({
       stop().catch(() => undefined);
     };
     const fail = (key: 'connectError' | 'providerError' | 'workerMissing') => {
+      // Fallback only: a more specific reason reported earlier wins.
+      attempt.fail('connect_error');
       if (key === 'workerMissing' && active.current === current) {
         reportAgentUnavailable({
           roomName: current.name,
@@ -284,6 +307,7 @@ export function LiveKitVoiceChat({
     if (pythonCall) {
       current.localParticipant.registerRpcMethod('pg.error', ({ payload }) => {
         const { error } = JSON.parse(payload);
+        attempt.fail(`agent_${error ?? 'error'}`);
         let message = t('connectError');
         if (error === 'active_call') message = tCall('activeCallError');
         if (error === 'insufficient_credits') {
@@ -315,6 +339,7 @@ export function LiveKitVoiceChat({
         return;
       const failure = participant.attributes[ERROR_ATTRIBUTE];
       if (failure) {
+        attempt.fail(`agent_${failure}`);
         fail(failure === 'provider' ? 'providerError' : 'connectError');
         return;
       }
@@ -362,7 +387,8 @@ export function LiveKitVoiceChat({
           };
         }
         setState('connected');
-      } catch {
+      } catch (error) {
+        attempt.fail(callErrorReason(error));
         fail('connectError');
       }
     };
@@ -417,7 +443,9 @@ export function LiveKitVoiceChat({
     });
     if (pythonCall) {
       current.on(RoomEvent.ParticipantDisconnected, (participant) => {
-        if (participant.identity === agent.current) failWithMessage(t('ended'));
+        if (participant.identity !== agent.current) return;
+        attempt.fail('agent_left');
+        failWithMessage(t('ended'));
       });
     }
     current.on(RoomEvent.Disconnected, () => {
@@ -434,11 +462,10 @@ export function LiveKitVoiceChat({
         setError(t('ended'));
       }
     });
-    deadline.current = setTimeout(
-      () =>
-        fail(mediaConnected && !accepting ? 'workerMissing' : 'connectError'),
-      60_000,
-    );
+    deadline.current = setTimeout(() => {
+      attempt.fail('timeout');
+      fail(mediaConnected && !accepting ? 'workerMissing' : 'connectError');
+    }, 60_000);
     try {
       // Unlock audio synchronously from the user's call gesture, before any fetch.
       const audioReady = preflight?.audioReady ?? current.startAudio();
@@ -479,6 +506,7 @@ export function LiveKitVoiceChat({
               }),
             }),
           });
+      if (!response.ok) attempt.fail(`http_${response.status}`);
       if (pythonCall && response.status === 402) {
         failWithMessage(
           tCall('notEnoughCredits', { count: MINIMUM_CREDITS_FOR_CALL }),
@@ -487,8 +515,11 @@ export function LiveKitVoiceChat({
       }
       if (!response.ok) throw new Error('Token unavailable');
       const token = await response.json();
-      if (token.runtime !== runtime || !token.accessToken || !token.url)
+      if (token.runtime !== runtime || !token.accessToken || !token.url) {
+        attempt.fail('invalid_token');
         throw new Error('Invalid runtime');
+      }
+      attempt.mark('token', { room: token.roomName });
       if (active.current !== current) return;
       assignedThread = token.conversationId;
       await audioReady;
@@ -501,6 +532,7 @@ export function LiveKitVoiceChat({
           return;
         }
         pendingMicrophone.current = microphone;
+        attempt.mark('micReady');
       }
       // A shared ICE transport avoids Firefox startup failures with this SDK's media layout.
       await current.connect(
@@ -515,7 +547,8 @@ export function LiveKitVoiceChat({
       }
       for (const participant of current.remoteParticipants.values())
         await checkAgent(participant);
-    } catch {
+    } catch (error) {
+      attempt.fail(callErrorReason(error));
       fail('connectError');
     }
   };
@@ -695,7 +728,11 @@ export function LiveKitVoiceChat({
     setError(null);
     let prepared: ReturnType<typeof prepareCallFromCard> | undefined;
     try {
-      prepared = prepareCallFromCard();
+      prepared = prepareCallFromCard({
+        characterId: pythonCall.preset.id,
+        model: pythonCall.preset.sessionConfig.model,
+        view: 'chat',
+      });
       const microphone = await prepared.microphoneReady;
       if (!mounted.current || typeof microphone === 'string') {
         prepared.discard();
@@ -712,8 +749,9 @@ export function LiveKitVoiceChat({
         return;
       }
       prepared.handOff(id);
-      router.push(`/dashboard/call?conversation=${id}`);
+      router.push(conversationCallHref(id, pythonCall.recordingEnabled));
     } catch {
+      prepared?.attempt.fail('conversation_unavailable');
       prepared?.discard();
       if (mounted.current) {
         setError(t('chatError'));
@@ -795,6 +833,7 @@ export function LiveKitVoiceChat({
           }}
           preset={pythonCall.preset}
           ready={ready}
+          recordingEnabled={pythonCall.recordingEnabled}
           renderIdle={idleChat}
           sendDisabled={sendDisabled}
           sendWithMic={sendWithMic}
@@ -811,7 +850,7 @@ export function LiveKitVoiceChat({
     <section className="mx-auto flex h-[calc(100dvh-10rem)] min-h-96 w-full max-w-2xl flex-col gap-4">
       <header className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-semibold text-xl">
+          <h1 className="text-xl font-semibold">
             {characterName ?? t('title')}
           </h1>
           <p className="text-muted-foreground text-sm">{t(state)}</p>

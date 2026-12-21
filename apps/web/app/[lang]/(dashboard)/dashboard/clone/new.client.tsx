@@ -40,7 +40,6 @@ import {
   type SaveVoiceSuccessResponse,
 } from '@/lib/clone/api-types';
 import {
-  type CallCloneProvider,
   INWORLD_EXTRA_ACCENT_CODES,
   inworldAccent,
   MAX_SAVED_CALL_VOICES,
@@ -51,6 +50,7 @@ import {
   CLONE_AUDIO_FILE_ACCEPT,
   CLONE_MIN_AUDIO_SECONDS,
   CLONE_SUPPORTED_LOCALE_CODES,
+  INWORLD_TEXT_MAX_LENGTH,
   resolveBaseCloneLocale,
   VOXTRAL_SUPPORTED_LOCALE_CODES,
 } from '@/lib/clone/constants';
@@ -61,10 +61,7 @@ import {
   isWebmAudioBlob,
 } from '@/lib/clone/microphone-reference-audio';
 import { prepareReferenceUpload } from '@/lib/clone/prepare-reference-upload';
-import {
-  getCloneTextMaxLength,
-  getSavedVoiceTextMaxLength,
-} from '@/lib/clone/text-limits';
+import { getCloneTextMaxLength } from '@/lib/clone/text-limits';
 import { invalidateCredits } from '@/lib/credits-query';
 import { downloadUrl } from '@/lib/download';
 import { getTranslatedLanguages } from '@/lib/i18n/get-translated-languages';
@@ -95,10 +92,10 @@ function PreviewTabContent({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-center font-medium text-xl">{t('previewTitle')}</h3>
+      <h3 className="text-center text-xl font-medium">{t('previewTitle')}</h3>
 
       {generatedAudio && (
-        <div className="mx-auto flex w-fit flex-wrap items-start justify-center gap-2 rounded-lg border bg-muted/30 p-4">
+        <div className="bg-muted/30 mx-auto flex w-fit flex-wrap items-start justify-center gap-2 rounded-lg border p-4">
           <AudioPlayerWithContext
             autoPlay
             className="rounded-full"
@@ -143,7 +140,6 @@ interface InitialDemo {
 export default function NewVoiceClient({
   savedVoices = [],
   voiceUsers = {},
-  callCloneProvider = 'inworld',
   lang,
   hasEnoughCredits,
   userHasPaid,
@@ -153,7 +149,6 @@ export default function NewVoiceClient({
   savedVoices?: SavedCallVoice[];
   /** Names of the characters that use each saved voice, by voice ID. */
   voiceUsers?: Record<string, string[]>;
-  callCloneProvider?: CallCloneProvider;
   lang: Locale;
   hasEnoughCredits: boolean;
   userHasPaid: boolean;
@@ -164,7 +159,6 @@ export default function NewVoiceClient({
     <AudioProvider>
       <SamplePlayerProvider>
         <NewVoiceClientInner
-          callCloneProvider={callCloneProvider}
           hasEnoughCredits={hasEnoughCredits}
           initialDemo={initialDemo}
           initialSaveForCalls={initialSaveForCalls}
@@ -181,7 +175,6 @@ export default function NewVoiceClient({
 function NewVoiceClientInner({
   savedVoices: initialSavedVoices,
   voiceUsers,
-  callCloneProvider,
   lang,
   hasEnoughCredits,
   userHasPaid,
@@ -190,7 +183,6 @@ function NewVoiceClientInner({
 }: {
   savedVoices: SavedCallVoice[];
   voiceUsers: Record<string, string[]>;
-  callCloneProvider: CallCloneProvider;
   lang: Locale;
   hasEnoughCredits: boolean;
   userHasPaid: boolean;
@@ -213,8 +205,6 @@ function NewVoiceClientInner({
   );
   const selectedVoice =
     savedVoices.find((voice) => voice.id === selectedVoiceId) ?? null;
-  // Inworld voices speak any call language; Mistral voices keep theirs.
-  const voiceKeepsLocale = selectedVoice?.provider === 'mistral';
   const atVoiceLimit = savedVoices.length >= MAX_SAVED_CALL_VOICES;
   const translateErrorCode = useTranslations('errorCodes');
   const demoLabels = useTranslations('landing.demoClone');
@@ -261,11 +251,8 @@ function NewVoiceClientInner({
   let referenceProvider: keyof typeof CLONE_MIN_AUDIO_SECONDS = usesVoxtral
     ? 'mistral'
     : 'replicate';
-  if (saveVoiceOnly) referenceProvider = callCloneProvider;
-  const canSaveVoice = supportsCallCloneLocale(
-    callCloneProvider,
-    selectedLocaleCode,
-  );
+  if (saveVoiceOnly) referenceProvider = 'inworld';
+  const canSaveVoice = supportsCallCloneLocale(selectedLocaleCode);
 
   // Preload FFmpeg when Voxtral locale is selected
   useEffect(() => {
@@ -365,27 +352,16 @@ function NewVoiceClientInner({
     }));
     return sortByPageLocale(locales, lang);
   })();
-  // Saved voices speak their provider's languages. Inworld adds regional
-  // accents, so each language is named after the accent Inworld speaks.
-  let callProvider = callCloneProvider;
-  if (selectedVoice)
-    callProvider = selectedVoice.provider === 'inworld' ? 'inworld' : 'mistral';
-  const callLocales =
-    callProvider === 'inworld'
-      ? sortByPageLocale(
-          getTranslatedLanguages(
-            lang,
-            [
-              ...CLONE_SUPPORTED_LOCALE_CODES,
-              ...INWORLD_EXTRA_ACCENT_CODES,
-            ].filter((code) => supportsCallCloneLocale('inworld', code)),
-            { languageDisplay: 'standard', nameOf: inworldAccent },
-          ).map(({ value: code, label: name }) => ({ code, name })),
-          lang,
-        )
-      : supportedLocales.filter(({ code }) =>
-          supportsCallCloneLocale(callProvider, code),
-        );
+  const callLocales = sortByPageLocale(
+    getTranslatedLanguages(
+      lang,
+      [...CLONE_SUPPORTED_LOCALE_CODES, ...INWORLD_EXTRA_ACCENT_CODES].filter(
+        supportsCallCloneLocale,
+      ),
+      { languageDisplay: 'standard', nameOf: inworldAccent },
+    ).map(({ value: code, label: name }) => ({ code, name })),
+    lang,
+  );
   const selectedLocaleName =
     supportedLocales.find(
       ({ code }) => code === resolveBaseCloneLocale(selectedLocaleCode),
@@ -402,7 +378,7 @@ function NewVoiceClientInner({
   }, []);
 
   const textMaxLength = selectedVoice
-    ? getSavedVoiceTextMaxLength(selectedVoice.provider)
+    ? INWORLD_TEXT_MAX_LENGTH
     : getCloneTextMaxLength(selectedLocaleCode, userHasPaid);
 
   const [fileState, fileActions] = useFileUpload({
@@ -500,12 +476,7 @@ function NewVoiceClientInner({
       if (selectedVoice) {
         formData = new FormData();
         formData.append(CLONE_FORM_FIELDS.text, text);
-        formData.append(
-          CLONE_FORM_FIELDS.locale,
-          voiceKeepsLocale
-            ? (selectedVoice.locale ?? selectedLocaleCode)
-            : selectedLocaleCode,
-        );
+        formData.append(CLONE_FORM_FIELDS.locale, selectedLocaleCode);
         formData.append(CLONE_FORM_FIELDS.savedVoiceId, selectedVoice.id);
         formData.append(CLONE_FORM_FIELDS.voiceConsent, 'true');
       } else {
@@ -732,8 +703,7 @@ function NewVoiceClientInner({
     micSeconds < minAudioSeconds;
   // A saved voice has no reference recording to clean up.
   let cleanup: ReferenceCleanup = selectedVoice ? 'none' : 'paid';
-  if (saveVoiceOnly)
-    cleanup = callCloneProvider === 'inworld' ? 'inworld' : 'none';
+  if (saveVoiceOnly) cleanup = 'inworld';
 
   const generateDisabled = selectedVoice
     ? !text.trim() ||
@@ -820,7 +790,7 @@ function NewVoiceClientInner({
           }}
           value={activeTab}
         >
-          <TabsList className="grid w-full grid-cols-2 gap-1 rounded-xl bg-muted/40">
+          <TabsList className="bg-muted/40 grid w-full grid-cols-2 gap-1 rounded-xl">
             <TabsTrigger value="upload">{t('tabUpload')}</TabsTrigger>
             <TabsTrigger disabled={status !== 'complete'} value="preview">
               {t('tabPreview')}
@@ -860,18 +830,16 @@ function NewVoiceClientInner({
               )}
 
               <div className="grid w-full gap-6">
-                {!voiceKeepsLocale && (
-                  <CloneLanguageSelect
-                    disabled={status === 'generating'}
-                    dispatch={dispatch}
-                    selectedLocaleCode={selectedLocaleCode}
-                    supportedLocales={
-                      selectedVoice || saveVoiceOnly
-                        ? callLocales
-                        : supportedLocales
-                    }
-                  />
-                )}
+                <CloneLanguageSelect
+                  disabled={status === 'generating'}
+                  dispatch={dispatch}
+                  selectedLocaleCode={selectedLocaleCode}
+                  supportedLocales={
+                    selectedVoice || saveVoiceOnly
+                      ? callLocales
+                      : supportedLocales
+                  }
+                />
 
                 {!selectedVoice && (
                   <div className="flex items-center gap-2">
@@ -888,10 +856,7 @@ function NewVoiceClientInner({
                         // Keep the picker on a language the call provider saves.
                         if (
                           checked === true &&
-                          !supportsCallCloneLocale(
-                            callCloneProvider,
-                            selectedLocaleCode,
-                          )
+                          !supportsCallCloneLocale(selectedLocaleCode)
                         )
                           dispatch({
                             patch: { selectedLocaleCode: 'en' },
@@ -945,19 +910,11 @@ function NewVoiceClientInner({
                   <CloneTextField
                     disabled={status === 'generating'}
                     dispatch={dispatch}
-                    selectedLocaleCode={
-                      voiceKeepsLocale
-                        ? (selectedVoice.locale ?? selectedLocaleCode)
-                        : selectedLocaleCode
-                    }
+                    selectedLocaleCode={selectedLocaleCode}
                     text={text}
                     textMaxLength={textMaxLength}
                     userHasPaid={userHasPaid}
-                    usesVoxtral={
-                      selectedVoice
-                        ? selectedVoice.provider === 'mistral'
-                        : usesVoxtral
-                    }
+                    usesVoxtral={!selectedVoice && usesVoxtral}
                   />
                 )}
               </div>
@@ -999,7 +956,7 @@ function NewVoiceClientInner({
             )}
             {initialSaveForCalls && (
               <Link
-                className="inline-block text-muted-foreground text-sm underline underline-offset-4"
+                className="text-muted-foreground inline-block text-sm underline underline-offset-4"
                 href="/dashboard/call?custom=1"
               >
                 {t('savedVoice.backToCall')}

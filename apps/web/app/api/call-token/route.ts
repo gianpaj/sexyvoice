@@ -5,6 +5,8 @@ import {
   createPythonCallDispatchMetadata,
   PYTHON_CALL_RUNTIME,
 } from '@sexyvoice/voice-chat/dispatch';
+import { characterPrompt } from '@sexyvoice/voice-chat/history';
+import { isCallMemoryEnabled } from '@sexyvoice/voice-chat/memory';
 import { AccessToken } from 'livekit-server-sdk';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -16,12 +18,10 @@ import {
   getInitialInstruction,
   languageInitialInstructions,
 } from '@/data/playground-state';
-import { isCallMemoryEnabled } from '@/lib/call-memory';
 import {
   type CallTokenPlaygroundState,
   callTokenPlaygroundStateSchema,
 } from '@/lib/call-token-schema';
-import { CLONED_VOICE_ID, callVoiceProvider } from '@/lib/call-voices';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import { resolveCallVoice } from '@/lib/supabase/call-voices';
@@ -189,6 +189,7 @@ export async function POST(request: Request) {
 
     // A selected character supplies the prompt, model, and voice together.
     let resolvedInstructions = clientInstructions;
+    let characterName: string | undefined;
     let isPaidUser: boolean | undefined;
     let voiceId: string | undefined;
 
@@ -218,11 +219,12 @@ export async function POST(request: Request) {
           prompt: string;
           localized_prompts: Record<string, string> | null;
         } | null;
-        if (!prompts?.prompt) {
+        const prompt = characterPrompt(prompts, selectedLanguage);
+        if (!prompt) {
           return APIErrorResponse('Character prompt not found', 404);
         }
-        resolvedInstructions =
-          prompts.localized_prompts?.[selectedLanguage] || prompts.prompt;
+        resolvedInstructions = prompt;
+        characterName = character.name;
       } catch (error) {
         captureException(error, {
           extra: {
@@ -250,12 +252,11 @@ export async function POST(request: Request) {
       model = normalizeModelId(savedConfig.data.model);
       if (linked && model !== ModelId.INWORLD_TTS)
         return APIErrorResponse('Conversation not found', 404);
-      const voice =
-        character.voices?.is_public && character.voice_id !== CLONED_VOICE_ID
-          ? { id: character.voice_id }
-          : null;
       voiceId = (
-        await resolveCallVoice({ audioReferenceId, model, voice }, user.id)
+        await resolveCallVoice(
+          { audioReferenceId, model, voice: { id: character.voice_id } },
+          user.id,
+        )
       )?.id;
     } else {
       voiceId = (await resolveCallVoice(sessionConfig, user.id))?.id;
@@ -268,17 +269,18 @@ export async function POST(request: Request) {
       return APIErrorResponse('Voice not found', 404);
     }
 
-    if (!selectedPresetId || callVoiceProvider(model)) {
-      isPaidUser ??= await hasUserPaid(user.id);
+    // A call without a saved character runs a custom prompt.
+    if (!selectedPresetId) {
+      isPaidUser = await hasUserPaid(user.id);
       if (!isPaidUser) {
         return APIErrorResponse(
           'Custom characters require a paid account',
           403,
         );
       }
-      if (!resolvedInstructions.trim()) {
-        return APIErrorResponse('A personality prompt is required', 400);
-      }
+    }
+    if (!resolvedInstructions.trim()) {
+      return APIErrorResponse('A personality prompt is required', 400);
     }
 
     if (sceneInstructions?.trim()) {
@@ -308,6 +310,7 @@ export async function POST(request: Request) {
     // Create metadata for agent to start with
     const metadata = {
       character_id: selectedPresetId,
+      character_name: characterName,
       client_time: clientTime,
       time_zone: timeZone,
       initial_instruction: getInitialInstruction(selectedLanguage, model),
@@ -337,7 +340,8 @@ export async function POST(request: Request) {
       canPublish: true,
       canPublishData: true,
       canSubscribe: true,
-      canUpdateOwnMetadata: !linked,
+      // The worker trusts the character, voice and owner signed into this token.
+      canUpdateOwnMetadata: false,
       room: roomName,
       roomJoin: true,
     });
@@ -376,6 +380,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       accessToken: await at.toJwt(),
+      roomName,
       url: process.env.LIVEKIT_URL,
       ...(linked && { conversationId, runtime: PYTHON_CALL_RUNTIME }),
     });

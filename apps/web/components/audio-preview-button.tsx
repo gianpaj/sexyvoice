@@ -56,7 +56,7 @@ export function AudioPreviewButton({
       aria-label={ariaLabel}
       aria-pressed={playing}
       className={cn(
-        'relative flex shrink-0 items-center justify-center rounded-full bg-background text-foreground transition-[scale] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:active:scale-[0.96] motion-reduce:transition-none',
+        'bg-background text-foreground focus-visible:ring-ring relative flex shrink-0 items-center justify-center rounded-full transition-[scale] focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 motion-safe:active:scale-[0.96] motion-reduce:transition-none',
         label ? 'h-11 gap-2 pr-4 pl-1.5' : 'size-8',
         className,
       )}

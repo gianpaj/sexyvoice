@@ -32,10 +32,21 @@ profile, credit balance and internal cost history remain intact.
   fails. Keep the existing billing reservation cleanup in `finally`.
 - Retain transcript-derived analysis and aggregate reports as internal analytics,
   including topics, requests and summaries.
-- Legacy Python calls still clear only the stored transcript snapshot. A
-  running Python call can save its transcript again and trigger analysis.
+- Record `erased_at` with each erasure. A call that started at or before it
+  cannot write its content back, however long it runs. A trigger keeps that
+  call's transcript empty while its billing updates still land, and the
+  memory processor calls `call_session_erased` before each extraction and
+  write of the call's queued save. Account deletion also cancels the user's
+  queued saves. Memory writes are also rejected until the deadline, which
+  catches a save racing the erasure itself.
 
 ## Rejected options
+
+Rejecting the late write only covered the ten-minute deadline: a call still
+running at deletion saved its transcript within seconds and its memories when
+it ended. Rejecting every memory write after an erasure would stop accounts
+that erased only their content from building new memories. Raising on the
+transcript update would also drop the call's final billing update.
 
 Relying on the Auth foreign key would leave history because account deletion
 retains the login. Deleting rows without recording the erasure would let

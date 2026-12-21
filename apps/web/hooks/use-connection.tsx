@@ -15,7 +15,13 @@ import { toast } from 'sonner';
 
 import type { PlaygroundState } from '@/data/playground-state';
 import {
+  abandonCallAttempt,
+  callErrorReason,
+  startCallAttempt,
+} from '@/lib/call-attempt';
+import {
   acquireCallMicrophone,
+  canCaptureMicrophone,
   isUsableMicrophone,
   type MicrophoneError,
 } from '@/lib/call-microphone';
@@ -92,6 +98,11 @@ export const ConnectionProvider = ({
     }
 
     const resolvedState = helpers.getStateWithFullInstructions(pgState);
+    const attempt = startCallAttempt({
+      characterId: pgState.selectedPresetId,
+      model: resolvedState.sessionConfig.model,
+      view: 'call',
+    });
     const request = new AbortController();
     pendingConnection.current = request;
     let keepMicrophone = false;
@@ -99,28 +110,50 @@ export const ConnectionProvider = ({
     let tokenTimedOut = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
-      const result = await acquireCallMicrophone(request.signal);
+      const body = JSON.stringify({ ...resolvedState, ...getCallerTime() });
+      const requestToken = () =>
+        fetch('/api/call-token', {
+          body,
+          headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+          signal: request.signal,
+        });
+      // Ask for the microphone first, then fetch the token while the browser
+      // prompt is open. The room, which brings in the agent, waits for both,
+      // so a refused microphone only wastes a token. A blocked or missing
+      // microphone fails at once, so it gets no early token.
+      const microphoneReady = acquireCallMicrophone(request.signal);
+      const earlyToken =
+        microphoneStatus !== 'blocked' && canCaptureMicrophone()
+          ? requestToken()
+          : undefined;
+      // A call that ends at the microphone never reads the token.
+      earlyToken?.catch(() => undefined);
+      const result = await microphoneReady;
       if (typeof result === 'string') {
+        request.abort();
         if (result === 'denied') setMicrophoneStatus('blocked');
+        attempt.fail(`mic_${result}`);
         return result;
       }
       track = result;
       request.signal.throwIfAborted();
-      if (!isUsableMicrophone(track)) return 'unavailable';
+      if (!isUsableMicrophone(track)) {
+        request.abort();
+        attempt.fail('mic_unavailable');
+        return 'unavailable';
+      }
       setMicrophoneStatus('ready');
+      attempt.mark('micReady');
       microphone.current = track;
       timeout = setTimeout(() => {
         tokenTimedOut = true;
         request.abort();
       }, TOKEN_REQUEST_TIMEOUT_MS);
-      const response = await fetch('/api/call-token', {
-        body: JSON.stringify({ ...resolvedState, ...getCallerTime() }),
-        headers: { 'Content-Type': 'application/json' },
-        method: 'POST',
-        signal: request.signal,
-      });
+      const response = await (earlyToken ?? requestToken());
 
       if (!response.ok) {
+        attempt.fail(`http_${response.status}`);
         if (response.status === 402) {
           invalidateCredits(queryClient).catch(() => undefined);
           toast.error(
@@ -132,9 +165,13 @@ export const ConnectionProvider = ({
         throw new Error('Failed to fetch token');
       }
 
-      const { accessToken, url } = await response.json();
+      const { accessToken, roomName, url } = await response.json();
       request.signal.throwIfAborted();
-      if (!isUsableMicrophone(track)) return 'unavailable';
+      attempt.mark('token', { room: roomName });
+      if (!isUsableMicrophone(track)) {
+        attempt.fail('mic_unavailable');
+        return 'unavailable';
+      }
 
       setConnectionDetails({
         microphoneTrack: track,
@@ -146,7 +183,12 @@ export const ConnectionProvider = ({
       keepMicrophone = true;
     } catch (error) {
       if (tokenTimedOut) {
+        attempt.fail('timeout');
         toast.error(t('connectionFailed'));
+      } else if (request.signal.aborted) {
+        attempt.abandon('cancelled');
+      } else {
+        attempt.fail(callErrorReason(error));
       }
       throw error;
     } finally {
@@ -160,6 +202,8 @@ export const ConnectionProvider = ({
   };
 
   const disconnect = useCallback(async () => {
+    // Callers that end the call on a failure report it first.
+    abandonCallAttempt('hangup');
     releaseMicrophone();
     setConnectionDetails((prev) => ({
       ...prev,

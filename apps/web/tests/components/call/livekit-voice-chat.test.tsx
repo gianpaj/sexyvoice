@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LiveKitVoiceChat } from '@/components/call/livekit-voice-chat';
 import { prepareCallFromCard } from '@/components/call/voice-chat-room';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { defaultSessionConfig } from '@/data/default-config';
 import { ModelId } from '@/data/models';
 import messages from '@/messages/en.json';
@@ -26,6 +27,19 @@ const sdk = vi.hoisted(() => ({
 }));
 const reportAgentUnavailable = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/call-agent-unavailable', () => ({ reportAgentUnavailable }));
+const attempt = vi.hoisted(() => ({
+  abandon: vi.fn(),
+  fail: vi.fn(),
+  mark: vi.fn(),
+  watch: vi.fn(),
+}));
+// Call attempts post to Axiom with fetch, which these tests count.
+vi.mock('@/lib/call-attempt', () => ({
+  callErrorReason: vi.fn(),
+  failCallAttempt: vi.fn(),
+  startCallAttempt: () => attempt,
+  watchCallAttempt: vi.fn(),
+}));
 vi.mock('@/lib/i18n/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/i18n/navigation')>()),
   useRouter: () => ({ push: sdk.push }),
@@ -490,13 +504,17 @@ describe('JS browser call', () => {
   it('disconnects when the page unmounts or the user cancels connection', async () => {
     const first = view();
     const room = await start();
+    attempt.abandon.mockClear();
     first.unmount();
     expect(room.disconnect).toHaveBeenCalled();
+    expect(attempt.abandon).toHaveBeenCalledExactlyOnceWith('left');
     sdk.rooms = [];
     view();
     const second = await start();
+    attempt.abandon.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'End call' }));
     await waitFor(() => expect(second.disconnect).toHaveBeenCalled());
+    expect(attempt.abandon).toHaveBeenCalledExactlyOnceWith('hangup');
     await act(async () => second.emit('participant', jsAgent));
     expect(second.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
   });
@@ -612,7 +630,13 @@ describe('Python Inworld call on the chat page', () => {
 
   function renderPythonCall(
     fromCard = false,
-    openConversation: () => Promise<string | null> = async () => null,
+    {
+      openConversation = async () => null,
+      recordingEnabled,
+    }: {
+      openConversation?: () => Promise<string | null>;
+      recordingEnabled?: boolean;
+    } = {},
   ) {
     const conversationId = '60606060-6060-4060-8060-606060606061';
     const preset = {
@@ -641,15 +665,28 @@ describe('Python Inworld call on the chat page', () => {
             conversationId,
           }),
     );
-    if (fromCard) prepareCallFromCard().handOff(conversationId);
+    if (fromCard) {
+      prepareCallFromCard({
+        characterId: preset.id,
+        model: null,
+        view: 'chat',
+      }).handOff(conversationId);
+    }
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
-        <LiveKitVoiceChat
-          characterName={preset.name}
-          chatThreadId={conversationId}
-          conversationId={conversationId}
-          pythonCall={{ preset, language: 'en', openConversation }}
-        />
+        <SidebarProvider>
+          <LiveKitVoiceChat
+            characterName={preset.name}
+            chatThreadId={conversationId}
+            conversationId={conversationId}
+            pythonCall={{
+              preset,
+              language: 'en',
+              openConversation,
+              recordingEnabled,
+            }}
+          />
+        </SidebarProvider>
       </NextIntlClientProvider>,
     );
     return conversationId;
@@ -657,9 +694,9 @@ describe('Python Inworld call on the chat page', () => {
 
   async function startPythonCall(
     fromCard = false,
-    openConversation?: () => Promise<string | null>,
+    options?: Parameters<typeof renderPythonCall>[1],
   ) {
-    const conversationId = renderPythonCall(fromCard, openConversation);
+    const conversationId = renderPythonCall(fromCard, options);
     if (!fromCard) {
       await screen.findByText('Earlier text');
       const room = await start();
@@ -788,36 +825,46 @@ describe('Python Inworld call on the chat page', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('opens a fresh conversation when calling again from the summary', async () => {
-    const freshId = '60606060-6060-4060-8060-606060606062';
-    const openConversation = vi.fn().mockResolvedValue(freshId);
-    const { room, conversationId } = await startPythonCall(
-      true,
-      openConversation,
-    );
-    await admitPythonAgent(room);
-    fireEvent.click(screen.getByRole('button', { name: 'End call' }));
-    const callAgain = await screen.findByRole('button', { name: 'Call again' });
-    await waitFor(() => expect(callAgain).toBeEnabled());
-    fireEvent.click(callAgain);
+  it.each([
+    [false, ''],
+    [true, '&record=1'],
+  ])(
+    'opens a fresh conversation when calling again with recording=%s',
+    async (recordingEnabled, recordQuery) => {
+      const freshId = '60606060-6060-4060-8060-606060606062';
+      const openConversation = vi.fn().mockResolvedValue(freshId);
+      const { room, conversationId } = await startPythonCall(true, {
+        openConversation,
+        recordingEnabled,
+      });
+      await admitPythonAgent(room);
+      fireEvent.click(screen.getByRole('button', { name: 'End call' }));
+      const callAgain = await screen.findByRole('button', {
+        name: 'Call again',
+      });
+      await waitFor(() => expect(callAgain).toBeEnabled());
+      fireEvent.click(callAgain);
 
-    await waitFor(() =>
-      expect(sdk.push).toHaveBeenCalledWith(
-        `/dashboard/call?conversation=${freshId}`,
-      ),
-    );
-    expect(openConversation).toHaveBeenCalledOnce();
-    expect(sdk.rooms[1].startAudio).toHaveBeenCalledOnce();
-    expect(
-      vi.mocked(fetch).mock.calls.filter(([url]) => url === '/api/call-token'),
-    ).toHaveLength(1);
-    expect(new URL(window.location.href).searchParams.get('conversation')).toBe(
-      conversationId,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
-    expect(await screen.findByText('Earlier text')).toBeVisible();
-    window.history.replaceState(null, '', '/');
-  });
+      await waitFor(() =>
+        expect(sdk.push).toHaveBeenCalledWith(
+          `/dashboard/call?conversation=${freshId}${recordQuery}`,
+        ),
+      );
+      expect(openConversation).toHaveBeenCalledOnce();
+      expect(sdk.rooms[1].startAudio).toHaveBeenCalledOnce();
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.filter(([url]) => url === '/api/call-token'),
+      ).toHaveLength(1);
+      expect(
+        new URL(window.location.href).searchParams.get('conversation'),
+      ).toBe(conversationId);
+      fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+      expect(await screen.findByText('Earlier text')).toBeVisible();
+      window.history.replaceState(null, '', '/');
+    },
+  );
 
   it('keeps the ended room and note when call feedback needs a retry', async () => {
     const { room } = await startPythonCall();
@@ -885,27 +932,35 @@ describe('Python Inworld call on the chat page', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('keeps the same call controls mounted until they are ready', async () => {
-    vi.stubGlobal('MediaRecorder', vi.fn());
-    vi.stubGlobal('AudioContext', vi.fn());
-    const { room } = await startPythonCall();
-    const controls = await Promise.all(
-      [
-        'Mute microphone',
-        'Type instead of speaking',
-        'Switch to chat',
-        'Record call',
-        'Audio settings',
-      ].map((name) => screen.findByRole('button', { name })),
-    );
-    for (const control of controls) expect(control).toBeDisabled();
-    const hangUp = screen.getByRole('button', { name: 'End call' });
-    expect(hangUp).toBeEnabled();
-    expect(hangUp.parentElement?.closest('header')).toBeInTheDocument();
-    await admitPythonAgent(room);
-    for (const control of controls) expect(control).toBeEnabled();
-    window.history.replaceState(null, '', '/');
-  });
+  it.each([false, true])(
+    'keeps call controls mounted with recording=%s',
+    async (recordingEnabled) => {
+      vi.stubGlobal('MediaRecorder', vi.fn());
+      vi.stubGlobal('AudioContext', vi.fn());
+      const { room } = await startPythonCall(false, { recordingEnabled });
+      const controls = await Promise.all(
+        [
+          'Mute microphone',
+          'Type instead of speaking',
+          'Switch to chat',
+          ...(recordingEnabled ? ['Record call'] : []),
+          'Audio settings',
+        ].map((name) => screen.findByRole('button', { name })),
+      );
+      for (const control of controls) expect(control).toBeDisabled();
+      const hangUp = screen.getByRole('button', { name: 'End call' });
+      expect(hangUp).toBeEnabled();
+      expect(hangUp.parentElement?.closest('header')).toBeInTheDocument();
+      await admitPythonAgent(room);
+      for (const control of controls) expect(control).toBeEnabled();
+      if (!recordingEnabled) {
+        expect(
+          screen.queryByRole('button', { name: 'Record call' }),
+        ).not.toBeInTheDocument();
+      }
+      window.history.replaceState(null, '', '/');
+    },
+  );
 
   it('uses the linked token and preserves history while typing with the microphone off', async () => {
     const { room, conversationId } = await startPythonCall();
@@ -936,6 +991,9 @@ describe('Python Inworld call on the chat page', () => {
     room.localParticipant.performRpc.mockReturnValueOnce(muted.promise);
     fireEvent.click(modeSwitch);
     expect(screen.getByRole('button', { name: 'Close chat' })).toBe(modeSwitch);
+    expect(
+      screen.getByRole('button', { name: 'Toggle Sidebar' }),
+    ).toBeVisible();
     expect(screen.getByRole('button', { name: 'End call' }).parentElement).toBe(
       modeSwitch.parentElement,
     );
@@ -1099,6 +1157,10 @@ describe('Python Inworld call on the chat page', () => {
     await screen.findByText('Recover me', {
       selector: '[data-slot="voice-chat-bubble"]',
     });
+    expect(
+      vi.mocked(fetch).mock.calls.filter(([url]) => url === '/api/call-token'),
+    ).toHaveLength(1);
+    expect(room.connect).toHaveBeenCalledTimes(1);
     expect(composer).toHaveValue('');
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(

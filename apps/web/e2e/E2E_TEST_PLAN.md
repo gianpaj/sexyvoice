@@ -3,7 +3,7 @@
 > **Status**: ✅ Implemented
 > **Last Updated**: 2026-05-10
 > **Scope**: `apps/web/e2e/*`
-> **Current Result**: 97 tests total — 96 passing, 1 intentionally skipped
+> **Validation**: See the latest Playwright run for current results
 
 ---
 
@@ -33,15 +33,18 @@ The current suite covers the main dashboard surfaces with a mix of:
 
 ## Coverage Summary
 
-| Area     | Route                    | Spec                         | POM                      | Mocking                                              |            Tests |
-| -------- | ------------------------ | ---------------------------- | ------------------------ | ---------------------------------------------------- | ---------------: |
-| Generate | `/en/dashboard/generate` | `generate-dashboard.spec.ts` | `pages/generate.page.ts` | `mocks/google-ai.mock.ts` and inline feedback mocks  | 20 _(1 skipped)_ |
-| Call     | `/en/dashboard/call`     | `call-dashboard.spec.ts`     | `pages/call.page.ts`     | server fixtures and inline `page.route()` mocks      |               14 |
-| Clone    | `/en/dashboard/clone`    | `clone-dashboard.spec.ts`    | `pages/clone.page.ts`    | inline clone generation and feedback mocks           |               16 |
-| Credits  | `/en/dashboard/credits`  | `credits-dashboard.spec.ts`  | `pages/credits.page.ts`  | no route mock; safe env-driven checkout failure path |               16 |
-| History  | `/en/dashboard/history`  | `history-dashboard.spec.ts`  | `pages/history.page.ts`  | none currently required                              |               12 |
-| Usage    | `/en/dashboard/usage`    | `usage-dashboard.spec.ts`    | `pages/usage.page.ts`    | `mocks/usage.mock.ts`                                |               14 |
-| Profile  | `/en/dashboard/profile`  | `profile-dashboard.spec.ts`  | `pages/profile.page.ts`  | one narrow auth-route passthrough in mismatch test   |               13 |
+Confirmation links require an email address and explicit account-switch consent. The form posts a browser-bound CSRF nonce. The email-auth spec checks the secret-free confirmation page and rejects an invalid nonce without changing cookies.
+
+| Area       | Route                         | Spec                         | POM                      | Mocking                                              |            Tests |
+| ---------- | ----------------------------- | ---------------------------- | ------------------------ | ---------------------------------------------------- | ---------------: |
+| Generate   | `/en/dashboard/generate`      | `generate-dashboard.spec.ts` | `pages/generate.page.ts` | `mocks/google-ai.mock.ts` and inline feedback mocks  | 20 _(1 skipped)_ |
+| Call       | `/en/dashboard/call`          | `call-dashboard.spec.ts`     | `pages/call.page.ts`     | server fixtures and inline `page.route()` mocks      |               14 |
+| Clone      | `/en/dashboard/clone`         | `clone-dashboard.spec.ts`    | `pages/clone.page.ts`    | inline clone generation and feedback mocks           |               16 |
+| Credits    | `/en/dashboard/credits`       | `credits-dashboard.spec.ts`  | `pages/credits.page.ts`  | no route mock; safe env-driven checkout failure path |               16 |
+| History    | `/en/dashboard/history`       | `history-dashboard.spec.ts`  | `pages/history.page.ts`  | none currently required                              |               12 |
+| Usage      | `/en/dashboard/usage`         | `usage-dashboard.spec.ts`    | `pages/usage.page.ts`    | `mocks/usage.mock.ts`                                |               14 |
+| Profile    | `/en/dashboard/profile`       | `profile-dashboard.spec.ts`  | `pages/profile.page.ts`  | one narrow auth-route passthrough in mismatch test   |               13 |
+| Email auth | `/en/signup`, `/auth/confirm` | `auth-email.spec.ts`         | none                     | server E2E signup fixture                            |                3 |
 
 ---
 
@@ -57,6 +60,7 @@ Implemented behavior:
 - saves auth state to `.auth/user.json`
 - all authenticated specs depend on this setup project
 - unauthenticated specs override `storageState` with empty cookies/origins
+- server-side `/auth/confirm` verification is covered by Vitest route tests
 
 ### Page Object Models
 
@@ -101,6 +105,8 @@ Implemented mock/helper files:
 
 - page renders heading, voice selector, textarea, and generate button
 - voice picker fits a small touch viewport and focuses search when tapped
+- Gemini 3.8 is selected by default; retired Gemini 2.5 and 3.1 models have no
+  voice options or model filters
 - successful audio generation with mocked `/api/generate-voice`
 - ratings for a saved result and for individual split segments using their
   distinct audio IDs
@@ -165,7 +171,8 @@ Reason:
 - the call panel opens from a card, with an enabled Start call, language
   options and scene options gated by plan
 - free and paid users see microphone permission guidance and a retry button
-  when capture is denied, with no request for a call token
+  when capture is denied after the call token arrives, and the call never
+  connects to LiveKit
 - notice text and FAQ are visible
 - paid users see the Create card; the creator reports missing fields, fills
   an example personality and selects a saved voice
@@ -187,7 +194,7 @@ Reason:
 
 The call page and layout use server-side fixtures from `lib/e2e-mocks.ts`
 when `isE2E()` is true. These fix public character order and descriptions,
-call voices, saved Mistral and Inworld voices for paid users, and credit
+call voices, saved Inworld voices for paid users, and credit
 transactions.
 Custom characters start empty. Authentication still runs.
 
@@ -332,6 +339,7 @@ explicit audio extensions in the rendered file filter, open each chooser from
 the page, and confirm the app accepts an MP3 fixture.
 
 CI runs this spec in Chromium, Firefox, and WebKit with an iPhone profile.
+Firefox and WebKit run in their own `firefox-webkit` job.
 E2E mode omits CSP's HTTPS upgrade directive so WebKit can load the local
 HTTP test server.
 Playwright supplies the file directly. Verify whether an MP3 can be tapped
@@ -504,7 +512,8 @@ It conditionally includes `monthlySummary` and `allTimeSummary` only when reques
 - destructive styling/text is present
 - delete confirmation dialog opens
 - delete confirmation dialog closes on cancel
-- deletion is **not** completed in tests
+- a pending deletion blocks a second confirmation
+- successful deletion sends one action, redirects home, and signs the user out
 - password inputs are type `password`
 - password inputs are marked `required`
 
@@ -514,8 +523,9 @@ It conditionally includes `monthlySummary` and `allTimeSummary` only when reques
 
 ### Safety guarantees
 
-- tests never confirm account deletion
-- the dialog is opened and verified, then always canceled
+- Tests with the shared account always cancel the dialog.
+- Only the local success test confirms deletion. It requires local Next.js and
+  Supabase, creates a disposable user, and checks the profile email first.
 
 ---
 
@@ -564,7 +574,7 @@ Examples:
 
 Examples:
 
-- no real account deletion
+- no deletion on shared accounts
 - no real Stripe checkout session in the E2E environment
 - no real voice-call connection
 
@@ -625,7 +635,7 @@ providers in Chromium, Firefox, desktop WebKit, and mobile WebKit. It uses an
 authenticated local account. The test drops the first SSE stream, checks that
 both modes remember the same conversation, plays Inworld audio, toggles mute,
 and verifies that the saved thread reloads after hangup. Real Safari devices are
-also required for browser acceptance. See the [worker runbook](../../voice-agent/README.md).
+also required for browser acceptance. See the [worker runbook](../../voice-agent-experiment/README.md).
 
 The same live configuration covers the Python-backed Inworld call page. It
 dials from a character card and the character panel, opens chat from the call

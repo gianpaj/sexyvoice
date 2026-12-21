@@ -23,7 +23,20 @@ before merging to `main` and after deploying.
   the web app or a build input in its `changes` filter changed, so a docs-only
   PR shows `e2e` as skipped. A PR compares with `main`; a push to `main`
   compares with the previous commit and never cancels another `main` run. Run
-  the workflow manually to test regardless of changes.
+  the workflow manually to test regardless of changes. The `chromium` job runs
+  the suite and uploads to Argos; the `firefox-webkit` job runs only the audio
+  file picker spec. Download the `playwright-report-<job>` artifact from the
+  workflow run to inspect the HTML report. GitHub retains it for 14 days, even
+  when Argos skips visual comparisons.
+- Argos screenshot uploads count against the plan's monthly quota. A PR
+  uploads only when the `ui` filter in the same workflow matches, so a PR whose
+  web app changes are only API routes, migrations, server jobs, tests, or
+  Markdown runs E2E without an Argos build. Pushes to `main` and manual runs always
+  attempt an upload. If Argos rejects the build because the Hobby plan has
+  reached its screenshot limit, the patched Playwright reporter posts a GitHub
+  Actions warning and job summary. The run keeps its Playwright result without
+  a visual comparison. Other upload errors still fail the job. The next eligible
+  run attempts another upload.
 - For deployable changes, verify the affected app's build and exercise the changed
   flow on its preview deployment. Check authentication, billing, generation, and
   storage when the change touches those integrations. For call dashboard
@@ -198,38 +211,17 @@ without the column, the call page fails to load.
   project returns `404 NOT_FOUND` for them. See
   [custom Gemini 3.8 voices](../scripts/README.md#custom-gemini-38-voices).
 - `MISTRAL_API_KEY`: required for the Voxtral cloning path.
-- `CALL_CLONE_PROVIDER`: `inworld` (default) or `mistral` for new saved call
-  voices. Existing profiles retain their provider. This is a server-side
-  variable; do not prefix it with `NEXT_PUBLIC_`.
 - `INWORLD_API_KEY`: the Basic credential exactly as Inworld shows it, with
   read and write access for call voice cloning and previews. It is already
   Base64; encoding it again makes Inworld reject the key as nonexistent. The Fly SexyCall agent must have access to
-  the same workspace. An unset `CALL_CLONE_PROVIDER` activates Inworld on web
-  deployment. Deploy agent support for `model=inworld-tts` and set its credentials
-  before releasing the web app. To stage the rollout, set
-  `CALL_CLONE_PROVIDER=mistral` in Vercel before deploying, then change it to
-  `inworld` and redeploy when both deployments are ready.
+  the same workspace.
   The agent uses `INWORLD_TTS_MODEL=inworld-tts-2`
-  by default; `inworld-tts-2-flash` is an optional agent override. Keep the
-  agent's `MISTRAL_API_KEY` configured while saved Mistral voices are in use.
+  by default. The agent also supports the optional override `inworld-tts-2-flash`.
 - `REPLICATE_API_TOKEN`
 - `XAI_API_KEY`: Grok TTS and call transcript analysis.
 - `XAI_SUMMARY_MODEL`: optional call-analysis model override; default `grok-4.3`.
 - `XAI_API_BASE_URL`: optional xAI Batch API REST host override; default
   `https://api.x.ai`.
-
-### Next.js WebSocket voice comparison
-
-The probe reuses `XAI_API_KEY` and `INWORLD_API_KEY` and charges no customer
-credits. Local access requires Supabase sign-in. For a dedicated Preview test,
-set `VOICE_WEBSOCKET_PROBE_ENABLED=true` on that branch and add test users to
-`VOICE_CHAT_PREVIEW_USER_IDS`. Production is blocked.
-
-Local WebSocket tests require Vercel CLI 54.14.2+ and
-`vercel dev`; `next dev` cannot run the upgrade helper. The probe uses a
-300-second function limit and 10–240 second leases. It does not resume after a
-lease expires. See [the runbook](../apps/web/lib/voice-websocket/README.md) and
-[the long-call experiments](../plans/2026-11-16-nextjs-voice-websocket.md).
 
 ### LiveKit voice chat
 
@@ -244,7 +236,7 @@ keep the isolated project's keys. Next.js permits the configured hostname for
 dev assets. The JS token handler accepts the exact configured origin only in
 development, alongside the direct request origin, so a TLS-terminating proxy
 can pass the origin check without trusting arbitrary forwarded headers. See
-[remote access](../apps/voice-agent/README.md#access-from-another-device).
+[remote access](../apps/voice-agent-experiment/README.md#access-from-another-device).
 
 `/{lang}/dashboard/voice-spike` requires sign-in in local Next.js development.
 Set
@@ -265,7 +257,7 @@ Chat records token usage and calls log projected credits. A hosted pilot
 requires a dedicated worker deployment, a server-side allowlist, and a decision
 on credit settlement and spend limits. If pilot accounts can also use the
 Python call path, enforce one active interaction across both runtimes. See the
-[runbook](../apps/voice-agent/README.md).
+[runbook](../apps/voice-agent-experiment/README.md).
 
 ### Python calls and Next.js chat
 
@@ -274,12 +266,25 @@ project, and Supabase project. Follow the [migration order](#conversation-and-ac
 Vercel uses `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `XAI_API_KEY`,
 and the existing LiveKit credentials.
 
-Sign in as a paid account and select a custom character with an owned Inworld
-voice. Test typed replies in a call, hangup, and resuming an existing thread.
-Confirm that a Grok Realtime character starts a regular call. Calls and text
-replies use the account's normal credit balance.
+Chat works with characters whose `session_config.model` is `inworld-tts`.
+Every account can use public ones; custom ones need a paid account and an
+Inworld voice, saved or built-in. Calls and text replies use the account's normal credit
+balance, and free accounts keep their call time limit.
 
-For local testing, use an account with a `purchase` or `topup` credit transaction.
+Test both cases. As a free account with credits, select a public Inworld
+character. As a paid account, select a custom character with an owned Inworld
+voice. Test typed replies in a call, hangup, and resuming an existing thread.
+Confirm that a Grok Realtime character starts a regular call. For local paid
+testing, use an account with a `purchase` or `topup` credit transaction.
+
+A public Inworld character's `voice_id` names a public `voices` row with
+`feature = 'call'` and `model = 'inworld'`, whose `name` is the Inworld voice
+ID. Leave `audioReferenceId` out of its `session_config`. Any caller can
+resolve that row, and the call voice picker offers it for custom characters.
+Deploy SexyCall before adding one: older workers look up Inworld voices only
+among the caller's saved voices. Apply
+`20261204193000_drop_voice_owner_updates.sql` before deploying SexyCall, so
+the owner of a `voices` row cannot turn it into a public Inworld voice.
 
 ### LiveKit and call analysis
 
@@ -296,12 +301,73 @@ For local testing, use an account with a `purchase` or `topup` credit transactio
 ### Authentication
 
 - `API_KEY_HMAC_SECRET`: hashes external API keys.
-- `OAUTH_CALLBACK_MARKER_SECRET`: dedicated OAuth callback marker signing secret.
+- `OAUTH_CALLBACK_MARKER_SECRET`: dedicated signing secret for the auth callback marker and pending email confirmations.
   The code can fall back to `API_KEY_HMAC_SECRET`, but separate secrets avoid
-  coupling their rotation.
+  coupling their rotation. Email confirmation requires one of these two secrets.
+  Pending confirmation signatures use a separate purpose from callback markers.
 
 Generate secrets with `openssl rand -hex 32`. Verify Supabase and OAuth provider
 redirect URLs for each deployment environment.
+
+### Supabase Auth email templates
+
+SSR auth uses `/auth/callback` for OAuth code exchanges. Email confirmation and
+password recovery links should use `/auth/confirm` with `token_hash`, so users
+can open links from email clients, webviews, or another browser without needing
+the original PKCE code verifier in local browser storage.
+
+Opening an email link prepares a ten-minute browser-bound confirmation and
+redirects to a URL without the token. The user enters the intended email address
+and consents to switching accounts if needed. A same-origin, CSRF-protected POST
+verifies the token in a nonpersistent client and checks the verified email before
+installing its session. Email-change confirmations that return no session leave
+the browser session intact. Tokens and sessions stay out of the rendered form.
+
+Configure the Supabase dashboard email templates like this:
+
+Confirm signup:
+
+```html
+<a
+  href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&redirect_to={{ .RedirectTo }}"
+>
+  Confirm your email
+</a>
+```
+
+Reset password:
+
+```html
+<a
+  href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&redirect_to={{ .RedirectTo }}"
+>
+  Reset your password
+</a>
+```
+
+Do not route email templates through `/auth/callback` and do not rely on
+`{{ .ConfirmationURL }}` for SSR email auth links. The app passes final
+same-origin destinations through Supabase `emailRedirectTo` / `redirectTo`, and
+`/auth/confirm` validates the destination before redirecting.
+
+Deployment order matters for these template changes:
+
+1. Pause signup and password-reset email generation for the rollout window.
+2. Deploy and verify the app version that serves `/auth/confirm`.
+3. Update the Supabase dashboard Confirm signup and Reset password templates,
+   then resume email generation.
+4. Before rollback, pause email generation and revert the templates. Keep
+   `/auth/confirm` available while issued confirmation and recovery links remain
+   valid. Resume email generation after verifying the rolled-back auth flow.
+
+Avoid generating production auth links while the dashboard templates and
+deployed app route support are intentionally out of sync.
+
+Before testing signup or recovery links, verify the Supabase Auth URL
+configuration allows every destination the app sends through
+`emailRedirectTo` / `redirectTo`, including localized dashboard URLs for `en`,
+`es`, `de`, `da`, `it`, and `fr`. If Supabase rejects the provided redirect, it
+can fall back to the Site URL and drop the intended `redirect_to` destination.
 
 ### Stripe
 
@@ -495,6 +561,21 @@ For crashes and per-event browser/device details, use
 [Sentry issue triage](../scripts/README.md#sentry-issue-triage). For handled
 Gemini failures, use the [application-log investigation](../scripts/README.md#2-correlate-sentry-application-logs).
 Neither requires muting or resolving issues as a deployment check.
+
+### Vercel Firewall
+
+The custom rule "Challenge form pages" shows the Vercel Security Checkpoint on
+`/<lang>/signup`, `/<lang>/reset-password`, `/<lang>/report-abuse`,
+`/auth/signup`, and `/api/report-abuse`. It targets a form-filling crawler that
+runs real Chrome and submits signups, password resets, and voice misuse
+reports. A passed checkpoint lasts one hour per browser. Inspect it with
+`vercel firewall rules list`; remove it with `vercel firewall rules remove`
+followed by `vercel firewall publish`.
+
+Keep the Bot Protection managed ruleset on Log. It flags external API v1
+clients (`sexyvoice-cli`, curl, Supabase Edge), the `pg_net` call to
+`/api/call-sessions/analyze`, and about one in eight signed-in dashboard
+visitors, so Challenge would break the API and interrupt paying users.
 
 ## Live call smoke test in CI
 

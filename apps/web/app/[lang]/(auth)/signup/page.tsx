@@ -25,11 +25,11 @@ export default async function SignUpPage(props: {
           <span>{dict.landing.cta.freeCredits}</span>
         </div>
         <div className="w-full max-w-md">
-          <div className="rounded-2xl bg-background p-8 shadow-xl">
-            <h1 className="mb-2 text-center font-bold text-3xl">
+          <div className="bg-background rounded-2xl p-8 shadow-xl">
+            <h1 className="mb-2 text-center text-3xl font-bold">
               {dict.auth.signup.title}
             </h1>
-            <p className="mb-8 text-center text-muted-foreground">
+            <p className="text-muted-foreground mb-8 text-center">
               {dict.auth.signup.subtitle}
             </p>
             <SignUpForm lang={lang} />

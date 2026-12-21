@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { DashboardFaq } from '@/components/dashboard-faq';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,6 +54,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Link as LocaleLink } from '@/lib/i18n/navigation';
 
 interface ApiKeyRow {
   created_at: string;
@@ -74,6 +76,7 @@ function DateCell({ value }: { value: string }) {
 
 export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
   const t = useTranslations('profile.apiKeys');
+  const credits = useTranslations('creditsSection');
   const [apiKeys, setApiKeys] = useState<ApiKeyRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -160,7 +163,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
           </div>
           <Dialog onOpenChange={setDialogOpen} open={dialogOpen}>
             <DialogTrigger asChild>
-              <Button disabled={!isPaidUser}>
+              <Button>
                 <Plus className="mr-2 h-4 w-4" />
                 {t('newKey')}
               </Button>
@@ -169,27 +172,37 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
               <DialogHeader>
                 <DialogTitle>{t('createDialogTitle')}</DialogTitle>
                 <DialogDescription>
-                  {t('createDialogDescription')}
+                  {isPaidUser ? t('createDialogDescription') : t('unpaidEmpty')}
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-2">
-                <Label htmlFor="api-key-name">{t('nameLabel')}</Label>
-                <Input
-                  id="api-key-name"
-                  maxLength={100}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder={t('namePlaceholder')}
-                  value={name}
-                />
-              </div>
+              {isPaidUser && (
+                <div className="space-y-2">
+                  <Label htmlFor="api-key-name">{t('table.name')}</Label>
+                  <Input
+                    id="api-key-name"
+                    maxLength={100}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder={t('namePlaceholder')}
+                    value={name}
+                  />
+                </div>
+              )}
               <DialogFooter>
-                <Button
-                  disabled={loading || !name.trim()}
-                  onClick={createKey}
-                  type="button"
-                >
-                  {t('createButton')}
-                </Button>
+                {isPaidUser ? (
+                  <Button
+                    disabled={loading || !name.trim()}
+                    onClick={createKey}
+                    type="button"
+                  >
+                    {t('createButton')}
+                  </Button>
+                ) : (
+                  <Button asChild>
+                    <LocaleLink href="/dashboard/credits">
+                      {credits('topupButton')}
+                    </LocaleLink>
+                  </Button>
+                )}
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -197,9 +210,9 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
         <CardContent className="space-y-4">
           {newApiKeyValue ? (
             <div className="rounded-md border p-4">
-              <p className="mb-2 font-medium text-sm">{t('newKeyBanner')}</p>
+              <p className="mb-2 text-sm font-medium">{t('newKeyBanner')}</p>
               <div className="flex gap-2">
-                <code className="block flex-1 overflow-auto rounded bg-muted px-3 py-2 text-xs">
+                <code className="bg-muted block flex-1 overflow-auto rounded px-3 py-2 text-xs">
                   {newApiKeyValue}
                 </code>
                 <Button
@@ -223,7 +236,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
 
           <Table>
             <TableHeader>
-              <TableRow className="[&>th]:px-4 [&>th]:text-muted-foreground">
+              <TableRow className="[&>th]:text-muted-foreground [&>th]:px-4">
                 <TableHead>{t('table.name')}</TableHead>
                 <TableHead>{t('table.prefix')}</TableHead>
                 <TableHead>{t('table.created')}</TableHead>
@@ -247,7 +260,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
                     <TableCell>{key.name}</TableCell>
                     <TableCell>
                       <span className="inline-flex items-center gap-2">
-                        <KeyRound className="h-4 w-4 text-muted-foreground" />
+                        <KeyRound className="text-muted-foreground h-4 w-4" />
                         <code>{key.key_prefix}...</code>
                       </span>
                     </TableCell>
@@ -308,7 +321,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
       </Card>
       <Card>
         <CardContent className="mt-4 text-sm">
-          <h2 className="mb-1 font-semibold text-base text-white leading-8">
+          <h2 className="mb-1 text-base leading-8 font-semibold text-white">
             {t('infoCard.title')}
           </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -331,10 +344,10 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
               <span className="text-sm">{t('infoCard.cliDescription')}</span>
             </FeatureCard>
           </div>
-          <p className="mt-4 flex items-center gap-1.5 text-muted-foreground">
+          <p className="text-muted-foreground mt-4 flex items-center gap-1.5">
             {t('infoCard.moreInfo')}
             <Link
-              className="inline-flex items-center gap-1 text-primary hover:underline"
+              className="text-primary inline-flex items-center gap-1 hover:underline"
               href="https://docs.sexyvoice.ai"
               target="_blank"
             >
@@ -344,6 +357,7 @@ export function ApiKeys({ isPaidUser }: { isPaidUser: boolean }) {
           </p>
         </CardContent>
       </Card>
+      <DashboardFaq groupId="developers" />
     </>
   );
 }

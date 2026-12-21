@@ -143,7 +143,7 @@ function VideoDownload({ file }: { file: CallVideoRecordingFile }) {
         </span>
       </button>
       {state.status === 'failed' && (
-        <p className="text-slate-400 text-sm" role="alert">
+        <p className="text-sm text-slate-400" role="alert">
           {t('videoExportFailed')}{' '}
           <a
             className="text-violet-300 underline"
@@ -188,7 +188,7 @@ export function CallEndedView({
         seed={preset.id}
         size="2xl"
       />
-      <h1 className="mt-2 font-bold text-[26px] leading-tight">
+      <h1 className="mt-2 text-[26px] leading-tight font-bold">
         {t('title', { duration, name })}
       </h1>
       {feedback}
@@ -200,7 +200,7 @@ export function CallEndedView({
       {children}
       <div className="mt-2 flex flex-wrap justify-center gap-2.5">
         <button
-          className="inline-flex h-[46px] items-center gap-2 rounded-[10px] bg-linear-to-r from-violet-600 via-indigo-600 to-blue-600 px-5 font-semibold text-[15px] text-white hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
+          className="inline-flex h-[46px] items-center gap-2 rounded-[10px] bg-linear-to-r from-violet-600 via-indigo-600 to-blue-600 px-5 text-[15px] font-semibold text-white hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
           disabled={connecting || callDisabled}
           onClick={onCallAgain}
           type="button"

@@ -12,7 +12,7 @@ import type { CallLanguage } from '@/data/playground-state';
 import { ConnectionProvider } from '@/hooks/use-connection';
 import { PlaygroundStateProvider } from '@/hooks/use-playground-state';
 import { type CharacterRow, mapCharacterToPreset } from '@/lib/call-presets';
-import { getCallCloneProvider } from '@/lib/clone/call-clone-provider';
+import { canChat } from '@/lib/call-voices';
 import { createDashboardMetadata } from '@/lib/dashboard-metadata';
 import { getE2ECallUser } from '@/lib/e2e-call-user';
 import {
@@ -32,7 +32,6 @@ import {
   hasUserPaid,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import { getCharacterVoiceReferenceId } from '@/lib/voice-chat/characters';
 import { openCallConversation } from './actions';
 
 export const generateMetadata = createDashboardMetadata('/dashboard/call');
@@ -42,11 +41,13 @@ export default async function Call(props: {
   searchParams: Promise<{
     conversation?: string | string[];
     custom?: string | string[];
+    record?: string | string[];
     voice?: string | string[];
   }>;
 }) {
   const { lang } = await props.params;
-  const { conversation, custom, voice } = await props.searchParams;
+  const { conversation, custom, record, voice } = await props.searchParams;
+  const recordingEnabled = record === '1';
   const returnFromClone =
     custom === '1'
       ? { voiceId: typeof voice === 'string' ? voice : null }
@@ -97,20 +98,7 @@ export default async function Call(props: {
     mapCharacterToPreset(character as CharacterRow),
   );
 
-  const inworldVoiceIds = new Set(
-    savedVoices
-      .filter(({ provider }) => provider === 'inworld')
-      .map(({ id }) => id),
-  );
-  const chatCharacterIds = isPaidUser
-    ? initialCustomCharacters.flatMap(({ id, sessionConfig, instructions }) => {
-        const voiceId = getCharacterVoiceReferenceId(sessionConfig);
-        return voiceId && inworldVoiceIds.has(voiceId) && instructions.trim()
-          ? [id]
-          : [];
-      })
-    : [];
-  if (conversation !== undefined && isPaidUser) {
+  if (conversation !== undefined) {
     const thread = z.uuid().safeParse(conversation);
     if (!thread.success) notFound();
     const { data, error } = await supabase
@@ -120,10 +108,10 @@ export default async function Call(props: {
       .eq('user_id', userId)
       .maybeSingle();
     if (error) throw new Error('Could not load conversation');
-    const preset = initialCustomCharacters.find(
+    const preset = [...defaultPresets, ...initialCustomCharacters].find(
       ({ id }) => id === data?.character_id,
     );
-    if (!(data && preset && chatCharacterIds.includes(preset.id))) notFound();
+    if (!(data && preset && canChat(preset, savedVoices))) notFound();
     return (
       <LiveKitVoiceChat
         characterName={preset.name}
@@ -138,6 +126,7 @@ export default async function Call(props: {
             language: data.language,
             scene: data.scene_instructions,
           }),
+          recordingEnabled,
         }}
       />
     );
@@ -156,7 +145,6 @@ export default async function Call(props: {
         <TooltipProvider>
           <RoomWrapper>
             <CallExperience
-              callCloneProvider={getCallCloneProvider()}
               callVoices={callVoices}
               e2eFixtures={Boolean(e2e)}
               isPaidUser={isPaidUser}
@@ -170,13 +158,14 @@ export default async function Call(props: {
                   />
                 </div>
               }
-              openConversation={isPaidUser ? openCallConversation : undefined}
+              openConversation={openCallConversation}
+              recordingEnabled={recordingEnabled}
               returnFromClone={returnFromClone}
               savedVoices={savedVoices}
             >
               <div className="flex flex-col gap-5">
                 <p
-                  className="text-center text-foreground text-xs leading-7"
+                  className="text-foreground text-center text-xs leading-7"
                   data-testid="call-notice-text"
                 >
                   {t('notice1')}

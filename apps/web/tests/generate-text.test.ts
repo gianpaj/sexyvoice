@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/generate-text/route';
-import { GEMINI_38_AUDIO_TAGS, GEMINI_AUDIO_TAGS } from '@/lib/ai';
+import { GEMINI_38_AUDIO_TAGS } from '@/lib/ai';
 
 const { streamText } = vi.hoisted(() => ({ streamText: vi.fn() }));
 vi.mock('ai', () => ({ streamText }));
@@ -26,6 +26,28 @@ describe('/api/generate-text', () => {
     });
   });
 
+  it.each(['{', 'null'])('rejects an invalid request body %s', async (body) => {
+    const response = await POST(
+      new Request('http://localhost/api/generate-text', {
+        body,
+        method: 'POST',
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(streamText).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, 42, '  '])(
+    'rejects an invalid voice language %s before generation',
+    async (selectedVoiceLanguage) => {
+      const response = await enhance({ selectedVoiceLanguage });
+
+      expect(response.status).toBe(400);
+      expect(streamText).not.toHaveBeenCalled();
+    },
+  );
+
   it('uses the Gemini 3.8 vocal tags without bracket directions', async () => {
     await enhance({
       selectedVoiceLanguage: 'es-ES 🇪🇸',
@@ -34,19 +56,7 @@ describe('/api/generate-text', () => {
     });
 
     expect(systemPrompt()).toContain(GEMINI_38_AUDIO_TAGS);
-    expect(systemPrompt()).not.toContain(GEMINI_AUDIO_TAGS);
     expect(systemPrompt()).not.toContain('[cheerfully]');
-  });
-
-  it('keeps the Gemini 3.1 audio tags for gpro31 voices', async () => {
-    await enhance({
-      selectedVoiceLanguage: 'multiple',
-      ttsProvider: 'gemini',
-      voiceModel: 'gpro31',
-    });
-
-    expect(systemPrompt()).toContain(GEMINI_AUDIO_TAGS);
-    expect(systemPrompt()).not.toContain(GEMINI_38_AUDIO_TAGS);
   });
 
   it('uses Orpheus emotion tags by language for Replicate voices', async () => {

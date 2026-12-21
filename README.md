@@ -24,7 +24,7 @@
 ## 🌟 About
 
 - Generate AI voices in 24+ supported languages and locales
-- 57 public speech voices from Google Gemini (`gpro`, `gpro31`, `gpro38`) and xAI Grok (`xai`), plus 6 built-in voices for calls
+- 35 public speech voices from Google Gemini (`gpro38`) and xAI Grok (`xai`), plus 6 built-in voices for calls
 - Voice cloning across 28 languages
 - Credit-based usage system
 - User authentication and profile management (Google)
@@ -43,7 +43,7 @@ dashboard. See [GLOSSARY.md](./GLOSSARY.md) for domain names and definitions.
 - **AI Voice Generation**: Create realistic voices powered by Google Gemini, xAI Grok, and additional TTS models
 - **Voice Cloning**: Clone your own voice with as little as 10 seconds of audio
 - **Live AI Voice Calls**: Talk to AI characters in real time; paid users can create characters and choose a cloned voice
-- **Voice Selection System**: Choose from 57 public speech voices: Gemini voices such as `achernar`, `kore`, `puck`, and `zephyr` on Gemini 2.5, 3.1, and 3.8, Spanish role voices for Spain and Mexico, and Grok voices such as `ara`, `carina`, `eve`, `leo`, `rex`, `sal`, and `zagan`
+- **Voice Selection System**: Choose from 35 public speech voices: Gemini voices such as `achernar`, `kore`, `puck`, and `zephyr` on Gemini 3.8, Spanish role voices for Spain and Mexico, and Grok voices such as `ara`, `carina`, `eve`, `leo`, `rex`, `sal`, and `zagan`
 - **Multi-language Support**: Generate speech in 24+ supported languages and locales, with broad multilingual coverage for generation, cloning, and real-time voice experiences
 - **Audio Transcription**: Transcribe audio files to text offline in 30+ languages with optional translation to English using Whisper AI
 
@@ -164,22 +164,21 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `XAI_API_KEY` - Your xAI API key for Grok speech generation and call transcript analysis
      - `XAI_API_BASE_URL` - Optional xAI REST host override for the Batch API client (default `https://api.x.ai`)
      - `CALL_ANALYSIS_REALTIME` - Optional; set to `true` to analyse call transcripts inline in the webhook instead of via the xAI Batch API queue (emergency bypass)
-   - Internal voice chat
-     - Remote devices need HTTPS and a reachable Supabase API. Set `NEXT_PUBLIC_SITE_URL` to the trusted dev origin and `NEXT_PUBLIC_SUPABASE_URL` to the reachable local API; see [Tailscale setup](apps/voice-agent/README.md#access-from-another-device).
-     - `VOICE_WEBSOCKET_PROBE_ENABLED` - Optional. Set to `true` on a dedicated Preview branch for the unbilled [WebSocket comparison](docs/devops.md#nextjs-websocket-voice-comparison).
-     - `VOICE_CHAT_PREVIEW_USER_IDS` - Comma-separated Supabase user IDs for the WebSocket comparison on that Preview branch.
+   - Local JS voice experiment
+     - Remote devices need HTTPS and a reachable Supabase API. Set `NEXT_PUBLIC_SITE_URL` to the trusted dev origin and `NEXT_PUBLIC_SUPABASE_URL` to the reachable local API; see [Tailscale setup](apps/voice-agent-experiment/README.md#access-from-another-device).
      - `VOICE_CHAT_LOCAL_SUPABASE_URL` - Loopback Supabase API for chat persistence when the browser uses a Tailnet proxy. Next.js also needs `XAI_API_KEY` for chat.
-     - `VOICE_CHAT_WORKER_ENABLED` - Worker only; set to `true` in `apps/voice-agent/.env.local` for the internal JS call. The worker also needs the LiveKit, xAI, and Inworld credentials from its `.env.example`; it runs separately from Next.js.
-     - Configure the worker with isolated local Supabase credentials and an optional OpenAI key for [hybrid memory recall](apps/voice-agent/README.md#supabase-memory).
+     - `VOICE_CHAT_WORKER_ENABLED` - Worker only; set to `true` in `apps/voice-agent-experiment/.env.local` for the internal JS call. The worker also needs the LiveKit, xAI, and Inworld credentials from its `.env.example`; it runs separately from Next.js.
+     - Configure the worker with isolated local Supabase credentials and an optional OpenAI key for [hybrid memory recall](apps/voice-agent-experiment/README.md#supabase-memory).
    - [Voice chat](docs/devops.md#python-calls-and-nextjs-chat)
-     - Paid accounts can use chat at `/dashboard/call` with a custom character
-       that uses a saved Inworld voice.
+     - Every account can use chat at `/dashboard/call` with a public Inworld
+       character. Paid accounts can also use custom characters with an
+       Inworld voice, saved or built-in.
        **Call** starts a linked call on the [shared SexyCall Python worker](https://github.com/gianpaj/sexycall#inworld-voices).
        After hang-up, **Chat** opens the same thread for text replies. For local testing,
        point Next.js and the worker at the same local Supabase and LiveKit project.
        `PLAYWRIGHT_LINKED_CALL_CHARACTER_NAME` selects the character for the
-       Python call test in the [live browser matrix](apps/voice-agent/README.md#live-browser-matrix).
-   - Real-time Calls (LiveKit)
+       Python call test in the [live browser matrix](apps/voice-agent-experiment/README.md#live-browser-matrix).
+   - Production calls use the [SexyCall Python worker](https://github.com/gianpaj/sexycall)
      - `LIVEKIT_URL`
      - `LIVEKIT_API_KEY`
      - `LIVEKIT_API_SECRET`
@@ -212,6 +211,7 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `AXIOM_TOKEN` - Your Axiom API token for structured request logging on `/api/v1/speech`
    - API key security
      - `API_KEY_HMAC_SECRET` - Secret used to HMAC-SHA256 hash API keys before storing them in the database. Generate with `openssl rand -hex 32`. Without this, keys fall back to plain SHA-256 (acceptable in development, **never** in production).
+     - `OAUTH_CALLBACK_MARKER_SECRET` - Signs auth callback markers and pending email confirmations. Email confirmation requires this or `API_KEY_HMAC_SECRET`.
    - Additional optional variables for analytics and monitoring (Crisp, Posthog)
    - E2E builds only
      - `E2E_TEST_MODE` - See the [deployment guide](./docs/devops.md#monitoring-analytics-and-support) for E2E build and server configuration.
@@ -445,23 +445,20 @@ SexyVoice.ai is actively developed and maintained. Check the [roadmap](https://s
 
 ### Supported Voice Families and Languages
 
-The public catalog has 63 voices: 57 text-to-speech voices and 6 voices for AI
+The available public catalog has 41 voices: 35 text-to-speech voices and 6 voices for AI
 voice calls. Public voices live in the `voices` table, and `GET /api/v1/voices`
 returns the text-to-speech subset.
 
 | Family               | Model alias | Feature | Public voices | Languages                              |
 | -------------------- | ----------- | ------- | ------------- | -------------------------------------- |
 | Gemini 3.8 Flash TTS | `gpro38`    | `tts`   | 28            | Multilingual, plus `es-ES` and `es-MX` |
-| Gemini 3.1 Flash TTS | `gpro31`    | `tts`   | 11            | Multilingual (70+ languages)           |
-| Gemini 2.5 Pro TTS   | `gpro`      | `tts`   | 11            | Multilingual (24 languages)            |
 | xAI Grok             | `xai`       | `tts`   | 7             | Multilingual with automatic detection  |
 | xAI Grok             | `xai`       | `call`  | 6             | Multilingual                           |
 
-#### Google Gemini multilingual voices (`gpro`, `gpro31`, `gpro38`)
+#### Google Gemini multilingual voices (`gpro38`)
 
-The same eleven Gemini voice identities exist under each Gemini model alias, so
-one name maps to three catalog rows. Select by `voiceId`, or pass the `model`
-alias together with the `voice` name.
+Select a Gemini voice by `voiceId`, or pass `model: "gpro38"` together with
+the `voice` name.
 
 | Voice        | Description |
 | ------------ | ----------- |
@@ -476,47 +473,6 @@ alias together with the `voice` name.
 | `puck`       | Upbeat      |
 | `sulafat`    | Warm        |
 | `zephyr`     | Bright      |
-
-Gemini 2.5 Pro (`gpro`) voices support style prompting and the following
-language/locale set:
-
-| Language               | BCP-47 Code              | Language             | BCP-47 Code |
-| ---------------------- | ------------------------ | -------------------- | ----------- |
-| Arabic (Egyptian)      | `ar-EG`                  | German (Germany)     | `de-DE`     |
-| English (US)           | `en-US`                  | Spanish (US)         | `es-US`     |
-| French (France)        | `fr-FR`                  | Hindi (India)        | `hi-IN`     |
-| Indonesian (Indonesia) | `id-ID`                  | Italian (Italy)      | `it-IT`     |
-| Japanese (Japan)       | `ja-JP`                  | Korean (Korea)       | `ko-KR`     |
-| Portuguese (Brazil)    | `pt-BR`                  | Russian (Russia)     | `ru-RU`     |
-| Dutch (Netherlands)    | `nl-NL`                  | Polish (Poland)      | `pl-PL`     |
-| Thai (Thailand)        | `th-TH`                  | Turkish (Turkey)     | `tr-TR`     |
-| Vietnamese (Vietnam)   | `vi-VN`                  | Romanian (Romania)   | `ro-RO`     |
-| Ukrainian (Ukraine)    | `uk-UA`                  | Bengali (Bangladesh) | `bn-BD`     |
-| English (India)        | `en-IN` & `hi-IN` bundle | Marathi (India)      | `mr-IN`     |
-| Tamil (India)          | `ta-IN`                  | Telugu (India)       | `te-IN`     |
-
-#### Gemini 3.1 Flash TTS — 70+ languages across 80+ locales (`gpro31`)
-
-Use `gpro31` only with voices returned by `/api/v1/voices` as `model: "gpro31"`.
-Voices returned as `gpro` stay on Gemini 2.5 Pro.
-
-Supports all 24 languages above, plus (non-exhaustive):
-Afrikaans (`af-ZA`), Albanian (`sq-AL`), Amharic (`am-ET`), Armenian (`hy-AM`),
-Azerbaijani (`az-AZ`), Basque (`eu-ES`), Bulgarian (`bg-BG`), Catalan (`ca-ES`),
-Chinese Simplified (`zh-CN`), Chinese Traditional (`zh-TW`), Croatian (`hr-HR`),
-Czech (`cs-CZ`), Danish (`da-DK`), Estonian (`et-EE`), Filipino/Tagalog (`fil-PH`),
-Finnish (`fi-FI`), Galician (`gl-ES`), Georgian (`ka-GE`), Greek (`el-GR`),
-Gujarati (`gu-IN`), Hebrew (`he-IL`), Hungarian (`hu-HU`), Icelandic (`is-IS`),
-Irish (`ga-IE`), Javanese (`jv-ID`), Kannada (`kn-IN`), Kazakh (`kk-KZ`),
-Latvian (`lv-LV`), Lithuanian (`lt-LT`), Macedonian (`mk-MK`), Malay (`ms-MY`),
-Maltese (`mt-MT`), Norwegian Bokmål (`nb-NO`), Persian (`fa-IR`), Punjabi (`pa-IN`),
-Serbian (`sr-RS`), Slovak (`sk-SK`), Slovenian (`sl-SI`), Swahili (`sw-KE`),
-Swedish (`sv-SE`), Urdu (`ur-PK`), Uzbek (`uz-UZ`), Welsh (`cy-GB`), Zulu (`zu-ZA`).
-Plus English, Spanish, French, Portuguese, and Arabic regional variants.
-
-> Full list: https://cloud.google.com/text-to-speech/docs/gemini-tts#language_availability
-
-Gemini 3.1 also supports 200+ inline audio expression tags (`[cheerfully]`, `[whispering]`, `[pause]`, etc.).
 
 #### Gemini 3.8 Flash TTS (`gpro38`)
 
@@ -569,18 +525,11 @@ Grok text-to-speech voices:
 AI voice calls use the Grok call voices `Ara`, `Carina`, `Eve`, `Leo`, `Rex`,
 and `Sal`.
 
-Custom characters can use owned saved Inworld or Mistral voices.
-`CALL_CLONE_PROVIDER=inworld` selects the provider for new call clones; set it
-to `mistral` to create Mistral profiles. Existing profiles retain their provider.
+Custom characters can use built-in Grok or Inworld call voices, or owned
+saved Inworld voices.
 Set `INWORLD_API_KEY` to the Basic credential exactly as Inworld shows it
 (already Base64; do not encode it again), with clone/write access
-and give the SexyCall agent access to the same Inworld workspace. Mistral
-profiles require `MISTRAL_API_KEY` in the web app and agent. An unset
-`CALL_CLONE_PROVIDER` selects Inworld as soon as this web deployment is released.
-Deploy the agent's `inworld-tts` support and configure `INWORLD_API_KEY` in both
-deployments first. To defer the switch, explicitly set `CALL_CLONE_PROVIDER=mistral`
-in Vercel before releasing the web app; set it to `inworld` and redeploy once
-the agent and credentials are ready.
+and give the SexyCall agent access to the same Inworld workspace.
 See [saved call voices](ARCHITECTURE.md#saved-voices-for-calls) and
 [deployment setup](docs/devops.md#ai-providers).
 

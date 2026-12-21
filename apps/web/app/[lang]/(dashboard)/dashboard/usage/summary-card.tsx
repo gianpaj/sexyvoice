@@ -69,7 +69,7 @@ export function SummaryCard({
         <div className="mb-4 grid grid-cols-2 gap-4">
           <div>
             <p className="text-muted-foreground text-sm">{totalCreditsLabel}</p>
-            <p className="font-bold text-2xl">
+            <p className="text-2xl font-bold">
               {totalCredits.toLocaleString()}
             </p>
           </div>
@@ -77,7 +77,7 @@ export function SummaryCard({
             <p className="text-muted-foreground text-sm">
               {totalOperationsLabel}
             </p>
-            <p className="font-bold text-2xl">
+            <p className="text-2xl font-bold">
               {totalOperations.toLocaleString()}
             </p>
           </div>
@@ -100,10 +100,10 @@ export function SummaryCard({
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="font-medium text-sm">
+                  <span className="text-sm font-medium">
                     {data.credits.toLocaleString()}
                   </span>
-                  <span className="ml-1 text-muted-foreground text-xs">
+                  <span className="text-muted-foreground ml-1 text-xs">
                     ({data.count})
                   </span>
                 </div>
@@ -113,7 +113,7 @@ export function SummaryCard({
         )}
 
         {activeSourceTypes.length === 0 && (
-          <p className="text-center text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-center text-sm">
             {noDataLabel}
           </p>
         )}

@@ -175,12 +175,12 @@ export default async function LandingPage(props: {
             {/* Hero Section */}
             <div className="z-10 flex min-h-[calc(100svh-4rem)] flex-col justify-evenly py-8 text-center">
               <HeroWaveform />
-              <h1 className="text-balance font-bold text-5xl leading-14 sm:leading-17 md:text-6xl max-sm:[&:lang(de)]:text-4xl max-sm:[&:lang(de)]:leading-12">
+              <h1 className="text-5xl leading-14 font-bold text-balance sm:leading-17 md:text-6xl max-sm:[&:lang(de)]:text-4xl max-sm:[&:lang(de)]:leading-12">
                 <span className="text-white/90">{firstPart}</span>
                 <br />
                 {titleRestParts && (
                   <span
-                    className="whitespace-break-spaces bg-linear-to-r bg-clip-text text-transparent"
+                    className="bg-linear-to-r bg-clip-text whitespace-break-spaces text-transparent"
                     style={{
                       backgroundImage:
                         'linear-gradient(146deg, hsl(var(--brand-purple)) 0%, hsl(var(--brand-red)) 80%)',
@@ -190,7 +190,7 @@ export default async function LandingPage(props: {
                   </span>
                 )}
               </h1>
-              <p className="mx-auto max-w-2xl text-balance text-gray-300 text-xl leading-8 sm:leading-10">
+              <p className="mx-auto max-w-2xl text-xl leading-8 text-balance text-gray-300 sm:leading-10">
                 {dictLanding.hero.subtitle.split('\n').map((line) => (
                   <span className="block" key={line}>
                     {line}
@@ -211,7 +211,7 @@ export default async function LandingPage(props: {
                     {dictLanding.hero.buttonCTA}
                   </Link>
                 </Button>
-                <p className="text-gray-300 text-xs">
+                <p className="text-xs text-gray-300">
                   {dictLanding.hero.noCreditCard}
                 </p>
               </div>
@@ -265,13 +265,13 @@ export default async function LandingPage(props: {
                       />
                     </CardDecorator>
 
-                    <h3 className="mt-6 text-balance text-center font-medium text-pink-200 transition-colors group-hover:text-pink-100">
+                    <h3 className="mt-6 text-center font-medium text-balance text-pink-200 transition-colors group-hover:text-pink-100">
                       {dictLanding.features.voiceCalling.title}
                     </h3>
                   </CardHeader>
 
                   <CardContent>
-                    <p className="text-pretty text-center text-sm text-zinc-300">
+                    <p className="text-center text-sm text-pretty text-zinc-300">
                       {dictLanding.features.voiceCalling.description}
                     </p>
                   </CardContent>
@@ -291,13 +291,13 @@ export default async function LandingPage(props: {
                       />
                     </CardDecorator>
 
-                    <h3 className="mt-6 text-balance text-center font-medium text-pink-200 transition-colors group-hover:text-pink-100">
+                    <h3 className="mt-6 text-center font-medium text-balance text-pink-200 transition-colors group-hover:text-pink-100">
                       {dictLanding.features.voiceCloneDemo.title}
                     </h3>
                   </CardHeader>
 
                   <CardContent>
-                    <p className="text-pretty text-center text-sm text-zinc-300">
+                    <p className="text-center text-sm text-pretty text-zinc-300">
                       {dictLanding.features.voiceCloneDemo.description}
                     </p>
                   </CardContent>
@@ -309,12 +309,12 @@ export default async function LandingPage(props: {
                     <Shield aria-hidden className="size-6 text-gray-200" />
                   </CardDecorator>
 
-                  <h3 className="mt-6 text-balance text-center font-medium text-pink-200">
+                  <h3 className="mt-6 text-center font-medium text-balance text-pink-200">
                     {dictLanding.features.security.title}
                   </h3>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-pretty text-center text-sm text-zinc-300">
+                  <p className="text-center text-sm text-pretty text-zinc-300">
                     {dictLanding.features.security.description}
                   </p>
                 </CardContent>
@@ -325,13 +325,13 @@ export default async function LandingPage(props: {
                     <Mic2 aria-hidden className="size-6 text-gray-200" />
                   </CardDecorator>
 
-                  <h3 className="mt-6 text-balance text-center font-medium text-pink-200">
+                  <h3 className="mt-6 text-center font-medium text-balance text-pink-200">
                     {dictLanding.features.voiceCloning.title}
                   </h3>
                 </CardHeader>
 
                 <CardContent>
-                  <p className="text-pretty text-center text-sm text-zinc-300">
+                  <p className="text-center text-sm text-pretty text-zinc-300">
                     {dictLanding.features.voiceCloning.description}
                   </p>
                 </CardContent>
@@ -343,13 +343,13 @@ export default async function LandingPage(props: {
                     <Globe2 aria-hidden className="size-6 text-gray-200" />
                   </CardDecorator>
 
-                  <h3 className="mt-6 text-balance text-center font-medium text-pink-200">
+                  <h3 className="mt-6 text-center font-medium text-balance text-pink-200">
                     {dictLanding.features.multiLanguage.title}
                   </h3>
                 </CardHeader>
 
                 <CardContent>
-                  <p className="text-pretty text-center text-sm text-zinc-300">
+                  <p className="text-center text-sm text-pretty text-zinc-300">
                     {dictLanding.features.multiLanguage.description}
                   </p>
                 </CardContent>
@@ -357,7 +357,7 @@ export default async function LandingPage(props: {
             </div>
 
             <div className="flex flex-col">
-              <h2 className="mx-auto mb-3 text-pretty font-semibold text-2xl">
+              <h2 className="mx-auto mb-3 text-2xl font-semibold text-pretty">
                 {messages.credits.pricingPlan}
               </h2>
               <Button
@@ -381,19 +381,19 @@ export default async function LandingPage(props: {
 
             {/* Blog posts Section */}
             <div className="mx-auto grid grid-cols-1 gap-4 pb-16 md:grid-cols-1 lg:max-w-[400px] lg:grid-cols-1">
-              <h2 className="mb-4 text-balance font-bold text-2xl">
+              <h2 className="mb-4 text-2xl font-bold text-balance">
                 {dictLanding.latestPosts}
               </h2>
               {get3PostsByLang(lang).map((post) => (
                 <Card
-                  className="relative max-w-sm pt-0 lg:min-w-[400px] lg:max-w-[400px]"
+                  className="relative max-w-sm pt-0 lg:max-w-[400px] lg:min-w-[400px]"
                   key={post.url}
                 >
                   {post.image && (
                     <Link href={post.url} prefetch>
                       <Image
                         alt={post.title}
-                        className="relative w-full rounded-t-xl outline outline-white/10 -outline-offset-1"
+                        className="relative w-full rounded-t-xl outline -outline-offset-1 outline-white/10"
                         height={200}
                         loading="lazy"
                         priority={false}
@@ -403,14 +403,14 @@ export default async function LandingPage(props: {
                     </Link>
                   )}
                   <CardHeader>
-                    <CardTitle className="text-balance text-center text-gray-200 text-lg leading-8">
+                    <CardTitle className="text-center text-lg leading-8 text-balance text-gray-200">
                       <Link href={post.url}>{post.title}</Link>
                     </CardTitle>
                   </CardHeader>
                 </Card>
               ))}
               <Link
-                className="text-center text-gray-400 text-sm transition-colors hover:text-foreground"
+                className="hover:text-foreground text-center text-sm text-gray-400 transition-colors"
                 href="/blog"
               >
                 {dictLanding.more}
@@ -439,12 +439,12 @@ export default async function LandingPage(props: {
                 </div>
               </FadeIn>
               <FadeIn delay={0.15}>
-                <h2 className="text-balance font-bold text-3xl text-white md:text-4xl">
+                <h2 className="text-3xl font-bold text-balance text-white md:text-4xl">
                   {dictLanding.cta.title}
                 </h2>
               </FadeIn>
               <FadeIn delay={0.3}>
-                <p className="mx-auto max-w-2xl text-pretty text-gray-300 text-xl">
+                <p className="mx-auto max-w-2xl text-xl text-pretty text-gray-300">
                   {dictLanding.cta.subtitle}
                 </p>
               </FadeIn>
@@ -459,7 +459,7 @@ export default async function LandingPage(props: {
                     {dictLanding.cta.action}
                   </Link>
                 </Button>
-                <p className="mt-2 text-gray-300 text-xs">
+                <p className="mt-2 text-xs text-gray-300">
                   {dictLanding.hero.noCreditCard}
                 </p>
               </FadeIn>

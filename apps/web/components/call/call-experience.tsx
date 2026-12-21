@@ -14,7 +14,6 @@ import {
 import { toast } from 'sonner';
 
 import { defaultSessionConfig } from '@/data/default-config';
-import { ModelId } from '@/data/models';
 import type { CustomCallDraft, PlaygroundState } from '@/data/playground-state';
 import type { Preset } from '@/data/presets';
 import type { DBVoice } from '@/data/voices';
@@ -31,12 +30,13 @@ import {
 import type { MicrophoneError } from '@/lib/call-microphone';
 import {
   callReadiness,
+  canChat,
   type SavedCallVoice,
   withCallVoice,
 } from '@/lib/call-voices';
 import { MAX_CUSTOM_CHARACTERS } from '@/lib/characters';
-import type { CallCloneProvider } from '@/lib/clone/call-voice-config';
 import { useRouter } from '@/lib/i18n/navigation';
+import { conversationCallHref } from '@/lib/voice-chat/protocol';
 import { CallEndedView } from './call-ended-view';
 import { CallPanel } from './call-panel';
 import { CharacterCreator, type CreatorIntent } from './character-creator';
@@ -51,7 +51,6 @@ const InCallView = dynamic(
 );
 
 interface CallExperienceProps {
-  callCloneProvider?: CallCloneProvider;
   callVoices: DBVoice[];
   /** Notices and FAQ shown under the character picker. */
   children?: ReactNode;
@@ -65,6 +64,7 @@ interface CallExperienceProps {
     language: PlaygroundState['language'];
     scene: string | null;
   }) => Promise<string | null>;
+  recordingEnabled?: boolean;
   /**
    * Set when the Clone page links back with `?custom=1&voice=<id>`: open the
    * creator with that saved voice. The page reads the query on the server
@@ -105,13 +105,13 @@ function returnedCloneDraft(
 }
 
 function CallExperienceScreens({
-  callCloneProvider = 'inworld',
   callVoices,
   openConversation,
   children,
   e2eFixtures,
   isPaidUser,
   mobileCredits,
+  recordingEnabled,
   returnFromClone,
   savedVoices: initialSavedVoices,
 }: CallExperienceProps) {
@@ -152,22 +152,12 @@ function CallExperienceScreens({
     savedVoices.find(({ id }) => id === voiceToDeleteId) ?? null;
 
   const allPresets = helpers.getAllPresets(pgState);
-  const chatCharacterIds =
-    openConversation && isPaidUser
-      ? pgState.customCharacters.flatMap(
-          ({ id, instructions, sessionConfig }) =>
-            sessionConfig.model === ModelId.INWORLD_TTS &&
-            instructions.trim() &&
-            savedVoices.some(
-              ({ id, provider }) =>
-                id === sessionConfig.audioReferenceId && provider === 'inworld',
-            )
-              ? [id]
-              : [],
-        )
-      : [];
   const findPreset = (id: string | null) =>
     allPresets.find((preset) => preset.id === id);
+  const chats = (id: string) => {
+    const preset = findPreset(id);
+    return Boolean(openConversation && preset && canChat(preset, savedVoices));
+  };
   const canCreate =
     isPaidUser && pgState.customCharacters.length < MAX_CUSTOM_CHARACTERS;
 
@@ -237,7 +227,11 @@ function CallExperienceScreens({
     if (connecting || linkedDial.current || !openConversation) return;
     setConnecting(true);
     player.stop();
-    const prepared = prepareCallFromCard();
+    const prepared = prepareCallFromCard({
+      characterId: presetId,
+      model: findPreset(presetId)?.sessionConfig.model ?? null,
+      view: 'chat',
+    });
     linkedDial.current = prepared;
     try {
       const microphone = await prepared.microphoneReady;
@@ -255,9 +249,12 @@ function CallExperienceScreens({
       if (!id) throw new Error('Conversation unavailable');
       prepared.handOff(id);
       linkedDial.current = null;
-      router.push(`/dashboard/call?conversation=${id}`);
+      router.push(conversationCallHref(id, recordingEnabled));
     } catch {
-      if (linkedDial.current === prepared) toast.error(chat('chatError'));
+      if (linkedDial.current === prepared) {
+        prepared.attempt.fail('conversation_unavailable');
+        toast.error(chat('chatError'));
+      }
     } finally {
       if (linkedDial.current === prepared) {
         linkedDial.current = null;
@@ -270,7 +267,7 @@ function CallExperienceScreens({
   const startCall = async () => {
     if (connecting || shouldConnect) return;
     const presetId = pgState.selectedPresetId;
-    if (presetId && chatCharacterIds.includes(presetId)) {
+    if (presetId && chats(presetId)) {
       await dialLinkedConversation(presetId);
       return;
     }
@@ -301,7 +298,7 @@ function CallExperienceScreens({
   const callCharacter = (presetId: string) => {
     if (connecting || pendingCallId) return;
     selectPreset(presetId);
-    if (chatCharacterIds.includes(presetId)) {
+    if (chats(presetId)) {
       dialLinkedConversation(presetId).catch(() => undefined);
       return;
     }
@@ -350,7 +347,7 @@ function CallExperienceScreens({
       <InCallView
         elapsed={formattedTime}
         preset={callPreset}
-        recording={recording}
+        recording={recordingEnabled ? recording : undefined}
       />
     );
   } else if (ended && endedPreset) {
@@ -373,7 +370,6 @@ function CallExperienceScreens({
   } else if (view.name === 'creator') {
     screen = (
       <CharacterCreator
-        callCloneProvider={callCloneProvider}
         callVoices={callVoices}
         intent={view.intent}
         onCall={(presetId) => {
@@ -397,7 +393,7 @@ function CallExperienceScreens({
     screen = (
       <div className="flex flex-col gap-9">
         <div className="flex flex-col gap-1.5">
-          <h1 className="font-bold text-[28px] leading-tight tracking-tight sm:text-4xl">
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight sm:text-4xl">
             {t('title')}
           </h1>
           <p className="text-base text-slate-400">{t('picker.subtitle')}</p>

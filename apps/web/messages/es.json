@@ -1,5 +1,15 @@
 {
   "auth": {
+    "confirm": {
+      "title": "Confirma tu enlace de correo",
+      "description": "Introduce la dirección de correo que quieres confirmar.",
+      "email": "Correo electrónico",
+      "consent": "Usar esta dirección y cambiar de cuenta si es necesario.",
+      "submit": "Confirmar y continuar",
+      "failed": "No se pudo confirmar este enlace para esa dirección. Solicita un enlace nuevo.",
+      "emailChangeConfirmed": "Cambio de correo confirmado. Si recibiste un segundo correo de confirmación, abre también ese enlace.",
+      "backToLogin": "Volver a iniciar sesión"
+    },
     "login": {
       "title": "Bienvenido de nuevo",
       "subtitle": "Inicia sesión en tu cuenta",
@@ -11,7 +21,8 @@
       "signInWithGoogle": "Iniciar sesión con Google",
       "noAccount": "¿No tienes una cuenta?",
       "signUp": "Regístrate",
-      "error": "Correo o contraseña inválidos"
+      "error": "Correo o contraseña inválidos",
+      "linkFailed": "Ese enlace no te ha iniciado sesión. Puede que tu correo ya esté confirmado: prueba a iniciar sesión."
     },
     "signup": {
       "title": "Crear una cuenta",
@@ -38,7 +49,8 @@
       "backToLogin": "Volver al inicio de sesión",
       "errors": {
         "generic": "No se pudo restablecer la contraseña",
-        "email_required": "Correo electrónico requerido"
+        "email_required": "Correo electrónico requerido",
+        "link_failed": "Ese enlace ha caducado o se abrió en otro navegador. Escribe tu correo para recibir uno nuevo."
       }
     },
     "updatePassword": {
@@ -58,7 +70,7 @@
   },
   "cliLogin": {
     "title": "Conectar CLI",
-    "description": "Elige una clave API existente para rotarla hacia tu CLI, o crea una nueva si esta cuenta todavía no tiene una.",
+    "description": "Crea una clave API para esta CLI o elige una clave existente para rotarla.",
     "invalidRequest": {
       "title": "Solicitud de inicio de sesión de CLI no válida",
       "description": "Falta la URL de callback o no es una dirección localhost."
@@ -70,10 +82,11 @@
       "never": "Nunca"
     },
     "createNew": {
-      "label": "Crear una clave nueva en su lugar",
-      "description": "Usa esto si no quieres rotar una clave existente.",
+      "label": "Crear una clave nueva",
+      "description": "Usa una clave exclusiva para la CLI, separada de otras integraciones.",
       "placeholder": "CLI",
-      "paidOnly": "Crear nuevas claves API todavía requiere una cuenta de pago."
+      "paidOnly": "Para crear claves API necesitas una cuenta de pago.",
+      "keyLimit": "Has alcanzado el límite de claves activas. Revoca una clave en el panel para liberar espacio."
     },
     "actions": {
       "connecting": "Conectando...",
@@ -241,7 +254,7 @@
           "questions": [
             {
               "question": "¿En qué idiomas puedo generar voz?",
-              "answer": "Los idiomas dependen de la voz y el modelo. Las voces Gemini 3.1 admiten más de 70 idiomas y las Gemini 2.5, 24. Otros modelos tienen sus propias opciones. Elige una voz para tu idioma y escucha una muestra. La clonación tiene su propia lista de idiomas más abajo."
+              "answer": "Los idiomas dependen de la voz y el modelo. Las voces Gemini 3.8 admiten más de 130 idiomas. Otros modelos tienen sus propias opciones. Elige una voz para tu idioma y escucha una muestra. La clonación tiene su propia lista de idiomas más abajo."
             },
             {
               "question": "¿Puedo hacer que una voz hable con un acento o estilo específico, como británico o pirata 🏴‍☠️?",
@@ -366,12 +379,20 @@
           "category": "API para desarrolladores",
           "questions": [
             {
+              "question": "¿Necesito una suscripción para crear una clave API?",
+              "answer": "No. Puedes crear claves API después de comprar créditos una vez o pagar una suscripción. Los créditos gratuitos de registro no dan acceso a la API."
+            },
+            {
               "question": "¿Tenéis una API para desarrolladores?",
               "answer": "Sí. Nuestra API permite añadir generación de voz a apps, sitios web y juegos con los mismos créditos de tu panel. La clonación y las llamadas en directo están disponibles en la aplicación web. Consulta la {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "documentación"
               }
+            },
+            {
+              "question": "¿Puedo volver a ver mi clave API?",
+              "answer": "La clave completa solo se muestra al crearla. Si la pierdes, crea otra, actualiza tus aplicaciones y revoca la anterior."
             }
           ]
         }
@@ -514,7 +535,6 @@
     "errorEstimating": "Error al estimar créditos",
     "fullscreenTitle": "Pantalla completa",
     "generating": "Generando",
-    "gproLimitExceeded": "Has alcanzado el límite gratuito de __COUNT__ generaciones con este modelo. Compra créditos para seguir usándolo.",
     "notEnoughCredits": "No tienes suficientes créditos para generar audio.",
     "playAudio": "Escucha Audio",
     "resetPlayer": "Reiniciar reproductor",
@@ -577,7 +597,7 @@
       "multilingualGroupLabel": "Multilingüe 🌍",
       "selectStyleTextareaPlaceholder": "Describe el estilo de tu diálogo, ej. \"Lee esto en un susurro dramático\"",
       "toolTipEmotionTags": "Etiquetas de emoción soportadas:",
-      "geminiInfo": "Soporta 24 idiomas:\n🇩🇪 Alemán (Alemania),\n🇪🇬 Árabe (Egipcio),\n🇧🇩 Bengalí (Bangladesh),\n🇰🇷 Coreano (Corea),\n🇺🇸 Español (EE.UU.),\n🇫🇷 Francés (Francia),\n🇮🇳 Hindi (India),\n🇳🇱 Holandés (Países Bajos),\n🇮🇩 Indonesio (Indonesia),\n🇺🇸 Inglés (EE.UU.),\n🇮🇳 Inglés/Hindi (India),\n🇮🇹 Italiano (Italia),\n🇯🇵 Japonés (Japón),\n🇮🇳 Marathi (India),\n🇵🇱 Polaco (Polonia),\n🇧🇷 Portugués (Brasil),\n🇷🇴 Rumano (Rumania),\n🇷🇺 Ruso (Rusia),\n🇹🇭 Tailandés (Tailandia),\n🇮🇳 Tamil (India),\n🇮🇳 Telugu (India)\n🇹🇷 Turco (Turquía),\n🇺🇦 Ucraniano (Ucrania),\n🇻🇳 Vietnamita (Vietnam).",
+      "geminiInfo": "Gemini 3.8 TTS admite más de 130 idiomas. Las instrucciones de estilo controlan el tono y el ritmo; las etiquetas insertadas añaden sonidos vocales.",
       "grokInfo": "Admite etiquetas expresivas como [laugh] y\netiquetas envolventes como <fast>...</fast> y admite 24 idiomas:\n🇪🇬 Árabe (Egipto, Arabia Saudí y EAU),\n🇧🇩 Bengalí,\n🇳🇱 Neerlandés (Países Bajos),\n🇨🇳 Chino (simplificado),\n🇺🇸 Inglés,\n🇫🇷 Francés,\n🇩🇪 Alemán,\n🇮🇳 Hindi,\n🇮🇩 Indonesio,\n🇮🇹 Italiano,\n🇯🇵 Japonés,\n🇰🇷 Coreano,\n🇧🇷 Portugués (Brasil, Portugal),\n🇷🇺 Ruso,\n🇪🇸 Español (México, España),\n🇹🇷 Turco,\n🇺🇦 Ucraniano,\n🇻🇳 Vietnamita",
       "featuredBadge": "Destacada",
       "selectVoicePlaceholder": "Seleccionar una voz...",
@@ -629,13 +649,6 @@
         "description": "Fija una semilla para obtener resultados reproducibles. Déjala vacía para una semilla aleatoria.",
         "placeholder": "Aleatoria",
         "randomize": "Semilla aleatoria"
-      },
-      "streaming": {
-        "label": "Transmisión",
-        "description": "Transmite el audio a medida que se genera (solo Gemini 3.1).",
-        "auto": "Automático",
-        "on": "Activado",
-        "off": "Desactivado"
       },
       "temperature": {
         "label": "Temperatura",
@@ -1054,6 +1067,7 @@
           "manageBilling": "Gestionar facturación",
           "subscriptionExists": "Tu cuenta todavía tiene una suscripción de Stripe. Cancélala en el portal de facturación y espera a que termine antes de eliminar tu contenido.",
           "subscriptionCheckFailed": "No hemos podido comprobar el estado de tu suscripción. Tu contenido no se ha eliminado. Inténtalo de nuevo.",
+          "deletionUnconfirmed": "No pudimos confirmar si se eliminó tu contenido. Actualiza la página y revisa tu contenido.",
           "accountBillingBlocked": "Una solicitud de eliminación anterior está bloqueando la eliminación de tu contenido. Contacta con soporte a través del chat del panel o info@sexyvoice.ai.",
           "accountBillingBusy": "Hay otra solicitud de facturación o eliminación en curso. Inténtalo de nuevo más tarde.",
           "chatSettlementPending": "Espera a que termine la respuesta del chat y vuelve a intentarlo."
@@ -1066,7 +1080,6 @@
       "newKey": "Nueva clave",
       "createDialogTitle": "Crear clave API",
       "createDialogDescription": "La clave se muestra solo una vez. Guárdala de forma segura.",
-      "nameLabel": "Descripción",
       "namePlaceholder": "p. ej. Backend de producción",
       "createButton": "Crear",
       "newKeyBanner": "Nueva clave API (mostrada una vez)",
@@ -1267,6 +1280,40 @@
     "voiceCalling": "Llamadas de Voz con IA",
     "voiceCloning": "Clonación de voz"
   },
+  "wrapped": {
+    "yearInReview": "El año en cifras",
+    "reportingPeriod": "{range} UTC",
+    "audioFiles": "Archivos de audio",
+    "generatedThisYear": "Generados en {year, number, ::group-off}",
+    "joinedThisYear": "Se registraron en {year, number, ::group-off}",
+    "charactersGenerated": "Caracteres generados",
+    "clonedAudioFiles": "Audios con voces clonadas",
+    "generatedWithClones": "Generados con voces clonadas",
+    "averageTextLength": "Longitud media del texto",
+    "charactersPerGeneration": "Caracteres por generación",
+    "paidUsers": "Usuarios de pago",
+    "purchasedThisYear": "Compraron en {year, number, ::group-off}",
+    "platformLaunch": "Lanzamiento de la plataforma",
+    "topVoices": "Voces más usadas",
+    "voiceUses": "{count} usos",
+    "ctaTitle": "¿Quieres crear tu propia voz?",
+    "ctaDescription": "Únete a los miles de creadores que usan SexyVoice.ai",
+    "ctaButton": "Empieza gratis",
+    "footer": "SexyVoice.ai. Voces expresivas, posibilidades sin límites.",
+    "title": "Wrapped {year, number, ::group-off}",
+    "audioBreakdown": "{catalog, number} con voces del catálogo, {cloned, number} con voces clonadas",
+    "catalogVoices": "Voces del catálogo",
+    "catalogVoicesUsed": "Voces del catálogo utilizadas",
+    "clonedVoices": "Voces clonadas",
+    "completedCalls": "Llamadas completadas",
+    "description": "Audios generados, nuevos usuarios y llamadas de voz en SexyVoice.ai en {year, number, ::group-off}.",
+    "hoursInConversation": "Horas de conversación",
+    "monthlyAudio": "Archivos de audio por mes",
+    "monthlyCallHours": "Horas de llamada por mes",
+    "voiceCalls": "Llamadas de voz",
+    "newUsers": "Nuevos usuarios",
+    "sinceLaunch": "{days, plural, one {# día desde el lanzamiento} other {# días desde el lanzamiento}}"
+  },
   "reportAbuse": {
     "title": "Denunciar el uso indebido de una voz",
     "description": "Usa este formulario si crees que una voz creada con SexyVoice.ai suplanta a alguien, se clonó sin el permiso de la persona cuya voz se usó o se utiliza para engañar o estafar. Cualquiera puede presentar una denuncia, tenga cuenta o no.",
@@ -1338,7 +1385,7 @@
       "ariaLabelDismiss": "Cerrar anuncio de llamadas con voz clonada"
     },
     "expressiveVoicesLaunch": {
-      "text": "Llegan nuevas voces más expresivas, impulsadas por Gemini 3.1, con un control más preciso sobre el ritmo, las respiraciones, el tono, la velocidad y la intensidad.",
+      "text": "Llegan nuevas voces más expresivas, impulsadas por Gemini 3.8, con un control más preciso sobre el ritmo, las respiraciones, el tono, la velocidad y la intensidad.",
       "ctaLoggedIn": "Probar voces",
       "ctaLoggedOut": "Iniciar sesión",
       "ariaLabelDismiss": "Cerrar anuncio de voces expresivas"

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/clone-voice/route';
 import { InworldRequestError } from '@/lib/clone/inworld';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { CLONING_FILE_MAX_SIZE } from '@/lib/supabase/constants';
 // biome-ignore lint/performance/noNamespaceImport: tests mock several query exports as one module
 import * as queries from '@/lib/supabase/queries';
@@ -21,13 +22,11 @@ import {
 const {
   mockCountSavedCallVoices,
   mockGetOwnedCallVoice,
-  mockSaveMistralVoice,
   mockSaveInworldVoice,
   mockSynthesizeInworldSpeech,
 } = vi.hoisted(() => ({
   mockCountSavedCallVoices: vi.fn().mockResolvedValue(0),
   mockGetOwnedCallVoice: vi.fn(),
-  mockSaveMistralVoice: vi.fn(),
   mockSaveInworldVoice: vi.fn(),
   mockSynthesizeInworldSpeech: vi.fn(),
 }));
@@ -39,10 +38,6 @@ vi.mock('@/lib/clone/inworld', async (importOriginal) => ({
 vi.mock('@/lib/supabase/call-voices', () => ({
   countSavedCallVoices: mockCountSavedCallVoices,
   getOwnedCallVoice: mockGetOwnedCallVoice,
-}));
-vi.mock('@/lib/clone/mistral', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/clone/mistral')>()),
-  saveMistralVoice: mockSaveMistralVoice,
 }));
 
 // Helper function to create a minimal valid WAV header
@@ -113,38 +108,7 @@ const createFormDataWithAudio = (
 };
 
 describe('Clone Voice API Route', () => {
-  it.each(['en', 'pl', 'ca'])(
-    'saves an owned %s profile without requiring speech text or charging speech credits',
-    async (locale) => {
-      vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
-      mockSaveMistralVoice.mockResolvedValueOnce({ id: 'reference' });
-      const form = createFormDataWithAudio('', createMockAudioFile(), locale);
-      form.set('saveVoiceName', 'My voice');
-      form.set('voiceConsent', 'true');
-      const response = await POST(
-        new Request('http://localhost/api/clone-voice', {
-          method: 'POST',
-          body: form,
-        }),
-      );
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({
-        audioReferenceId: 'reference',
-        provider: 'mistral',
-      });
-      expect(mockSaveMistralVoice).toHaveBeenCalledWith(
-        expect.any(Buffer),
-        'My voice',
-        locale,
-        expect.any(String),
-      );
-      expect(mockMistralSpeechComplete).not.toHaveBeenCalled();
-      expect(queries.reduceCredits).not.toHaveBeenCalled();
-    },
-  );
-
   it('refuses to save an 11th voice before contacting a provider', async () => {
-    vi.stubEnv('CALL_CLONE_PROVIDER', 'inworld');
     vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
     mockCountSavedCallVoices.mockResolvedValueOnce(10);
     const form = createFormDataWithAudio('', createMockAudioFile(), 'en');
@@ -167,7 +131,6 @@ describe('Clone Voice API Route', () => {
   it.each(['en', 'pl', 'da', 'pt-PT'])(
     'creates a new Inworld call clone for %s when configured',
     async (locale) => {
-      vi.stubEnv('CALL_CLONE_PROVIDER', 'inworld');
       vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
       mockSaveInworldVoice.mockResolvedValueOnce({ id: 'reference' });
       const form = createFormDataWithAudio('', createMockAudioFile(), locale);
@@ -191,7 +154,6 @@ describe('Clone Voice API Route', () => {
         expect.any(String),
         { removeBackgroundNoise: false },
       );
-      expect(mockSaveMistralVoice).not.toHaveBeenCalled();
       expect(mockMistralSpeechComplete).not.toHaveBeenCalled();
       expect(mockReplicateRun).not.toHaveBeenCalled();
       expect(queries.reduceCredits).not.toHaveBeenCalled();
@@ -199,7 +161,6 @@ describe('Clone Voice API Route', () => {
   );
 
   it('asks Inworld to remove background noise when cleanup is on', async () => {
-    vi.stubEnv('CALL_CLONE_PROVIDER', 'inworld');
     vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
     mockSaveInworldVoice.mockResolvedValueOnce({ id: 'reference' });
     const form = createFormDataWithAudio('', createMockAudioFile(), 'en', true);
@@ -219,8 +180,47 @@ describe('Clone Voice API Route', () => {
     expect(queries.reduceCredits).not.toHaveBeenCalled();
   });
 
-  it('asks for a different recording when Inworld rejects the sample', async () => {
+  it('returns 503 without retrying or saving when Inworld returns a null voice', async () => {
+    const { captureException, logger } = await import('@sentry/nextjs');
     vi.stubEnv('CALL_CLONE_PROVIDER', 'inworld');
+    vi.stubEnv('INWORLD_API_KEY', 'test-key');
+    vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
+    const { saveInworldVoice } = await vi.importActual<
+      typeof import('@/lib/clone/inworld')
+    >('@/lib/clone/inworld');
+    mockSaveInworldVoice.mockImplementationOnce(saveInworldVoice);
+    const clone = vi.fn(() => HttpResponse.json({ voice: null }));
+    server.use(
+      http.post('https://api.inworld.ai/voices/v1/voices:clone', clone),
+    );
+    const form = createFormDataWithAudio('');
+    form.set('saveVoiceName', 'My voice');
+    form.set('voiceConsent', 'true');
+    const response = await POST(
+      new Request('http://localhost/api/clone-voice', {
+        method: 'POST',
+        body: form,
+      }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      code: 'PROVIDER_UNAVAILABLE',
+      details: { provider: 'Inworld' },
+    });
+    expect(clone).toHaveBeenCalledTimes(1);
+    expect(createAdminClient).not.toHaveBeenCalled();
+    expect(mockUploadFileToR2).not.toHaveBeenCalled();
+    expect(captureException).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith('Inworld voice request failed', {
+      extra: {
+        errorMessage: 'Inworld returned an invalid clone response',
+        status: 200,
+      },
+    });
+  });
+
+  it('asks for a different recording when Inworld rejects the sample', async () => {
     vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
     mockSaveInworldVoice.mockRejectedValueOnce(
       new InworldRequestError('Inworld voice request failed (400)', 400),
@@ -239,7 +239,6 @@ describe('Clone Voice API Route', () => {
   });
 
   it('rejects saving the Chatterbox English option as a call voice', async () => {
-    vi.stubEnv('CALL_CLONE_PROVIDER', 'inworld');
     vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
     const form = createFormDataWithAudio('', createMockAudioFile(), 'en-multi');
     form.set('saveVoiceName', 'My voice');
@@ -258,52 +257,22 @@ describe('Clone Voice API Route', () => {
   });
 
   it.each([
+    { paid: true, locale: 'en-multi', consent: 'true', status: 400 },
     {
       paid: false,
       locale: 'en',
       consent: 'true',
       status: 403,
-      provider: 'mistral',
-    },
-    {
-      paid: true,
-      locale: 'da',
-      consent: 'true',
-      status: 400,
-      provider: 'mistral',
     },
     {
       paid: true,
       locale: 'en',
       consent: 'false',
       status: 400,
-      provider: 'mistral',
-    },
-    {
-      paid: true,
-      locale: 'pt-PT',
-      consent: 'true',
-      status: 400,
-      provider: 'mistral',
-    },
-    {
-      paid: false,
-      locale: 'en',
-      consent: 'true',
-      status: 403,
-      provider: 'inworld',
-    },
-    {
-      paid: true,
-      locale: 'en',
-      consent: 'false',
-      status: 400,
-      provider: 'inworld',
     },
   ])(
     'rejects invalid saved voice requests: $paid $locale $consent',
-    async ({ paid, locale, consent, status, provider }) => {
-      vi.stubEnv('CALL_CLONE_PROVIDER', provider);
+    async ({ paid, locale, consent, status }) => {
       vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(paid);
       const form = createFormDataWithAudio('', createMockAudioFile(), locale);
       form.set('saveVoiceName', 'My voice');
@@ -315,13 +284,11 @@ describe('Clone Voice API Route', () => {
         }),
       );
       expect(response.status).toBe(status);
-      expect(mockSaveMistralVoice).not.toHaveBeenCalled();
       expect(mockSaveInworldVoice).not.toHaveBeenCalled();
     },
   );
 
   it('trims an Inworld call clone to 30 seconds rather than the speech-cloning limit', async () => {
-    vi.stubEnv('CALL_CLONE_PROVIDER', 'inworld');
     vi.mocked(queries.hasUserPaid).mockResolvedValueOnce(true);
     mockSaveInworldVoice.mockResolvedValueOnce({ id: 'reference' });
     const metadata = await import('music-metadata');
@@ -349,7 +316,6 @@ describe('Clone Voice API Route', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    vi.stubEnv('CALL_CLONE_PROVIDER', 'mistral');
     vi.mocked(queries.hasUserPaid).mockReset().mockResolvedValue(false);
 
     const musicMetadata = await import('music-metadata');
@@ -735,42 +701,6 @@ describe('Clone Voice API Route', () => {
       expect(response.status).toBe(400);
       expect(json.serverMessage).toBe('Could not determine audio duration.');
       expect(json.code).toBe('errors.audioDurationUnknown');
-    });
-
-    it('should accept valid OGG audio when duration is available via format options', async () => {
-      const musicMetadata = await import('music-metadata');
-      const convertToWavModule = await import('@/lib/audio-converter');
-      vi.spyOn(convertToWavModule, 'convertToWav').mockResolvedValueOnce(
-        Buffer.from(await createMockAudioFile().arrayBuffer()),
-      );
-      vi.spyOn(musicMetadata, 'parseBuffer').mockResolvedValue({
-        common: {},
-        format: {
-          codec: 'Opus',
-          container: 'Ogg',
-          duration: 12,
-          hasAudio: true,
-          hasVideo: false,
-          numberOfChannels: 1,
-          sampleRate: 48_000,
-        },
-        native: { vorbis: [] },
-        quality: { warnings: [] },
-      } as any);
-
-      const oggFile = new File(['test'], 'normal-opus-12s.ogg', {
-        type: 'audio/ogg',
-      });
-      const formData = createFormDataWithAudio('Hello world', oggFile, 'en');
-
-      const request = new Request('http://localhost/api/clone-voice', {
-        body: formData,
-        method: 'POST',
-      });
-
-      const response = await POST(request);
-
-      expect(response.status).not.toBe(400);
     });
 
     it('should accept valid OGG audio when duration is available via format options', async () => {
@@ -2562,14 +2492,14 @@ describe('Saved voice generation', () => {
   });
 
   const savedVoiceId = '11111111-1111-4111-8111-111111111111';
-  const savedVoice = (provider: 'inworld' | 'mistral') => ({
+  const savedVoice = {
     id: savedVoiceId,
     locale: 'de',
     name: 'My voice',
-    provider,
+    provider: 'inworld',
     sample_url: null,
-    voice_id: `${provider}-voice`,
-  });
+    voice_id: 'inworld-voice',
+  };
   const postSavedVoice = (
     text: string,
     id = savedVoiceId,
@@ -2590,7 +2520,7 @@ describe('Saved voice generation', () => {
   };
 
   it('speaks with an owned Inworld voice in the chosen language', async () => {
-    mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice('inworld'));
+    mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice);
     mockSynthesizeInworldSpeech.mockResolvedValueOnce(
       Buffer.from(createWavHeader(0)),
     );
@@ -2634,7 +2564,7 @@ describe('Saved voice generation', () => {
   ])(
     'answers an Inworld $inworld with $status $code and refunds',
     async ({ inworld, status, code }) => {
-      mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice('inworld'));
+      mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice);
       mockSynthesizeInworldSpeech.mockRejectedValueOnce(
         new InworldRequestError('Inworld voice request failed', inworld),
       );
@@ -2653,7 +2583,7 @@ describe('Saved voice generation', () => {
   );
 
   it('speaks a regional accent with a saved Inworld voice', async () => {
-    mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice('inworld'));
+    mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice);
     mockSynthesizeInworldSpeech.mockResolvedValueOnce(Buffer.from('mp3'));
 
     const response = await postSavedVoice('Olá', savedVoiceId, 'pt-PT');
@@ -2680,7 +2610,7 @@ describe('Saved voice generation', () => {
   });
 
   it('rejects a language an Inworld voice cannot speak', async () => {
-    mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice('inworld'));
+    mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice);
 
     const response = await postSavedVoice(
       'Hello world',
@@ -2695,26 +2625,6 @@ describe('Saved voice generation', () => {
     expect(mockSynthesizeInworldSpeech).not.toHaveBeenCalled();
   });
 
-  it('speaks with an owned Mistral voice by ID, without reference audio', async () => {
-    mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice('mistral'));
-
-    const response = await postSavedVoice('Hello world', savedVoiceId, 'es');
-
-    expect(response.status).toBe(200);
-    expect(mockUploadFileToR2).toHaveBeenCalledWith(
-      expect.stringMatching(/^cloned-audio\/de-mistral-/),
-      expect.any(Buffer),
-      'audio/wav',
-    );
-    const request = mockMistralSpeechComplete.mock.lastCall?.[0];
-    expect(request).toMatchObject({
-      input: 'Hello world',
-      voiceId: 'mistral-voice',
-    });
-    expect(request).not.toHaveProperty('refAudio');
-    expect(mockSynthesizeInworldSpeech).not.toHaveBeenCalled();
-  });
-
   it('returns 404 without charging for a voice the user does not own', async () => {
     mockGetOwnedCallVoice.mockResolvedValueOnce(null);
 
@@ -2726,7 +2636,7 @@ describe('Saved voice generation', () => {
   });
 
   it("rejects text over Inworld's 2,000-character limit", async () => {
-    mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice('inworld'));
+    mockGetOwnedCallVoice.mockResolvedValueOnce(savedVoice);
 
     const response = await postSavedVoice('a'.repeat(2001));
     const json = await response.json();

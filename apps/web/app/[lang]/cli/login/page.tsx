@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 
 import Footer from '@/components/footer';
 import { HeaderStatic } from '@/components/header-static';
+import { MAX_ACTIVE_API_KEYS } from '@/lib/api/auth';
 import { isAllowedCliCallbackUrl } from '@/lib/api/cli-login';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
@@ -23,9 +24,9 @@ export default async function CliLoginPage(props: {
       <>
         <HeaderStatic />
         <main className="mx-auto flex min-h-[calc(100vh-65px)] w-full max-w-3xl items-center px-4 py-12">
-          <div className="rounded-2xl border bg-background p-8 shadow-sm">
-            <h1 className="font-bold text-2xl">{t('invalidRequest.title')}</h1>
-            <p className="mt-3 text-muted-foreground">
+          <div className="bg-background rounded-2xl border p-8 shadow-sm">
+            <h1 className="text-2xl font-bold">{t('invalidRequest.title')}</h1>
+            <p className="text-muted-foreground mt-3">
               {t('invalidRequest.description')}
             </p>
           </div>
@@ -55,6 +56,10 @@ export default async function CliLoginPage(props: {
     hasUserPaid(claims.sub),
   ]);
 
+  const isAtKeyLimit = (keys?.length ?? 0) >= MAX_ACTIVE_API_KEYS;
+  const keyCreationBlockedBy =
+    (isPaidUser ? null : 'paidOnly') ?? (isAtKeyLimit ? 'keyLimit' : null);
+
   const visibleKeys =
     keys?.filter(
       (key) =>
@@ -68,7 +73,7 @@ export default async function CliLoginPage(props: {
       <main className="mx-auto flex min-h-[calc(100vh-65px)] w-full max-w-3xl items-center px-4 py-12">
         <CliLoginClient
           callbackUrl={callback_url}
-          hasCreateAccess={isPaidUser}
+          keyCreationBlockedBy={keyCreationBlockedBy}
           keys={visibleKeys}
           state={state}
         />

@@ -1,6 +1,6 @@
 # Agent Note: Chat-first conversations
 
-Status: proposed — paid Inworld calls and chat are implemented. Thread browsing and standalone memory writes are follow-ups.
+Status: proposed — Inworld calls and chat are implemented. Thread browsing and standalone memory writes are follow-ups.
 
 ## Problem
 
@@ -57,8 +57,8 @@ SexyVoice owns the [shared contracts](../../../../packages/voice-chat/contracts/
 SexyCall tests a pinned dispatch schema and generates its RPC types from the
 migrated database. The Postgres tests cover shared history and admission.
 
-Paid users can call an owned Inworld character from its
-card on `/dashboard/call`. The tap unlocks LiveKit audio before navigation.
+Users can call a public Inworld character, and paid users an owned one, from
+its card on `/dashboard/call`. The tap unlocks LiveKit audio before navigation.
 A one-use browser handoff dials the new thread after navigation. Opening a saved
 URL shows the conversation in the Call layout, with a phone button. The
 character details panel also opens Chat. When an established call ends, the
@@ -157,8 +157,17 @@ long-term memory; forgetting remains a separate user action.
 
 ### Hosted deployment
 
-Paid accounts can use the Python Inworld call and Next.js text chat with an
-eligible custom character. See [deployment order](../../../../docs/devops.md#python-calls-and-nextjs-chat).
+Every account can use the Python Inworld call and Next.js text chat with a
+public Inworld character, so free accounts can try chat with their signup
+credits. Custom characters need a paid account. See [deployment order](../../../../docs/devops.md#python-calls-and-nextjs-chat).
+
+A public character's Inworld voice is a public `voices` row whose `name` is
+the provider voice ID, like the public Grok voices, so custom characters can
+use it too. Pointing public characters
+at the owner's saved `audio_references` clone lost: the web app and SexyCall
+resolve saved voices only for the caller who owns them, and widening that
+check for public characters would make it harder to keep one account's clone
+away from others.
 
 Chat status treats a Python call as stale when its metering timestamp is
 over five minutes old or the call started over six hours ago, matching the

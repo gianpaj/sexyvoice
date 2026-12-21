@@ -51,6 +51,8 @@ vi.mock('@/hooks/use-connection', () => ({
 }));
 const reportAgentUnavailable = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/call-agent-unavailable', () => ({ reportAgentUnavailable }));
+const failCallAttempt = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/call-attempt', () => ({ failCallAttempt }));
 vi.mock('@/hooks/use-persistent-media-device', () => ({
   usePersistentMediaDevice: () => ({
     activeDeviceId: '',
@@ -76,7 +78,7 @@ const preset: Preset = {
   voiceSampleUrl: 'https://cdn.example.com/ara.mp3',
 };
 
-function renderView(mode: CallRecordingMode | null) {
+function renderView(mode: CallRecordingMode | null, recordingEnabled = false) {
   const recording: CallRecording = {
     files: {},
     mode,
@@ -85,7 +87,11 @@ function renderView(mode: CallRecordingMode | null) {
   };
   const view = () => (
     <NextIntlClientProvider locale="en" messages={messages}>
-      <InCallView elapsed="00:12" preset={preset} recording={recording} />
+      <InCallView
+        elapsed="00:12"
+        preset={preset}
+        recording={recordingEnabled ? recording : undefined}
+      />
     </NextIntlClientProvider>
   );
   const { rerender } = render(view());
@@ -196,12 +202,20 @@ describe('InCallView microphone', () => {
 });
 
 describe('InCallView recording', () => {
+  it('hides the recording button by default', () => {
+    renderView(null);
+
+    expect(
+      screen.queryByRole('button', { name: 'Record' }),
+    ).not.toBeInTheDocument();
+  });
+
   it.each([
     ['Voice only', 'audio'],
     ['Voice and video', 'video'],
   ] as const)('starts a %s recording from the menu', async (label, mode) => {
     const user = userEvent.setup();
-    const recording = renderView(null);
+    const recording = renderView(null, true);
 
     await user.click(screen.getByRole('button', { name: 'Record' }));
     await user.click(await screen.findByRole('menuitem', { name: label }));
@@ -211,7 +225,7 @@ describe('InCallView recording', () => {
 
   it('stops a running recording', async () => {
     const user = userEvent.setup();
-    const recording = renderView('video');
+    const recording = renderView('video', true);
 
     expect(
       screen.queryByRole('button', { name: 'Record' }),
@@ -228,6 +242,7 @@ describe('InCallView agent watchdog', () => {
     mocks.agent = {};
     mocks.disconnect.mockClear();
     reportAgentUnavailable.mockClear();
+    failCallAttempt.mockClear();
   });
 
   it('reports a call whose agent never joins', () => {
@@ -244,6 +259,8 @@ describe('InCallView agent watchdog', () => {
       roomName: 'ro-test-room',
       view: 'call',
     });
+    expect(failCallAttempt).toHaveBeenCalledExactlyOnceWith('timeout');
+    expect(failCallAttempt).toHaveBeenCalledBefore(mocks.disconnect);
   });
 
   it('reports a lost agent once, as a disconnect', () => {
@@ -258,6 +275,7 @@ describe('InCallView agent watchdog', () => {
     act(() => vi.advanceTimersByTime(10_000));
     expect(mocks.disconnect).toHaveBeenCalledOnce();
     expect(reportAgentUnavailable).not.toHaveBeenCalled();
+    expect(failCallAttempt).toHaveBeenCalledExactlyOnceWith('agent_left');
   });
 
   it('does not report when the agent joins before the timeout', () => {

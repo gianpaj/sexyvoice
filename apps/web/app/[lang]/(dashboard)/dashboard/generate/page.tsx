@@ -14,6 +14,7 @@ import {
   hasUserPaid,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+import { RETIRED_TTS_MODELS_FILTER } from '@/lib/tts/models';
 import { GenerateUI } from './generateui.client';
 
 export const generateMetadata = createDashboardMetadata('/dashboard/generate');
@@ -52,6 +53,7 @@ export default async function GeneratePage(props: {
         .from('voices')
         .select('*')
         .eq('feature', 'tts')
+        .not('model', 'in', RETIRED_TTS_MODELS_FILTER)
         .eq('is_public', true)
         .order('sort_order')
         .order('name'),
@@ -64,7 +66,7 @@ export default async function GeneratePage(props: {
   return (
     <div className="mx-auto max-w-3xl space-y-8 pb-16">
       <div>
-        <h2 className="flex items-center gap-2 font-bold text-3xl tracking-tight">
+        <h2 className="flex items-center gap-2 text-3xl font-bold tracking-tight">
           <Wand2 size={26} />
           {t('title')}
         </h2>

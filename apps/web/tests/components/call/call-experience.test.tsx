@@ -140,7 +140,7 @@ const savedVoice: SavedCallVoice = {
   id: '6f1d9c2a-0000-4000-8000-0000000000aa',
   locale: 'en',
   name: 'My voice',
-  provider: 'mistral',
+  provider: 'inworld',
 };
 
 const clonedVoiceId = '6f1d9c2a-0000-4000-8000-0000000000bb';
@@ -150,12 +150,14 @@ function renderExperience({
   customCharacters = [own],
   isPaidUser = true,
   openConversation,
+  recordingEnabled,
   returnFromClone = null,
   savedVoices = [savedVoice],
 }: {
   customCharacters?: Preset[];
   isPaidUser?: boolean;
   openConversation?: ComponentProps<typeof CallExperience>['openConversation'];
+  recordingEnabled?: boolean;
   savedVoices?: SavedCallVoice[];
   returnFromClone?: { voiceId: string | null } | null;
 } = {}) {
@@ -170,6 +172,7 @@ function renderExperience({
           callVoices={callVoices}
           isPaidUser={isPaidUser}
           openConversation={openConversation}
+          recordingEnabled={recordingEnabled}
           returnFromClone={returnFromClone}
           savedVoices={savedVoices}
         >
@@ -252,9 +255,12 @@ describe('CallExperience picker', () => {
     expect(screen.getByText('Footer')).toBeInTheDocument();
   });
 
-  it.each(['card', 'panel'])(
-    'starts a conversation call from an eligible Inworld %s',
-    async (entry) => {
+  it.each([
+    { entry: 'card', recordingEnabled: false, recordQuery: '' },
+    { entry: 'panel', recordingEnabled: true, recordQuery: '&record=1' },
+  ])(
+    'starts a conversation call from an eligible Inworld $entry',
+    async ({ entry, recordingEnabled, recordQuery }) => {
       const openConversation = vi.fn().mockResolvedValue('linked-thread');
       const permission = Promise.withResolvers<object>();
       prepareCall.mockReturnValue({
@@ -274,6 +280,7 @@ describe('CallExperience picker', () => {
       renderExperience({
         customCharacters: [clonedCharacter],
         openConversation,
+        recordingEnabled,
         savedVoices: [{ ...savedVoice, provider: 'inworld' }],
       });
       const featuredCall = screen.getByRole('button', { name: 'Call Lily' });
@@ -298,13 +305,17 @@ describe('CallExperience picker', () => {
           screen.getByRole('button', { name: 'Call Inworld companion' }),
         );
       }
-      expect(prepareCall).toHaveBeenCalledOnce();
+      expect(prepareCall).toHaveBeenCalledExactlyOnceWith({
+        characterId: clonedCharacter.id,
+        model: ModelId.INWORLD_TTS,
+        view: 'chat',
+      });
       expect(openConversation).not.toHaveBeenCalled();
       expect(routerPush).not.toHaveBeenCalled();
       permission.resolve({});
       await waitFor(() =>
         expect(routerPush).toHaveBeenCalledWith(
-          '/dashboard/call?conversation=linked-thread',
+          `/dashboard/call?conversation=linked-thread${recordQuery}`,
         ),
       );
       expect(openConversation).toHaveBeenCalledWith(
@@ -314,6 +325,41 @@ describe('CallExperience picker', () => {
       expect(connection.connect).not.toHaveBeenCalled();
     },
   );
+
+  it('reports a conversation call that cannot open its conversation', async () => {
+    const attempt = { fail: vi.fn() };
+    const discard = vi.fn();
+    prepareCall.mockReturnValue({
+      attempt,
+      discard,
+      handOff,
+      microphoneReady: Promise.resolve({}),
+    });
+    renderExperience({
+      customCharacters: [
+        {
+          ...own,
+          name: 'Inworld companion',
+          sessionConfig: {
+            ...own.sessionConfig,
+            model: ModelId.INWORLD_TTS,
+            audioReferenceId: savedVoice.id,
+          },
+        },
+      ],
+      openConversation: vi.fn().mockRejectedValue(new Error('down')),
+      savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+    });
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Call Inworld companion' }));
+
+    await waitFor(() => expect(discard).toHaveBeenCalledOnce());
+    expect(attempt.fail).toHaveBeenCalledExactlyOnceWith(
+      'conversation_unavailable',
+    );
+    expect(routerPush).not.toHaveBeenCalled();
+  });
 
   it('offers an upgrade instead of the creator to free users', () => {
     renderExperience({ customCharacters: [], isPaidUser: false });
@@ -553,7 +599,7 @@ describe('CallExperience creator', () => {
       name: 'Max',
       sessionConfig: {
         audioReferenceId: savedVoice.id,
-        model: ModelId.MISTRAL_TTS,
+        model: ModelId.INWORLD_TTS,
         voice: 'My voice',
       },
       voiceName: 'My voice',
@@ -763,7 +809,7 @@ describe('CallExperience creator', () => {
           sessionConfig: {
             ...own.sessionConfig,
             audioReferenceId: savedVoice.id,
-            model: ModelId.MISTRAL_TTS,
+            model: ModelId.INWORLD_TTS,
             voice: savedVoice.name,
           },
         },
