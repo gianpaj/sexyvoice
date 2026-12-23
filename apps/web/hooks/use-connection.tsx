@@ -46,6 +46,8 @@ interface TokenGeneratorData {
   microphoneStatus: MicrophoneStatus;
   microphoneTrack: MediaStreamTrack | null;
   pgState: PlaygroundState;
+  /** Records a capture error from any call path in the microphone status. */
+  reportMicrophoneError: (error: MicrophoneError) => void;
   shouldConnect: boolean;
   token: string;
   voice: string;
@@ -92,6 +94,10 @@ export const ConnectionProvider = ({
   const supabase = useSupabaseBrowser();
   const { pgState, helpers } = usePlaygroundState();
 
+  const reportMicrophoneError = (error: MicrophoneError) => {
+    if (error === 'denied') setMicrophoneStatus('blocked');
+  };
+
   const connect: ConnectFn = async () => {
     if (pendingConnection.current || microphone.current) {
       throw new Error('Call already in progress');
@@ -132,7 +138,7 @@ export const ConnectionProvider = ({
       const result = await microphoneReady;
       if (typeof result === 'string') {
         request.abort();
-        if (result === 'denied') setMicrophoneStatus('blocked');
+        reportMicrophoneError(result);
         attempt.fail(`mic_${result}`);
         return result;
       }
@@ -224,6 +230,7 @@ export const ConnectionProvider = ({
         microphoneStatus,
         microphoneTrack: connectionDetails.microphoneTrack,
         pgState,
+        reportMicrophoneError,
         shouldConnect: connectionDetails.shouldConnect,
         token: connectionDetails.token,
         voice: connectionDetails.voice,
