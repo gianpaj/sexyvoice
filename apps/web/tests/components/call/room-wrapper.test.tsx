@@ -347,7 +347,9 @@ describe('microphone pre-check', () => {
     vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValueOnce(
       capture.promise,
     );
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 402 }));
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ code: 'paid_scene' }, { status: 403 }),
+    );
     render(<TestCall />);
     await clickStart();
     expect(attempt.fail).not.toHaveBeenCalled();
@@ -355,7 +357,7 @@ describe('microphone pre-check', () => {
     const { stream, track } = mockCapture();
     await act(async () => capture.resolve(stream));
 
-    expect(attempt.fail).toHaveBeenNthCalledWith(1, 'http_402');
+    expect(attempt.fail).toHaveBeenNthCalledWith(1, 'http_403_paid_scene');
     expect(mocks.toastError).toHaveBeenCalledOnce();
     expect(track.stop).toHaveBeenCalledOnce();
     expect(mocks.roomProps?.connect).toBe(false);
@@ -857,13 +859,22 @@ describe('call attempt reporting', () => {
     expect(attempt.fail).toHaveBeenCalledExactlyOnceWith('mic_denied');
   });
 
-  it('reports a rejected token request by its status first', async () => {
+  it('reports a failed token request by its status first', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 500 }));
+    render(<TestCall />);
+    await clickStart();
+
+    expect(attempt.fail).toHaveBeenNthCalledWith(1, 'http_500');
+    expect(attempt.fail).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a refused token request by its status and code', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 402 }));
     render(<TestCall />);
     await clickStart();
 
-    expect(attempt.fail).toHaveBeenNthCalledWith(1, 'http_402');
+    expect(attempt.fail).toHaveBeenCalledExactlyOnceWith('http_402_credits');
   });
 
   it('reports the connection deadline and LiveKit connection errors', async () => {

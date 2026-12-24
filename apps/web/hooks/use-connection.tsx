@@ -25,18 +25,25 @@ import {
   isUsableMicrophone,
   type MicrophoneError,
 } from '@/lib/call-microphone';
+import {
+  CALL_REFUSAL_MESSAGE,
+  type CallBlock,
+  callRefusalReason,
+  isCallBlock,
+  readCallRefusal,
+} from '@/lib/call-refusal';
 import { getCallerTime } from '@/lib/caller-time';
 import { invalidateCredits } from '@/lib/credits-query';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import useSupabaseBrowser from '@/lib/supabase/client';
-import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
 import {
   type MicrophoneStatus,
   useMicrophonePermission,
 } from './use-microphone-permission';
 import { usePlaygroundState } from './use-playground-state';
 
-type ConnectFn = () => Promise<MicrophoneError | undefined>;
+/** Resolves with why the call could not start, or nothing once it starts. */
+type ConnectFn = () => Promise<MicrophoneError | CallBlock | undefined>;
 
 const TOKEN_REQUEST_TIMEOUT_MS = 30_000;
 
@@ -159,15 +166,14 @@ export const ConnectionProvider = ({
       const response = await (earlyToken ?? requestToken());
 
       if (!response.ok) {
-        attempt.fail(`http_${response.status}`);
-        if (response.status === 402) {
+        const refusal = await readCallRefusal(response);
+        attempt.fail(callRefusalReason(response.status, refusal));
+        if (refusal === 'credits') {
           invalidateCredits(queryClient).catch(() => undefined);
-          toast.error(
-            t('notEnoughCredits', { count: MINIMUM_CREDITS_FOR_CALL }),
-          );
-        } else if (response.status === 403) {
-          toast.error(t('freeUserCallLimitExceeded'));
         }
+        // The call screen explains a block next to the Call button.
+        if (isCallBlock(refusal)) return refusal;
+        if (refusal) toast.error(t(CALL_REFUSAL_MESSAGE[refusal]));
         throw new Error('Failed to fetch token');
       }
 
