@@ -28,7 +28,7 @@ export const VOICE_CLONING_MODELS: readonly string[] = [
   'inworld-tts-2',
 ];
 
-// Clone page languages Voxtral speaks. Each code is sent as its `language`.
+// Clone page languages routed to Voxtral, from the languages Mistral lists.
 // https://docs.mistral.ai/studio/audio/specs-and-limits/languages
 export const VOXTRAL_SUPPORTED_LOCALE_CODES = new Set([
   'ar',

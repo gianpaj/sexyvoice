@@ -351,8 +351,9 @@ The dashboard language dropdown and `POST /api/clone-voice` use
 `apps/web/lib/clone/constants.ts` for the same locale list and provider routing.
 The list contains 28 languages plus the explicit English Chatterbox option.
 The route sends the selected locale as Voxtral's `language`, which forces the
-spoken language. `voxtral-mini-tts-3-1` accepts it for every Voxtral locale;
-earlier Voxtral models reject the field. Mistral lists its
+spoken language. It omits `en`, the form's default, so Voxtral follows the text
+when the user leaves the language unchanged. `voxtral-mini-tts-3-1` accepts the
+field for every Voxtral locale; earlier Voxtral models reject it. Mistral lists its
 [supported languages](https://docs.mistral.ai/studio/audio/specs-and-limits/languages).
 Hebrew, Malay, and Swahili are not among them, so they use Chatterbox.
 

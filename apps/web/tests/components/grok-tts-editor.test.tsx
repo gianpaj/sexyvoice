@@ -1226,6 +1226,9 @@ describe('Voxtral TTSEditor', () => {
       screen.getByRole('button', { name: '[pause=long]' }),
     ).toBeInTheDocument();
     expect(
+      screen.queryByRole('button', { name: '[long-pause]' }),
+    ).not.toBeInTheDocument();
+    expect(
       screen.queryByRole('heading', {
         name: messages.generate.grok.wrappingEffectPlaceholder,
       }),
