@@ -9,42 +9,42 @@ the report omits refund transaction counts.
 
 ## Calls section
 
-`calls.ts` formats the Calls section. Daily lines compare yesterday with the
-average of the 14 days before it, shown on the `14d daily avg` line, so the
-report reads calls from yesterday back 15 days. An average that included
+`calls.ts` formats the Calls section. Arrows on daily lines compare yesterday
+with the daily average of the 14 days before it, so the report reads calls from
+yesterday back 15 days. An average that included
 yesterday would pull every change toward zero. The `7d vs prior 7d` line
 compares the last seven days with the seven before them, because one day of a
 few paid calls is noisy.
 
 Total minutes carry an arrow only for a change of 25% or more; `new` marks
 minutes on a zero baseline. Minutes drive AI cost and engagement, and counts
-mostly move with them. The `7d vs prior 7d`, `Free users` and `Paying users`
-lines also compare average call length, with `→` for a change under 10%. Counts,
-cost and the other average lengths show plain values.
+mostly move with them. Average call length carries an arrow from 10%, and AI
+cost from 25%. No arrow means the change is smaller. Counts show plain values.
 
 Calls split two ways, and both splits include every session status:
 
-- By user: `Free users` are calls with `call_sessions.free_call = true`, set
-  when the user had never paid at call start. Every other call is a paying
-  user's.
-- By experience: `Predefined characters` are calls whose `metadata.character_id`
-  names a character with `is_public = true`, whatever the voice. Every other
-  call is custom, including unsaved custom prompts with no character. Custom
-  calls split by voice: saved cloned voices (Inworld or Mistral), which
-  SexyCall records as the shared cloned-voice row in `call_sessions.voice_id`,
-  and built-in Grok or Inworld voices.
+- By user: `Free` counts calls with `call_sessions.free_call = true`, set
+  when the user had never paid at call start. Every other call is `Paid`. Each
+  line ends with yesterday's longest call.
+- By experience, on the `Characters` line: `predefined` counts calls whose
+  `metadata.character_id` names a character with `is_public = true`, whatever
+  the voice. Every other
+  call is `custom`, including unsaved custom prompts with no character. The
+  `cloned voice` figure counts custom calls on a saved voice (Inworld or
+  Mistral), which SexyCall records as the shared cloned-voice row in
+  `call_sessions.voice_id`.
 
-The completed-call line matches the admin dashboard: `status = 'completed'`
-and `duration_seconds > 10`, regardless of end reason. Short calls alone do not
-establish a failure.
-
-`New custom characters` counts private characters by `characters.created_at`.
+`created` counts private characters by `characters.created_at`, not calls.
 Predefined characters (`is_public = true`) are excluded; deleted characters
 are absent.
 
 `Feedback` counts post-call ratings from the `feedback` table by
-`created_at`: yesterday, then the 14 days ending yesterday. A rating the user
-changes later keeps its original day.
+`created_at`: yesterday, then the 14 days ending yesterday. The line appears
+only when yesterday had a rating. A rating the user changes later keeps its
+original day.
+
+`Inworld voices` appears only once the workspace holds 80% of its voice limit.
+A failed count goes to Sentry and leaves the line out.
 
 Call lines use `started_at` and exclude internal users. `AI usage (est.)` uses
 the cost windows in [Cost sources](#cost-sources), so its cost per minute is

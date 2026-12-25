@@ -23,7 +23,6 @@ function call(
     duration_seconds,
     free_call,
     started_at: startedAt,
-    status: 'completed',
     voice_id,
   };
 }
@@ -85,7 +84,6 @@ describe('formatCallsSection', () => {
     const lines = formatCallsSection({
       aiCost: { baseline: 14 * 0.12, yesterday: 0.66 },
       baselineDays: 14,
-      allTime: { avgSeconds: 159, count: 6957 },
       calls: [...priorCalls, ...yesterdayCalls],
       feedback: [
         // Before the 14-day window.
@@ -96,26 +94,20 @@ describe('formatCallsSection', () => {
         { created_at: '2026-09-11T09:00:00Z', rating: 'up' },
         { created_at: '2026-09-11T10:00:00Z', rating: 'down' },
       ],
-      inworldVoices: '25 / 3,000',
+      inworldVoiceCount: 25,
       newCharactersYesterday: 2,
       publicCharacterIds: new Set(['public-1']),
       today: TODAY,
     });
 
     expect(lines).toEqual([
-      '📞 Calls: 4 · 11m ↑450% · avg 2m 45s',
-      '  - 14d daily avg: 1.0 · 2m · avg 2m 0s',
+      '📞 Calls: 4 · 11m ↑450% · avg 2m 45s ↑38%',
       '  - 7d vs prior 7d: 10 · 23m ↑64% · avg 2m 18s ↑15%',
-      '  - Completed (>10s): 4',
-      '  - Free users: 2 · 5m ↑150% · avg 2m 30s ↑25%',
-      '  - Paying users: 2 · 6m new · avg 3m 0s new',
-      '  - Predefined characters: 2 · 5m ↑150% · avg 2m 30s',
-      '  - Custom, built-in voice: 1 · 5m new · avg 5m 0s',
-      '  - Custom, cloned voice: 1 · 1m new · avg 1m 0s',
+      '  - Free: 2 · 5m ↑150% · avg 2m 30s ↑25% · longest 3m 0s',
+      '  - Paid: 2 · 6m new · avg 3m 0s · longest 5m 0s',
+      '  - Characters: 2 predefined · 2 custom (1 cloned voice) · 2 created',
+      '  - AI usage (est.): $0.66 ↑450% · $0.060/min',
       '  - Feedback: 👍 2 · 👎 1 · 14d: 👍 3 · 👎 2',
-      '  - New custom characters: 2',
-      '  - AI usage (est.): $0.66 · $0.060/min · 14d avg $0.12/day',
-      '  - All-time: 6,957 calls (avg 2m 39s) · Inworld voices: 25 / 3,000',
     ]);
   });
 
@@ -123,7 +115,6 @@ describe('formatCallsSection', () => {
     const lines = formatCallsSection({
       aiCost: { baseline: 0, yesterday: 0 },
       baselineDays: 14,
-      allTime: { avgSeconds: 0, count: 0 },
       // An Inworld call on a built-in voice, with no saved clone.
       calls: [
         call('2026-09-11T12:00:00Z', 60, {
@@ -132,55 +123,71 @@ describe('formatCallsSection', () => {
         }),
       ],
       feedback: [],
-      inworldVoices: 'unavailable',
+      inworldVoiceCount: null,
       newCharactersYesterday: 0,
       publicCharacterIds: new Set(['public-1']),
       today: TODAY,
     });
 
     expect(lines).toContain(
-      '  - Custom, built-in voice: 1 · 1m new · avg 1m 0s',
+      '  - Characters: 0 predefined · 1 custom (0 cloned voice) · 0 created',
     );
-    expect(lines).toContain('  - Custom, cloned voice: 0 · 0m');
   });
 
-  it('marks a flat average call length on the user lines only', () => {
+  it('shows no arrow for a flat average call length', () => {
     const lines = formatCallsSection({
       aiCost: { baseline: 0, yesterday: 0 },
       baselineDays: 14,
-      allTime: { avgSeconds: 0, count: 0 },
       calls: [
         call('2026-09-10T12:00:00Z', 1300),
         call('2026-09-11T12:00:00Z', 1350),
       ],
       feedback: [],
-      inworldVoices: 'unavailable',
+      inworldVoiceCount: null,
       newCharactersYesterday: 0,
       publicCharacterIds: new Set(['public-1']),
       today: TODAY,
     });
 
-    expect(lines).toContain('  - Free users: 1 · 23m ↑1354% · avg 22m 30s →');
     expect(lines).toContain(
-      '  - Predefined characters: 1 · 23m ↑1354% · avg 22m 30s',
+      '  - Free: 1 · 23m ↑1354% · avg 22m 30s · longest 22m 30s',
     );
   });
 
-  it('omits average length and cost per minute when yesterday had no calls', () => {
+  it('omits average, longest call, cost per minute and feedback on a day without them', () => {
     const lines = formatCallsSection({
       aiCost: { baseline: 1.4, yesterday: 0 },
       baselineDays: 14,
-      allTime: { avgSeconds: 0, count: 0 },
       calls: [call('2026-09-05T12:00:00Z', 600)],
       feedback: [],
-      inworldVoices: 'unavailable',
+      inworldVoiceCount: null,
       newCharactersYesterday: 0,
       publicCharacterIds: new Set(['public-1']),
       today: TODAY,
     });
 
     expect(lines[0]).toBe('📞 Calls: 0 · 0m ↓100%');
-    expect(lines).toContain('  - Paying users: 0 · 0m');
-    expect(lines).toContain('  - AI usage (est.): $0.00 · 14d avg $0.10/day');
+    expect(lines).toContain('  - Paid: 0 · 0m');
+    expect(lines).toContain('  - AI usage (est.): $0.00 ↓100%');
+    expect(lines.join('\n')).not.toContain('Feedback');
+  });
+
+  it.each([
+    [null, false],
+    [2399, false],
+    [2400, true],
+  ])('with %s Inworld voices, warns: %s', (inworldVoiceCount, warns) => {
+    const lines = formatCallsSection({
+      aiCost: { baseline: 0, yesterday: 0 },
+      baselineDays: 14,
+      calls: [],
+      feedback: [],
+      inworldVoiceCount,
+      newCharactersYesterday: 0,
+      publicCharacterIds: new Set(),
+      today: TODAY,
+    });
+
+    expect(lines.includes('  - ⚠️ Inworld voices: 2,400 / 3,000')).toBe(warns);
   });
 });

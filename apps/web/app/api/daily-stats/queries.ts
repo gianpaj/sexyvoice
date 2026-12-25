@@ -46,11 +46,6 @@ export type DailyStatsCharacter = Pick<
   'created_at' | 'id'
 >;
 // `id` and `started_at` are not reported on; they carry the keyset cursor.
-export type DailyStatsCallSessionDuration = Pick<
-  Tables<'call_sessions'>,
-  'duration_seconds' | 'id' | 'started_at'
->;
-
 type DailyStatsSupabaseClient = SupabaseClient;
 
 export async function getInternalUserIds(
@@ -275,37 +270,10 @@ export function getCreditTransactionsInRange(
   });
 }
 
-export function getCallSessionDurationsBefore(
-  supabase: DailyStatsSupabaseClient,
-  end: Date,
-  excludeUserIds: readonly string[] = [],
-): Promise<DailyStatsCallSessionDuration[]> {
-  return fetchAllPages<DailyStatsCallSessionDuration>(
-    'started_at',
-    (cursor) => {
-      let query = supabase
-        .from('call_sessions')
-        .select('duration_seconds, id, started_at')
-        .lt('started_at', end.toISOString());
-      if (excludeUserIds.length > 0) {
-        query = query.notIn('user_id', excludeUserIds);
-      }
-      return applyPageCursor(query, cursor)
-        .order('started_at', { ascending: true })
-        .order('id', { ascending: true })
-        .limit(PAGE_SIZE)
-        .then(({ data, error }) => ({
-          data: (data as DailyStatsCallSessionDuration[] | null) ?? null,
-          error,
-        }));
-    },
-  );
-}
-
 // The call agent (gianpaj/sexycall, `CallSessionStore`) stores the character
 // in `metadata`; `call_sessions` has no character column. Null for calls with
 // an unsaved custom prompt. If the agent stops writing the key, every call
-// counts as custom and `Predefined characters` drops to zero without an error.
+// counts as custom and the predefined count drops to zero without an error.
 export type DailyStatsCallSession = Pick<
   Tables<'call_sessions'>,
   | 'id'
