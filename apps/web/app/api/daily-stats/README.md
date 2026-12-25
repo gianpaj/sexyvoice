@@ -16,10 +16,11 @@ yesterday would pull every change toward zero. The `7d vs prior 7d` line
 compares the last seven days with the seven before them, because one day of a
 few paid calls is noisy.
 
-Total minutes carry an arrow only for a change of 25% or more; `new` marks
-minutes on a zero baseline. Minutes drive AI cost and engagement, and counts
-mostly move with them. Average call length carries an arrow from 10%, and AI
-cost from 25%. No arrow means the change is smaller. Counts show plain values.
+Total minutes and AI cost carry an arrow only for a change of 25% or more, and
+average call length from 10%. `new` marks minutes or cost on a zero baseline;
+with no baseline calls, the average shows no arrow. Otherwise, no arrow means a
+smaller change. Counts show plain values, because minutes drive AI cost and
+engagement, and counts mostly move with them.
 
 Calls split two ways, and both splits include every session status:
 

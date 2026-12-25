@@ -159,7 +159,8 @@ describe('formatCallsSection', () => {
       aiCost: { baseline: 1.4, yesterday: 0 },
       baselineDays: 14,
       calls: [call('2026-09-05T12:00:00Z', 600)],
-      feedback: [],
+      // Rated in the 14-day window, but not yesterday.
+      feedback: [{ created_at: '2026-09-10T12:00:00Z', rating: 'up' }],
       inworldVoiceCount: null,
       newCharactersYesterday: 0,
       publicCharacterIds: new Set(['public-1']),
@@ -188,6 +189,8 @@ describe('formatCallsSection', () => {
       today: TODAY,
     });
 
-    expect(lines.includes('  - ⚠️ Inworld voices: 2,400 / 3,000')).toBe(warns);
+    expect(lines.find((line) => line.includes('Inworld voices'))).toBe(
+      warns ? '  - ⚠️ Inworld voices: 2,400 / 3,000' : undefined,
+    );
   });
 });
