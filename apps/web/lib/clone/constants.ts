@@ -28,16 +28,17 @@ export const VOICE_CLONING_MODELS: readonly string[] = [
   'inworld-tts-2',
 ];
 
-// Confirmed TTS languages; Mistral does not enumerate its full 35-language set.
+// Clone page languages Voxtral speaks. Each code is sent as its `language`.
 // https://docs.mistral.ai/studio/audio/specs-and-limits/languages
-// Greek is also confirmed at https://mistral.ai/news/voxtral-3/
 export const VOXTRAL_SUPPORTED_LOCALE_CODES = new Set([
   'ar',
   'ca',
+  'da',
   'de',
   'el',
   'en',
   'es',
+  'fi',
   'fr',
   'hi',
   'hu',
@@ -50,6 +51,7 @@ export const VOXTRAL_SUPPORTED_LOCALE_CODES = new Set([
   'pt',
   'ro',
   'ru',
+  'sv',
   'tr',
   'uk',
   'vi',

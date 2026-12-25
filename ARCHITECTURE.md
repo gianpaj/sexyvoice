@@ -342,10 +342,10 @@ the same workspace.
 
 ### Locale Routing
 
-| Locale group            | Locales                                                                                                                            | Model                                 | Provider  |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------- |
-| Voxtral                 | `ar`, `ca`, `de`, `el`, `en`, `es`, `fr`, `hi`, `hu`, `it`, `ja`, `ko`, `nl`, `no`, `pl`, `pt`, `ro`, `ru`, `tr`, `uk`, `vi`, `zh` | `voxtral-mini-tts-3-1`                | Mistral   |
-| Chatterbox Multilingual | `da`, `en-multi`, `fi`, `he`, `ms`, `sv`, `sw`                                                                                     | `resemble-ai/chatterbox-multilingual` | Replicate |
+| Locale group            | Locales                                                                                                                                              | Model                                 | Provider  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------- |
+| Voxtral                 | `ar`, `ca`, `da`, `de`, `el`, `en`, `es`, `fi`, `fr`, `hi`, `hu`, `it`, `ja`, `ko`, `nl`, `no`, `pl`, `pt`, `ro`, `ru`, `sv`, `tr`, `uk`, `vi`, `zh` | `voxtral-mini-tts-3-1`                | Mistral   |
+| Chatterbox Multilingual | `en-multi`, `he`, `ms`, `sw`                                                                                                                         | `resemble-ai/chatterbox-multilingual` | Replicate |
 
 The dashboard language dropdown and `POST /api/clone-voice` use
 `apps/web/lib/clone/constants.ts` for the same locale list and provider routing.
@@ -354,8 +354,7 @@ The route sends the selected locale as Voxtral's `language`, which forces the
 spoken language. `voxtral-mini-tts-3-1` accepts it for every Voxtral locale;
 earlier Voxtral models reject the field. Mistral lists its
 [supported languages](https://docs.mistral.ai/studio/audio/specs-and-limits/languages).
-Hebrew, Malay, and Swahili are not among them. Danish, Finnish, and Swedish are,
-but use Chatterbox.
+Hebrew, Malay, and Swahili are not among them, so they use Chatterbox.
 
 Voxtral accepts 1,000 text characters for free users and 4,000 for paid users;
 Chatterbox accepts 300. Reference audio must be at least 10 seconds for every
