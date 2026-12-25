@@ -4,22 +4,18 @@ export const VOXTRAL_EMOTIONS = [
   'angry',
   'anxious',
   'apologetic',
-  'appreciative',
   'assertive',
   'bored',
   'calm',
   'confident',
   'confused',
-  'critical',
   'curious',
   'determined',
   'disappointed',
   'disgusted',
   'excited',
   'frustrated',
-  'grateful',
   'happy',
-  'hopeful',
   'playful',
   'proud',
   'reflective',
@@ -32,7 +28,6 @@ export const VOXTRAL_EMOTIONS = [
   'tense',
   'tired',
   'urgent',
-  'warm',
   'wistful',
 ] as const;
 
@@ -43,6 +38,8 @@ const VOXTRAL_PACES = [
   'fast',
   'very-fast',
 ] as const;
+
+const VOXTRAL_PAUSES = ['[pause]', '[pause=long]'] as const;
 
 const VOXTRAL_DISFLUENCIES = [
   'um',
@@ -69,6 +66,10 @@ export const VOXTRAL_TAG_GROUPS = [
   {
     labelKey: 'pace',
     tags: VOXTRAL_PACES.map((pace) => `[pace=${pace}]` as const),
+  },
+  {
+    labelKey: 'pauses',
+    tags: VOXTRAL_PAUSES,
   },
   {
     labelKey: 'vocalSounds',
