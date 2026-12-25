@@ -45,7 +45,7 @@ export type DailyStatsCharacter = Pick<
   Tables<'characters'>,
   'created_at' | 'id'
 >;
-// `id` and `started_at` are not reported on; they carry the keyset cursor.
+
 type DailyStatsSupabaseClient = SupabaseClient;
 
 export async function getInternalUserIds(
