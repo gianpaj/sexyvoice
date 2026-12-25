@@ -401,6 +401,15 @@ We welcome contributions!
 - Submit pull requests
 - Review [Deployment and release checks](./docs/devops.md) when changing environment variables, infrastructure, or deployment configuration
 
+### Changelog entries
+
+For any PR with user-facing impact, run `pnpm changeset` and commit the
+generated `.changeset/*.md` file. Write the entry in the `Added` / `Changed` /
+`Fixed` and feature-area format used by `Changelog.md`; the release process
+consumes pending changesets, updates `Changelog.md`, and regenerates the
+dashboard changelog data. See [Changelog format](./docs/changelog-format.md)
+for the exact contributor and release workflow.
+
 <!-- - Follow the code of conduct -->
 
 ### Setup

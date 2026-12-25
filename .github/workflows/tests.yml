@@ -77,6 +77,8 @@ jobs:
           pnpm --filter @sexyvoice/web build:content
           pnpm --filter @sexyvoice/web --filter @sexyvoice/docs exec biome ci
           pnpm --filter @sexyvoice/voice-agent-experiment exec biome ci src tests
+      - name: Validate changesets
+        run: pnpm changesets:validate
 
       - name: Start Redis
         uses: supercharge/redis-github-action@bc274cb7238cd63a45029db04ee48c07a72609fd # 1.8.1
