@@ -70,7 +70,7 @@ The repository has three main workspaces:
 | Dashboard and API TTS    | `gpro38`                                   | `gemini-3.8-flash-tts`                                              | WAV; no provider-model fallback                                 |
 | Dashboard and API TTS    | `xai`                                      | xAI TTS API                                                         | Supports MP3/WAV and a `0.7`–`1.5` speed setting                |
 | Dashboard and API TTS    | `orpheus`                                  | Replicate Orpheus                                                   | External API aliases supported Orpheus model paths to `orpheus` |
-| Voice cloning            | Locale-dependent                           | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual | See the cloning locale table below                              |
+| Voice cloning            | Locale-dependent                           | Mistral `voxtral-mini-tts-3-1` or Replicate Chatterbox Multilingual | See the cloning locale table below                              |
 | Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts` | Grok realtime, or STT + LLM + Inworld TTS                           | Built-in voices use Grok and saved voices use Inworld           |
 | Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`          | xAI Batch API (JSON-schema prompt)                                  | Webhook enqueues analysis for the scheduled batch drain         |
 
@@ -344,18 +344,18 @@ the same workspace.
 
 | Locale group            | Locales                                                                                                                            | Model                                 | Provider  |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------- |
-| Voxtral                 | `ar`, `ca`, `de`, `el`, `en`, `es`, `fr`, `hi`, `hu`, `it`, `ja`, `ko`, `nl`, `no`, `pl`, `pt`, `ro`, `ru`, `tr`, `uk`, `vi`, `zh` | `voxtral-mini-tts-3-0`                | Mistral   |
+| Voxtral                 | `ar`, `ca`, `de`, `el`, `en`, `es`, `fr`, `hi`, `hu`, `it`, `ja`, `ko`, `nl`, `no`, `pl`, `pt`, `ro`, `ru`, `tr`, `uk`, `vi`, `zh` | `voxtral-mini-tts-3-1`                | Mistral   |
 | Chatterbox Multilingual | `da`, `en-multi`, `fi`, `he`, `ms`, `sv`, `sw`                                                                                     | `resemble-ai/chatterbox-multilingual` | Replicate |
 
 The dashboard language dropdown and `POST /api/clone-voice` use
 `apps/web/lib/clone/constants.ts` for the same locale list and provider routing.
 The list contains 28 languages plus the explicit English Chatterbox option.
-Mistral confirms 21 languages in its
-[TTS preset table](https://docs.mistral.ai/studio/audio/specs-and-limits/languages)
-and Greek in its [launch article](https://mistral.ai/news/voxtral-3/).
-Its claimed 35-language coverage is not fully enumerated. Danish, Finnish,
-Hebrew, Malay, Swedish, and Swahili stay on Chatterbox pending confirmation;
-this routing does not establish that Mistral cannot speak them.
+The route sends the selected locale as Voxtral's `language`, which forces the
+spoken language. `voxtral-mini-tts-3-1` accepts it for every Voxtral locale;
+earlier Voxtral models reject the field. Mistral lists its
+[supported languages](https://docs.mistral.ai/studio/audio/specs-and-limits/languages).
+Hebrew, Malay, and Swahili are not among them. Danish, Finnish, and Swedish are,
+but use Chatterbox.
 
 Voxtral accepts 1,000 text characters for free users and 4,000 for paid users;
 Chatterbox accepts 300. Reference audio must be at least 10 seconds for every
@@ -384,9 +384,9 @@ live in `apps/web/lib/fetch-with-retry.ts`; they do not impose a caller deadline
 `apps/web/components/tts-editor.tsx` shares the Tiptap editor between Grok speech
 and Voxtral cloning. The provider selects its tag catalog, autocomplete, and
 unsupported-tag highlighting. Grok supports instant tags and paired wrappers;
-Voxtral supports 34 emotion tags, pace tags, and the documented vocal sounds in
-`apps/web/lib/voxtral-tags.ts`. Voxtral tags apply to the following text without
-a closing tag. The clone form uses a textarea for Chatterbox locales.
+Voxtral supports 29 emotion tags, pace tags, pause tags, and the documented vocal
+sounds in `apps/web/lib/voxtral-tags.ts`. Emotion and pace tags apply to the
+following text without a closing tag. The clone form uses a textarea for Chatterbox locales.
 
 `apps/web/lib/tts-editor.ts` parses and serializes provider tags as plain text.
 Copying preserves tag syntax and line breaks; unknown tags remain literal text.

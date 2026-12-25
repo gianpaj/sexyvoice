@@ -23,6 +23,7 @@ export const VOICE_CLONING_MODELS: readonly string[] = [
   'resemble-ai/chatterbox',
   'voxtral-mini-tts-2603',
   'voxtral-mini-tts-3-0',
+  'voxtral-mini-tts-3-1',
   // Saved Inworld voices; no other path stores this model.
   'inworld-tts-2',
 ];
