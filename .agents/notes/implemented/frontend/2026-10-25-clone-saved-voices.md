@@ -71,8 +71,9 @@ deleting one. Concurrent saves can pass the count together and exceed the cap
 by one; that is acceptable for a soft limit.
 
 Inworld voices also count against the workspace's custom voice limit, 3,000 on
-Builder, shared by every user. The daily stats report shows the live count
-under Calls, from `GET /voices/v1/voices` filtered to `owned = "true"`.
+Builder, shared by every user. The daily stats report warns
+under Calls once the live count reaches 80% of the limit. The count comes from
+`GET /voices/v1/voices` filtered to `owned = "true"`.
 
 The Clone page microphone and call clone dialog share
 `components/audio/microphone-visualizer.tsx`. Its nine frequency bands react

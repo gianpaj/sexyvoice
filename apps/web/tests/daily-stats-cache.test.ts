@@ -26,7 +26,6 @@ const mocks = vi.hoisted(() => ({
     getAllCreditTransactions: vi.fn().mockResolvedValue([]),
     getAudioFilesInRange: vi.fn().mockResolvedValue([]),
     getCallFeedbackInRange: vi.fn().mockResolvedValue([]),
-    getCallSessionDurationsBefore: vi.fn().mockResolvedValue([]),
     getCallSessionsInRange: vi.fn().mockResolvedValue([]),
     getCharactersInRange: vi.fn().mockResolvedValue([]),
     getClonedAudioFilesInRange: vi.fn().mockResolvedValue([]),
@@ -116,8 +115,6 @@ function validCache() {
     audioTotalCountResult: emptyResult,
     audioYesterdayResult: emptyResult,
     callSessionsResult: emptyResult,
-    callSessionsAllTimeDurationResult: emptyResult,
-    callSessionsTotalCountResult: emptyResult,
     callFeedback14d: [],
     clonesResult: emptyResult,
     characters14dResult: emptyResult,
@@ -281,12 +278,10 @@ describe('GET /api/daily-stats cache', () => {
     expect(response.status).toBe(200);
     const report = await response.text();
     expect(report).toContain('$25.00 collected');
-    expect(report).toContain(
-      '  - AI usage (est.): $4.31 · 14d avg $0.00/day\n',
-    );
-    expect(report).toContain('  - Custom, cloned voice: 0 · 0m\n');
+    expect(report).toContain('  - AI usage (est.): $4.31 new\n');
     expect(report).not.toContain('Estimated usage cost:');
-    expect(report).toContain(' · Inworld voices: 1,234 / 3,000\n');
+    // Well below the limit, so no warning.
+    expect(report).not.toContain('Inworld voices:');
     // Inworld clones count under Cloned, not Top models.
     expect(report).toMatch(/Top models: (?!.*Inworld).*$/m);
     expect(mocks.queries.getCreditTransactionsInRange).not.toHaveBeenCalled();
@@ -368,10 +363,10 @@ describe('GET /api/daily-stats cache', () => {
       expect(response.status).toBe(200);
       const report = await response.text();
       expect(report).toContain('📞 Calls: 4 · 0m · avg 0s\n');
-      expect(report).toContain('  - Predefined characters: 1 · 0m · avg 0s\n');
-      expect(report).toContain('  - Custom, built-in voice: 1 · 0m · avg 0s\n');
       // The cloned call on the prior day stays out of yesterday's count.
-      expect(report).toContain('  - Custom, cloned voice: 2 · 0m · avg 0s\n');
+      expect(report).toContain(
+        '  - Characters: 1 predefined · 3 custom (2 cloned voice) · 0 created\n',
+      );
       expect(mocks.fetch).not.toHaveBeenCalled();
       if (!cached) {
         // Yesterday plus the 14 days before it.
@@ -414,7 +409,7 @@ describe('GET /api/daily-stats cache', () => {
       const response = await GET(request());
       assert(response);
       expect(response.status).toBe(200);
-      expect(await response.text()).toContain('  - New custom characters: 2\n');
+      expect(await response.text()).toContain(' · 2 created\n');
       if (cached) {
         expect(mocks.queries.getCharactersInRange).not.toHaveBeenCalled();
       } else {
