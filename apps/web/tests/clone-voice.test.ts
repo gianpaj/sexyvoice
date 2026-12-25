@@ -1660,6 +1660,23 @@ describe('Clone Voice API Route', () => {
       },
     );
 
+    it('lets Voxtral follow the text when the locale is the default English', async () => {
+      const response = await POST(
+        new Request('http://localhost/api/clone-voice', {
+          body: createFormDataWithAudio(
+            'Gracias por llamar',
+            createMockAudioFile(),
+            'en',
+          ),
+          method: 'POST',
+        }),
+      );
+      expect(response.status).toBe(200);
+      expect(mockMistralSpeechComplete).toHaveBeenCalledWith(
+        expect.objectContaining({ language: undefined }),
+      );
+    });
+
     it.each(['da', 'fi', 'he', 'ms', 'sv', 'sw', 'en-multi'])(
       'keeps %s on Chatterbox',
       async (locale) => {
