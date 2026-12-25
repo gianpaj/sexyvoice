@@ -78,6 +78,11 @@ jobs:
           pnpm --filter @sexyvoice/web --filter @sexyvoice/docs exec biome ci
           pnpm --filter @sexyvoice/voice-agent-experiment exec biome ci src tests
 
+      # The E2E build also type-checks the web app, but it skips PRs that only
+      # change unit tests, and the Vercel build leaves tests out.
+      - name: Type-check the web app
+        run: pnpm --filter @sexyvoice/web type-check
+
       - name: Start Redis
         uses: supercharge/redis-github-action@bc274cb7238cd63a45029db04ee48c07a72609fd # 1.8.1
         with:
