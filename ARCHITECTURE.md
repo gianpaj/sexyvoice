@@ -60,6 +60,8 @@ The repository has three main workspaces:
 - **Upstash Redis** caches dashboard TTS and cloned output and rate-limits
   external API keys.
 - **Stripe** manages subscriptions and one-time credit purchases.
+  Subscription credits are awarded by `invoice.payment_succeeded` for initial
+  payments and renewals. Subscription checkout completion only syncs Redis.
 - **Sentry**, **PostHog**, and **Axiom** provide error tracking, product
   analytics, and external API request logs.
 
@@ -938,8 +940,8 @@ metadata for paid sessions and a processing message for pending payments.
 
 Checkout grants top-up credits only when `payment_status` is `paid`. For delayed
 payments, `checkout.session.async_payment_succeeded` grants the credits and
-`checkout.session.async_payment_failed` grants nothing. Unpaid subscription
-checkouts sync Redis and wait for `invoice.payment_succeeded` to grant credits.
+`checkout.session.async_payment_failed` grants nothing. Subscription
+checkouts sync Redis; only `invoice.payment_succeeded` grants subscription credits.
 
 The `grant_purchased_credits` database function records the credit transaction
 and adds its credits in one transaction, so a failed balance update leaves no
