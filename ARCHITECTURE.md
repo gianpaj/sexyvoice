@@ -966,13 +966,14 @@ signup for comparison with the report.
    can lose that context.
 2. Group `generate-voice`, `clone-voice` and `call-completed` as alternatives.
    Break down this step by `product` to compare `tts`, `clone` and `calls`.
-   The browser counts a call when a connected room disconnects.
+   The browser counts a call when the call screen handles a disconnect.
+   Navigating away mid-call can skip this event.
    Skip this step to include people who buy before using a product.
 3. Use `checkout-started` for a created Stripe session and `payment-succeeded`
    for a paid top-up or subscription invoice. Filter out `renewal = true`
    for acquisition. Use `checkout_type` to separate top-ups and subscriptions.
    To study upgrades, add `upgrade-prompt-clicked` before checkout and group
-   by `placement`. Opening a crown tooltip fires `upgrade-prompt-shown`.
+   by `placement`. Opening a free user’s crown tooltip fires `upgrade-prompt-shown`.
 
 The dashboard identifies the anonymous browser with the Supabase user ID
 before loading the credit balance. Sign-out resets the browser identity.
