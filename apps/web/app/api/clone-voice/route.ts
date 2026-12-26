@@ -1797,7 +1797,7 @@ export async function POST(request: Request) {
     const errorObj = {
       errorData: error,
       locale,
-      textLength: text.length,
+      text,
     };
     captureException(error, {
       extra: errorObj,

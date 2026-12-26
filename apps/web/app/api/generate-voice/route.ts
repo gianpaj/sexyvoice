@@ -467,7 +467,7 @@ export async function POST(request: Request) {
       logger.info('Request aborted by client', {
         extra: {
           hash,
-          textLength: text.length,
+          text,
           voiceName: voiceObj.name,
         },
         user: {
@@ -574,6 +574,7 @@ export async function POST(request: Request) {
               responseId: genAIResponse?.responseId,
               styleVariant,
               textLength: text.length,
+              textPreview: text.slice(0, 500),
               voice: voiceName,
             },
             user: { email: user.email, id: user.id },
@@ -605,6 +606,7 @@ export async function POST(request: Request) {
               responseId: genAIResponse?.responseId,
               styleVariant,
               textLength: text.length,
+              textPreview: text.slice(0, 500),
               voice: voiceObj.name,
             },
             user: { email: user.email, id: user.id },
@@ -632,6 +634,7 @@ export async function POST(request: Request) {
               isNoAudioData,
               mimeType,
               model: modelUsed,
+              textPreview: text.slice(0, 200),
               voice: voiceObj.name,
             },
             user: { id: user.id },
@@ -699,7 +702,7 @@ export async function POST(request: Request) {
             codec: outputCodec,
             language: selectedLanguage || voiceObj.language,
             model: voiceObj.model,
-            textLength: text.length,
+            text,
             voice: voiceObj.name,
           },
           user: {
@@ -1025,7 +1028,7 @@ export async function POST(request: Request) {
     const errorObj = {
       errorData: error,
       ...(modelUsed ? { model: modelUsed } : {}),
-      textLength: text.length,
+      text,
       voice: voiceName,
     };
     captureException(error, {

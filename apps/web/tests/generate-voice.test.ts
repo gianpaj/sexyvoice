@@ -746,7 +746,7 @@ describe('Generate Voice API Route', () => {
         extra: {
           errorData: capturedError,
           model: expect.stringContaining('lucataco/orpheus'),
-          textLength: 11,
+          text: 'Hello world',
           voice: 'tara',
         },
         user: { email: 'test@example.com', id: 'test-user-id' },
@@ -884,7 +884,7 @@ describe('Generate Voice API Route', () => {
             codec: 'mp3',
             language: 'en',
             model: 'xai',
-            textLength: 11,
+            text: 'Hello world',
             voice: 'eve',
           },
           user: { email: 'test@example.com', id: 'test-user-id' },
@@ -998,7 +998,7 @@ describe('Generate Voice API Route', () => {
         extra: {
           errorData: uploadError,
           model: 'xai',
-          textLength: 11,
+          text: 'Hello world',
           voice: 'eve',
         },
         user: { email: 'test@example.com', id: 'test-user-id' },
