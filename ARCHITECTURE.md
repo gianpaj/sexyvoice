@@ -514,9 +514,17 @@ providing audio, and clears when the device or a replacement track recovers.
 Initial microphone publish failures show localized guidance and disconnect the
 room.
 
-The token route authorizes the character and selects the localized prompt
-or the base prompt when the translation is missing or blank. Custom characters
-and custom scenes require a paid account. LiveKit participant metadata carries
+The call page loads predefined character prompts with a session-scoped query for
+paid users so the creator can prefill a private copy. The page supplies only prompt
+metadata to free users. Public prompt rows retain the catalog's public-read RLS;
+the paid gate controls creator access, custom-character writes and calls.
+The token route independently loads the prompt. `characterPrompt` in
+`packages/voice-chat/src/history.ts` resolves the requested nonempty localized
+prompt, English, then the default for calls, text chat and the local JS worker.
+The creator uses the same resolver through `getPresetInstructions`. The token route
+places the result in LiveKit token metadata.
+Custom characters and custom scenes require a paid account.
+LiveKit participant metadata carries
 `character_name` separately from `instructions`. The token is signed and
 browser-readable. Its grants prevent participants from editing this metadata.
 
@@ -615,7 +623,13 @@ Paid users create, duplicate and edit characters in the creator: name, short
 description, personality (with starter examples) and voice. A name, a
 personality and an available voice are required to save, and characters are
 saved before they are called. "Make your own version" of a featured character
-copies its name, description and voice, never its prompt. Free users see the
+copies its name, description, voice and database instructions in the website
+locale, falling back to English and then the default prompt. Saving creates a
+private character. Saves and voice cloning use the selected call language,
+including for public-character copies, so the next call uses the saved edits.
+Editing and duplicating custom characters also prefill in the call language. If the optional
+public prompt lookup fails, Sentry records the error and the page loads without
+public-character prefills. Free users see the
 Create card as a link to the plans, and "Make your own version" disabled next
 to an `UpgradeCrown`. `callReadiness` in `lib/call-voices.ts` decides whether a
 character can call, for both the panel and a card's Call. Deleting a

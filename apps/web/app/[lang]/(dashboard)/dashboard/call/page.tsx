@@ -19,6 +19,7 @@ import { getE2ECallUser } from '@/lib/e2e-call-user';
 import {
   E2E_CALL_VOICES,
   E2E_CREDIT_TRANSACTIONS,
+  E2E_PUBLIC_CALL_CHARACTER_PROMPTS,
   E2E_PUBLIC_CALL_CHARACTERS,
   E2E_SAVED_CALL_VOICES,
 } from '@/lib/e2e-mocks';
@@ -29,6 +30,7 @@ import { getSavedCallVoices } from '@/lib/supabase/call-voices';
 import {
   getCallVoices,
   getCreditTransactionAmounts,
+  getPublicCallCharacterPrompts,
   getPublicCallCharacters,
   getUserCallCharacters,
   hasUserPaid,
@@ -102,11 +104,30 @@ export default async function Call(props: {
         // The chat view learns about a block from its token request.
         conversation === undefined ? readCallBlock(userId) : null,
       ]);
-  const userCharacters =
-    !e2e && isPaidUser ? await getUserCallCharacters(userId) : [];
+  const [userCharacters, publicCharacterPrompts] =
+    !e2e && isPaidUser
+      ? await Promise.all([
+          getUserCallCharacters(userId),
+          getPublicCallCharacterPrompts().catch((error) => {
+            captureException(error, {
+              tags: { area: 'call-character-prefill' },
+            });
+            return [];
+          }),
+        ])
+      : [[], e2e && isPaidUser ? E2E_PUBLIC_CALL_CHARACTER_PROMPTS : []];
+  const promptsByCharacter = new Map(
+    (publicCharacterPrompts ?? []).map(({ id, prompts }) => [id, prompts]),
+  );
 
   const defaultPresets = (publicCharacters ?? []).map((character) =>
-    mapCharacterToPreset(character as CharacterRow),
+    mapCharacterToPreset({
+      ...character,
+      prompts: {
+        ...character.prompts,
+        ...promptsByCharacter.get(character.id),
+      },
+    } as CharacterRow),
   );
   const initialCustomCharacters = (userCharacters ?? []).map((character) =>
     mapCharacterToPreset(character as CharacterRow),
