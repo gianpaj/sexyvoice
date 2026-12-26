@@ -30,7 +30,7 @@ export function UpgradeCrown({
       <Tooltip
         delayDuration={100}
         onOpenChange={(open) => {
-          if (open) trackUpgrade('crown', 'shown');
+          if (open && !paid) trackUpgrade('crown', 'shown');
         }}
       >
         <TooltipTrigger asChild>
@@ -38,7 +38,7 @@ export function UpgradeCrown({
             aria-label={tooltip}
             className="focus-visible:outline-ring inline-flex rounded-sm focus-visible:outline-2"
             href="/dashboard/credits"
-            onClick={() => trackUpgrade('crown', 'clicked')}
+            onClick={paid ? undefined : () => trackUpgrade('crown', 'clicked')}
           >
             <Crown
               aria-hidden="true"
