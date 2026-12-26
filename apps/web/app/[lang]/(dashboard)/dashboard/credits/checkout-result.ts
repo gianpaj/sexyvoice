@@ -1,3 +1,5 @@
+import { captureException } from '@sentry/nextjs';
+
 import { isE2E } from '@/lib/e2e-mode';
 import { stripe } from '@/lib/stripe/stripe-admin';
 
@@ -38,8 +40,15 @@ export async function getCheckoutResult(
     )
       return { status: 'error' };
     return session.payment_status === 'unpaid' ? { status: 'pending' } : null;
-  } catch {
-    // Invalid or unavailable sessions must not block access to the credits page.
+  } catch (error) {
+    // The session ID comes from the URL, so unknown IDs are expected.
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      error.code === 'resource_missing'
+    )
+      return null;
+    captureException(error, { tags: { section: 'stripe_checkout_return' } });
     return null;
   }
 }
