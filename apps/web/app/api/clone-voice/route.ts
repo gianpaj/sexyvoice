@@ -1147,6 +1147,15 @@ async function cachedCloneResponse({
     url,
     userId,
   });
+  after(async () => {
+    const posthog = PostHogClient();
+    posthog.capture({
+      distinctId: userId,
+      event: 'clone-voice',
+      properties: { product: 'clone', cached: true, credits_used: 0 },
+    });
+    await posthog.shutdown();
+  });
   return NextResponse.json(
     {
       audioFileId,
@@ -1300,7 +1309,7 @@ async function runBackgroundTasks(
       credits_used:
         audioFileData.baseCloneCredits +
         (audioFileData.referenceAudioEnhancementCredits ?? 0),
-      generatedAudioUrl: audioFileData.url,
+      product: 'clone',
       locale: audioFileData.locale,
       model: audioFileData.modelUsed,
       predictionId: audioFileData.requestId,
@@ -1313,8 +1322,7 @@ async function runBackgroundTasks(
       referenceAudioOriginalDurationSeconds:
         audioFileData.referenceAudioOriginalDurationSeconds ?? null,
       referenceAudioTrimmed: audioFileData.referenceAudioTrimmed,
-      text: audioFileData.text,
-      textPreview: audioFileData.text.slice(0, 100),
+      textLength: audioFileData.text.length,
       userHasPaid,
     },
   });

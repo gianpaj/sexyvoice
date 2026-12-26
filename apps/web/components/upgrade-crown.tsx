@@ -9,6 +9,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { Link } from '@/lib/i18n/navigation';
+import { trackUpgrade } from '@/lib/posthog-browser';
 import { cn } from '@/lib/utils';
 
 /**
@@ -26,12 +27,18 @@ export function UpgradeCrown({
 }) {
   return (
     <TooltipProvider>
-      <Tooltip delayDuration={100}>
+      <Tooltip
+        delayDuration={100}
+        onOpenChange={(open) => {
+          if (open && !paid) trackUpgrade('crown', 'shown');
+        }}
+      >
         <TooltipTrigger asChild>
           <Link
             aria-label={tooltip}
             className="focus-visible:outline-ring inline-flex rounded-sm focus-visible:outline-2"
             href="/dashboard/credits"
+            onClick={paid ? undefined : () => trackUpgrade('crown', 'clicked')}
           >
             <Crown
               aria-hidden="true"

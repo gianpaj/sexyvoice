@@ -3,6 +3,7 @@
 import { captureException, captureMessage } from '@sentry/nextjs';
 import Stripe from 'stripe';
 
+import { captureConversion } from '@/lib/conversion-events';
 import { isE2E } from '@/lib/e2e-mode';
 import {
   AccountBillingError,
@@ -315,6 +316,17 @@ export async function createCheckoutSession(
         { idempotencyKey: billingOperation.token },
       );
     checkoutRequestCompleted = true;
+    captureConversion(
+      'checkout-started',
+      claims.sub,
+      checkoutSession.id,
+      new Date(checkoutSession.created * 1000),
+      {
+        checkout_type:
+          checkoutType === 'subscription' ? 'subscription' : 'topup',
+        package_id: packageId,
+      },
+    );
 
     return {
       client_secret: checkoutSession.client_secret,

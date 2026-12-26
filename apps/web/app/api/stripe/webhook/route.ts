@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 
 import type { TopupCheckoutMetadata } from '@/app/[lang]/actions/stripe';
+import { captureConversion } from '@/lib/conversion-events';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { type CustomerData, setCustomerData } from '@/lib/redis/queries';
 import { getSubscriptionPackages } from '@/lib/stripe/pricing';
@@ -75,11 +76,18 @@ async function processEvent(event: Stripe.Event) {
       await handleCheckoutSessionCompleted(
         event.data.object as Stripe.Checkout.Session,
       );
+      trackTopup(event.data.object, event.created);
+      break;
+    case 'checkout.session.async_payment_succeeded':
+      trackTopup(event.data.object, event.created);
       break;
 
     // Subscription recurring payments - this is where credits are awarded for renewals
     case 'invoice.payment_succeeded': {
-      await handleInvoicePaymentSucceeded(event.data.object as Stripe.Invoice);
+      await handleInvoicePaymentSucceeded(
+        event.data.object as Stripe.Invoice,
+        event.created,
+      );
       break;
     }
 
@@ -163,6 +171,32 @@ async function getUserIdForPaidEvent(customerId: string) {
     throw new Error(`User not found with stripe_id: "${customerId}"`);
   }
   return userId;
+}
+
+function trackTopup(session: Stripe.Checkout.Session, created: number) {
+  const paymentId = resolvePaymentIntentId(session.payment_intent);
+  if (
+    session.mode !== 'payment' ||
+    session.payment_status !== 'paid' ||
+    session.metadata?.type !== 'topup' ||
+    !session.metadata.userId ||
+    !session.metadata.credits ||
+    !session.metadata.dollarAmount ||
+    !paymentId ||
+    !session.amount_total
+  )
+    return;
+  captureConversion(
+    'payment-succeeded',
+    session.metadata.userId,
+    paymentId,
+    new Date(created * 1000),
+    {
+      checkout_type: 'topup',
+      amount: session.amount_total / 100,
+      currency: session.currency,
+    },
+  );
 }
 
 // Handles completed Stripe checkout sessions for both one-time credit purchases and subscription checkouts
@@ -312,7 +346,10 @@ async function handleCheckoutSessionCompleted(
 }
 
 // Handles successful invoice payments (recurring subscription payments)
-async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
+async function handleInvoicePaymentSucceeded(
+  invoice: Stripe.Invoice,
+  created: number,
+) {
   // Only process subscription invoices, not one-time invoices
   if (!invoice.subscription || invoice.billing_reason === 'manual') {
     console.log(
@@ -387,6 +424,20 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
     dollarAmount,
   );
 
+  // The initial invoice also produces a checkout event. Track subscriptions here only.
+  if (invoice.amount_paid > 0)
+    captureConversion(
+      'payment-succeeded',
+      userId,
+      paymentIntentId,
+      new Date(created * 1000),
+      {
+        checkout_type: 'subscription',
+        renewal: !isInitialSubscriptionInvoice,
+        amount: invoice.amount_paid / 100,
+        currency: invoice.currency,
+      },
+    );
   console.log(
     `[STRIPE HOOK] Recurring subscription credits added: ${credits} to user: ${userId}`,
   );

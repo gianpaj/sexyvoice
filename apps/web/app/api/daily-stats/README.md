@@ -77,10 +77,18 @@ Audio files stack TTS and cloned voice. `charts.ts` builds the per-day rows.
 The signup conversion chart groups users by UTC signup day. Each user counts
 once if their first recorded subscription payment or one-time purchase falls
 within seven days of signup. The window uses the credit transaction's creation
-time. Later refunds or chargebacks leave the conversion counted. Profiles and
-payments come from the same 30-day chart range. The chart omits the newest
-seven signup days until their windows close. The moving average divides total
-conversions by total signups across seven complete signup days.
+time. Later refunds or chargebacks leave the conversion counted. The chart omits
+the newest seven signup days. Each rolling rate divides all first payers by all
+signups over the trailing 7 or 28 mature UTC signup days. An empty denominator
+shows a dash. The query reads 27 extra days of profiles and transactions so
+both lines cover every displayed cohort.
+
+The product table covers the latest 28 mature signup days. It counts audio
+files by model and completed calls over 10 seconds by start time. Activity
+must occur at or after signup and before the first payment or the seven-day
+deadline, whichever comes first. Each signup belongs to one row. Repeated use
+of one product stays in that product's row. The total payer count divided by
+the total signup count matches the last point on the 28-day line.
 
 Telegram passes signed init data in the page's URL fragment. The page sends it
 to `charts/route.ts` as `Authorization: tma <init data>`.

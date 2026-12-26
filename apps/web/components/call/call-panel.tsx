@@ -49,6 +49,7 @@ import {
 } from '@/lib/characters';
 import { getTranslatedLanguages } from '@/lib/i18n/get-translated-languages';
 import { Link } from '@/lib/i18n/navigation';
+import { trackUpgrade } from '@/lib/posthog-browser';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
 import { cn } from '@/lib/utils';
 import { UpgradeCrown } from '../upgrade-crown';
@@ -152,7 +153,11 @@ export function CallPanel({
   let primaryAction: ReactNode;
   if (callBlock) {
     primaryAction = (
-      <Link className={primaryButton} href="/dashboard/credits">
+      <Link
+        className={primaryButton}
+        href="/dashboard/credits"
+        onClick={() => trackUpgrade('call_block', 'clicked')}
+      >
         <Coins aria-hidden="true" className="size-[18px]" />
         {tCredits('topupButton')}
       </Link>
