@@ -153,6 +153,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 
 function renderExperience({
   callBlock = null,
+  voices = callVoices,
   customCharacters = [own],
   isPaidUser = true,
   openConversation,
@@ -167,6 +168,7 @@ function renderExperience({
   recordingEnabled?: boolean;
   savedVoices?: SavedCallVoice[];
   returnFromClone?: { voiceId: string | null } | null;
+  voices?: DBVoice[];
 } = {}) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
@@ -177,7 +179,7 @@ function renderExperience({
       >
         <CallExperience
           callBlock={callBlock}
-          callVoices={callVoices}
+          callVoices={voices}
           isPaidUser={isPaidUser}
           openConversation={openConversation}
           recordingEnabled={recordingEnabled}
@@ -810,6 +812,50 @@ describe('CallExperience panel', () => {
 });
 
 describe('CallExperience creator', () => {
+  const inworldAra: DBVoice = {
+    ...callVoices[0],
+    id: 'voice-inworld-ara',
+    model: 'inworld',
+    name: 'default-g16raugwkppmeeuex7qjla__sexyvoice_ara',
+    sort_order: 5,
+  };
+  const voiceRadios = (creator: HTMLElement) =>
+    within(creator)
+      .getAllByRole('radio')
+      .map((radio) => radio.getAttribute('value'));
+
+  it('starts a remix on the Inworld voice with the same name', async () => {
+    const user = userEvent.setup();
+    renderExperience({ voices: [...callVoices, inworldAra] });
+
+    await user.click(screen.getByRole('button', { name: 'Open Lily' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Make your own version' }),
+    );
+
+    const creator = await screen.findByTestId('character-creator');
+    expect(voiceRadios(creator)).toEqual([savedVoice.id, inworldAra.id]);
+    expect(within(creator).getByRole('radio', { name: /^Ara/ })).toBeChecked();
+  });
+
+  it("keeps an edited character's Grok voice beside Inworld ones", async () => {
+    const user = userEvent.setup();
+    renderExperience({ voices: [...callVoices, inworldAra] });
+
+    await user.click(
+      screen.getByRole('button', { name: 'More options for Marco' }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+
+    const creator = await screen.findByTestId('character-creator');
+    expect(voiceRadios(creator)).toEqual([
+      savedVoice.id,
+      'voice-Rex',
+      inworldAra.id,
+    ]);
+    expect(within(creator).getByRole('radio', { name: /^Rex/ })).toBeChecked();
+  });
+
   it('shows what is missing, then saves a new character and opens it', async () => {
     const user = userEvent.setup();
     renderExperience({ customCharacters: [] });
