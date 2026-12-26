@@ -947,6 +947,26 @@ row behind to block the retry. It grants nothing for a payment intent
 (`credit_transactions.reference_id`) that is already recorded, so a retried
 event cannot grant twice.
 
+### Crisp support relay
+
+`POST /api/internal/crisp/webhook` forwards Crisp visitor messages to the Grok
+Bot support automation. The proxy skips `/api/`, so the request gets no
+session check or locale redirect. A request with `X-Crisp-Signature` (a Plugin
+Hook) must carry an HMAC-SHA256 of `[timestamp;body]` signed with
+`CRISP_WEBHOOK_SECRET`. Otherwise (a Website Hook, which Crisp does not sign)
+`?token=` must match `CRISP_WEBHOOK_TOKEN`. Both comparisons are constant-time.
+The route returns 401 for failed authentication, 500 when the matching secret
+or the Grok Bot settings are missing, and 403 when `CRISP_WEBSITE_ID` is set
+and the payload names another website.
+
+Only `message:send` events from the visitor (`data.from === "user"`) are
+forwarded; other authenticated events get 200 and are dropped. Crisp expects a
+2xx within about two seconds, so the route answers at once and posts the
+untouched body to `GROK_BOT_CRISP_WEBHOOK_URL` (HTTPS only) in `after()`, with
+`Authorization: Bearer <GROK_BOT_CRISP_WEBHOOK_SECRET>` and a 10-second
+timeout. `after()` does not retry, so a failed forward is reported to Sentry
+and the message is not redelivered.
+
 ### Credit purchase information
 
 Paid credit validity and subscription renewal terms are defined in

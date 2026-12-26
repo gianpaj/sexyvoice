@@ -169,6 +169,39 @@ Configure a Resend sending key as `RESEND_API_KEY` and a sender on a
 After deployment, submit a test report. Check that the email arrives with the
 same reference shown on the page and that Reply addresses the reporter.
 
+### Crisp support relay
+
+`POST /api/internal/crisp/webhook` relays Crisp visitor messages to Grok Bot.
+See [the architecture notes](../ARCHITECTURE.md#crisp-support-relay) for its
+behavior. Set these in the web Vercel project for Production:
+
+- `GROK_BOT_CRISP_WEBHOOK_URL`: the Grok Bot automation webhook URL. It must
+  use HTTPS; any other value makes the route return 500.
+- `GROK_BOT_CRISP_WEBHOOK_SECRET`: sent as `Authorization: Bearer <secret>`.
+- `CRISP_WEBHOOK_SECRET`: the Crisp plugin's signing secret, for Plugin Hooks.
+- `CRISP_WEBHOOK_TOKEN`: a random value (`openssl rand -hex 32`), for Website
+  Hooks, which Crisp does not sign.
+- `CRISP_WEBSITE_ID`: optional; rejects events from any other Crisp website.
+
+Set at least one of `CRISP_WEBHOOK_SECRET` and `CRISP_WEBHOOK_TOKEN`; without
+either the route returns 500. Configure the hook in Crisp:
+
+- Website Hook: **Settings > Website Settings > Advanced configuration > Web
+  Hooks**, URL
+  `https://sexyvoice.ai/api/internal/crisp/webhook?token=<CRISP_WEBHOOK_TOKEN>`,
+  event `message:send`.
+- Plugin Hook: in the Crisp Marketplace plugin, set the same URL without
+  `?token=` and subscribe to `message:send`.
+
+Prefer the signed Plugin Hook. A Website Hook's token sits in the URL, so
+anything that logs full request URLs stores it; rotate `CRISP_WEBHOOK_TOKEN` if
+it is exposed.
+
+Use `sexyvoice.ai`, not `www.sexyvoice.ai`: the `www` host answers with a 308
+redirect, which Crisp counts as a failed delivery. After deployment, send a message from the chat
+widget and check that Grok Bot receives it, and that an operator reply does
+not reach it.
+
 ### Redis and Cloudflare R2
 
 - `KV_REST_API_URL`
