@@ -2,8 +2,14 @@
 
 set -euo pipefail
 
-VERSION=2026.9.27
-TAG=2026-09-27
+latest_header=$(awk '/^## \[/ { print; exit }' Changelog.md)
+if [[ ! $latest_header =~ ^##\ \[([^]]+)\]\ -\ ([0-9]{4}-[0-9]{2}-[0-9]{2})$ ]]; then
+  echo "Could not find a release header like '## [version] - YYYY-MM-DD' in Changelog.md" >&2
+  exit 1
+fi
+
+VERSION="${BASH_REMATCH[1]}"
+TAG="${BASH_REMATCH[2]}"
 
 test "$(node -p "require('./apps/web/package.json').version")" = "$VERSION"
 

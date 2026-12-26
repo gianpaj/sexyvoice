@@ -77,6 +77,8 @@ jobs:
           pnpm --filter @sexyvoice/web build:content
           pnpm --filter @sexyvoice/web --filter @sexyvoice/docs exec biome ci
           pnpm --filter @sexyvoice/voice-agent-experiment exec biome ci src tests
+      - name: Validate changesets
+        run: pnpm changesets:validate
 
       # The E2E build also type-checks the web app, but it skips PRs that only
       # change unit tests, and the Vercel build leaves tests out.
