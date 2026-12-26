@@ -440,7 +440,7 @@ describe('Clone Voice API Route', () => {
       const formData = createFormDataWithAudio(
         longText,
         createMockAudioFile(),
-        'da',
+        'he',
       );
 
       const request = new Request('http://localhost/api/clone-voice', {
@@ -466,7 +466,7 @@ describe('Clone Voice API Route', () => {
       const formData = createFormDataWithAudio(
         longText,
         createMockAudioFile(),
-        'da',
+        'he',
       );
 
       const request = new Request('http://localhost/api/clone-voice', {
@@ -490,7 +490,7 @@ describe('Clone Voice API Route', () => {
       const formData = createFormDataWithAudio(
         validText,
         createMockAudioFile(),
-        'da',
+        'he',
       );
 
       const request = new Request('http://localhost/api/clone-voice', {
@@ -1195,7 +1195,7 @@ describe('Clone Voice API Route', () => {
       const formData = createFormDataWithAudio(
         'Hello world',
         createMockAudioFile('long-reference.wav'),
-        'da',
+        'he',
         true,
       );
 
@@ -1246,7 +1246,7 @@ describe('Clone Voice API Route', () => {
           'audio/wav',
           44 + 30 * 44_100 * 2,
         ),
-        'da',
+        'he',
       );
 
       const request = new Request('http://localhost/api/clone-voice', {
@@ -1617,7 +1617,9 @@ describe('Clone Voice API Route', () => {
 
     it.each([
       'ca',
+      'da',
       'el',
+      'fi',
       'hu',
       'ja',
       'ko',
@@ -1625,6 +1627,7 @@ describe('Clone Voice API Route', () => {
       'pl',
       'ro',
       'ru',
+      'sv',
       'tr',
       'uk',
       'vi',
@@ -1678,7 +1681,7 @@ describe('Clone Voice API Route', () => {
       );
     });
 
-    it.each(['da', 'fi', 'he', 'ms', 'sv', 'sw', 'en-multi'])(
+    it.each(['he', 'ms', 'sw', 'en-multi'])(
       'keeps %s on Chatterbox',
       async (locale) => {
         const form = createFormDataWithAudio(
@@ -1708,9 +1711,9 @@ describe('Clone Voice API Route', () => {
 
     it('should optionally enhance reference audio before cloning with Replicate fallback locales', async () => {
       const formData = createFormDataWithAudio(
-        'Hej verden',
+        'Hello world',
         createMockAudioFile('audio1.wav'),
-        'da',
+        'he',
         true,
       );
 
@@ -1808,9 +1811,9 @@ describe('Clone Voice API Route', () => {
       });
 
       const formData = createFormDataWithAudio(
-        'Hej verden',
+        'Hello world',
         createMockAudioFile(),
-        'da',
+        'he',
       );
 
       const request = new Request('http://localhost/api/clone-voice', {
@@ -1837,8 +1840,8 @@ describe('Clone Voice API Route', () => {
         expect.objectContaining({
           extra: expect.objectContaining({
             errorMessage: 'API quota exceeded',
-            language: 'da',
-            locale: 'da',
+            language: 'he',
+            locale: 'he',
           }),
         }),
       );
@@ -1853,9 +1856,9 @@ describe('Clone Voice API Route', () => {
       );
 
       const formData = createFormDataWithAudio(
-        'Hej verden',
+        'Hello world',
         createMockAudioFile(),
-        'da',
+        'he',
       );
 
       const request = new Request('http://localhost/api/clone-voice', {
@@ -1879,8 +1882,8 @@ describe('Clone Voice API Route', () => {
         expect.objectContaining({
           extra: expect.objectContaining({
             errorName: 'Error',
-            language: 'da',
-            locale: 'da',
+            language: 'he',
+            locale: 'he',
           }),
         }),
       );
