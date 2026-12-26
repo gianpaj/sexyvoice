@@ -386,6 +386,27 @@ can fall back to the Site URL and drop the intended `redirect_to` destination.
 - `STRIPE_SUBSCRIPTION_FIRST_MONTH_DISCOUNT_PERCENT`: displayed first-month
   discount when the coupon is configured.
 
+Before deploying, configure the [Stripe webhook](../ARCHITECTURE.md#stripe-webhooks)
+at `/api/stripe/webhook` to receive these events.
+
+- For credits, enable `checkout.session.completed`,
+  `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`
+  and `invoice.payment_succeeded`. Without delayed success events, paid top-ups
+  can miss their credits.
+- For Redis subscription status, enable `customer.subscription.created`,
+  `customer.subscription.updated`, `customer.subscription.deleted`,
+  `customer.subscription.paused`, `customer.subscription.resumed`,
+  `customer.subscription.pending_update_applied`,
+  `customer.subscription.pending_update_expired`,
+  `customer.subscription.trial_will_end`, `invoice.paid`,
+  `invoice.payment_failed`, `invoice.payment_action_required`,
+  `invoice.upcoming` and `invoice.marked_uncollectible`.
+
+For payments pending during rollout, compare Stripe PaymentIntent statuses
+with `credit_transactions.reference_id` in a read-only check. Flag failed
+payments with existing grants for manual review. Failure events do not
+reverse earlier grants.
+
 ### Monitoring, analytics, and support
 
 - `SENTRY_AUTH_TOKEN`
@@ -402,11 +423,7 @@ can fall back to the Site URL and drop the intended `redirect_to` destination.
 - `NEXT_PUBLIC_POSTHOG_HOST`
 - `NEXT_PUBLIC_CRISP_WEBSITE_ID`
 
-Before deploying, enable `checkout.session.completed`,
-`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`
-and `invoice.payment_succeeded` on the [Stripe webhook](../ARCHITECTURE.md#stripe-webhooks).
-Without the delayed success event, paid top-ups can miss their credits.
-In test mode, replay a paid event and check that PostHog counts one payment
+For [conversion tracking](../ARCHITECTURE.md#conversion-analytics), replay a paid event in test mode and check that PostHog counts one payment
 after deduplication.
 
 ### Notifications and background jobs
