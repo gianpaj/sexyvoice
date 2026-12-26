@@ -667,6 +667,7 @@
     "scenePlaceholder": "Choisir une scène",
     "sceneNone": "Aucune scène",
     "sceneUpgradeRequired": "Passez à une offre supérieure pour utiliser les scènes",
+    "customCharacterUpgradeRequired": "Passez à une offre supérieure pour appeler vos propres personnages",
     "sceneTextLabel": "Texte de la scène",
     "startCall": "Démarrer un appel",
     "connecting": "Connexion en cours",
@@ -679,6 +680,7 @@
     "microphone": {
       "checkFailed": "Échec de la vérification",
       "denied": "L’accès au micro a été refusé ou la demande a été fermée. Autorisez l’accès dans les paramètres du site, près de la barre d’adresse, puis réessayez.",
+      "deniedIos": "L’accès au micro est bloqué. Ouvrez l’app Réglages → Apps → votre navigateur (Safari, Chrome…), autorisez le Micro, puis rechargez la page.",
       "dismissed": "Autorisez l’accès au micro quand le navigateur le demande, puis réessayez.",
       "missing": "Aucun micro détecté. Branchez un micro ou activez-le dans les paramètres de son de votre appareil.",
       "busy": "Impossible d’accéder au micro. Fermez les autres applications qui l’utilisent et vérifiez les paramètres de son.",

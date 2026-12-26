@@ -16,23 +16,25 @@ before merging to `main` and after deploying.
 - Check CI for the current PR head, not an earlier commit. The unit-test workflow
   in `.github/workflows/tests.yml` runs `pnpm test:affected` for changed packages
   and their dependents. Inspect its selection with
-  `pnpm test:affected --dry=json` when needed. Its `test-db` job runs the
-  pgTAP suite against a fresh database built from all migrations, only when
-  `apps/web/supabase/` or the workflow changed.
+  `pnpm test:affected --dry=json` when needed. It also type-checks the web app,
+  including unit tests. Its `test-db` job runs the pgTAP suite against a fresh
+  database built from all migrations, only when `apps/web/supabase/` or the
+  workflow changed.
 - The Playwright workflow in `.github/workflows/e2e-tests.yml` skips E2E unless
   the web app or a build input in its `changes` filter changed, so a docs-only
-  PR shows `e2e` as skipped. A PR compares with `main`; a push to `main`
-  compares with the previous commit and never cancels another `main` run. Run
-  the workflow manually to test regardless of changes. The `chromium` job runs
-  the suite and uploads to Argos; the `firefox-webkit` job runs only the audio
+  PR shows `e2e` as skipped. The filter also leaves out unit tests in
+  `apps/web/tests/`, Markdown, and the daily stats report. A PR compares with
+  `main`; a push to `main` compares with the previous commit and never cancels
+  another `main` run. Run the workflow manually to test regardless of changes.
+  The `chromium` job runs the suite and uploads to Argos; the `firefox-webkit` job runs only the audio
   file picker spec. Download the `playwright-report-<job>` artifact from the
   workflow run to inspect the HTML report. GitHub retains it for 14 days, even
   when Argos skips visual comparisons.
 - Argos screenshot uploads count against the plan's monthly quota. A PR
   uploads only when the `ui` filter in the same workflow matches, so a PR whose
-  web app changes are only API routes, migrations, server jobs, tests, or
-  Markdown runs E2E without an Argos build. Pushes to `main` and manual runs always
-  attempt an upload. If Argos rejects the build because the Hobby plan has
+  web app changes are only API routes, migrations, or server jobs runs E2E
+  without an Argos build. Pushes to `main` and manual runs always attempt an
+  upload. If Argos rejects the build because the Hobby plan has
   reached its screenshot limit, the patched Playwright reporter posts a GitHub
   Actions warning and job summary. The run keeps its Playwright result without
   a visual comparison. Other upload errors still fail the job. The next eligible

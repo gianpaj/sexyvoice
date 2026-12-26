@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ComponentProps, ReactNode } from 'react';
@@ -12,6 +12,7 @@ import { ModelId } from '@/data/models';
 import type { Preset } from '@/data/presets';
 import type { DBVoice } from '@/data/voices';
 import { PlaygroundStateProvider } from '@/hooks/use-playground-state';
+import type { CallBlock } from '@/lib/call-refusal';
 import type { SavedCallVoice } from '@/lib/call-voices';
 import messages from '@/messages/en.json';
 
@@ -19,6 +20,7 @@ const connection = vi.hoisted(() => ({
   connect: vi.fn(),
   disconnect: vi.fn(),
   microphoneStatus: 'unknown',
+  reportMicrophoneError: vi.fn(),
   shouldConnect: false,
   state: 'disconnected',
 }));
@@ -30,6 +32,7 @@ const toastMock = vi.hoisted(() =>
   }),
 );
 const routerPush = vi.hoisted(() => vi.fn());
+const routerRefresh = vi.hoisted(() => vi.fn());
 const handOff = vi.hoisted(() => vi.fn());
 const prepareCall = vi.hoisted(() => vi.fn());
 vi.mock('@/components/call/voice-chat-room', () => ({
@@ -52,6 +55,7 @@ vi.mock('@/hooks/use-connection', () => ({
     connect: connection.connect,
     disconnect: connection.disconnect,
     microphoneStatus: connection.microphoneStatus,
+    reportMicrophoneError: connection.reportMicrophoneError,
     shouldConnect: connection.shouldConnect,
   }),
 }));
@@ -96,7 +100,7 @@ vi.mock('@/lib/i18n/navigation', () => ({
       {children}
     </a>
   ),
-  useRouter: () => ({ push: routerPush }),
+  useRouter: () => ({ push: routerPush, refresh: routerRefresh }),
 }));
 
 const featured: Preset = {
@@ -147,6 +151,7 @@ const clonedVoiceId = '6f1d9c2a-0000-4000-8000-0000000000bb';
 let fetchMock: ReturnType<typeof vi.fn>;
 
 function renderExperience({
+  callBlock = null,
   voices = callVoices,
   customCharacters = [own],
   isPaidUser = true,
@@ -155,6 +160,7 @@ function renderExperience({
   returnFromClone = null,
   savedVoices = [savedVoice],
 }: {
+  callBlock?: CallBlock | null;
   customCharacters?: Preset[];
   isPaidUser?: boolean;
   openConversation?: ComponentProps<typeof CallExperience>['openConversation'];
@@ -171,6 +177,7 @@ function renderExperience({
         initialState={{ selectedPresetId: featured.id }}
       >
         <CallExperience
+          callBlock={callBlock}
           callVoices={voices}
           isPaidUser={isPaidUser}
           openConversation={openConversation}
@@ -201,6 +208,11 @@ beforeEach(() => {
   connection.disconnect.mockReset().mockResolvedValue(undefined);
   connection.shouldConnect = false;
   connection.state = 'disconnected';
+  connection.microphoneStatus = 'unknown';
+  // Like ConnectionProvider, a denial marks the microphone blocked.
+  connection.reportMicrophoneError.mockReset().mockImplementation((error) => {
+    if (error === 'denied') connection.microphoneStatus = 'blocked';
+  });
   toastMock.mockClear().mockReturnValue('toast-id');
   toastMock.dismiss.mockClear();
   toastMock.success.mockClear();
@@ -454,6 +466,7 @@ describe('CallExperience panel', () => {
           initialState={{ selectedPresetId: featured.id }}
         >
           <CallExperience
+            callBlock={null}
             callVoices={callVoices}
             isPaidUser
             savedVoices={[savedVoice]}
@@ -518,6 +531,227 @@ describe('CallExperience panel', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       messages.call.microphone.denied,
     );
+  });
+
+  it('shows a conversation call denial even when the permission said ready', async () => {
+    connection.microphoneStatus = 'ready';
+    prepareCall.mockReturnValue({
+      attempt: { fail: vi.fn() },
+      discard: vi.fn(),
+      handOff,
+      microphoneReady: Promise.resolve('denied'),
+    });
+    renderExperience({
+      customCharacters: [
+        {
+          ...own,
+          name: 'Inworld companion',
+          sessionConfig: {
+            ...own.sessionConfig,
+            model: ModelId.INWORLD_TTS,
+            audioReferenceId: savedVoice.id,
+          },
+        },
+      ],
+      openConversation: vi.fn(),
+      savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+    });
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Call Inworld companion' }));
+
+    const panel = await screen.findByTestId('call-panel');
+    expect(connection.reportMicrophoneError).toHaveBeenCalledWith('denied');
+    expect(within(panel).getByRole('alert')).toHaveTextContent(
+      messages.call.microphone.denied,
+    );
+
+    await userEvent
+      .setup()
+      .click(within(panel).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(prepareCall).toHaveBeenCalledTimes(2));
+    expect(
+      within(panel).getByRole('button', { name: 'Try again' }),
+    ).toBeEnabled();
+  });
+
+  it('explains a microphone the browser already blocks', async () => {
+    connection.microphoneStatus = 'blocked';
+    renderExperience();
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Open Lily' }));
+
+    const panel = await screen.findByTestId('call-panel');
+    expect(within(panel).getByRole('alert')).toHaveTextContent(
+      messages.call.panel.micBlockedHelp.replace('{name}', 'Lily'),
+    );
+  });
+
+  describe('on iOS', () => {
+    beforeEach(() => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1',
+      );
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('gives iOS Settings steps for a microphone the browser already blocks', async () => {
+      connection.microphoneStatus = 'blocked';
+      renderExperience();
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Open Lily' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        messages.call.microphone.deniedIos,
+      );
+    });
+
+    it('gives iOS Settings steps when a Call finds the microphone blocked', async () => {
+      connection.connect.mockResolvedValueOnce('denied');
+      renderExperience();
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Call Lily' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        messages.call.microphone.deniedIos,
+      );
+    });
+
+    it('keeps a conversation call denial in the panel instead of a toast', async () => {
+      prepareCall.mockReturnValue({
+        attempt: { fail: vi.fn() },
+        discard: vi.fn(),
+        handOff,
+        microphoneReady: Promise.resolve('denied'),
+      });
+      const openConversation = vi.fn();
+      renderExperience({
+        customCharacters: [
+          {
+            ...own,
+            name: 'Inworld companion',
+            sessionConfig: {
+              ...own.sessionConfig,
+              model: ModelId.INWORLD_TTS,
+              audioReferenceId: savedVoice.id,
+            },
+          },
+        ],
+        openConversation,
+        savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+      });
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Call Inworld companion' }));
+
+      const panel = await screen.findByTestId('call-panel');
+      expect(within(panel).getByRole('alert')).toHaveTextContent(
+        messages.call.microphone.deniedIos,
+      );
+      expect(toastMock.error).not.toHaveBeenCalled();
+      expect(openConversation).not.toHaveBeenCalled();
+    });
+  });
+
+  it('explains the free call limit before asking for the microphone', async () => {
+    const user = userEvent.setup();
+    renderExperience({ callBlock: 'free_call_limit', isPaidUser: false });
+
+    await user.click(screen.getByRole('button', { name: 'Call Lily' }));
+
+    const panel = await screen.findByTestId('call-panel');
+    expect(within(panel).getByRole('status')).toHaveTextContent(
+      messages.call.freeUserCallLimitExceeded,
+    );
+    expect(
+      within(panel).getByRole('link', {
+        name: messages.creditsSection.topupButton,
+      }),
+    ).toHaveAttribute('href', '/dashboard/credits');
+    expect(
+      within(panel).queryByRole('button', { name: 'Start call' }),
+    ).not.toBeInTheDocument();
+    expect(connection.connect).not.toHaveBeenCalled();
+  });
+
+  it('explains the block before a conversation call asks for the microphone', async () => {
+    const openConversation = vi.fn();
+    renderExperience({
+      callBlock: 'credits',
+      customCharacters: [
+        {
+          ...own,
+          name: 'Inworld companion',
+          sessionConfig: {
+            ...own.sessionConfig,
+            model: ModelId.INWORLD_TTS,
+            audioReferenceId: savedVoice.id,
+          },
+        },
+      ],
+      openConversation,
+      savedVoices: [{ ...savedVoice, provider: 'inworld' }],
+    });
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Call Inworld companion' }));
+
+    const panel = await screen.findByTestId('call-panel');
+    expect(within(panel).getByRole('status')).toHaveTextContent(
+      "You don't have enough credits. The minimum required is 1000",
+    );
+    expect(prepareCall).not.toHaveBeenCalled();
+    expect(openConversation).not.toHaveBeenCalled();
+    expect(routerPush).not.toHaveBeenCalled();
+  });
+
+  it('keeps the credits block a refused call reports', async () => {
+    const user = userEvent.setup();
+    connection.connect.mockResolvedValueOnce('credits');
+    renderExperience();
+
+    await user.click(screen.getByRole('button', { name: 'Call Lily' }));
+
+    const panel = await screen.findByTestId('call-panel');
+    expect(within(panel).getByRole('status')).toHaveTextContent(
+      "You don't have enough credits. The minimum required is 1000",
+    );
+    expect(within(panel).queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      within(panel).getByRole('link', {
+        name: messages.creditsSection.topupButton,
+      }),
+    ).toBeInTheDocument();
+    expect(connection.connect).toHaveBeenCalledOnce();
+  });
+
+  it('rechecks a refused block when the caller returns to the tab', async () => {
+    const user = userEvent.setup();
+    connection.connect.mockResolvedValueOnce('credits');
+    renderExperience();
+    await user.click(screen.getByRole('button', { name: 'Call Lily' }));
+    const panel = await screen.findByTestId('call-panel');
+    expect(within(panel).getByRole('status')).toBeInTheDocument();
+    routerRefresh.mockClear();
+
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(routerRefresh).toHaveBeenCalledOnce();
+    expect(within(panel).queryByRole('status')).not.toBeInTheDocument();
+    expect(
+      within(panel).getByRole('button', { name: 'Start call' }),
+    ).toBeInTheDocument();
   });
 
   it('explains a capture failure and retries from the call panel', async () => {

@@ -461,7 +461,7 @@ outside calls. Only the local `/dashboard/voice-spike` page uses the
 ```mermaid
 flowchart TD
     A["Choose a character or a custom voice and personality"] --> MIC["Capture a live, enabled, unmuted microphone track"]
-    MIC --> B["POST /api/call-token"]
+    A --> B["POST /api/call-token"]
     B --> C["Authenticate Supabase session"]
     C --> D["Check minimum credits and free-user lifetime call limit"]
     D --> E["Validate request configuration"]
@@ -470,6 +470,7 @@ flowchart TD
     G --> H["Check paid access for ad hoc calls, clones, and scenes"]
     H --> I["Mint LiveKit token with server-resolved metadata"]
     I --> J["Browser joins the WebRTC room"]
+    MIC --> J
     J --> K["LiveKit dispatches SexyCall"]
     J --> A1["Browser publishes the captured track"]
     K --> L["Agent sees the caller, creates a call session, and starts the voice pipeline"]
@@ -490,12 +491,19 @@ model's provider. An unavailable saved voice returns 404. Language,
 temperature, and maximum output tokens come from the request for all calls.
 Calls without a selected character also use the submitted voice and model.
 
-The browser opens the microphone before requesting a token and prefers the
-saved audio input. Capture failures show localized guidance and a retry in the
-call panel. An unanswered permission request times out after 30 seconds, and a
-late capture is released.
-The call-token request has its own 30-second deadline covering the response
-body. The browser allows another 30 seconds to connect to LiveKit and publish
+The browser asks for the microphone, preferring the saved audio input, and
+requests the token while the permission prompt is open. It joins the room only
+once it has both, so a refused microphone never dispatches the agent; the
+browser aborts the token request or discards a token that already arrived.
+The token route writes no database rows, and billing cannot start until the
+agent joins the room. A microphone that is already blocked, or a page that
+cannot capture one, gets no early token request. Capture failures show localized
+guidance and a retry in the call panel. An unanswered permission request times
+out after 30 seconds, and a late capture is released.
+An account below the call minimum or over the free call limit sees the reason
+and Add credits instead, with no microphone prompt or token request.
+Once the microphone is ready, the call-token request has 30 seconds to finish,
+including the response body. The browser allows another 30 seconds to connect to LiveKit and publish
 the captured track, including regional retries. A deadline expiry or terminal
 connection error disconnects the room, shows a localized message, and resets
 the call controls so the user can try again with a fresh token. An unexpected
@@ -589,7 +597,8 @@ and "Featured" grids. A card opens the call panel, a side sheet (bottom sheet
 on phones) with the voice sample, language, scene, microphone status and
 Start call. A card's Call, and Call in the creator preview of an unchanged
 saved character, start the call directly. They open the panel instead when
-the character has no voice or personality, or the microphone is blocked.
+the character has no voice or personality, the microphone is blocked, or the
+account cannot call yet (credits below the minimum or the free limit used).
 During a call the page shows the in-call view; when it ends it
 offers Call again and editing. The in-call timer starts when the agent first
 reports `listening`, `thinking` or `speaking`, which is when the SexyCall agent
@@ -665,9 +674,13 @@ stores nothing.
   `agentJoined`, and `firstSpeech`. Chat calls publish the microphone after
   the agent joins.
 - `outcome` is `spoke`, `failed`, or `abandoned`; `reached` is the last step,
-  and `reason` says why it stopped, such as `mic_denied`, `http_402`,
+  and `reason` says why it stopped, such as `mic_denied`,
+  `http_403_free_call_limit` (a refused token: status and `code`),
   `timeout`, a LiveKit connection reason like `ServerUnreachable`,
   `agent_left`, or `disconnected_<DisconnectReason>`.
+  The call view checks credits and the free limit on page load and never
+  starts an attempt for a blocked account, so `http_402_credits` and
+  `http_403_free_call_limit` come only from stale pages and chat calls.
 - `network` holds the LiveKit region, the ICE route (`udp`, `tcp`, or
   `relay-<protocol>` through TURN) and its round trip, reconnects, and the
   browser's network estimate where Chromium provides one. The route comes
@@ -676,7 +689,9 @@ stores nothing.
   accepts, so a missing worker leaves no route.
 
 `room` matches the token route's Sentry log, the "Call agent did not join"
-warning, and the agent's records in the Axiom `livekit-agent` dataset. See
+warning, and the agent's records in the Axiom `livekit-agent` dataset. A token
+log with no matching attempt or agent records is a call that stopped at the
+microphone. See
 [call attempt queries](./scripts/README.md#investigate-call-attempts).
 
 ### Call transcript analysis

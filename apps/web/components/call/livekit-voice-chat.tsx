@@ -42,6 +42,12 @@ import {
   callErrorReason,
   startCallAttempt,
 } from '@/lib/call-attempt';
+import { microphoneHelpKey } from '@/lib/call-microphone';
+import {
+  CALL_REFUSAL_MESSAGE,
+  callRefusalReason,
+  readCallRefusal,
+} from '@/lib/call-refusal';
 import { getCallerTime } from '@/lib/caller-time';
 import { useRouter } from '@/lib/i18n/navigation';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
@@ -474,7 +480,7 @@ export function LiveKitVoiceChat({
       if (preflight) {
         const microphone = await preflight.microphoneReady;
         if (typeof microphone === 'string') {
-          failWithMessage(tCall(`microphone.${microphone}`));
+          failWithMessage(tCall(`microphone.${microphoneHelpKey(microphone)}`));
           return;
         }
         if (active.current !== current) {
@@ -506,14 +512,19 @@ export function LiveKitVoiceChat({
               }),
             }),
           });
-      if (!response.ok) attempt.fail(`http_${response.status}`);
-      if (pythonCall && response.status === 402) {
-        failWithMessage(
-          tCall('notEnoughCredits', { count: MINIMUM_CREDITS_FOR_CALL }),
-        );
-        return;
+      if (!response.ok) {
+        const refusal = pythonCall ? await readCallRefusal(response) : null;
+        attempt.fail(callRefusalReason(response.status, refusal));
+        if (refusal) {
+          failWithMessage(
+            tCall(CALL_REFUSAL_MESSAGE[refusal], {
+              count: MINIMUM_CREDITS_FOR_CALL,
+            }),
+          );
+          return;
+        }
+        throw new Error('Token unavailable');
       }
-      if (!response.ok) throw new Error('Token unavailable');
       const token = await response.json();
       if (token.runtime !== runtime || !token.accessToken || !token.url) {
         attempt.fail('invalid_token');
@@ -737,7 +748,7 @@ export function LiveKitVoiceChat({
       if (!mounted.current || typeof microphone === 'string') {
         prepared.discard();
         if (mounted.current && typeof microphone === 'string') {
-          toast.error(tCall(`microphone.${microphone}`));
+          setError(tCall(`microphone.${microphoneHelpKey(microphone)}`));
           setCallingAgain(false);
         }
         return;

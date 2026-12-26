@@ -667,6 +667,7 @@
     "scenePlaceholder": "Szene wählen",
     "sceneNone": "Keine Szene",
     "sceneUpgradeRequired": "Upgrade erforderlich, um Szenen zu nutzen",
+    "customCharacterUpgradeRequired": "Upgrade erforderlich, um eigene Charaktere anzurufen",
     "sceneTextLabel": "Szenentext",
     "startCall": "Anruf starten",
     "connecting": "Verbinden",
@@ -679,6 +680,7 @@
     "microphone": {
       "checkFailed": "Prüfung fehlgeschlagen",
       "denied": "Der Mikrofonzugriff wurde abgelehnt oder der Dialog geschlossen. Erlaube den Zugriff in den Website-Einstellungen neben der Adressleiste und versuche es erneut.",
+      "deniedIos": "Der Mikrofonzugriff ist blockiert. Öffne die Einstellungen-App → Apps → deinen Browser (Safari, Chrome …), erlaube das Mikrofon und lade die Seite danach neu.",
       "dismissed": "Erlaube den Mikrofonzugriff, wenn dein Browser danach fragt, und versuche es erneut.",
       "missing": "Kein Mikrofon gefunden. Schließe ein Mikrofon an oder aktiviere es in den Toneinstellungen deines Geräts.",
       "busy": "Das Mikrofon konnte nicht geöffnet werden. Schließe andere Apps, die es verwenden, und prüfe deine Toneinstellungen.",

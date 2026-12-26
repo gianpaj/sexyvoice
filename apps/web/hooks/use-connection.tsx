@@ -21,21 +21,29 @@ import {
 } from '@/lib/call-attempt';
 import {
   acquireCallMicrophone,
+  canCaptureMicrophone,
   isUsableMicrophone,
   type MicrophoneError,
 } from '@/lib/call-microphone';
+import {
+  CALL_REFUSAL_MESSAGE,
+  type CallBlock,
+  callRefusalReason,
+  isCallBlock,
+  readCallRefusal,
+} from '@/lib/call-refusal';
 import { getCallerTime } from '@/lib/caller-time';
 import { invalidateCredits } from '@/lib/credits-query';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import useSupabaseBrowser from '@/lib/supabase/client';
-import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
 import {
   type MicrophoneStatus,
   useMicrophonePermission,
 } from './use-microphone-permission';
 import { usePlaygroundState } from './use-playground-state';
 
-type ConnectFn = () => Promise<MicrophoneError | undefined>;
+/** Resolves with why the call could not start, or nothing once it starts. */
+type ConnectFn = () => Promise<MicrophoneError | CallBlock | undefined>;
 
 const TOKEN_REQUEST_TIMEOUT_MS = 30_000;
 
@@ -45,6 +53,8 @@ interface TokenGeneratorData {
   microphoneStatus: MicrophoneStatus;
   microphoneTrack: MediaStreamTrack | null;
   pgState: PlaygroundState;
+  /** Records a capture error from any call path in the microphone status. */
+  reportMicrophoneError: (error: MicrophoneError) => void;
   shouldConnect: boolean;
   token: string;
   voice: string;
@@ -91,6 +101,10 @@ export const ConnectionProvider = ({
   const supabase = useSupabaseBrowser();
   const { pgState, helpers } = usePlaygroundState();
 
+  const reportMicrophoneError = (error: MicrophoneError) => {
+    if (error === 'denied') setMicrophoneStatus('blocked');
+  };
+
   const connect: ConnectFn = async () => {
     if (pendingConnection.current || microphone.current) {
       throw new Error('Call already in progress');
@@ -109,15 +123,36 @@ export const ConnectionProvider = ({
     let tokenTimedOut = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
-      const result = await acquireCallMicrophone(request.signal);
+      const body = JSON.stringify({ ...resolvedState, ...getCallerTime() });
+      const requestToken = () =>
+        fetch('/api/call-token', {
+          body,
+          headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+          signal: request.signal,
+        });
+      // Ask for the microphone first, then fetch the token while the browser
+      // prompt is open. The room, which brings in the agent, waits for both,
+      // so a refused microphone only wastes a token. A blocked or missing
+      // microphone fails at once, so it gets no early token.
+      const microphoneReady = acquireCallMicrophone(request.signal);
+      const earlyToken =
+        microphoneStatus !== 'blocked' && canCaptureMicrophone()
+          ? requestToken()
+          : undefined;
+      // A call that ends at the microphone never reads the token.
+      earlyToken?.catch(() => undefined);
+      const result = await microphoneReady;
       if (typeof result === 'string') {
-        if (result === 'denied') setMicrophoneStatus('blocked');
+        request.abort();
+        reportMicrophoneError(result);
         attempt.fail(`mic_${result}`);
         return result;
       }
       track = result;
       request.signal.throwIfAborted();
       if (!isUsableMicrophone(track)) {
+        request.abort();
         attempt.fail('mic_unavailable');
         return 'unavailable';
       }
@@ -128,23 +163,17 @@ export const ConnectionProvider = ({
         tokenTimedOut = true;
         request.abort();
       }, TOKEN_REQUEST_TIMEOUT_MS);
-      const response = await fetch('/api/call-token', {
-        body: JSON.stringify({ ...resolvedState, ...getCallerTime() }),
-        headers: { 'Content-Type': 'application/json' },
-        method: 'POST',
-        signal: request.signal,
-      });
+      const response = await (earlyToken ?? requestToken());
 
       if (!response.ok) {
-        attempt.fail(`http_${response.status}`);
-        if (response.status === 402) {
+        const refusal = await readCallRefusal(response);
+        attempt.fail(callRefusalReason(response.status, refusal));
+        if (refusal === 'credits') {
           invalidateCredits(queryClient).catch(() => undefined);
-          toast.error(
-            t('notEnoughCredits', { count: MINIMUM_CREDITS_FOR_CALL }),
-          );
-        } else if (response.status === 403) {
-          toast.error(t('freeUserCallLimitExceeded'));
         }
+        // The call screen explains a block next to the Call button.
+        if (isCallBlock(refusal)) return refusal;
+        if (refusal) toast.error(t(CALL_REFUSAL_MESSAGE[refusal]));
         throw new Error('Failed to fetch token');
       }
 
@@ -207,6 +236,7 @@ export const ConnectionProvider = ({
         microphoneStatus,
         microphoneTrack: connectionDetails.microphoneTrack,
         pgState,
+        reportMicrophoneError,
         shouldConnect: connectionDetails.shouldConnect,
         token: connectionDetails.token,
         voice: connectionDetails.voice,

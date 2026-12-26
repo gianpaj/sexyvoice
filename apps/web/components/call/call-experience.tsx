@@ -28,6 +28,7 @@ import {
   useSamplePlayer,
 } from '@/hooks/use-sample-player';
 import type { MicrophoneError } from '@/lib/call-microphone';
+import { type CallBlock, isCallBlock } from '@/lib/call-refusal';
 import {
   callReadiness,
   canChat,
@@ -51,6 +52,8 @@ const InCallView = dynamic(
 );
 
 interface CallExperienceProps {
+  /** Why the account cannot start a call, read on the server. */
+  callBlock: CallBlock | null;
   callVoices: DBVoice[];
   /** Notices and FAQ shown under the character picker. */
   children?: ReactNode;
@@ -105,6 +108,7 @@ function returnedCloneDraft(
 }
 
 function CallExperienceScreens({
+  callBlock: initialCallBlock,
   callVoices,
   openConversation,
   children,
@@ -119,7 +123,8 @@ function CallExperienceScreens({
   const chat = useTranslations('voiceChat');
   const router = useRouter();
   const { pgState, dispatch, helpers, selectPreset } = usePlaygroundState();
-  const { connect, microphoneStatus, shouldConnect } = useConnection();
+  const { connect, microphoneStatus, reportMicrophoneError, shouldConnect } =
+    useConnection();
   const connectionState = useConnectionState();
   const { formattedTime } = useCallTimer(connectionState);
   const player = useSamplePlayer();
@@ -146,6 +151,21 @@ function CallExperienceScreens({
   );
   const [microphoneError, setMicrophoneError] =
     useState<MicrophoneError | null>(null);
+  // A refused token request reports a block the page load missed. The server
+  // value wins again once the page refreshes on return to the tab, which
+  // catches credits bought in another tab.
+  const [refusedBlock, setRefusedBlock] = useState<CallBlock | null>(null);
+  const callBlock = refusedBlock ?? initialCallBlock;
+  useEffect(() => {
+    if (!callBlock) return;
+    const recheck = () => {
+      if (document.visibilityState !== 'visible') return;
+      setRefusedBlock(null);
+      router.refresh();
+    };
+    document.addEventListener('visibilitychange', recheck);
+    return () => document.removeEventListener('visibilitychange', recheck);
+  }, [callBlock, router]);
   const [savedVoices, setSavedVoices] = useState(initialSavedVoices);
   const [voiceToDeleteId, setVoiceToDeleteId] = useState<string | null>(null);
   const voiceToDelete =
@@ -223,9 +243,22 @@ function CallExperienceScreens({
     if (findPreset(presetId)) setPanelOpen(true);
   }, []);
 
+  // Both dialing paths explain a capture failure in the panel.
+  const showMicrophoneError = (error: MicrophoneError) => {
+    reportMicrophoneError(error);
+    setMicrophoneError(error);
+    setEnded(null);
+    setPanelOpen(true);
+  };
+
   const dialLinkedConversation = async (presetId: string) => {
     if (connecting || linkedDial.current || !openConversation) return;
+    if (callBlock) {
+      setPanelOpen(true);
+      return;
+    }
     setConnecting(true);
+    setMicrophoneError(null);
     player.stop();
     const prepared = prepareCallFromCard({
       characterId: presetId,
@@ -237,7 +270,7 @@ function CallExperienceScreens({
       const microphone = await prepared.microphoneReady;
       if (linkedDial.current !== prepared) return;
       if (typeof microphone === 'string') {
-        toast.error(t(`microphone.${microphone}`));
+        showMicrophoneError(microphone);
         return;
       }
       const id = await openConversation({
@@ -271,15 +304,25 @@ function CallExperienceScreens({
       await dialLinkedConversation(presetId);
       return;
     }
+    // The panel explains the block, so the browser never asks for the mic.
+    if (callBlock) {
+      setEnded(null);
+      setPanelOpen(true);
+      return;
+    }
     player.stop();
     setConnecting(true);
     setMicrophoneError(null);
     try {
       const error = await connect();
       if (error) {
-        setMicrophoneError(error);
-        setEnded(null);
-        setPanelOpen(true);
+        if (isCallBlock(error)) {
+          setRefusedBlock(error);
+          setEnded(null);
+          setPanelOpen(true);
+        } else {
+          showMicrophoneError(error);
+        }
         return;
       }
       setCallPresetId(presetId);
@@ -446,6 +489,7 @@ function CallExperienceScreens({
         voice={voiceToDelete}
       />
       <CallPanel
+        callBlock={callBlock}
         callVoices={callVoices}
         connecting={connecting}
         isPaidUser={isPaidUser}
