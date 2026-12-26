@@ -56,3 +56,11 @@ function fetchWithPredictionDeadline(timeoutSeconds: number) {
     return fetch(input, { ...init, signal: deadline });
   };
 }
+
+/** Read generated audio while leaving SDK failures to the route's classifier. */
+export async function generateReplicateAudio(
+  options: Parameters<typeof requestReplicateTts>[0],
+): Promise<{ buffer: Buffer }> {
+  const output = await requestReplicateTts(options);
+  return { buffer: Buffer.from(await new Response(output).arrayBuffer()) };
+}
