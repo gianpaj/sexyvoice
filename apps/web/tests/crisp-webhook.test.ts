@@ -268,5 +268,15 @@ describe('Crisp webhook relay', () => {
       expect(response.status).toBe(500);
       expect(fetchMock).not.toHaveBeenCalled();
     });
+
+    it.each(['http://grok-bot.test/hooks/crisp', 'not a url'])(
+      'returns 500 for a Grok Bot URL that is not HTTPS: %s',
+      async (url) => {
+        vi.stubEnv('GROK_BOT_CRISP_WEBHOOK_URL', url);
+        const response = await POST(tokenRequest(visitorMessage));
+        expect(response.status).toBe(500);
+        expect(fetchMock).not.toHaveBeenCalled();
+      },
+    );
   });
 });

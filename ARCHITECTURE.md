@@ -953,7 +953,7 @@ and the payload names another website.
 Only `message:send` events from the visitor (`data.from === "user"`) are
 forwarded; other authenticated events get 200 and are dropped. Crisp expects a
 2xx within about two seconds, so the route answers at once and posts the
-untouched body to `GROK_BOT_CRISP_WEBHOOK_URL` in `after()`, with
+untouched body to `GROK_BOT_CRISP_WEBHOOK_URL` (HTTPS only) in `after()`, with
 `Authorization: Bearer <GROK_BOT_CRISP_WEBHOOK_SECRET>` and a 10-second
 timeout. `after()` does not retry, so a failed forward is reported to Sentry
 and the message is not redelivered.

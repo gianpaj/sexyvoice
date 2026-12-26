@@ -70,12 +70,18 @@ export function isCrispVisitorMessage(payload: CrispWebhookPayload): boolean {
   return payload.event === 'message:send' && payload.data?.from === 'user';
 }
 
+/**
+ * Returns null unless both settings are set and the URL is HTTPS, so a bad
+ * URL fails before Crisp is acknowledged rather than inside `after()`.
+ */
 export function getGrokBotForwardConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): { secret: string; url: string } | null {
-  const url = env.GROK_BOT_CRISP_WEBHOOK_URL;
+  const url = URL.parse(env.GROK_BOT_CRISP_WEBHOOK_URL ?? '');
   const secret = env.GROK_BOT_CRISP_WEBHOOK_SECRET;
-  return url && secret ? { secret, url } : null;
+  return url?.protocol === 'https:' && secret
+    ? { secret, url: url.href }
+    : null;
 }
 
 /** Posts the untouched Crisp payload to Grok Bot and throws unless it accepts it. */
@@ -93,6 +99,8 @@ export async function forwardToGrokBot(
     redirect: 'error',
     signal: AbortSignal.timeout(GROK_BOT_FORWARD_TIMEOUT_MS),
   });
+  // Release the connection; the relay never reads Grok Bot's reply.
+  await response.body?.cancel();
   if (!response.ok) {
     throw new Error(`Grok Bot rejected the Crisp message (${response.status})`);
   }
