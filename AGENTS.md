@@ -327,6 +327,13 @@ See the [JS call runbook](apps/voice-agent-experiment/README.md).
 - Keep `RESEND_API_KEY` and `RESEND_FROM_EMAIL` server-only. See
   [report email setup](./docs/devops.md#voice-misuse-reports).
 
+## Crisp support relay
+
+- `/api/internal/crisp/webhook` relays Crisp visitor messages to Grok Bot. Keep
+  `CRISP_WEBHOOK_SECRET`, `CRISP_WEBHOOK_TOKEN`, `CRISP_WEBSITE_ID`,
+  `GROK_BOT_CRISP_WEBHOOK_URL`, and `GROK_BOT_CRISP_WEBHOOK_SECRET`
+  server-only. See [the relay setup](./docs/devops.md#crisp-support-relay).
+
 ## Banners
 
 - Banner definitions live in `apps/web/lib/banners/registry.ts`.
