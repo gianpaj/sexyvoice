@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useFFmpegJoiner } from '@/app/[lang]/tools/audio-joiner/hooks/use-ffmpeg-joiner';
 import { useAudio } from '@/components/audio-provider';
+import { AudioVoteButtons } from '@/components/audio-vote-buttons';
 import { toast } from '@/components/services/toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -1038,6 +1039,7 @@ export function AudioGenerator({
                 >
                   <Download className="size-6" />
                 </Button>
+                <AudioVoteButtons audioUrl={audioURL} key={audioURL} />
               </>
             )}
             {!shouldUseSplitMode && audioResult?.audioFileId && (
