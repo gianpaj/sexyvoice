@@ -11,16 +11,18 @@ export type SavedCallVoice = Pick<
  * Who speaks a call voice. Built-in voices are public `voices` rows whose
  * `model` names the provider; saved voices are `audio_references` rows.
  */
-export type CallVoiceProvider = 'xai' | 'inworld';
+export type CallVoiceProvider = 'xai' | 'inworld' | 'gemini-live';
 
 export function callVoiceProvider(model: string): CallVoiceProvider {
   if (model === ModelId.INWORLD_TTS) return 'inworld';
+  if (model === ModelId.GEMINI_LIVE_1) return 'gemini-live';
   return 'xai';
 }
 
 /** The call model that speaks a provider's voices. */
 export function callModel(provider: string): ModelIdValue {
   if (provider === 'inworld') return ModelId.INWORLD_TTS;
+  if (provider === 'gemini-live') return ModelId.GEMINI_LIVE_1;
   return DEFAULT_MODEL_ID;
 }
 

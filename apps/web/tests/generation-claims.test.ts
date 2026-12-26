@@ -1046,6 +1046,41 @@ describe('Generation route claims authentication', () => {
   );
 
   it.each([
+    {
+      localized: { pt: 'Prompt em português' },
+      expected: 'Prompt em português',
+    },
+    {
+      localized: { pt: 'Prompt em português', 'pt-PT': 'Prompt europeu' },
+      expected: 'Prompt europeu',
+    },
+    {
+      localized: { pt: 'Prompt em português', 'pt-PT': '  ' },
+      expected: 'Prompt em português',
+    },
+  ])('resolves a pt-PT call to $expected', async ({ localized, expected }) => {
+    vi.mocked(queries.resolveCharacterPrompt).mockResolvedValueOnce({
+      ...character,
+      is_public: true,
+      prompts: { prompt: 'Server-only prompt', localized_prompts: localized },
+    });
+
+    const response = await callToken(
+      jsonRequest('call-token', {
+        ...callBody,
+        language: 'pt-PT',
+        selectedPresetId: presetId,
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(JSON.parse(mocks.token.mock.calls[0][2].metadata)).toMatchObject({
+      instructions: expected,
+      language: 'pt-PT',
+    });
+  });
+
+  it.each([
     { owner: 'another-user', paid: true, status: 404 },
     { owner: subject, paid: false, status: 403 },
     { owner: subject, paid: true, status: 200 },

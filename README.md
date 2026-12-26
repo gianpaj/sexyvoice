@@ -527,7 +527,8 @@ Grok text-to-speech voices:
 AI voice calls use the Grok call voices `Ara`, `Carina`, `Eve`, `Leo`, `Rex`,
 and `Sal`.
 
-Custom characters can use built-in Grok or Inworld call voices, or owned
+Custom characters can use built-in Grok, Gemini Live or Inworld call voices,
+or owned
 saved Inworld voices.
 Set `INWORLD_API_KEY` to the Basic credential exactly as Inworld shows it
 (already Base64; do not encode it again), with clone/write access

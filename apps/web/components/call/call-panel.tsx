@@ -74,6 +74,8 @@ interface CallPanelProps {
 }
 
 const LANGUAGE_CODES = callLanguages.map(({ value }) => value);
+// `pt` is Brazilian Portuguese; naming it so tells it apart from `pt-PT`.
+const languageName = (code: string) => (code === 'pt' ? 'pt-BR' : code);
 const MICROPHONE_LABEL = {
   blocked: 'micBlocked',
   ready: 'micReady',
@@ -281,13 +283,14 @@ export function CallPanel({
                 <SelectValue placeholder={tCall('languagePlaceholder')} />
               </SelectTrigger>
               <SelectContent className="max-h-72 overflow-y-auto">
-                {getTranslatedLanguages(locale, LANGUAGE_CODES).map(
-                  ({ value, label }) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ),
-                )}
+                {getTranslatedLanguages(locale, LANGUAGE_CODES, {
+                  languageDisplay: 'standard',
+                  nameOf: languageName,
+                }).map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
 
