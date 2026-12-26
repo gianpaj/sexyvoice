@@ -22,20 +22,30 @@ function loadPostHog() {
         save_referrer: false,
         before_send(event) {
           if (!event) return null;
-          for (const key of [
-            '$current_url',
-            '$referrer',
-            '$initial_current_url',
-            '$initial_referrer',
+          for (const properties of [
+            event.properties,
+            event.properties.$set,
+            event.properties.$set_once,
+            event.$set,
+            event.$set_once,
           ]) {
-            for (const properties of [
-              event.properties,
-              event.properties.$set,
-              event.properties.$set_once,
-              event.$set,
-              event.$set_once,
+            if (!properties || typeof properties !== 'object') continue;
+            for (const key of [
+              'ph_keyword',
+              '$initial_ph_keyword',
+              '$session_entry_ph_keyword',
             ]) {
-              const value = properties?.[key];
+              Reflect.deleteProperty(properties, key);
+            }
+            for (const key of [
+              '$current_url',
+              '$referrer',
+              '$initial_current_url',
+              '$initial_referrer',
+              '$session_entry_url',
+              '$session_entry_referrer',
+            ]) {
+              const value = properties[key];
               if (typeof value === 'string')
                 properties[key] = value.split(/[?#]/)[0];
             }
