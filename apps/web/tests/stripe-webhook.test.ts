@@ -296,18 +296,26 @@ describe('Stripe Webhook Route', () => {
       );
     });
 
-    it('should report and acknowledge a topup with missing metadata', async () => {
+    it.each([
+      'checkout.session.completed',
+      'checkout.session.async_payment_succeeded',
+    ] as const)('reports missing topup metadata for %s', async (eventType) => {
       const session = createMockCheckoutSession('payment', {
         type: 'topup',
         // Missing userId, credits, dollarAmount
       } as CheckoutMetadata);
 
-      const request = createMockRequest('checkout.session.completed', session);
+      const request = createMockRequest(eventType, session);
       const response = await POST(request);
 
       // A retry cannot repair the session's metadata.
       expect(response.status).toBe(200);
-      expect(Sentry.captureException).toHaveBeenCalledOnce();
+      expect(Sentry.captureException).toHaveBeenCalledExactlyOnceWith(
+        expect.any(Error),
+        expect.objectContaining({
+          tags: expect.objectContaining({ event_type: eventType }),
+        }),
+      );
       expect(insertTopupCreditTransaction).not.toHaveBeenCalled();
     });
   });

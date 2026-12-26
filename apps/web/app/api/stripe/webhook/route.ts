@@ -77,7 +77,7 @@ async function processEvent(event: Stripe.Event) {
         event.type === 'checkout.session.completed' ||
         event.data.object.mode === 'payment'
       ) {
-        await handleCheckoutSession(event.data.object, event.created);
+        await handleCheckoutSession(event);
       }
       break;
     case 'checkout.session.async_payment_failed':
@@ -177,9 +177,14 @@ async function getUserIdForPaidEvent(customerId: string) {
 }
 
 async function handleCheckoutSession(
-  session: Stripe.Checkout.Session,
-  created: number,
+  event:
+    | Stripe.CheckoutSessionCompletedEvent
+    | Stripe.CheckoutSessionAsyncPaymentSucceededEvent,
 ) {
+  const {
+    created,
+    data: { object: session },
+  } = event;
   if (session.mode === 'payment' && session.metadata?.type === 'topup') {
     if (session.payment_status !== 'paid') return;
     const paymentId = resolvePaymentIntentId(session.payment_intent);
@@ -202,7 +207,7 @@ async function handleCheckoutSession(
       Sentry.captureException(error, {
         extra,
         tags: {
-          event_type: 'checkout_session_completed',
+          event_type: event.type,
           section: 'stripe_webhook',
         },
       });
@@ -258,7 +263,7 @@ async function handleCheckoutSession(
           session_id: session.id,
         },
         tags: {
-          event_type: 'checkout_session_completed',
+          event_type: event.type,
           section: 'stripe_webhook',
         },
       });
