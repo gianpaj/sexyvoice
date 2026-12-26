@@ -142,6 +142,7 @@ export interface TopupCheckoutMetadata extends CheckoutMetadataBase {
 }
 
 interface SubscriptionCheckoutMetadata extends CheckoutMetadataBase {
+  credits?: string;
   subscriptionDiscountCouponId?: string;
   type: 'subscription';
 }
@@ -269,6 +270,7 @@ export async function createCheckoutSession(
         ? {
             packageId,
             type: 'subscription',
+            credits: package_.credits.toString(),
             userId: claims.sub,
             ...(shouldApplySubscriptionDiscount && {
               subscriptionDiscountCouponId,
@@ -308,7 +310,7 @@ export async function createCheckoutSession(
           }),
           ...(ui_mode === 'hosted' && {
             cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/${lang}/dashboard/credits?canceled=true`,
-            success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/${lang}/dashboard/credits?success=true&creditsAmount=${package_.credits}`,
+            success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/${lang}/dashboard/credits?session_id={CHECKOUT_SESSION_ID}`,
           }),
           metadata: metadata as unknown as Stripe.MetadataParam,
           ui_mode,

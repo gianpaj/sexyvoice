@@ -932,6 +932,10 @@ it granted no credits. A top-up session without the expected metadata is
 reported and acknowledged, since a retry cannot repair it. Ignored event types
 return 200. Each failure is reported to Sentry once.
 
+The credits page uses the Checkout Session ID in the return URL to verify the
+session belongs to the signed-in user. It shows the credit amount from Stripe
+metadata for paid sessions and a processing message for pending payments.
+
 Checkout grants top-up credits only when `payment_status` is `paid`. For delayed
 payments, `checkout.session.async_payment_succeeded` grants the credits and
 `checkout.session.async_payment_failed` grants nothing. Unpaid subscription

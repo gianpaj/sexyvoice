@@ -484,6 +484,10 @@
       "cheaperBadge": "{percent} più economico"
     },
     "status": {
+      "pending": {
+        "title": "Pagamento in elaborazione",
+        "description": "I crediti saranno disponibili dopo la conferma del pagamento."
+      },
       "success": {
         "title": "Pagamento riuscito!",
         "description": "I tuoi crediti sono stati aggiunti al tuo account.",

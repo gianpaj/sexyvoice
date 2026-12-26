@@ -484,6 +484,10 @@
       "cheaperBadge": "{percent} billigere"
     },
     "status": {
+      "pending": {
+        "title": "Betalingen behandles",
+        "description": "Dine kreditter vises, når betalingen er bekræftet."
+      },
       "success": {
         "title": "Betaling gennemført!",
         "description": "Dine kreditter er blevet tilføjet til din konto.",
