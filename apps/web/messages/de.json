@@ -379,12 +379,20 @@
           "category": "API für Entwickler",
           "questions": [
             {
+              "question": "Brauche ich ein Abo, um einen API-Schlüssel zu erstellen?",
+              "answer": "Nein. Sie können API-Schlüssel erstellen, sobald Sie einmalig Credits gekauft oder ein Abo bezahlt haben. Die kostenlosen Credits bei der Anmeldung reichen dafür nicht aus."
+            },
+            {
               "question": "Haben Sie eine API für Entwickler?",
               "answer": "Ja. Unsere API ermöglicht Stimmgenerierung in Apps, Websites und Spielen mit denselben Credits wie Ihr Dashboard. Stimmklonen und Live-Anrufe sind in der Web-App verfügbar. Lesen Sie die {link}.",
               "link": {
                 "url": "https://docs.sexyvoice.ai",
                 "text": "Dokumentation"
               }
+            },
+            {
+              "question": "Kann ich meinen API-Schlüssel erneut anzeigen?",
+              "answer": "Der vollständige Schlüssel erscheint nur beim Erstellen. Wenn Sie ihn verlieren, erstellen Sie einen neuen Schlüssel, aktualisieren Sie Ihre Anwendungen und widerrufen Sie dann den alten Schlüssel."
             }
           ]
         }
@@ -476,6 +484,10 @@
       "cheaperBadge": "{percent} günstiger"
     },
     "status": {
+      "pending": {
+        "title": "Zahlung wird verarbeitet",
+        "description": "Ihre Credits erscheinen, sobald die Zahlung bestätigt ist."
+      },
       "success": {
         "title": "Zahlung erfolgreich!",
         "description": "Ihre Credits wurden Ihrem Konto erfolgreich gutgeschrieben.",
@@ -659,6 +671,7 @@
     "scenePlaceholder": "Szene wählen",
     "sceneNone": "Keine Szene",
     "sceneUpgradeRequired": "Upgrade erforderlich, um Szenen zu nutzen",
+    "customCharacterUpgradeRequired": "Upgrade erforderlich, um eigene Charaktere anzurufen",
     "sceneTextLabel": "Szenentext",
     "startCall": "Anruf starten",
     "connecting": "Verbinden",
@@ -671,6 +684,7 @@
     "microphone": {
       "checkFailed": "Prüfung fehlgeschlagen",
       "denied": "Der Mikrofonzugriff wurde abgelehnt oder der Dialog geschlossen. Erlaube den Zugriff in den Website-Einstellungen neben der Adressleiste und versuche es erneut.",
+      "deniedIos": "Der Mikrofonzugriff ist blockiert. Öffne die Einstellungen-App → Apps → deinen Browser (Safari, Chrome …), erlaube das Mikrofon und lade die Seite danach neu.",
       "dismissed": "Erlaube den Mikrofonzugriff, wenn dein Browser danach fragt, und versuche es erneut.",
       "missing": "Kein Mikrofon gefunden. Schließe ein Mikrofon an oder aktiviere es in den Toneinstellungen deines Geräts.",
       "busy": "Das Mikrofon konnte nicht geöffnet werden. Schließe andere Apps, die es verwenden, und prüfe deine Toneinstellungen.",
@@ -1054,6 +1068,7 @@
           "manageBilling": "Abrechnung verwalten",
           "subscriptionExists": "Für Ihr Konto besteht noch ein Stripe-Abonnement. Kündigen Sie es im Abrechnungsportal und warten Sie, bis es endet, bevor Sie Ihre Inhalte löschen.",
           "subscriptionCheckFailed": "Wir konnten Ihren Abonnementstatus nicht prüfen. Ihre Inhalte wurden nicht gelöscht. Bitte versuchen Sie es erneut.",
+          "deletionUnconfirmed": "Wir konnten nicht bestätigen, ob Ihre Inhalte gelöscht wurden. Laden Sie die Seite neu und überprüfen Sie Ihre Inhalte.",
           "accountBillingBlocked": "Eine frühere Löschanfrage blockiert das Löschen Ihrer Inhalte. Kontaktieren Sie den Support über den Chat im Dashboard oder info@sexyvoice.ai.",
           "accountBillingBusy": "Eine andere Abrechnungs- oder Löschanfrage wird bearbeitet. Bitte versuchen Sie es später erneut.",
           "chatSettlementPending": "Warten Sie, bis die Chatantwort abgeschlossen ist, und versuchen Sie es erneut."
@@ -1066,7 +1081,6 @@
       "newKey": "Neuer Schlüssel",
       "createDialogTitle": "API-Schlüssel erstellen",
       "createDialogDescription": "Der Schlüssel wird nur einmal angezeigt. Bewahren Sie ihn sicher auf.",
-      "nameLabel": "Beschreibung",
       "namePlaceholder": "z.B. Produktions-Backend",
       "createButton": "Erstellen",
       "newKeyBanner": "Neuer API-Schlüssel (einmalig angezeigt)",
@@ -1266,6 +1280,40 @@
     "audioJoiner": "Kostenloser Audio-Zusammenfüger",
     "voiceCalling": "KI-Sprachanrufe",
     "voiceCloning": "Stimmklonen"
+  },
+  "wrapped": {
+    "yearInReview": "Jahresrückblick",
+    "reportingPeriod": "{range} UTC",
+    "audioFiles": "Audiodateien",
+    "generatedThisYear": "Erstellt im Jahr {year, number, ::group-off}",
+    "joinedThisYear": "Registriert im Jahr {year, number, ::group-off}",
+    "charactersGenerated": "Generierte Zeichen",
+    "clonedAudioFiles": "Audios mit geklonten Stimmen",
+    "generatedWithClones": "Mit geklonten Stimmen erstellt",
+    "averageTextLength": "Durchschnittliche Textlänge",
+    "charactersPerGeneration": "Zeichen pro Generierung",
+    "paidUsers": "Zahlende Nutzer",
+    "purchasedThisYear": "Ein Kauf im Jahr {year, number, ::group-off}",
+    "platformLaunch": "Plattformstart",
+    "topVoices": "Meistgenutzte Stimmen",
+    "voiceUses": "{count} Einsätze",
+    "ctaTitle": "Bereit für deine eigene Stimme?",
+    "ctaDescription": "Tausende Kreative nutzen SexyVoice.ai. Mach mit.",
+    "ctaButton": "Kostenlos starten",
+    "footer": "SexyVoice.ai. Ausdrucksstarke Stimmen, grenzenlose Möglichkeiten.",
+    "title": "Wrapped {year, number, ::group-off}",
+    "audioBreakdown": "{catalog, number} mit Katalogstimmen, {cloned, number} mit geklonten Stimmen",
+    "catalogVoices": "Katalogstimmen",
+    "catalogVoicesUsed": "Genutzte Katalogstimmen",
+    "clonedVoices": "Geklonte Stimmen",
+    "completedCalls": "Abgeschlossene Anrufe",
+    "description": "Generierte Audios, neue Nutzer und Sprachanrufe auf SexyVoice.ai im Jahr {year, number, ::group-off}.",
+    "hoursInConversation": "Gesprächsstunden",
+    "monthlyAudio": "Audiodateien pro Monat",
+    "monthlyCallHours": "Gesprächsstunden pro Monat",
+    "voiceCalls": "Sprachanrufe",
+    "newUsers": "Neue Nutzer",
+    "sinceLaunch": "{days, plural, one {# Tag seit dem Start} other {# Tage seit dem Start}}"
   },
   "reportAbuse": {
     "title": "Stimmenmissbrauch melden",
@@ -1526,6 +1574,7 @@
     "effects": "Stimmeffekte",
     "emotions": "Emotionen",
     "pace": "Tempo",
+    "pauses": "Pausen",
     "vocalSounds": "Stimmliche Laute"
   },
   "feedback": {
@@ -1592,20 +1641,5 @@
     "retrySend": "Erneut versuchen",
     "sendError": "Senden fehlgeschlagen. Deine Nachricht ist noch hier.",
     "ended": "Der Anruf wurde beendet. Du kannst erneut anrufen."
-  },
-  "telegramStats": {
-    "chartDescription": "Die letzten {days} UTC-Tage ohne interne Nutzer.",
-    "freeUsers": "Kostenlose Nutzer",
-    "latestMovingAverage": "Gleitender {days}-Tage-Durchschnitt {average}",
-    "payingUsers": "Zahlende Nutzer",
-    "seriesAverage": "{label} · Ø {average}",
-    "yesterdayValue": "Gestern {value}",
-    "signupConversion": {
-      "title": "Anmeldekonversion nach {days} Tagen",
-      "description": "Anteil der Anmeldungen mit einer ersten Zahlung innerhalb von {days} Tagen. Nur Tage mit vollständigem Zeitraum werden angezeigt.",
-      "dailyRate": "Tagesrate",
-      "movingAverage": "Gleitender {days}-Tage-Durchschnitt",
-      "latestAverage": "Letzter Durchschnitt {rate}"
-    }
   }
 }

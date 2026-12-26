@@ -267,7 +267,7 @@ export function VoicePicker({
           variant="outline"
         >
           {selected ? (
-            <span className="flex min-w-0 items-center gap-2.5">
+            <span className="flex min-w-0 flex-1 items-center gap-2.5">
               <span className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-md">
                 <AudioLines className="text-muted-foreground size-4" />
               </span>
@@ -275,9 +275,12 @@ export function VoicePicker({
                 <span className="max-w-full min-w-0 text-sm leading-tight font-medium break-words">
                   {getVoiceDisplayName(selected)}
                 </span>
-                <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                <span className="text-muted-foreground flex max-w-full items-center gap-1.5 text-xs">
                   {selectedModel && <ModelDot model={selectedModel} />}
-                  <span className="max-w-full min-w-0 break-words">
+                  <span
+                    className="min-w-0 truncate"
+                    title={selected.description ?? undefined}
+                  >
                     {selectedModel} &middot; {selected.description ?? ''}
                   </span>
                 </span>
@@ -388,8 +391,8 @@ export function VoicePicker({
           </div>
         )}
 
-        {/* Results */}
-        <ScrollArea className="h-64 min-h-16 sm:h-72">
+        {/* Constrain Radix's content wrapper so descriptions can truncate. */}
+        <ScrollArea className="h-64 min-h-16 sm:h-72 pointer-coarse:min-h-36 [&_[data-slot=scroll-area-viewport]>div]:block!">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-1 px-4 py-10 text-center">
               <Search className="text-muted-foreground size-5" />
@@ -455,7 +458,10 @@ export function VoicePicker({
                             {getVoiceDisplayName(voice)}
                           </span>
                           {voice.description && (
-                            <span className="text-muted-foreground max-w-full min-w-0 text-xs break-words">
+                            <span
+                              className="text-muted-foreground max-w-full min-w-0 truncate text-xs pointer-coarse:break-words pointer-coarse:whitespace-normal"
+                              title={voice.description}
+                            >
                               {voice.description}
                             </span>
                           )}

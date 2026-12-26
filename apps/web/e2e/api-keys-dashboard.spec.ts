@@ -42,7 +42,7 @@ test.describe('API Keys Dashboard - Authenticated User', () => {
     await expect(page.getByRole('button', { name: /new key/i })).toBeVisible();
   });
 
-  test('should expose API key creation controls', async ({ page }) => {
+  test('should show how to create an API key', async ({ page }) => {
     await page.goto('/en/dashboard/api-keys', {
       waitUntil: 'domcontentloaded',
     });
@@ -54,21 +54,25 @@ test.describe('API Keys Dashboard - Authenticated User', () => {
     ).toBeVisible({ timeout: 10_000 });
 
     const newKeyButton = page.getByRole('button', { name: /new key/i });
-    await expect(newKeyButton).toBeVisible();
+    await expect(newKeyButton).toBeEnabled();
+    await newKeyButton.click();
 
-    if (await newKeyButton.isEnabled()) {
-      await newKeyButton.click();
-
+    const dialog = page.getByRole('dialog', { name: /create api key/i });
+    await expect(dialog).toBeVisible();
+    if (await dialog.getByRole('link', { name: 'Add credits' }).isVisible()) {
+      await expect(dialog).toContainText(
+        'Subscribe or add credits to create API keys.',
+      );
       await expect(
-        page.getByRole('heading', { name: /create api key/i }),
-      ).toBeVisible();
-      await expect(page.getByLabel(/description/i)).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: /^create$/i }),
-      ).toBeVisible();
+        dialog.getByRole('link', { name: 'Add credits' }),
+      ).toHaveAttribute('href', '/en/dashboard/credits');
+      await expect(dialog.getByRole('textbox')).toHaveCount(0);
       return;
     }
 
-    await expect(newKeyButton).toBeDisabled();
+    await expect(dialog.getByLabel('Name', { exact: true })).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: /^create$/i }),
+    ).toBeVisible();
   });
 });

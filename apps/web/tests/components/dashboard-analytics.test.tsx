@@ -48,6 +48,7 @@ afterEach(() => {
 });
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(initPostHog).mockResolvedValue(null);
   supabase.auth.getClaims.mockResolvedValue({ data: null, error: null });
 });
 
@@ -63,7 +64,12 @@ describe('dashboard analytics', () => {
     async (user_metadata) => {
       vi.stubEnv('NEXT_PUBLIC_CRISP_WEBSITE_ID', 'test-site');
       const identify = vi.fn();
-      vi.mocked(initPostHog).mockResolvedValue({ identify } as never);
+      const setPersonProperties = vi.fn();
+      vi.mocked(initPostHog).mockResolvedValue({
+        identify,
+        get_distinct_id: () => 'claims-user',
+        setPersonProperties,
+      } as never);
       supabase.auth.getClaims.mockResolvedValue({
         data: {
           claims: {
@@ -77,14 +83,12 @@ describe('dashboard analytics', () => {
       vi.mocked(getCredits).mockResolvedValue({ amount: 100 });
       renderAnalytics();
       await waitFor(() =>
-        expect(identify).toHaveBeenCalledWith(
-          'claims-user',
-          expect.objectContaining({
-            creditsLeft: 100,
-            email: 'claims@example.com',
-          }),
-        ),
+        expect(setPersonProperties).toHaveBeenCalledWith({
+          creditsLeft: 100,
+          userHasPaid: false,
+        }),
       );
+      expect(identify).toHaveBeenCalledExactlyOnceWith('user-1');
       expect(hasUserPaid).toHaveBeenCalledWith(supabase, 'claims-user');
       expect(Crisp.session.setData).toHaveBeenCalledWith(
         expect.objectContaining({ user_id: 'claims-user' }),
@@ -108,7 +112,7 @@ describe('dashboard analytics', () => {
     { data: { claims: { sub: '' } }, error: null },
     { data: { claims: { sub: 'user-1' } }, error: new Error('Invalid JWT') },
   ])(
-    'skips paid lookup and analytics for invalid claims %j',
+    'skips paid lookup and enrichment for invalid claims %j',
     async (response) => {
       supabase.auth.getClaims.mockResolvedValue(response);
       vi.mocked(getCredits).mockResolvedValue({ amount: 100 });
@@ -123,7 +127,7 @@ describe('dashboard analytics', () => {
         ),
       );
       expect(hasUserPaid).not.toHaveBeenCalled();
-      expect(initPostHog).not.toHaveBeenCalled();
+      expect(initPostHog).toHaveBeenCalledTimes(1);
       expect(Crisp.configure).not.toHaveBeenCalled();
       consoleError.mockRestore();
     },

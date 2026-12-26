@@ -149,6 +149,8 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `KV_REST_API_TOKEN`
    - Voice misuse reports
      - `RESEND_API_KEY` and `RESEND_FROM_EMAIL`. See [report email setup](docs/devops.md#voice-misuse-reports).
+   - Crisp support relay (optional)
+     - `CRISP_WEBHOOK_SECRET` and/or `CRISP_WEBHOOK_TOKEN`, optional `CRISP_WEBSITE_ID`, `GROK_BOT_CRISP_WEBHOOK_URL`, and `GROK_BOT_CRISP_WEBHOOK_SECRET`. See [Crisp support relay setup](docs/devops.md#crisp-support-relay).
    - Cloudflare R2 storage
      - `R2_ACCESS_KEY_ID`
      - `R2_SECRET_ACCESS_KEY`
@@ -164,13 +166,11 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `XAI_API_KEY` - Your xAI API key for Grok speech generation and call transcript analysis
      - `XAI_API_BASE_URL` - Optional xAI REST host override for the Batch API client (default `https://api.x.ai`)
      - `CALL_ANALYSIS_REALTIME` - Optional; set to `true` to analyse call transcripts inline in the webhook instead of via the xAI Batch API queue (emergency bypass)
-   - Internal voice chat
-     - Remote devices need HTTPS and a reachable Supabase API. Set `NEXT_PUBLIC_SITE_URL` to the trusted dev origin and `NEXT_PUBLIC_SUPABASE_URL` to the reachable local API; see [Tailscale setup](apps/voice-agent/README.md#access-from-another-device).
-     - `VOICE_WEBSOCKET_PROBE_ENABLED` - Optional. Set to `true` on a dedicated Preview branch for the unbilled [WebSocket comparison](docs/devops.md#nextjs-websocket-voice-comparison).
-     - `VOICE_CHAT_PREVIEW_USER_IDS` - Comma-separated Supabase user IDs for the WebSocket comparison on that Preview branch.
+   - Local JS voice experiment
+     - Remote devices need HTTPS and a reachable Supabase API. Set `NEXT_PUBLIC_SITE_URL` to the trusted dev origin and `NEXT_PUBLIC_SUPABASE_URL` to the reachable local API; see [Tailscale setup](apps/voice-agent-experiment/README.md#access-from-another-device).
      - `VOICE_CHAT_LOCAL_SUPABASE_URL` - Loopback Supabase API for chat persistence when the browser uses a Tailnet proxy. Next.js also needs `XAI_API_KEY` for chat.
-     - `VOICE_CHAT_WORKER_ENABLED` - Worker only; set to `true` in `apps/voice-agent/.env.local` for the internal JS call. The worker also needs the LiveKit, xAI, and Inworld credentials from its `.env.example`; it runs separately from Next.js.
-     - Configure the worker with isolated local Supabase credentials and an optional OpenAI key for [hybrid memory recall](apps/voice-agent/README.md#supabase-memory).
+     - `VOICE_CHAT_WORKER_ENABLED` - Worker only; set to `true` in `apps/voice-agent-experiment/.env.local` for the internal JS call. The worker also needs the LiveKit, xAI, and Inworld credentials from its `.env.example`; it runs separately from Next.js.
+     - Configure the worker with isolated local Supabase credentials and an optional OpenAI key for [hybrid memory recall](apps/voice-agent-experiment/README.md#supabase-memory).
    - [Voice chat](docs/devops.md#python-calls-and-nextjs-chat)
      - Every account can use chat at `/dashboard/call` with a public Inworld
        character. Paid accounts can also use custom characters with an
@@ -179,8 +179,8 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
        After hang-up, **Chat** opens the same thread for text replies. For local testing,
        point Next.js and the worker at the same local Supabase and LiveKit project.
        `PLAYWRIGHT_LINKED_CALL_CHARACTER_NAME` selects the character for the
-       Python call test in the [live browser matrix](apps/voice-agent/README.md#live-browser-matrix).
-   - Real-time Calls (LiveKit)
+       Python call test in the [live browser matrix](apps/voice-agent-experiment/README.md#live-browser-matrix).
+   - Production calls use the [SexyCall Python worker](https://github.com/gianpaj/sexycall)
      - `LIVEKIT_URL`
      - `LIVEKIT_API_KEY`
      - `LIVEKIT_API_SECRET`
@@ -528,18 +528,10 @@ AI voice calls use the Grok call voices `Ara`, `Carina`, `Eve`, `Leo`, `Rex`,
 and `Sal`.
 
 Custom characters can use built-in Grok or Inworld call voices, or owned
-saved Inworld or Mistral voices.
-`CALL_CLONE_PROVIDER=inworld` selects the provider for new call clones; set it
-to `mistral` to create Mistral profiles. Existing profiles retain their provider.
+saved Inworld voices.
 Set `INWORLD_API_KEY` to the Basic credential exactly as Inworld shows it
 (already Base64; do not encode it again), with clone/write access
-and give the SexyCall agent access to the same Inworld workspace. Mistral
-profiles require `MISTRAL_API_KEY` in the web app and agent. An unset
-`CALL_CLONE_PROVIDER` selects Inworld as soon as this web deployment is released.
-Deploy the agent's `inworld-tts` support and configure `INWORLD_API_KEY` in both
-deployments first. To defer the switch, explicitly set `CALL_CLONE_PROVIDER=mistral`
-in Vercel before releasing the web app; set it to `inworld` and redeploy once
-the agent and credentials are ready.
+and give the SexyCall agent access to the same Inworld workspace.
 See [saved call voices](ARCHITECTURE.md#saved-voices-for-calls) and
 [deployment setup](docs/devops.md#ai-providers).
 

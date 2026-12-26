@@ -24,11 +24,13 @@ jobs:
   # E2E runs only when the web app or its build inputs changed. A PR compares
   # with its base branch, so a docs-only PR skips E2E and a PR that also
   # changed code re-runs it on every push. A push to main compares with the
-  # previous main commit. Manual runs always test.
+  # previous main commit. Manual runs always test. The app filter leaves out
+  # paths no E2E test can reach: unit tests, Markdown and the daily stats
+  # report. Rendered posts and policies are .mdx, which still match. Other API
+  # routes stay in, because dashboard pages under test call them.
   #
   # Argos bills per uploaded screenshot, so a PR whose web app changes are only
-  # API routes, migrations, server jobs, tests, or Markdown runs E2E without
-  # uploading.
+  # API routes, migrations, or server jobs runs E2E without uploading.
   # Those paths can still affect what a page shows; the quota saving is worth
   # that gap. Pushes to main and manual runs always upload, so the Argos
   # baseline stays current.
@@ -55,7 +57,8 @@ jobs:
         if: github.event_name != 'workflow_dispatch'
         with:
           # A file matches when a pattern includes it and no "!" pattern
-          # excludes it. The e2e filter has no exclusions.
+          # excludes it. An exclusion is final, so the ui filter inherits the
+          # app exclusions.
           predicate-quantifier: some-with-excludes
           filters: |
             app: &app
@@ -66,6 +69,9 @@ jobs:
               - "pnpm-lock.yaml"
               - "pnpm-workspace.yaml"
               - "turbo.json"
+              - "!apps/web/app/api/daily-stats/**"
+              - "!apps/web/tests/**"
+              - "!**/*.md"
             e2e:
               - *app
               - ".github/workflows/e2e-tests.yml"
@@ -76,10 +82,8 @@ jobs:
               - "!apps/web/lib/inngest/**"
               - "!apps/web/supabase/**"
               - "!apps/web/scripts/**"
-              - "!apps/web/tests/**"
               - "!**/*.test.ts"
               - "!**/*.test.tsx"
-              - "!**/*.md"
 
   e2e:
     needs: changes
@@ -101,9 +105,22 @@ jobs:
     env:
       E2E_TEST_MODE: "true"
 
+    # Firefox and WebKit run only the audio file picker spec, but their system
+    # packages take most of the browser install time. A separate job keeps
+    # them off the Chromium run's critical path.
     strategy:
+      fail-fast: false
       matrix:
         node-version: [24.x]
+        browsers: [chromium, firefox-webkit]
+        include:
+          - browsers: chromium
+            projects: --project=chromium
+            install-deps: chrome
+          - browsers: firefox-webkit
+            projects: --project=firefox --project=mobile-webkit
+            install-deps: firefox webkit
+            install: firefox webkit
 
     steps:
       - name: Checkout code
@@ -127,8 +144,10 @@ jobs:
       - name: Install Playwright browsers and system dependencies
         working-directory: apps/web
         run: |
-          pnpm exec playwright install-deps chrome firefox webkit
-          pnpm exec playwright install firefox webkit
+          pnpm exec playwright install-deps ${{ matrix.install-deps }}
+          if [ -n "${{ matrix.install }}" ]; then
+            pnpm exec playwright install ${{ matrix.install }}
+          fi
           google-chrome --version
 
       - name: Build application
@@ -158,10 +177,12 @@ jobs:
 
       - name: Run Playwright tests
         working-directory: apps/web
-        run: pnpm run test:e2e
+        run: pnpm run test:e2e ${{ matrix.projects }}
         env:
           CI: true
-          ARGOS_UPLOAD: ${{ needs.changes.outputs.argos }}
+          # The Firefox and WebKit spec takes no screenshots, so only the
+          # Chromium job uploads to Argos.
+          ARGOS_UPLOAD: ${{ matrix.browsers == 'chromium' && needs.changes.outputs.argos || 'false' }}
           PLAYWRIGHT_BROWSER_CHANNEL: chrome
           PLAYWRIGHT_TEST_USER_EMAIL: ${{ secrets.PLAYWRIGHT_TEST_USER_EMAIL }}
           PLAYWRIGHT_TEST_USER_PASSWORD: ${{ secrets.PLAYWRIGHT_TEST_USER_PASSWORD }}
@@ -189,7 +210,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browsers }}
           path: apps/web/playwright-report/
           retention-days: 14
 
@@ -197,6 +218,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: test-results
+          name: test-results-${{ matrix.browsers }}
           path: apps/web/test-results/
           retention-days: 7

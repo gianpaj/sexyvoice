@@ -1,0 +1,25 @@
+diff --git a/dist/reporter.mjs b/dist/reporter.mjs
+--- a/dist/reporter.mjs
++++ b/dist/reporter.mjs
+@@ -2,5 +2,5 @@
+ import chalk from "chalk";
+ import { readConfig, upload } from "@argos-ci/core";
+-import { copyFile, readdir, writeFile } from "node:fs/promises";
++import { appendFile, copyFile, readdir, writeFile } from "node:fs/promises";
+ import { dirname, join, relative } from "node:path";
+ import { createDirectory, createTemporaryDirectory, getGitRepositoryPath, readVersionFromPackage } from "@argos-ci/util";
+@@ -312,2 +312,12 @@
+-			console.error(chalk.red(`❌ Error while creating the Argos build`));
+-			console.error(error);
++			if (process.env.GITHUB_ACTIONS === "true" && error instanceof Error &&
++				error.message === "Build rejected: you have reached the maximum screenshot capacity included in your Hobby Plan. Upgrade your plan.") {
++				const warning = "Argos screenshot quota exceeded. Visual regression checks were skipped for this run. Comparisons resume automatically when quota is available.";
++				console.warn("::warning::" + warning);
++				if (process.env.GITHUB_STEP_SUMMARY) {
++					await appendFile(process.env.GITHUB_STEP_SUMMARY, "⚠️ " + warning + "\n");
++				}
++				// Leave Playwright's own status unchanged, including failures.
++				return;
++			}
++			console.error(chalk.red(`❌ Error while creating the Argos build`));
++			console.error(error);

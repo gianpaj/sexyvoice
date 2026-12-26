@@ -26,6 +26,16 @@ export function DashboardAnalytics({
   const { data: creditsData, isError } = useCreditsQuery(userId);
 
   useEffect(() => {
+    let active = true;
+    void initPostHog().then((client) => {
+      if (active) client?.identify(userId);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  useEffect(() => {
     if (isError || !isCreditBalance(creditsData?.amount)) {
       return;
     }
@@ -54,12 +64,8 @@ export function DashboardAnalytics({
 
       initPostHog()
         .then((posthog) => {
-          posthog?.identify(claims.sub, {
-            creditsLeft,
-            email: claims.email,
-            name: nickname,
-            userHasPaid,
-          });
+          if (posthog?.get_distinct_id() === claims.sub)
+            posthog.setPersonProperties({ creditsLeft, userHasPaid });
         })
         .catch(() => undefined);
 

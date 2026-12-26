@@ -40,7 +40,7 @@ Confirmation links require an email address and explicit account-switch consent.
 | Generate   | `/en/dashboard/generate`      | `generate-dashboard.spec.ts` | `pages/generate.page.ts` | `mocks/google-ai.mock.ts` and inline feedback mocks  | 20 _(1 skipped)_ |
 | Call       | `/en/dashboard/call`          | `call-dashboard.spec.ts`     | `pages/call.page.ts`     | server fixtures and inline `page.route()` mocks      |               14 |
 | Clone      | `/en/dashboard/clone`         | `clone-dashboard.spec.ts`    | `pages/clone.page.ts`    | inline clone generation and feedback mocks           |               16 |
-| Credits    | `/en/dashboard/credits`       | `credits-dashboard.spec.ts`  | `pages/credits.page.ts`  | no route mock; safe env-driven checkout failure path |               16 |
+| Credits    | `/en/dashboard/credits`       | `credits-dashboard.spec.ts`  | `pages/credits.page.ts`  | no route mock; safe env-driven checkout failure path |               17 |
 | History    | `/en/dashboard/history`       | `history-dashboard.spec.ts`  | `pages/history.page.ts`  | none currently required                              |               12 |
 | Usage      | `/en/dashboard/usage`         | `usage-dashboard.spec.ts`    | `pages/usage.page.ts`    | `mocks/usage.mock.ts`                                |               14 |
 | Profile    | `/en/dashboard/profile`       | `profile-dashboard.spec.ts`  | `pages/profile.page.ts`  | one narrow auth-route passthrough in mismatch test   |               13 |
@@ -171,7 +171,12 @@ Reason:
 - the call panel opens from a card, with an enabled Start call, language
   options and scene options gated by plan
 - free and paid users see microphone permission guidance and a retry button
-  when capture is denied, with no request for a call token
+  when capture is denied after the call token arrives, and the call never
+  connects to LiveKit
+- an iPhone sees iOS Settings steps instead of the address bar steps when
+  capture is denied
+- a free user past the free call minutes sees why in the panel, with Add
+  credits in place of Start call
 - notice text and FAQ are visible
 - paid users see the Create card; the creator reports missing fields, fills
   an example personality and selects a saved voice
@@ -193,7 +198,7 @@ Reason:
 
 The call page and layout use server-side fixtures from `lib/e2e-mocks.ts`
 when `isE2E()` is true. These fix public character order and descriptions,
-call voices, saved Mistral and Inworld voices for paid users, and credit
+call voices, saved Inworld voices for paid users, and credit
 transactions.
 Custom characters start empty. Authentication still runs.
 
@@ -204,10 +209,11 @@ instructions and independent original/copy edits. No character writes reach
 Supabase, and the clone dialog test stops before `/api/clone-voice`.
 The API tests separately exercise the real route and its UUID validation.
 
-Playwright sets `e2e-call-user=free|paid` before navigation in each test's
-isolated browser context. `lib/e2e-call-user.ts` reads this cookie only in
-E2E mode and supplies entitlement to the dashboard layout, call layout, and
-call page. Missing or invalid values default to free. Outside E2E mode,
+Playwright sets `e2e-call-user=free|paid|free-limit` before navigation in
+each test's isolated browser context. `lib/e2e-call-user.ts` reads this
+cookie only in E2E mode and supplies entitlement to the dashboard layout, call
+layout, and call page; `free-limit` is a free user past the free call minutes.
+Missing or invalid values default to free. Outside E2E mode,
 including production, entitlement comes from the database.
 
 Both scenarios have desktop and mobile screenshots. Free snapshot names stay
@@ -218,7 +224,8 @@ for free users and enabled for paid users. "No scene" stays enabled for both.
 Capture precedes interaction so hover and keyboard-focus styles do not alter
 the at-rest screenshots.
 
-Microphone denial screenshots use `call-microphone-denied-{user}-{project}`.
+Microphone denial screenshots use `call-microphone-denied-{user}-{project}`
+and `call-microphone-denied-ios-{project}`.
 
 Character and voice fixtures are a one-time snapshot of the linked database's
 public query results, including localized descriptions and voice assignments.
@@ -338,6 +345,7 @@ explicit audio extensions in the rendered file filter, open each chooser from
 the page, and confirm the app accepts an MP3 fixture.
 
 CI runs this spec in Chromium, Firefox, and WebKit with an iPhone profile.
+Firefox and WebKit run in their own `firefox-webkit` job.
 E2E mode omits CSP's HTTPS upgrade directive so WebKit can load the local
 HTTP test server.
 Playwright supplies the file directly. Verify whether an MP3 can be tapped
@@ -370,7 +378,8 @@ server yourself.
 
 #### Top-up Status Alerts
 
-- success alert via query param
+- pending alert for unpaid Checkout sessions
+- success alert for paid Checkout sessions
 - success alert with credits amount
 - canceled alert via query param
 - error alert via query param
@@ -510,7 +519,8 @@ It conditionally includes `monthlySummary` and `allTimeSummary` only when reques
 - destructive styling/text is present
 - delete confirmation dialog opens
 - delete confirmation dialog closes on cancel
-- deletion is **not** completed in tests
+- a pending deletion blocks a second confirmation
+- successful deletion sends one action, redirects home, and signs the user out
 - password inputs are type `password`
 - password inputs are marked `required`
 
@@ -520,8 +530,9 @@ It conditionally includes `monthlySummary` and `allTimeSummary` only when reques
 
 ### Safety guarantees
 
-- tests never confirm account deletion
-- the dialog is opened and verified, then always canceled
+- Tests with the shared account always cancel the dialog.
+- Only the local success test confirms deletion. It requires local Next.js and
+  Supabase, creates a disposable user, and checks the profile email first.
 
 ---
 
@@ -570,7 +581,7 @@ Examples:
 
 Examples:
 
-- no real account deletion
+- no deletion on shared accounts
 - no real Stripe checkout session in the E2E environment
 - no real voice-call connection
 
@@ -631,7 +642,7 @@ providers in Chromium, Firefox, desktop WebKit, and mobile WebKit. It uses an
 authenticated local account. The test drops the first SSE stream, checks that
 both modes remember the same conversation, plays Inworld audio, toggles mute,
 and verifies that the saved thread reloads after hangup. Real Safari devices are
-also required for browser acceptance. See the [worker runbook](../../voice-agent/README.md).
+also required for browser acceptance. See the [worker runbook](../../voice-agent-experiment/README.md).
 
 The same live configuration covers the Python-backed Inworld call page. It
 dials from a character card and the character panel, opens chat from the call

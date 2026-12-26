@@ -3,6 +3,23 @@
 Status: implemented — the Calls section flags large changes in minutes and
 splits calls by user and character
 
+## Update, 2026-12-25
+
+The owner found the section too long, so it went from thirteen lines to six,
+plus two that appear only when they matter:
+
+- The free and paid lines end with yesterday's longest call.
+- The three experience lines became call counts on one `Characters` line,
+  which also carries new custom characters.
+- The `14d daily avg`, `Completed (>10s)` and all-time lines are gone, along
+  with the all-time call queries. Arrows still use the 14-day baseline.
+- `→` is gone; no arrow means a small change. AI cost shows an arrow instead of
+  its 14-day average.
+- `Feedback` appears only after a day with ratings, and `Inworld voices` only
+  from 80% of the workspace limit.
+
+The sections below describe the original version.
+
 ## Problem
 
 The Calls section of the daily Telegram report put yesterday's counts next to

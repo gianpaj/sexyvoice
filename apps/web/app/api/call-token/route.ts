@@ -5,6 +5,8 @@ import {
   createPythonCallDispatchMetadata,
   PYTHON_CALL_RUNTIME,
 } from '@sexyvoice/voice-chat/dispatch';
+import { characterPrompt } from '@sexyvoice/voice-chat/history';
+import { isCallMemoryEnabled } from '@sexyvoice/voice-chat/memory';
 import { AccessToken } from 'livekit-server-sdk';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -16,21 +18,16 @@ import {
   getInitialInstruction,
   languageInitialInstructions,
 } from '@/data/playground-state';
-import { isCallMemoryEnabled } from '@/lib/call-memory';
+import type { CallRefusal } from '@/lib/call-refusal';
 import {
   type CallTokenPlaygroundState,
   callTokenPlaygroundStateSchema,
 } from '@/lib/call-token-schema';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
+import { getCallBlock } from '@/lib/supabase/call-block';
 import { resolveCallVoice } from '@/lib/supabase/call-voices';
-import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
-import {
-  getCredits,
-  hasUserPaid,
-  isFreeUserOverCallLimit,
-  resolveCharacterPrompt,
-} from '@/lib/supabase/queries';
+import { hasUserPaid, resolveCharacterPrompt } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
 
 const savedVoiceConfigSchema = z.object({
@@ -69,6 +66,11 @@ async function resolveMemoryPreference(
   }
 }
 
+/** Refuses the call with a `code` the call screens explain. */
+function refuse(message: string, status: 402 | 403, code: CallRefusal) {
+  return APIErrorResponse(message, status, { code });
+}
+
 export async function POST(request: Request) {
   let user: { id: string; email?: string } | null = null;
   try {
@@ -83,27 +85,21 @@ export async function POST(request: Request) {
 
     user = { email: claims.email, id: claims.sub };
 
-    const [currentAmount, isOverCallLimit] = await Promise.all([
-      getCredits(user.id),
-      isFreeUserOverCallLimit(user.id),
-    ]);
-
-    if (currentAmount < MINIMUM_CREDITS_FOR_CALL) {
+    const block = await getCallBlock(user.id);
+    if (block === 'credits') {
       logger.info('Insufficient credits', {
-        extra: { currentCreditsAmount: currentAmount },
         user: { email: user.email, id: user.id },
       });
-      return APIErrorResponse('Insufficient credits', 402);
+      return refuse('Insufficient credits', 402, block);
     }
-
-    // Check if free user has exceeded the 5-minute call limit
-    if (isOverCallLimit) {
+    if (block === 'free_call_limit') {
       logger.info('Free user exceeded call limit', {
         user: { email: user.email, id: user.id },
       });
-      return APIErrorResponse(
+      return refuse(
         'Free users are limited to 5 minutes of calls. Please upgrade to continue.',
         403,
+        block,
       );
     }
 
@@ -188,6 +184,7 @@ export async function POST(request: Request) {
 
     // A selected character supplies the prompt, model, and voice together.
     let resolvedInstructions = clientInstructions;
+    let characterName: string | undefined;
     let isPaidUser: boolean | undefined;
     let voiceId: string | undefined;
 
@@ -206,9 +203,10 @@ export async function POST(request: Request) {
         if (!character.is_public) {
           isPaidUser = await hasUserPaid(user.id);
           if (!isPaidUser) {
-            return APIErrorResponse(
+            return refuse(
               'Custom characters require a paid account',
               403,
+              'paid_character',
             );
           }
         }
@@ -217,11 +215,12 @@ export async function POST(request: Request) {
           prompt: string;
           localized_prompts: Record<string, string> | null;
         } | null;
-        if (!prompts?.prompt) {
+        const prompt = characterPrompt(prompts, selectedLanguage);
+        if (!prompt) {
           return APIErrorResponse('Character prompt not found', 404);
         }
-        resolvedInstructions =
-          prompts.localized_prompts?.[selectedLanguage] || prompts.prompt;
+        resolvedInstructions = prompt;
+        characterName = character.name;
       } catch (error) {
         captureException(error, {
           extra: {
@@ -270,9 +269,10 @@ export async function POST(request: Request) {
     if (!selectedPresetId) {
       isPaidUser = await hasUserPaid(user.id);
       if (!isPaidUser) {
-        return APIErrorResponse(
+        return refuse(
           'Custom characters require a paid account',
           403,
+          'paid_character',
         );
       }
     }
@@ -285,7 +285,7 @@ export async function POST(request: Request) {
         isPaidUser = await hasUserPaid(user.id);
       }
       if (!isPaidUser) {
-        return APIErrorResponse('Scenes require a paid account', 403);
+        return refuse('Scenes require a paid account', 403, 'paid_scene');
       }
 
       resolvedInstructions = appendSceneInstructions(
@@ -307,6 +307,7 @@ export async function POST(request: Request) {
     // Create metadata for agent to start with
     const metadata = {
       character_id: selectedPresetId,
+      character_name: characterName,
       client_time: clientTime,
       time_zone: timeZone,
       initial_instruction: getInitialInstruction(selectedLanguage, model),
@@ -336,7 +337,8 @@ export async function POST(request: Request) {
       canPublish: true,
       canPublishData: true,
       canSubscribe: true,
-      canUpdateOwnMetadata: !linked,
+      // The worker trusts the character, voice and owner signed into this token.
+      canUpdateOwnMetadata: false,
       room: roomName,
       roomJoin: true,
     });

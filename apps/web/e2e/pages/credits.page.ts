@@ -134,8 +134,8 @@ export class CreditsPage {
    */
   async gotoWithSuccess(creditsAmount?: number) {
     const params = creditsAmount
-      ? `success=true&creditsAmount=${creditsAmount}`
-      : 'success=true';
+      ? `session_id=cs_test_paid${creditsAmount}`
+      : 'session_id=cs_test_paid';
     await this.goto(params);
   }
 

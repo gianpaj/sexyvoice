@@ -4,7 +4,7 @@ import {
   conversationContextSchema,
   historySchema,
   loadThreadCharacter,
-  replyInstructions,
+  replyContext,
   threadSchema,
 } from '@sexyvoice/voice-chat/history';
 import { loadMemory } from '@sexyvoice/voice-chat/memory';
@@ -96,7 +96,7 @@ export async function generateChatReply(
       db
         .from('conversations')
         .select(
-          'character_id,character_name,uses_default_character,language,scene_instructions',
+          'character_id,uses_default_character,language,scene_instructions',
         )
         .eq('user_id', userId)
         .eq('id', conversationId)
@@ -155,11 +155,13 @@ export async function generateChatReply(
     if (turns.at(-1)?.id !== `chat-user:${runId}`)
       throw new Error('Chat turn is no longer current');
     const messages = turns.map(({ role, content }) => ({ role, content }));
+    const { instructions, profile } = replyContext(
+      config,
+      character,
+      memory?.instructions,
+    );
     let systemPrompts = [
-      ...replyInstructions(config, {
-        character: character?.instructions,
-        memory: memory?.instructions,
-      }),
+      ...instructions,
       'Match the depth of your reply to the latest user message. For a greeting or quick check-in, reply in one short, in-character sentence with at most one question. Expand when the user asks for detail.',
     ];
     const limits = {
@@ -169,7 +171,7 @@ export async function generateChatReply(
       inputCreditsPerMillion: rate.input_credits_per_million,
       outputCreditsPerMillion: rate.output_credits_per_million,
     };
-    let budget = fitChatBudget(systemPrompts, messages, limits);
+    let budget = fitChatBudget(systemPrompts, messages, limits, profile);
     if (budget === CHAT_BALANCE_ERROR) {
       usage = { failure: CHAT_BALANCE_ERROR };
       return;
@@ -180,7 +182,12 @@ export async function generateChatReply(
     const recalled = await memory?.recall?.(text);
     if (recalled) {
       const expandedPrompts = [...systemPrompts, recalled];
-      const expandedBudget = fitChatBudget(expandedPrompts, messages, limits);
+      const expandedBudget = fitChatBudget(
+        expandedPrompts,
+        messages,
+        limits,
+        profile,
+      );
       if (expandedBudget && expandedBudget !== CHAT_BALANCE_ERROR) {
         systemPrompts = expandedPrompts;
         budget = expandedBudget;

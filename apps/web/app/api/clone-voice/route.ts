@@ -21,9 +21,7 @@ import {
   type CloneSuccessResponse,
   type RouteErrorDetails,
 } from '@/lib/clone/api-types';
-import { getCallCloneProvider } from '@/lib/clone/call-clone-provider';
 import {
-  type CallCloneProvider,
   MAX_SAVED_CALL_VOICES,
   supportsCallCloneLocale,
 } from '@/lib/clone/call-voice-config';
@@ -32,6 +30,7 @@ import {
   CLONE_MIN_AUDIO_SECONDS,
   CLONE_SUPPORTED_LOCALE_CODES,
   type CloneProvider,
+  INWORLD_TEXT_MAX_LENGTH,
   resolveBaseCloneLocale,
   VOXTRAL_SUPPORTED_LOCALE_CODES,
 } from '@/lib/clone/constants';
@@ -42,11 +41,10 @@ import {
   saveInworldVoice,
   synthesizeInworldSpeech,
 } from '@/lib/clone/inworld';
-import { getMistralClient, saveMistralVoice } from '@/lib/clone/mistral';
+import { getMistralClient } from '@/lib/clone/mistral';
 import { enhanceReferenceAudio } from '@/lib/clone/reference-audio-enhancement';
 import {
   getCloneTextMaxLength,
-  getSavedVoiceTextMaxLength,
   isCloneTextOverLimit,
 } from '@/lib/clone/text-limits';
 import type { VoxtralModel } from '@/lib/clone/voxtral';
@@ -100,8 +98,8 @@ const ALLOWED_TYPES = [
 
 const REPLICATE_REFERENCE_AUDIO_MAX_DURATION = 10;
 const VOXTRAL_MAX_DURATION = 25;
-// Select 'voxtral-mini-tts-2603' to compare with the earlier model.
-const VOXTRAL_MODEL: VoxtralModel = 'voxtral-mini-tts-3-0';
+// In live calls, earlier Voxtral models rejected the `language` field with a 400.
+const VOXTRAL_MODEL: VoxtralModel = 'voxtral-mini-tts-3-1';
 const REFERENCE_AUDIO_ENHANCEMENT_MAX_DURATION = 60;
 const REFERENCE_AUDIO_ENHANCEMENT_MAX_INPUT_BYTES = 25 * 1024 * 1024;
 const REFERENCE_AUDIO_ENHANCEMENT_CREDITS_PER_SECOND = 10;
@@ -215,10 +213,10 @@ function createProviderUnavailableRouteError(provider: ProviderId): RouteError {
  */
 function rethrowInworldError(error: unknown): never {
   if (!(error instanceof InworldRequestError)) throw error;
-  logger.warn('Inworld rejected a voice request', {
+  logger.warn('Inworld voice request failed', {
     extra: { errorMessage: error.message, status: error.status },
   });
-  if (error.status === 429 || error.status >= 500) {
+  if (error.status < 300 || error.status === 429 || error.status >= 500) {
     throw createProviderUnavailableRouteError('inworld');
   }
   if (error.status === 400 || error.status === 422) {
@@ -380,11 +378,8 @@ function validateTextLength(
   );
 }
 
-function validateSavedVoiceTextLength(
-  text: string,
-  provider: CallCloneProvider,
-): void {
-  const maxLength = getSavedVoiceTextMaxLength(provider);
+function validateSavedVoiceTextLength(text: string): void {
+  const maxLength = INWORLD_TEXT_MAX_LENGTH;
   if (text.length <= maxLength) return;
   throw createRouteError(
     `Text exceeds the maximum length of ${maxLength} characters`,
@@ -426,7 +421,7 @@ function isWebmMimeType(mimeType: string): boolean {
 
 function validateAudioDuration(
   duration: number | null,
-  provider: CloneProvider | CallCloneProvider,
+  provider: CloneProvider | 'inworld',
 ): asserts duration is number {
   if (duration === null) {
     throw createRouteError(
@@ -669,7 +664,7 @@ async function processAudioFile(
   enhancementEnabled: boolean,
   locale: string,
   userId: string,
-  callProvider?: CallCloneProvider,
+  callProvider?: 'inworld',
 ): Promise<ProcessedCloneInputAudio> {
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
@@ -934,7 +929,8 @@ function isExpectedReferenceAudioEnhancementFailure(error: unknown): boolean {
 
 async function generateVoiceWithMistral(
   text: string,
-  voice: { referenceAudio: Buffer } | { voiceId: string },
+  locale: string,
+  referenceAudio: Buffer,
 ): Promise<{ buffer: Buffer; modelUsed: string; requestId: string }> {
   const model = VOXTRAL_MODEL;
   const client = getMistralClient();
@@ -943,10 +939,11 @@ async function generateVoiceWithMistral(
   try {
     response = await client.audio.speech.complete({
       input: text,
+      // `en` is the form's default, so it may not match the text. Without a
+      // language, Voxtral follows the text.
+      language: locale === 'en' ? undefined : locale,
       model,
-      ...('voiceId' in voice
-        ? { voiceId: voice.voiceId }
-        : { refAudio: voice.referenceAudio.toString('base64') }),
+      refAudio: referenceAudio.toString('base64'),
       responseFormat: 'wav',
     });
   } catch (error) {
@@ -1154,6 +1151,15 @@ async function cachedCloneResponse({
     url,
     userId,
   });
+  after(async () => {
+    const posthog = PostHogClient();
+    posthog.capture({
+      distinctId: userId,
+      event: 'clone-voice',
+      properties: { product: 'clone', cached: true, credits_used: 0 },
+    });
+    await posthog.shutdown();
+  });
   return NextResponse.json(
     {
       audioFileId,
@@ -1190,7 +1196,7 @@ interface CloneAudioFileData {
 async function finalizeGeneratedAudio(
   userId: string,
   creditsUsed: number,
-  provider: CloneProvider | CallCloneProvider,
+  provider: CloneProvider | 'inworld',
   audioFileData: CloneAudioFileData,
 ) {
   const audioFileId = await saveAudioFile({
@@ -1216,7 +1222,7 @@ async function finalizeGeneratedAudio(
 async function runBackgroundTasks(
   userId: string,
   audioFileId: string | undefined,
-  provider: CloneProvider | CallCloneProvider,
+  provider: CloneProvider | 'inworld',
   audioFileData: CloneAudioFileData,
 ): Promise<void> {
   const userHasPaid = await hasUserPaid(userId);
@@ -1307,7 +1313,7 @@ async function runBackgroundTasks(
       credits_used:
         audioFileData.baseCloneCredits +
         (audioFileData.referenceAudioEnhancementCredits ?? 0),
-      generatedAudioUrl: audioFileData.url,
+      product: 'clone',
       locale: audioFileData.locale,
       model: audioFileData.modelUsed,
       predictionId: audioFileData.requestId,
@@ -1320,8 +1326,7 @@ async function runBackgroundTasks(
       referenceAudioOriginalDurationSeconds:
         audioFileData.referenceAudioOriginalDurationSeconds ?? null,
       referenceAudioTrimmed: audioFileData.referenceAudioTrimmed,
-      text: audioFileData.text,
-      textPreview: audioFileData.text.slice(0, 100),
+      textLength: audioFileData.text.length,
       userHasPaid,
     },
   });
@@ -1377,16 +1382,14 @@ export async function POST(request: Request) {
           'errors.savedVoiceNotFound',
         );
       }
-      const provider = voice.provider === 'inworld' ? 'inworld' : 'mistral';
-      // Inworld voices speak any call language; Mistral voices keep theirs.
-      if (provider === 'mistral') locale = voice.locale ?? locale;
-      if (!supportsCallCloneLocale(provider, locale))
+      const provider = 'inworld';
+      if (!supportsCallCloneLocale(locale))
         return routeErrorResponse(
           'This language is not supported for saved voices',
           400,
           'errors.savedVoiceLocaleUnsupported',
         );
-      validateSavedVoiceTextLength(text, provider);
+      validateSavedVoiceTextLength(text);
       const { currentAmount, estimate } = await validateCredits(
         user.id,
         text,
@@ -1394,12 +1397,9 @@ export async function POST(request: Request) {
       );
       // The model is in the key, like one-shot clones, so a model switch
       // never serves audio from the previous model.
-      const voiceModel =
-        provider === 'inworld' ? INWORLD_TTS_MODEL : VOXTRAL_MODEL;
-      const [extension, mimeType] =
-        provider === 'inworld'
-          ? ['mp3', INWORLD_AUDIO_MIME_TYPE]
-          : ['wav', 'audio/wav'];
+      const voiceModel = INWORLD_TTS_MODEL;
+      const extension = 'mp3';
+      const mimeType = INWORLD_AUDIO_MIME_TYPE;
       const filename = `cloned-audio/${locale}-${provider}-${voiceModel}-${await generateHash(`${voice.voice_id}-${text}`)}.${extension}`;
       const cachedOutputUrl = await redis.get<string>(filename);
       if (cachedOutputUrl) {
@@ -1419,22 +1419,13 @@ export async function POST(request: Request) {
       });
       reservedCredits = estimate;
 
-      let buffer: Buffer;
-      let requestId: string;
-      if (provider === 'inworld') {
-        buffer = await synthesizeInworldSpeech(
-          voice.voice_id,
-          text,
-          locale,
-        ).catch(rethrowInworldError);
-        modelUsed = INWORLD_TTS_MODEL;
-        requestId = randomUUID();
-      } else {
-        ({ buffer, modelUsed, requestId } = await generateVoiceWithMistral(
-          text,
-          { voiceId: voice.voice_id },
-        ));
-      }
+      const buffer = await synthesizeInworldSpeech(
+        voice.voice_id,
+        text,
+        locale,
+      ).catch(rethrowInworldError);
+      modelUsed = INWORLD_TTS_MODEL;
+      const requestId = randomUUID();
       const outputUrl = await uploadGeneratedAudio(buffer, filename, mimeType);
       const audioDuration = (await getAudioDuration(buffer, mimeType)) ?? 0;
       reservedCredits = 0;
@@ -1496,8 +1487,7 @@ export async function POST(request: Request) {
           'errors.savedVoiceLimitReached',
           { MAX: MAX_SAVED_CALL_VOICES },
         );
-      const callProvider = getCallCloneProvider();
-      if (!supportsCallCloneLocale(callProvider, locale))
+      if (!supportsCallCloneLocale(locale))
         return routeErrorResponse(
           'This language is not supported for saved voices',
           400,
@@ -1508,27 +1498,19 @@ export async function POST(request: Request) {
         false,
         locale,
         user.id,
-        callProvider,
+        'inworld',
       );
-      validateAudioDuration(processedAudio.duration, callProvider);
-      const reference =
-        callProvider === 'inworld'
-          ? await saveInworldVoice(
-              processedAudio.buffer,
-              formInput.saveVoiceName,
-              locale,
-              user.id,
-              { removeBackgroundNoise: formInput.enhanceReferenceAudio },
-            ).catch(rethrowInworldError)
-          : await saveMistralVoice(
-              processedAudio.buffer,
-              formInput.saveVoiceName,
-              locale,
-              user.id,
-            );
+      validateAudioDuration(processedAudio.duration, 'inworld');
+      const reference = await saveInworldVoice(
+        processedAudio.buffer,
+        formInput.saveVoiceName,
+        locale,
+        user.id,
+        { removeBackgroundNoise: formInput.enhanceReferenceAudio },
+      ).catch(rethrowInworldError);
       return NextResponse.json({
         audioReferenceId: reference.id,
-        provider: callProvider,
+        provider: 'inworld',
       });
     }
     // Saved voices check their own languages, which include Inworld accents.
@@ -1717,9 +1699,11 @@ export async function POST(request: Request) {
     let requestId: string;
 
     if (provider === 'mistral') {
-      const result = await generateVoiceWithMistral(text, {
-        referenceAudio: cloneInputAudio.buffer,
-      });
+      const result = await generateVoiceWithMistral(
+        text,
+        locale,
+        cloneInputAudio.buffer,
+      );
 
       outputUrl = await uploadGeneratedAudio(
         result.buffer,

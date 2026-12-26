@@ -3,6 +3,7 @@
 import { captureException, captureMessage } from '@sentry/nextjs';
 import Stripe from 'stripe';
 
+import { captureConversion } from '@/lib/conversion-events';
 import { isE2E } from '@/lib/e2e-mode';
 import {
   AccountBillingError,
@@ -141,6 +142,7 @@ export interface TopupCheckoutMetadata extends CheckoutMetadataBase {
 }
 
 interface SubscriptionCheckoutMetadata extends CheckoutMetadataBase {
+  credits?: string;
   subscriptionDiscountCouponId?: string;
   type: 'subscription';
 }
@@ -268,6 +270,7 @@ export async function createCheckoutSession(
         ? {
             packageId,
             type: 'subscription',
+            credits: package_.credits.toString(),
             userId: claims.sub,
             ...(shouldApplySubscriptionDiscount && {
               subscriptionDiscountCouponId,
@@ -307,7 +310,7 @@ export async function createCheckoutSession(
           }),
           ...(ui_mode === 'hosted' && {
             cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/${lang}/dashboard/credits?canceled=true`,
-            success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/${lang}/dashboard/credits?success=true&creditsAmount=${package_.credits}`,
+            success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/${lang}/dashboard/credits?session_id={CHECKOUT_SESSION_ID}`,
           }),
           metadata: metadata as unknown as Stripe.MetadataParam,
           ui_mode,
@@ -315,6 +318,17 @@ export async function createCheckoutSession(
         { idempotencyKey: billingOperation.token },
       );
     checkoutRequestCompleted = true;
+    captureConversion(
+      'checkout-started',
+      claims.sub,
+      checkoutSession.id,
+      new Date(checkoutSession.created * 1000),
+      {
+        checkout_type:
+          checkoutType === 'subscription' ? 'subscription' : 'topup',
+        package_id: packageId,
+      },
+    );
 
     return {
       client_secret: checkoutSession.client_secret,
