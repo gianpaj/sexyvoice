@@ -214,7 +214,11 @@ describe('Stripe Webhook Route', () => {
       });
       session.amount_total = 500;
       session.payment_status = 'unpaid';
-      await POST(createMockRequest('checkout.session.completed', session));
+      const response = await POST(
+        createMockRequest('checkout.session.completed', session),
+      );
+      expect(response.status).toBe(200);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
       expect(captureConversion).not.toHaveBeenCalled();
       expect(insertTopupCreditTransaction).not.toHaveBeenCalled();
       session.payment_status = 'paid';
@@ -259,7 +263,11 @@ describe('Stripe Webhook Route', () => {
       await POST(createWebhookRequest(event));
       await POST(createWebhookRequest(event));
       session.payment_status = 'unpaid';
-      await POST(createMockRequest('checkout.session.completed', session));
+      const response = await POST(
+        createMockRequest('checkout.session.completed', session),
+      );
+      expect(response.status).toBe(200);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
       expect(
         vi
           .mocked(insertTopupCreditTransaction)
@@ -382,7 +390,11 @@ describe('Stripe Webhook Route', () => {
         data: [subscription],
       } as any);
       session.payment_status = 'unpaid';
-      await POST(createMockRequest('checkout.session.completed', session));
+      const response = await POST(
+        createMockRequest('checkout.session.completed', session),
+      );
+      expect(response.status).toBe(200);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
       expect(stripe.subscriptions.list).toHaveBeenCalledTimes(1);
       session.payment_status = 'paid';
       await POST(

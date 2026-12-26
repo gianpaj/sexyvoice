@@ -81,7 +81,7 @@ async function processEvent(event: Stripe.Event) {
       }
       break;
     case 'checkout.session.async_payment_failed':
-      // Stripe has confirmed failure. There are no pending credits to reverse.
+      // A failed payment cannot authorize a grant or an automatic reversal.
       break;
 
     // Subscription recurring payments - this is where credits are awarded for renewals
