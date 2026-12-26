@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/generate-voice/route';
+import PostHogClient from '@/lib/posthog';
 import {
   calculateCreditsFromTokens,
   estimateCredits,
@@ -631,7 +632,21 @@ describe('Generate Voice API Route', () => {
         voiceId: 'voice-tara-id',
       });
 
-      // Verify usage event was logged
+      await flushPromises();
+      const capture = vi.mocked(PostHogClient).mock.results.at(-1)
+        ?.value.capture;
+      expect(capture).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          event: 'generate-voice',
+          properties: expect.objectContaining({
+            product: 'tts',
+            textLength: 11,
+          }),
+        }),
+      );
+      expect(JSON.stringify(capture.mock.calls)).not.toMatch(
+        /Hello world|textPreview|generatedAudioUrl|https?:/,
+      );
       expect(insertUsageEvent).toHaveBeenCalledWith({
         creditsUsed: 48,
         inputChars: 11,
@@ -1533,6 +1548,7 @@ describe('Generate Voice API Route', () => {
       const request = new Request('http://localhost/api/generate-voice', {
         body: JSON.stringify({
           text: 'Hello world',
+          styleVariant: 'private instructions',
           voiceId: 'voice-achernar-38-id',
         }),
         headers: { 'content-type': 'application/json' },
@@ -1542,6 +1558,15 @@ describe('Generate Voice API Route', () => {
       const response = await POST(request);
 
       expect(response.status).toBe(200);
+      expect(Sentry.logger.info).toHaveBeenCalledWith(
+        'Gemini voice generation succeeded',
+        expect.objectContaining({
+          extra: expect.objectContaining({ stylePreset: 'custom' }),
+        }),
+      );
+      expect(
+        JSON.stringify(vi.mocked(Sentry.logger.info).mock.calls),
+      ).not.toContain('private instructions');
       expect(generateContent).toHaveBeenCalledWith(
         expect.objectContaining({ model: 'gemini-3.8-flash-tts' }),
       );

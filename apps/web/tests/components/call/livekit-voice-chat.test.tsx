@@ -17,6 +17,7 @@ import { prepareCallFromCard } from '@/components/call/voice-chat-room';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { defaultSessionConfig } from '@/data/default-config';
 import { ModelId } from '@/data/models';
+import { trackCallCompleted } from '@/lib/posthog-browser';
 import messages from '@/messages/en.json';
 
 const sdk = vi.hoisted(() => ({
@@ -150,7 +151,13 @@ async function connect() {
   await screen.findByText('In call');
   return room;
 }
+vi.mock('@/lib/posthog-browser', () => ({
+  trackCallCompleted: vi.fn(),
+  trackUpgrade: vi.fn(),
+}));
+
 beforeEach(() => {
+  vi.mocked(trackCallCompleted).mockClear();
   vi.stubGlobal('crypto', webcrypto);
   sdk.rooms = [];
   sdk.push.mockClear();
@@ -840,6 +847,7 @@ describe('Python Inworld call on the chat page', () => {
     expect(document.body).toHaveAttribute('data-active-call');
     fireEvent.click(screen.getByRole('button', { name: 'End call' }));
     expect(await screen.findByTestId('call-ended-view')).toBeVisible();
+    expect(trackCallCompleted).toHaveBeenCalledTimes(1);
     expect(document.body).not.toHaveAttribute('data-active-call');
     expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
     expect(

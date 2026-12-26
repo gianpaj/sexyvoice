@@ -19,6 +19,13 @@ import { handleDeleteAccountAction } from '@/app/actions';
 import { STRIPE_BILLING_PORTAL_URL } from '@/lib/stripe/billing-portal';
 import messages from '@/messages/en.json';
 
+const { resetAnalytics, replace } = vi.hoisted(() => ({
+  resetAnalytics: vi.fn(),
+  replace: vi.fn(),
+}));
+vi.mock('@/lib/posthog-browser', () => ({ resetAnalytics }));
+vi.mock('@/lib/i18n/navigation', () => ({ useRouter: () => ({ replace }) }));
+
 vi.mock('@/app/actions', () => ({
   handleDeleteAccountAction: vi.fn(),
 }));
@@ -33,6 +40,31 @@ describe('DeleteAccountForm', () => {
   });
 
   afterEach(cleanup);
+
+  it('clears the browser identity before leaving the deleted account', async () => {
+    vi.mocked(handleDeleteAccountAction).mockResolvedValueOnce({
+      deleted: true,
+      locale: 'en',
+    });
+    const pending = Promise.withResolvers<void>();
+    resetAnalytics.mockReturnValueOnce(pending.promise);
+    const user = userEvent.setup();
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <DeleteAccountForm />
+      </NextIntlClientProvider>,
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Delete account or content' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Delete content' }));
+    expect(resetAnalytics).toHaveBeenCalledOnce();
+    expect(replace).not.toHaveBeenCalled();
+    pending.resolve();
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith('/?success=', { locale: 'en' }),
+    );
+  });
 
   it('keeps the profile usable when the deletion request throws', async () => {
     const error = new Error('Failed to fetch');
@@ -56,6 +88,7 @@ describe('DeleteAccountForm', () => {
       ),
     );
     expect(captureException).toHaveBeenCalledWith(error);
+    expect(resetAnalytics).not.toHaveBeenCalled();
     await user.click(trigger);
     expect(screen.getByRole('alertdialog')).toBeVisible();
   });

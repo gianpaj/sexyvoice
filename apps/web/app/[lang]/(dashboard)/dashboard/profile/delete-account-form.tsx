@@ -21,11 +21,14 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { useRouter } from '@/lib/i18n/navigation';
+import { resetAnalytics } from '@/lib/posthog-browser';
 import { STRIPE_BILLING_PORTAL_URL } from '@/lib/stripe/billing-portal';
 
 export function DeleteAccountForm() {
   const t = useTranslations('profile.dangerZone.deleteAccount');
   const locale = useLocale();
+  const router = useRouter();
   const [isDeleting, startTransition] = useTransition();
 
   const handleDeleteAccount = async () => {
@@ -36,6 +39,12 @@ export function DeleteAccountForm() {
         return { error: 'deletionUnconfirmed' as const };
       },
     );
+    if ('deleted' in result) {
+      // Server-side sign-out does not emit a browser SIGNED_OUT event.
+      await resetAnalytics();
+      router.replace('/?success=', { locale: result.locale });
+      return;
+    }
     if (result?.error === 'subscriptionExists') {
       toast.error(t('errors.subscriptionExists'), {
         action: (

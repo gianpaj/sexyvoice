@@ -948,6 +948,48 @@ the individual questions for both `CreditsFaq` and `CallFaq`. `PricingCards` sho
 billing commitment for the selected mode and displays the regular renewal
 price alongside an introductory monthly price.
 
+### Conversion analytics
+
+Supabase owns signup cohorts, first payments and revenue. See the
+[Telegram report](apps/web/app/api/daily-stats/README.md) for the calculation.
+Use PostHog to study behavior and acquisition. Browser blockers, closed tabs
+and delivery failures can leave gaps.
+
+Build a unique-person funnel with these steps. Use a seven-day window from
+signup for comparison with the report.
+
+1. Start with `sign-up`. Break down this step by `utm_source`, `utm_medium`,
+   `utm_campaign`, `utm_content`, `utm_term`, `referrer`, `landing_page`,
+   `signup_method` or `locale`. The server also sets these person properties
+   once. The browser keeps the first landing path, referring host and campaign
+   fields in `sv_acquisition` for 30 days. Confirmation in another browser
+   can lose that context.
+2. Group `generate-voice`, `clone-voice` and `call-completed` as alternatives.
+   Break down this step by `product` to compare `tts`, `clone` and `calls`.
+   The browser counts a call when the call screen handles a disconnect.
+   Navigating away mid-call can skip this event.
+   Skip this step to include people who buy before using a product.
+3. Use `checkout-started` for a created Stripe session and `payment-succeeded`
+   for a paid top-up or subscription invoice. Filter out `renewal = true`
+   for acquisition. Use `checkout_type` to separate top-ups and subscriptions.
+   To study upgrades, add `upgrade-prompt-clicked` before checkout and group
+   by `placement`. Opening a free user’s crown tooltip fires `upgrade-prompt-shown`.
+
+The dashboard identifies the anonymous browser with the Supabase user ID
+before loading the credit balance. Sign-out resets the browser identity.
+PostHog replay and click autocapture are disabled. Sentry replay masks inputs
+and text and blocks media. PostHog generation events record lengths and product
+metadata. Keep prompts, generated text and audio URLs out of PostHog.
+The customer usage page reads a 100-character preview from Supabase
+`usage_events`. Voice error diagnostics can include the full input.
+
+The Stripe webhook tracks subscription payments only on
+`invoice.payment_succeeded`. Top-ups use paid Checkout sessions, including
+delayed successes. The payment intent determines the PostHog event UUID.
+Retries keep the original Stripe event time so [PostHog deduplication](https://posthog.com/docs/data/events#event-deduplication)
+works across UTC midnight. Delivery runs after the response and cannot
+change a credit grant.
+
 ### Credit balance sync
 
 `CreditsSection` displays the stored balance through `useCreditsQuery` and its

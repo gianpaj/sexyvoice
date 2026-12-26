@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import {
   Bar,
@@ -17,6 +16,7 @@ import {
 import {
   type ChartsResponse,
   type DailyChartRow,
+  LONG_AVERAGE_DAYS,
   movingAverages,
   SIGNUP_CONVERSION_AVERAGE_DAYS,
   SIGNUP_CONVERSION_DAYS,
@@ -81,65 +81,58 @@ const movingAverageLine = {
   tooltipType: 'none',
 } as const;
 
-function getCharts(
-  freeUsersLabel: string,
-  payingUsersLabel: string,
-): ChartSpec[] {
-  const freeUsersSeries = { color: 'var(--chart-1)', label: freeUsersLabel };
-  const payingUsersSeries = {
-    color: 'var(--chart-2)',
-    label: payingUsersLabel,
-  };
-  return [
-    {
-      format: formatUsd,
-      movingAverageDays: 14,
-      series: [
-        { color: 'var(--chart-2)', key: 'revenueUsd', label: 'Revenue' },
-      ],
-      title: 'Revenue',
-    },
-    {
-      format: formatNumber,
-      heightClassName: 'h-51',
-      movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
-      series: [
-        { ...freeUsersSeries, key: 'freeCalls' },
-        { ...payingUsersSeries, key: 'paidCalls' },
-      ],
-      showSeriesAverages: true,
-      title: 'Calls',
-    },
-    {
-      format: (value) => `${formatNumber(value)} min`,
-      heightClassName: 'h-51',
-      movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
-      series: [
-        { ...freeUsersSeries, key: 'freeCallMinutes' },
-        { ...payingUsersSeries, key: 'paidCallMinutes' },
-      ],
-      showSeriesAverages: true,
-      title: 'Call minutes',
-      tooltip: formattedTooltip(formatNumber),
-      totalKey: 'callMinutes',
-    },
-    {
-      format: formatNumber,
-      movingAverageDays: 7,
-      series: [
-        { color: 'var(--chart-3)', key: 'audio', label: 'TTS' },
-        { color: 'var(--chart-4)', key: 'clonedAudio', label: 'Cloned voice' },
-      ],
-      title: 'Audio files',
-    },
-    {
-      format: formatNumber,
-      movingAverageDays: 7,
-      series: [{ color: 'var(--chart-5)', key: 'profiles', label: 'Profiles' }],
-      title: 'New profiles',
-    },
-  ];
-}
+const freeUsersSeries = { color: 'var(--chart-1)', label: 'Free users' };
+const payingUsersSeries = {
+  color: 'var(--chart-2)',
+  label: 'Paying users',
+};
+const charts: ChartSpec[] = [
+  {
+    format: formatUsd,
+    movingAverageDays: 14,
+    series: [{ color: 'var(--chart-2)', key: 'revenueUsd', label: 'Revenue' }],
+    title: 'Revenue',
+  },
+  {
+    format: formatNumber,
+    heightClassName: 'h-51',
+    movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
+    series: [
+      { ...freeUsersSeries, key: 'freeCalls' },
+      { ...payingUsersSeries, key: 'paidCalls' },
+    ],
+    showSeriesAverages: true,
+    title: 'Calls',
+  },
+  {
+    format: (value) => `${formatNumber(value)} min`,
+    heightClassName: 'h-51',
+    movingAverageDays: CALL_MOVING_AVERAGE_DAYS,
+    series: [
+      { ...freeUsersSeries, key: 'freeCallMinutes' },
+      { ...payingUsersSeries, key: 'paidCallMinutes' },
+    ],
+    showSeriesAverages: true,
+    title: 'Call minutes',
+    tooltip: formattedTooltip(formatNumber),
+    totalKey: 'callMinutes',
+  },
+  {
+    format: formatNumber,
+    movingAverageDays: 7,
+    series: [
+      { color: 'var(--chart-3)', key: 'audio', label: 'TTS' },
+      { color: 'var(--chart-4)', key: 'clonedAudio', label: 'Cloned voice' },
+    ],
+    title: 'Audio files',
+  },
+  {
+    format: formatNumber,
+    movingAverageDays: 7,
+    series: [{ color: 'var(--chart-5)', key: 'profiles', label: 'Profiles' }],
+    title: 'New profiles',
+  },
+];
 
 type State = ChartsResponse | { error: string } | null;
 
@@ -158,7 +151,6 @@ function DailyChart({
   days: DailyChartRow[];
   spec: ChartSpec;
 }) {
-  const t = useTranslations('telegramStats');
   const total = (day: DailyChartRow) =>
     spec.totalKey
       ? day[spec.totalKey]
@@ -184,10 +176,7 @@ function DailyChart({
   const latestAverage = overallAverages.at(-1);
   const averageSummary =
     typeof latestAverage === 'number'
-      ? t('latestMovingAverage', {
-          days: movingAverageDays,
-          average: spec.format(latestAverage),
-        })
+      ? `${movingAverageDays}d moving avg ${spec.format(latestAverage)}`
       : undefined;
   const config: ChartConfig = Object.fromEntries(
     spec.series.map(({ color, key, label }) => [key, { color, label }]),
@@ -197,9 +186,7 @@ function DailyChart({
     <section className="mt-6">
       <h2 className="font-semibold">{spec.title}</h2>
       <p className="text-muted-foreground text-sm">
-        {t('yesterdayValue', {
-          value: spec.format(yesterday ? total(yesterday) : 0),
-        })}
+        Yesterday {spec.format(yesterday ? total(yesterday) : 0)}
         {averageSummary && ` · ${averageSummary}`}
       </p>
       <ChartContainer
@@ -235,10 +222,7 @@ function DailyChart({
                               style={{ backgroundColor: color }}
                             />
                             {typeof latest === 'number'
-                              ? t('seriesAverage', {
-                                  label,
-                                  average: spec.format(latest),
-                                })
+                              ? `${label} · avg ${spec.format(latest)}`
                               : label}
                           </div>
                         );
@@ -287,30 +271,59 @@ function DailyChart({
   );
 }
 
-function SignupConversionChart({ days }: { days: SignupConversionRow[] }) {
-  const t = useTranslations('telegramStats.signupConversion');
+const productLabels = {
+  tts: 'TTS only',
+  clone: 'Cloning only',
+  calls: 'Calls only',
+  multiple: 'Multiple products',
+  none: 'No usage',
+};
+
+function SignupConversionChart({
+  days,
+  products,
+}: {
+  days: SignupConversionRow[];
+  products: ChartsResponse['productConversions'];
+}) {
   const config = {
-    rate: { color: 'hsl(var(--muted-foreground))', label: t('dailyRate') },
+    longAverage: {
+      color: 'var(--chart-3)',
+      label: `${LONG_AVERAGE_DAYS}-day moving average`,
+    },
+    rate: { color: 'hsl(var(--muted-foreground))', label: 'Daily rate' },
     movingAverage: {
       color: 'var(--chart-2)',
-      label: t('movingAverage', { days: SIGNUP_CONVERSION_AVERAGE_DAYS }),
+      label: `${SIGNUP_CONVERSION_AVERAGE_DAYS}-day moving average`,
     },
   } satisfies ChartConfig;
-  const latest = days.at(-1)?.movingAverage;
+  const latest = days.at(-1);
 
   return (
     <section className="mt-6">
       <h2 className="font-semibold">
-        {t('title', { days: SIGNUP_CONVERSION_DAYS })}
+        {SIGNUP_CONVERSION_DAYS}-day signup conversion
       </h2>
       <p className="text-muted-foreground text-sm">
-        {t('description', { days: SIGNUP_CONVERSION_DAYS })}
+        Share of signups who make a first payment within{' '}
+        {SIGNUP_CONVERSION_DAYS} days. Only days with a complete window are
+        shown.
       </p>
-      {typeof latest === 'number' && (
-        <p className="mt-1 text-sm tabular-nums">
-          {t('latestAverage', { rate: formatPercent(latest) })}
-        </p>
-      )}
+      <p className="mt-1 text-sm tabular-nums">
+        {(['rate', 'movingAverage', 'longAverage'] as const).map((key) => {
+          const rate = latest?.[key];
+          return (
+            <span
+              className="mr-3 inline-block"
+              key={key}
+              style={{ color: config[key].color }}
+            >
+              {config[key].label}{' '}
+              {typeof rate === 'number' ? formatPercent(rate) : '—'}
+            </span>
+          );
+        })}
+      </p>
       <ChartContainer className="mt-2 aspect-auto h-51" config={config}>
         <LineChart
           accessibilityLayer
@@ -332,8 +345,25 @@ function SignupConversionChart({ days }: { days: SignupConversionRow[] }) {
             tickLine={false}
             width={48}
           />
-          <ChartTooltip content={conversionTooltip} cursor={false} />
-          <ChartLegend content={<ChartLegendContent />} />
+          <ChartTooltip
+            content={(props) => {
+              const row: SignupConversionRow | undefined =
+                props.payload[0]?.payload;
+              if (!row) return null;
+              return conversionTooltip({
+                ...props,
+                label: `${row.date} · Signups ${row.signups} · First payers ${row.payers}`,
+              });
+            }}
+            cursor={false}
+          />
+          <Line
+            dataKey="longAverage"
+            dot={false}
+            isAnimationActive={false}
+            stroke="var(--color-longAverage)"
+            strokeWidth={2}
+          />
           <Line
             dataKey="rate"
             dot={false}
@@ -350,6 +380,31 @@ function SignupConversionChart({ days }: { days: SignupConversionRow[] }) {
           />
         </LineChart>
       </ChartContainer>
+      <table className="mt-4 w-full text-right text-xs tabular-nums">
+        <caption className="mb-2 text-left font-medium">
+          Usage before payment · {LONG_AVERAGE_DAYS} signup days
+        </caption>
+        <thead>
+          <tr>
+            <th className="text-left">Product</th>
+            <th>Signups</th>
+            <th>First payers</th>
+            <th>%</th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.map(({ segment, signups, payers, rate }) => (
+            <tr className="border-t" key={segment}>
+              <th className="py-2 text-left font-normal" scope="row">
+                {productLabels[segment]}
+              </th>
+              <td>{signups}</td>
+              <td>{payers}</td>
+              <td>{rate === null ? '—' : formatPercent(rate)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
@@ -357,7 +412,6 @@ function SignupConversionChart({ days }: { days: SignupConversionRow[] }) {
 // Opened from the daily report's charts message. Telegram passes the signed
 // init data in the URL fragment, so the page needs no Telegram script.
 export default function TelegramStatsPage() {
-  const t = useTranslations('telegramStats');
   const [state, setState] = useState<State>(null);
 
   useEffect(() => {
@@ -376,19 +430,19 @@ export default function TelegramStatsPage() {
   if (!state) return <p className="text-muted-foreground p-4">Loading…</p>;
   if ('error' in state) return <p className="p-4">{state.error}</p>;
 
-  const charts = getCharts(t('freeUsers'), t('payingUsers'));
   return (
     <main className="p-4">
       <h1 className="text-lg font-semibold">SexyVoice stats</h1>
       <p className="text-muted-foreground text-sm">
-        {t('chartDescription', {
-          days: state.days.length,
-        })}
+        Last {state.days.length} UTC days, excluding internal users.
       </p>
       {charts.map((spec) => (
         <DailyChart days={state.days} key={spec.title} spec={spec} />
       ))}
-      <SignupConversionChart days={state.signupConversions} />
+      <SignupConversionChart
+        days={state.signupConversions}
+        products={state.productConversions}
+      />
     </main>
   );
 }
