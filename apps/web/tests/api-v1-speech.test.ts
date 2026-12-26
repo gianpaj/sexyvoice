@@ -568,10 +568,20 @@ describe('/api/v1/speech', () => {
       }),
     );
     expect(json.usage.model).toBe('gemini-3.8-flash-tts');
+    expect(insertUsageEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        creditsUsed: 0,
+        dollarAmount: 0.000_327,
+        eventKind: 'provider_attempt',
+        inputTokens: 6,
+        outputTokens: 36,
+        totalTokens: 42,
+      }),
+    );
     expect(vi.mocked(insertUsageEvent)).toHaveBeenCalledWith(
       expect.objectContaining({
         creditsUsed: actualCredits,
-        dollarAmount: 0.000_327,
+        dollarAmount: null,
         durationSeconds: 12,
         metadata: expect.objectContaining({ textPreview: 'Hello world' }),
         model: 'gemini-3.8-flash-tts',
@@ -776,6 +786,16 @@ describe('/api/v1/speech', () => {
     expect(response.status).toBe(200);
     expect(generateContent.mock.calls[0][0].model).toBe('gemini-3.8-flash-tts');
     expect(json.usage.model).toBe('gemini-3.8-flash-tts');
+    expect(insertUsageEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        creditsUsed: 0,
+        dollarAmount: 0.000_327,
+        eventKind: 'provider_attempt',
+        inputTokens: 6,
+        outputTokens: 36,
+        totalTokens: 42,
+      }),
+    );
   });
 
   it('returns provider quota errors from Gemini without capturing exceptions', async () => {
