@@ -1768,6 +1768,7 @@ describe('Clone Voice API Route', () => {
             referenceAudioProcessedMimeType: 'audio/wav',
             requestId: expect.any(String),
             textLength: 11,
+            textPreview: 'Hello world',
             userHasPaid: false,
           }),
           quantity: 1,

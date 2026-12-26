@@ -1248,6 +1248,7 @@ async function runBackgroundTasks(
       requestId: audioFileData.requestId,
       savedVoiceId: audioFileData.savedVoiceId,
       textLength: audioFileData.text.length,
+      textPreview: audioFileData.text.slice(0, 100),
       userHasPaid,
     },
     model: audioFileData.modelUsed,

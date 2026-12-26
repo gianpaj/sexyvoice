@@ -977,8 +977,10 @@ signup for comparison with the report.
 The dashboard identifies the anonymous browser with the Supabase user ID
 before loading the credit balance. Sign-out resets the browser identity.
 PostHog replay and click autocapture are disabled. Sentry replay masks inputs
-and text and blocks media. Generation events record lengths and product
-metadata. Keep prompts, generated text and audio URLs out of analytics.
+and text and blocks media. PostHog generation events record lengths and product
+metadata. Keep prompts, generated text and audio URLs out of PostHog.
+The customer usage page reads a 100-character preview from Supabase
+`usage_events`. Voice error diagnostics can include the full input.
 
 The Stripe webhook tracks subscription payments only on
 `invoice.payment_succeeded`. Top-ups use paid Checkout sessions, including

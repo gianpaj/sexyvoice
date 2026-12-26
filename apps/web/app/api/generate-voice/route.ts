@@ -865,6 +865,7 @@ export async function POST(request: Request) {
           provider,
           split: isSplit,
           textLength: text.length,
+          textPreview: text.slice(0, 100),
           userHasPaid,
           voiceId: voiceObj.id,
           voiceName: voiceObj.name,
