@@ -180,14 +180,16 @@ describe('Stripe Webhook Route', () => {
 
       session.amount_total = 500;
       session.currency = 'usd';
-      const request = createMockRequest('checkout.session.completed', session);
+      const event = createMockEvent('checkout.session.completed', session);
+      event.created = 1_800_000_000;
+      const request = createWebhookRequest(event);
       const response = await POST(request);
 
       expect(captureConversion).toHaveBeenCalledExactlyOnceWith(
         'payment-succeeded',
         'user_123',
         'pi_test123',
-        expect.any(Date),
+        new Date(1_800_000_000_000),
         { checkout_type: 'topup', amount: 5, currency: 'usd' },
       );
       expect(response.status).toBe(200);
@@ -561,8 +563,19 @@ describe('Stripe Webhook Route', () => {
           id: 'di_test',
         };
 
-        const request = createMockRequest('invoice.payment_succeeded', invoice);
-        await POST(request);
+        const event = createMockEvent('invoice.payment_succeeded', invoice);
+        event.created = 1_800_000_000;
+        await POST(createWebhookRequest(event));
+        expect(captureConversion).toHaveBeenCalledExactlyOnceWith(
+          'payment-succeeded',
+          'user_789',
+          paymentIntentId,
+          new Date(1_800_000_000_000),
+          expect.objectContaining({
+            checkout_type: 'subscription',
+            renewal: false,
+          }),
+        );
 
         expect(insertSubscriptionCreditTransaction).toHaveBeenCalledWith(
           'user_789',
