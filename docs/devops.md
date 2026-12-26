@@ -16,23 +16,25 @@ before merging to `main` and after deploying.
 - Check CI for the current PR head, not an earlier commit. The unit-test workflow
   in `.github/workflows/tests.yml` runs `pnpm test:affected` for changed packages
   and their dependents. Inspect its selection with
-  `pnpm test:affected --dry=json` when needed. Its `test-db` job runs the
-  pgTAP suite against a fresh database built from all migrations, only when
-  `apps/web/supabase/` or the workflow changed.
+  `pnpm test:affected --dry=json` when needed. It also type-checks the web app,
+  including unit tests. Its `test-db` job runs the pgTAP suite against a fresh
+  database built from all migrations, only when `apps/web/supabase/` or the
+  workflow changed.
 - The Playwright workflow in `.github/workflows/e2e-tests.yml` skips E2E unless
   the web app or a build input in its `changes` filter changed, so a docs-only
-  PR shows `e2e` as skipped. A PR compares with `main`; a push to `main`
-  compares with the previous commit and never cancels another `main` run. Run
-  the workflow manually to test regardless of changes. The `chromium` job runs
-  the suite and uploads to Argos; the `firefox-webkit` job runs only the audio
+  PR shows `e2e` as skipped. The filter also leaves out unit tests in
+  `apps/web/tests/`, Markdown, and the daily stats report. A PR compares with
+  `main`; a push to `main` compares with the previous commit and never cancels
+  another `main` run. Run the workflow manually to test regardless of changes.
+  The `chromium` job runs the suite and uploads to Argos; the `firefox-webkit` job runs only the audio
   file picker spec. Download the `playwright-report-<job>` artifact from the
   workflow run to inspect the HTML report. GitHub retains it for 14 days, even
   when Argos skips visual comparisons.
 - Argos screenshot uploads count against the plan's monthly quota. A PR
   uploads only when the `ui` filter in the same workflow matches, so a PR whose
-  web app changes are only API routes, migrations, server jobs, tests, or
-  Markdown runs E2E without an Argos build. Pushes to `main` and manual runs always
-  attempt an upload. If Argos rejects the build because the Hobby plan has
+  web app changes are only API routes, migrations, or server jobs runs E2E
+  without an Argos build. Pushes to `main` and manual runs always attempt an
+  upload. If Argos rejects the build because the Hobby plan has
   reached its screenshot limit, the patched Playwright reporter posts a GitHub
   Actions warning and job summary. The run keeps its Playwright result without
   a visual comparison. Other upload errors still fail the job. The next eligible
@@ -166,6 +168,39 @@ Configure a Resend sending key as `RESEND_API_KEY` and a sender on a
 
 After deployment, submit a test report. Check that the email arrives with the
 same reference shown on the page and that Reply addresses the reporter.
+
+### Crisp support relay
+
+`POST /api/internal/crisp/webhook` relays Crisp visitor messages to Grok Bot.
+See [the architecture notes](../ARCHITECTURE.md#crisp-support-relay) for its
+behavior. Set these in the web Vercel project for Production:
+
+- `GROK_BOT_CRISP_WEBHOOK_URL`: the Grok Bot automation webhook URL. It must
+  use HTTPS; any other value makes the route return 500.
+- `GROK_BOT_CRISP_WEBHOOK_SECRET`: sent as `Authorization: Bearer <secret>`.
+- `CRISP_WEBHOOK_SECRET`: the Crisp plugin's signing secret, for Plugin Hooks.
+- `CRISP_WEBHOOK_TOKEN`: a random value (`openssl rand -hex 32`), for Website
+  Hooks, which Crisp does not sign.
+- `CRISP_WEBSITE_ID`: optional; rejects events from any other Crisp website.
+
+Set at least one of `CRISP_WEBHOOK_SECRET` and `CRISP_WEBHOOK_TOKEN`; without
+either the route returns 500. Configure the hook in Crisp:
+
+- Website Hook: **Settings > Website Settings > Advanced configuration > Web
+  Hooks**, URL
+  `https://sexyvoice.ai/api/internal/crisp/webhook?token=<CRISP_WEBHOOK_TOKEN>`,
+  event `message:send`.
+- Plugin Hook: in the Crisp Marketplace plugin, set the same URL without
+  `?token=` and subscribe to `message:send`.
+
+Prefer the signed Plugin Hook. A Website Hook's token sits in the URL, so
+anything that logs full request URLs stores it; rotate `CRISP_WEBHOOK_TOKEN` if
+it is exposed.
+
+Use `sexyvoice.ai`, not `www.sexyvoice.ai`: the `www` host answers with a 308
+redirect, which Crisp counts as a failed delivery. After deployment, send a message from the chat
+widget and check that Grok Bot receives it, and that an operator reply does
+not reach it.
 
 ### Redis and Cloudflare R2
 
@@ -393,6 +428,27 @@ can fall back to the Site URL and drop the intended `redirect_to` destination.
 - `STRIPE_SUBSCRIPTION_FIRST_MONTH_DISCOUNT_PERCENT`: displayed first-month
   discount when the coupon is configured.
 
+Before deploying, configure the [Stripe webhook](../ARCHITECTURE.md#stripe-webhooks)
+at `/api/stripe/webhook` to receive these events.
+
+- For credits, enable `checkout.session.completed`,
+  `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`
+  and `invoice.payment_succeeded`. Without delayed success events, paid top-ups
+  can miss their credits.
+- For Redis subscription status, enable `customer.subscription.created`,
+  `customer.subscription.updated`, `customer.subscription.deleted`,
+  `customer.subscription.paused`, `customer.subscription.resumed`,
+  `customer.subscription.pending_update_applied`,
+  `customer.subscription.pending_update_expired`,
+  `customer.subscription.trial_will_end`, `invoice.paid`,
+  `invoice.payment_failed`, `invoice.payment_action_required`,
+  `invoice.upcoming` and `invoice.marked_uncollectible`.
+
+For payments pending during rollout, compare Stripe PaymentIntent statuses
+with `credit_transactions.reference_id` in a read-only check. Flag failed
+payments with existing grants for manual review. Failure events do not
+reverse earlier grants.
+
 ### Monitoring, analytics, and support
 
 - `SENTRY_AUTH_TOKEN`
@@ -408,6 +464,9 @@ can fall back to the Site URL and drop the intended `redirect_to` destination.
 - `NEXT_PUBLIC_POSTHOG_KEY`
 - `NEXT_PUBLIC_POSTHOG_HOST`
 - `NEXT_PUBLIC_CRISP_WEBSITE_ID`
+
+For [conversion tracking](../ARCHITECTURE.md#conversion-analytics), replay a paid event in test mode and check that PostHog counts one payment
+after deduplication.
 
 ### Notifications and background jobs
 

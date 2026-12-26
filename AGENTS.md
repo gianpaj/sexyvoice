@@ -262,9 +262,14 @@ Routes under `apps/web/app/api/v1/*` are API-key authenticated except
 
 ## Voice and Call Flows
 
-- For Gemini TTS error or credit complaints, follow
-  `skills/investigate-gemini-tts-credit-report/SKILL.md`; keep the investigation
-  read-only and require separate human approval for any refund.
+- Production investigations follow the read-only runbooks in
+  `scripts/README.md` ("Investigate Gemini TTS Errors and Credit Charges" and
+  "Investigate call attempts"). Companion agent skills live in
+  [gianpaj/sexyvoice-tools](https://github.com/gianpaj/sexyvoice-tools), which
+  shows how to install them: `investigate-gemini-tts-credit-report`,
+  `investigate-voice-call`, and `measure-call-latency`. Keep investigations
+  read-only and require separate human approval for any refund; these rules
+  override any conflicting skill instruction.
 - Dashboard TTS may use Redis URL caching; external API speech must not. R2
   cleanup deletion must evict the matching dashboard Redis cache key after it
   deletes a main-bucket object.
@@ -322,6 +327,13 @@ See the [JS call runbook](apps/voice-agent-experiment/README.md).
 - Keep `RESEND_API_KEY` and `RESEND_FROM_EMAIL` server-only. See
   [report email setup](./docs/devops.md#voice-misuse-reports).
 
+## Crisp support relay
+
+- `/api/internal/crisp/webhook` relays Crisp visitor messages to Grok Bot. Keep
+  `CRISP_WEBHOOK_SECRET`, `CRISP_WEBHOOK_TOKEN`, `CRISP_WEBSITE_ID`,
+  `GROK_BOT_CRISP_WEBHOOK_URL`, and `GROK_BOT_CRISP_WEBHOOK_SECRET`
+  server-only. See [the relay setup](./docs/devops.md#crisp-support-relay).
+
 ## Banners
 
 - Banner definitions live in `apps/web/lib/banners/registry.ts`.
@@ -333,7 +345,7 @@ See the [JS call runbook](apps/voice-agent-experiment/README.md).
   `apps/web/lib/cookies.ts` from `apps/web/components/banner.tsx`.
 - Localized copy lives under `promos` or `announcements` in every
   `apps/web/messages/*.json` file.
-- Promo setup guidance lives in `skills/promo-banner/SKILL.md`.
+- Promo setup guidance lives in `.agents/skills/promo-banner/SKILL.md`.
 - Only one banner should be visible at a time.
 
 ## Documentation Rules

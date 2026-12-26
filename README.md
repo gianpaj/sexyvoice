@@ -149,6 +149,8 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
      - `KV_REST_API_TOKEN`
    - Voice misuse reports
      - `RESEND_API_KEY` and `RESEND_FROM_EMAIL`. See [report email setup](docs/devops.md#voice-misuse-reports).
+   - Crisp support relay (optional)
+     - `CRISP_WEBHOOK_SECRET` and/or `CRISP_WEBHOOK_TOKEN`, optional `CRISP_WEBSITE_ID`, `GROK_BOT_CRISP_WEBHOOK_URL`, and `GROK_BOT_CRISP_WEBHOOK_SECRET`. See [Crisp support relay setup](docs/devops.md#crisp-support-relay).
    - Cloudflare R2 storage
      - `R2_ACCESS_KEY_ID`
      - `R2_SECRET_ACCESS_KEY`

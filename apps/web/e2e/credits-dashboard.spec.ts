@@ -84,7 +84,21 @@ test.describe('Credits Dashboard - TopupStatus Alerts', () => {
     creditsPage = new CreditsPage(page);
   });
 
-  test('should show success alert with query param', async ({
+  test('shows pending payment without claiming credits', async ({
+    page,
+  }, testInfo) => {
+    await creditsPage.goto('session_id=cs_test_pending&success=true');
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Payment processing' }),
+    ).toBeVisible();
+    await expect(creditsPage.successAlert).toBeHidden();
+    await argosScreenshot(
+      page,
+      `credits-dashboard-pending-alert-${testInfo.project.name}`,
+    );
+  });
+
+  test('should show success alert for a paid session', async ({
     page,
   }, testInfo) => {
     await creditsPage.gotoWithSuccess();

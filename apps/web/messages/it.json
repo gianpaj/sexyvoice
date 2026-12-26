@@ -484,6 +484,10 @@
       "cheaperBadge": "{percent} più economico"
     },
     "status": {
+      "pending": {
+        "title": "Pagamento in elaborazione",
+        "description": "I crediti saranno disponibili dopo la conferma del pagamento."
+      },
       "success": {
         "title": "Pagamento riuscito!",
         "description": "I tuoi crediti sono stati aggiunti al tuo account.",
@@ -667,6 +671,7 @@
     "scenePlaceholder": "Scegli una scena",
     "sceneNone": "Nessuna scena",
     "sceneUpgradeRequired": "Passa a un piano superiore per usare le scene",
+    "customCharacterUpgradeRequired": "Passa a un piano superiore per chiamare i tuoi personaggi",
     "sceneTextLabel": "Testo della scena",
     "startCall": "Avvia una chiamata",
     "connecting": "Connessione in corso",
@@ -679,6 +684,7 @@
     "microphone": {
       "checkFailed": "Verifica non riuscita",
       "denied": "L’accesso al microfono è stato negato o la richiesta è stata chiusa. Consenti l’accesso nelle impostazioni del sito accanto alla barra degli indirizzi e riprova.",
+      "deniedIos": "L’accesso al microfono è bloccato. Apri l’app Impostazioni → App → il tuo browser (Safari, Chrome…), consenti il Microfono, poi ricarica la pagina.",
       "dismissed": "Consenti l’accesso al microfono quando il browser lo chiede, poi riprova.",
       "missing": "Nessun microfono trovato. Collegane uno o attivalo nelle impostazioni audio del dispositivo.",
       "busy": "Impossibile accedere al microfono. Chiudi le altre app che lo usano e controlla le impostazioni audio.",
@@ -1568,6 +1574,7 @@
     "effects": "Effetti vocali",
     "emotions": "Emozioni",
     "pace": "Ritmo",
+    "pauses": "Pause",
     "vocalSounds": "Suoni vocali"
   },
   "feedback": {
@@ -1634,20 +1641,5 @@
     "retrySend": "Riprova",
     "sendError": "Invio non riuscito. Il messaggio è ancora qui.",
     "ended": "La chiamata è terminata. Puoi avviarne un’altra."
-  },
-  "telegramStats": {
-    "chartDescription": "Ultimi {days} giorni UTC, esclusi gli utenti interni.",
-    "freeUsers": "Utenti gratuiti",
-    "latestMovingAverage": "Media mobile a {days} giorni {average}",
-    "payingUsers": "Utenti paganti",
-    "seriesAverage": "{label} · media {average}",
-    "yesterdayValue": "Ieri {value}",
-    "signupConversion": {
-      "title": "Conversione delle registrazioni a {days} giorni",
-      "description": "Percentuale di registrazioni con un primo pagamento entro {days} giorni. Sono mostrati solo i giorni con una finestra completa.",
-      "dailyRate": "Tasso giornaliero",
-      "movingAverage": "Media mobile a {days} giorni",
-      "latestAverage": "Ultima media {rate}"
-    }
   }
 }

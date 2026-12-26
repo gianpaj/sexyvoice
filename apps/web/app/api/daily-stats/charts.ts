@@ -5,10 +5,16 @@ import type {
   DailyStatsCreditTransaction,
   DailyStatsProfile,
 } from './queries';
-import { isFreeUserCall, reduceAmountUsd, subtractDays } from './utils';
+import {
+  isCompletedUserCall,
+  isFreeUserCall,
+  reduceAmountUsd,
+  subtractDays,
+} from './utils';
 
 export const SIGNUP_CONVERSION_DAYS = 7;
 export const SIGNUP_CONVERSION_AVERAGE_DAYS = 7;
+export const LONG_AVERAGE_DAYS = 28;
 
 /** One UTC day of the charts Mini App. */
 export interface DailyChartRow {
@@ -108,23 +114,16 @@ export function buildDailyChartRows(
 
 export interface SignupConversionRow {
   date: string;
+  longAverage: number | null;
   movingAverage: number | null;
+  payers: number;
   rate: number | null;
+  signups: number;
 }
 
-/** First payments by signup day, for cohorts with a full conversion window. */
-export function buildSignupConversionRows(
-  {
-    creditTransactions,
-    profiles,
-  }: Pick<ChartSources, 'creditTransactions' | 'profiles'>,
-  days: Pick<DailyChartRow, 'date' | 'profiles'>[],
-): SignupConversionRow[] {
-  const cohorts = days
-    .slice(0, -SIGNUP_CONVERSION_DAYS)
-    .map(({ date, profiles }) => ({ date, profiles, converted: 0 }));
-  const cohortsByDate = new Map(cohorts.map((cohort) => [cohort.date, cohort]));
-
+function firstPaymentTimes(
+  creditTransactions: ChartSources['creditTransactions'],
+) {
   // The range starts before every signup in the chart, covering its first payment.
   const firstPayments = new Map<string, number>();
   for (const { created_at, type, user_id } of creditTransactions) {
@@ -135,31 +134,135 @@ export function buildSignupConversionRows(
     }
   }
 
-  for (const profile of profiles) {
-    const paidAt = firstPayments.get(profile.id);
-    if (!profile.created_at || paidAt === undefined) continue;
-    const cohort = cohortsByDate.get(utcDate(profile.created_at));
-    const signup = new Date(profile.created_at);
-    const deadline = subtractDays(signup, -SIGNUP_CONVERSION_DAYS);
-    if (cohort && paidAt >= signup.getTime() && paidAt <= deadline.getTime()) {
-      cohort.converted += 1;
-    }
+  return firstPayments;
+}
+
+export function buildSignupConversionRows(
+  {
+    profiles,
+    creditTransactions,
+  }: Pick<ChartSources, 'profiles' | 'creditTransactions'>,
+  days: Pick<DailyChartRow, 'date' | 'profiles'>[],
+): SignupConversionRow[] {
+  const firstPayments = firstPaymentTimes(creditTransactions);
+  const cohorts = days
+    .slice(0, -SIGNUP_CONVERSION_DAYS)
+    .map(({ date, profiles }) => ({ date, signups: profiles, payers: 0 }));
+  const byDate = new Map(cohorts.map((row) => [row.date, row]));
+  for (const { id, created_at } of profiles) {
+    if (!created_at) continue;
+    const cohort = byDate.get(utcDate(created_at));
+    if (cohort && conversionTime(created_at, firstPayments.get(id)) !== null)
+      cohort.payers++;
   }
 
-  return cohorts.map(({ date, profiles, converted }, index) => {
-    const windowStart = index + 1 - SIGNUP_CONVERSION_AVERAGE_DAYS;
-    const window = windowStart < 0 ? [] : cohorts.slice(windowStart, index + 1);
-    const signups = window.reduce((sum, cohort) => sum + cohort.profiles, 0);
-    const conversions = window.reduce(
-      (sum, cohort) => sum + cohort.converted,
-      0,
-    );
+  return cohorts.map((row, index) => {
+    const weightedRate = (size: number) => {
+      const start = index + 1 - size;
+      if (start < 0) return null;
+      let signups = 0;
+      let payers = 0;
+      for (const day of cohorts.slice(start, index + 1)) {
+        signups += day.signups;
+        payers += day.payers;
+      }
+      return signups ? payers / signups : null;
+    };
     return {
-      date,
-      rate: profiles > 0 ? converted / profiles : null,
-      movingAverage: signups > 0 ? conversions / signups : null,
+      ...row,
+      rate: weightedRate(1),
+      movingAverage: weightedRate(SIGNUP_CONVERSION_AVERAGE_DAYS),
+      longAverage: weightedRate(LONG_AVERAGE_DAYS),
     };
   });
+}
+
+function conversionTime(created: string, paidAt: number | undefined) {
+  const signup = new Date(created);
+  return paidAt !== undefined &&
+    paidAt >= signup.getTime() &&
+    paidAt <= subtractDays(signup, -SIGNUP_CONVERSION_DAYS).getTime()
+    ? paidAt
+    : null;
+}
+
+type Product = 'tts' | 'clone' | 'calls';
+type Segment = Product | 'multiple' | 'none';
+const segments: Segment[] = ['tts', 'clone', 'calls', 'multiple', 'none'];
+
+export function buildProductConversions(
+  {
+    profiles,
+    creditTransactions,
+    audioFiles,
+    calls,
+  }: {
+    profiles: ChartSources['profiles'];
+    creditTransactions: ChartSources['creditTransactions'];
+    audioFiles: Pick<DailyStatsAudioFile, 'user_id' | 'created_at' | 'model'>[];
+    calls: Pick<
+      DailyStatsCallSession,
+      'user_id' | 'started_at' | 'status' | 'duration_seconds'
+    >[];
+  },
+  today: Date,
+) {
+  const end = subtractDays(today, SIGNUP_CONVERSION_DAYS).getTime();
+  const start = subtractDays(
+    today,
+    SIGNUP_CONVERSION_DAYS + LONG_AVERAGE_DAYS,
+  ).getTime();
+  const payments = firstPaymentTimes(creditTransactions);
+  const users = new Map<
+    string,
+    { signup: number; cutoff: number; paid: boolean; products: Set<Product> }
+  >();
+  for (const { id, created_at } of profiles) {
+    if (!created_at) continue;
+    const signup = Date.parse(created_at);
+    if (signup < start || signup >= end) continue;
+    const payment = conversionTime(created_at, payments.get(id));
+    users.set(id, {
+      signup,
+      cutoff:
+        payment ??
+        subtractDays(new Date(signup), -SIGNUP_CONVERSION_DAYS).getTime(),
+      paid: payment !== null,
+      products: new Set(),
+    });
+  }
+  function record(id: string | null, time: string | null, product: Product) {
+    const user = id && users.get(id);
+    if (!(user && time)) return;
+    const at = Date.parse(time);
+    if (at >= user.signup && at < user.cutoff) user.products.add(product);
+  }
+  for (const file of audioFiles)
+    record(
+      file.user_id,
+      file.created_at,
+      VOICE_CLONING_MODELS.includes(file.model) ? 'clone' : 'tts',
+    );
+  for (const call of calls) {
+    if (isCompletedUserCall(call))
+      record(call.user_id, call.started_at, 'calls');
+  }
+  const rows = new Map(
+    segments.map((segment) => [segment, { segment, signups: 0, payers: 0 }]),
+  );
+  for (const { products, paid } of users.values()) {
+    const segment =
+      products.size > 1
+        ? 'multiple'
+        : (products.values().next().value ?? 'none');
+    const row = rows.get(segment)!;
+    row.signups++;
+    if (paid) row.payers++;
+  }
+  return Array.from(rows.values(), (row) => ({
+    ...row,
+    rate: row.signups ? row.payers / row.signups : null,
+  }));
 }
 
 /** Trailing daily averages, starting with the first full window. */
@@ -182,5 +285,6 @@ export interface ChartsResponse {
   /** Days in the Telegram report's baseline comparison. */
   baselineDays: number;
   days: DailyChartRow[];
+  productConversions: ReturnType<typeof buildProductConversions>;
   signupConversions: SignupConversionRow[];
 }

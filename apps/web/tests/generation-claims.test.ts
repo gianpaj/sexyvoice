@@ -428,6 +428,57 @@ describe('Generation route claims authentication', () => {
     expect(response.status).toBe(200);
   });
 
+  it.each([
+    {
+      code: 'credits',
+      status: 402,
+      setup: () => vi.mocked(queries.getCredits).mockResolvedValue(999),
+    },
+    {
+      code: 'free_call_limit',
+      status: 403,
+      setup: () =>
+        vi.mocked(queries.isFreeUserOverCallLimit).mockResolvedValue(true),
+    },
+    {
+      code: 'paid_character',
+      status: 403,
+      body: { selectedPresetId: presetId },
+    },
+    {
+      code: 'paid_scene',
+      status: 403,
+      body: { sceneInstructions: 'A rooftop bar', selectedPresetId: presetId },
+      setup: () =>
+        vi
+          .mocked(queries.resolveCharacterPrompt)
+          .mockResolvedValue({ ...character, is_public: true }),
+    },
+  ])(
+    'refuses a call with code $code',
+    async ({ body, code, setup, status }) => {
+      setup?.();
+
+      const response = await callToken(
+        jsonRequest('call-token', { ...callBody, ...body }),
+      );
+
+      expect(response.status).toBe(status);
+      expect(await response.json()).toMatchObject({ code });
+      expect(mocks.token).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses low credits before the free call limit', async () => {
+    vi.mocked(queries.getCredits).mockResolvedValue(999);
+    vi.mocked(queries.isFreeUserOverCallLimit).mockResolvedValue(true);
+
+    const response = await callToken(jsonRequest('call-token', callBody));
+
+    expect(response.status).toBe(402);
+    expect(await response.json()).toMatchObject({ code: 'credits' });
+  });
+
   it('reads a changed profile preference for the next call with the same claims', async () => {
     vi.mocked(queries.hasUserPaid).mockResolvedValue(true);
     await callToken(jsonRequest('call-token', callBody));

@@ -6,10 +6,7 @@ import * as Sentry from '@sentry/nextjs';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import {
-  countInworldWorkspaceVoices,
-  INWORLD_WORKSPACE_VOICE_LIMIT,
-} from '@/lib/clone/inworld';
+import { countInworldWorkspaceVoices } from '@/lib/clone/inworld';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { formatCallsSection } from './calls';
@@ -40,7 +37,6 @@ import {
   getAllCreditTransactions,
   getAudioFilesInRange,
   getCallFeedbackInRange,
-  getCallSessionDurationsBefore,
   getCallSessionsInRange,
   getCharactersInRange,
   getClonedAudioFilesInRange,
@@ -180,10 +176,6 @@ export async function GET(request: NextRequest) {
   let nextSubscriptionDueForPayment: any;
   // biome-ignore lint/suspicious/noExplicitAny: Cache data is dynamically typed
   let callSessionsResult: any;
-  // biome-ignore lint/suspicious/noExplicitAny: Cache data is dynamically typed
-  let callSessionsTotalCountResult: any;
-  // biome-ignore lint/suspicious/noExplicitAny: Cache data is dynamically typed
-  let callSessionsAllTimeDurationResult: any;
   let usageEvents14dResult:
     | {
         data: Awaited<ReturnType<typeof getUsageEventsInRange>> | null;
@@ -234,9 +226,6 @@ export async function GET(request: NextRequest) {
       subscriptionsMrr = cached.subscriptionsMrr;
       nextSubscriptionDueForPayment = cached.nextSubscriptionDueForPayment;
       callSessionsResult = cached.callSessionsResult;
-      callSessionsTotalCountResult = cached.callSessionsTotalCountResult;
-      callSessionsAllTimeDurationResult =
-        cached.callSessionsAllTimeDurationResult ?? { data: [], error: null };
       usageEvents14dResult =
         cached.usageEvents14dResult ?? cached.usageEventsWeekResult;
       loadedFromValidCache = true;
@@ -272,7 +261,6 @@ export async function GET(request: NextRequest) {
       subscriptionsMrr,
       // Call sessions - yesterday and the 14 days before it
       callSessionsResult,
-      callSessionsTotalCountResult,
     ] = await Promise.all([
       // (audio14dResult) Audio files last 14 days
       _timed(
@@ -361,24 +349,11 @@ export async function GET(request: NextRequest) {
           internalUserIds,
         ).then((data) => ({ data, error: null })),
       ),
-
-      // (callSessionsTotalCountResult) Total call sessions count
-      (() => {
-        let q = supabase
-          .from('call_sessions')
-          .select('id', { count: 'exact', head: true })
-          .lt('started_at', today.toISOString());
-        if (hasInternalUserIds) {
-          q = q.notIn('user_id', internalUserIds);
-        }
-        return q;
-      })(),
     ]);
 
     [
       usageEvents14dResult,
       audioYesterdayResult,
-      callSessionsAllTimeDurationResult,
       profilesRecentResult,
       characters14dResult,
       publicCharacterIds,
@@ -407,15 +382,6 @@ export async function GET(request: NextRequest) {
           data,
           error: null,
         })),
-      ),
-      _timed(
-        `call_sessions:all_time_durations paginated < ${today.toISOString().slice(0, 10)}`,
-        getCallSessionDurationsBefore(supabase, today, internalUserIds).then(
-          (data) => ({
-            data,
-            error: null,
-          }),
-        ),
       ),
       _timed(
         `profiles:${ROLLING_WINDOW_LABEL} paginated ${fourteenDaysAgo.toISOString().slice(0, 10)}..${today.toISOString().slice(0, 10)}`,
@@ -487,10 +453,6 @@ export async function GET(request: NextRequest) {
   if (apiKeysYesterdayResult?.error) throw apiKeysYesterdayResult.error;
 
   if (callSessionsResult?.error) throw callSessionsResult.error;
-  if (callSessionsTotalCountResult?.error)
-    throw callSessionsTotalCountResult.error;
-  if (callSessionsAllTimeDurationResult?.error)
-    throw callSessionsAllTimeDurationResult.error;
   if (!usageEvents14dResult) {
     throw new Error(
       'usageEvents14dResult was not loaded after cache validation/fetch',
@@ -515,9 +477,7 @@ export async function GET(request: NextRequest) {
       audioTotalCountResult,
       audioYesterdayResult,
       callFeedback14d,
-      callSessionsAllTimeDurationResult,
       callSessionsResult,
-      callSessionsTotalCountResult,
       clonesResult,
       characters14dResult,
       contributionData,
@@ -577,11 +537,6 @@ export async function GET(request: NextRequest) {
       started_at: string | null;
     })[]
   ).filter((item): item is DailyStatsCallSession => item.started_at !== null);
-  const callSessionsTotalCount = callSessionsTotalCountResult.count ?? 0;
-  const callSessionsAllTimeDurationData =
-    (callSessionsAllTimeDurationResult.data ?? []) as {
-      duration_seconds: number;
-    }[];
   const usageEvents14dData = usageEvents14dResult.data ?? [];
 
   // Calculate API TTS credits used yesterday
@@ -623,16 +578,6 @@ export async function GET(request: NextRequest) {
     (sum, call) => sum + call.duration_seconds,
     0,
   );
-  const callsDurationAllTime = callSessionsAllTimeDurationData.reduce(
-    (sum, call) => sum + call.duration_seconds,
-    0,
-  );
-  const callsAvgDurationAllTime =
-    Math.round(
-      callSessionsTotalCount > 0
-        ? callsDurationAllTime / callSessionsTotalCount
-        : 0,
-    ) || 0;
 
   // Separate refunds from purchases/top-ups. Chargeback hold/release rows are
   // also `type='refund'` but are internal credit-ledger moves (dispute
@@ -1361,10 +1306,6 @@ export async function GET(request: NextRequest) {
       return null;
     },
   );
-  const inworldVoicesDisplay =
-    inworldVoiceCount === null
-      ? 'unavailable'
-      : `${inworldVoiceCount.toLocaleString()} / ${INWORLD_WORKSPACE_VOICE_LIMIT.toLocaleString()}`;
 
   const revenueSummaryLines = [
     `💰 Revenue: $${totalAmountUsdToday.toFixed(2)} yesterday (${totalAmountUsdToday >= avg14dRevenue ? '↑' : '↓'}$${Math.abs(totalAmountUsdToday - avg14dRevenue).toFixed(2)} vs ${ROLLING_WINDOW_LABEL} avg)`,
@@ -1414,14 +1355,10 @@ export async function GET(request: NextRequest) {
         baseline: contributionCallsBaseline.callCost,
         yesterday: contributionYesterday.callCost,
       },
-      allTime: {
-        avgSeconds: callsAvgDurationAllTime,
-        count: callSessionsTotalCount,
-      },
       baselineDays: ROLLING_WINDOW_DAYS,
       calls: callSessionsData,
       feedback: callFeedback14d ?? [],
-      inworldVoices: inworldVoicesDisplay,
+      inworldVoiceCount,
       newCharactersYesterday,
       publicCharacterIds: new Set(publicCharacterIds),
       today,

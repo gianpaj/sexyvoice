@@ -1,3 +1,5 @@
 # Preserve upstream skill formatting and the aliases into that tree.
-/.agents/skills/
+# promo-banner is our own skill, so Prettier formats it.
+/.agents/skills/*
+!/.agents/skills/promo-banner/
 /.claude/skills/
