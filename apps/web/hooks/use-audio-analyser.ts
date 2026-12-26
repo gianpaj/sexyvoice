@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { getAudioContextConstructor } from '@/lib/audio/context';
+
 /**
  * Web Audio API hook that analyses an HTMLAudioElement's frequency data
  * and returns average normalized band values for waveform visualisation and
@@ -73,8 +75,11 @@ export function useAudioAnalyser(
       return;
     }
 
-    // Create AudioContext
-    const ctx = new AudioContext();
+    const Context = getAudioContextConstructor();
+    if (!Context) {
+      return;
+    }
+    const ctx = new Context();
     if (ctx.state === 'suspended') {
       ctx.resume();
     }

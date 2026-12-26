@@ -40,6 +40,16 @@ describe('microphone volume lifecycle', () => {
     vi.unstubAllGlobals();
   });
 
+  it('keeps microphone input independent of Web Audio support', () => {
+    vi.stubGlobal('AudioContext', undefined);
+    const { result, unmount } = renderHook(() =>
+      useMultibandTrackVolume({} as MediaStream),
+    );
+    expect(result.current).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+    unmount();
+  });
+
   it('discards the last recording frame when the stream stops', () => {
     const { result, rerender } = renderHook(
       ({ stream }: { stream: MediaStream | null }) =>

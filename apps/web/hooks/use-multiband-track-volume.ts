@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import { getAudioContextConstructor } from '@/lib/audio/context';
+
 const normalizeFrequencies = (frequencies: Float32Array) => {
   const normalizeDb = (value: number) => {
     const minDb = -100;
@@ -32,7 +34,11 @@ export const useMultibandTrackVolume = (
       return;
     }
 
-    const ctx = new AudioContext();
+    const Context = getAudioContextConstructor();
+    if (!Context) {
+      return;
+    }
+    const ctx = new Context();
     const source = ctx.createMediaStreamSource(mediaStream);
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
