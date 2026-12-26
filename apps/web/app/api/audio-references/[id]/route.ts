@@ -23,7 +23,7 @@ export async function DELETE(
   if (!z.uuid().safeParse(id).success)
     return APIErrorResponse('Invalid voice ID', 400);
   try {
-    const reference = await getOwnedCallVoice(id, claims.sub);
+    const reference = await getOwnedCallVoice(id, claims.sub, 'delete');
     if (!reference) return APIErrorResponse('Voice not found', 404);
     await deleteSavedVoice(supabase, claims.sub, reference);
     return NextResponse.json({ deleted: true });

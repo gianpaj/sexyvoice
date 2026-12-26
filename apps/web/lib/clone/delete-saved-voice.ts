@@ -1,9 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { getProviderStatusCode } from '@/lib/provider-errors';
 import { deleteFileFromR2 } from '@/lib/storage/upload';
 import { getCallVoiceSampleKey } from './call-voice-sample';
 import { deleteInworldVoice } from './inworld';
-import { deleteMistralVoice } from './mistral';
+import { getMistralClient } from './mistral';
 
 interface SavedVoiceReference {
   id: string;
@@ -25,7 +26,14 @@ export async function deleteSavedVoice(
     if (reference.provider === 'inworld') {
       await deleteInworldVoice(reference.voice_id);
     } else if (reference.provider === 'mistral') {
-      await deleteMistralVoice(reference.voice_id);
+      // Account deletion also covers legacy profiles that can't be used for calls.
+      try {
+        await getMistralClient().audio.voices.delete({
+          voiceId: reference.voice_id,
+        });
+      } catch (error) {
+        if (getProviderStatusCode(error) !== 404) throw error;
+      }
     } else {
       throw new Error('Unsupported saved voice provider');
     }

@@ -23,7 +23,7 @@
     },
     {
       "groupName": "LiveKit voice worker",
-      "matchFileNames": ["apps/voice-agent/package.json"],
+      "matchFileNames": ["apps/voice-agent-experiment/package.json"],
       "matchPackageNames": ["/^@livekit\\//"],
       "prPriority": 5,
       "schedule": ["* 0-9 * * 1"],

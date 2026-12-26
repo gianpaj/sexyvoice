@@ -17,6 +17,7 @@ import { prepareCallFromCard } from '@/components/call/voice-chat-room';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { defaultSessionConfig } from '@/data/default-config';
 import { ModelId } from '@/data/models';
+import { trackCallCompleted } from '@/lib/posthog-browser';
 import messages from '@/messages/en.json';
 
 const sdk = vi.hoisted(() => ({
@@ -150,7 +151,13 @@ async function connect() {
   await screen.findByText('In call');
   return room;
 }
+vi.mock('@/lib/posthog-browser', () => ({
+  trackCallCompleted: vi.fn(),
+  trackUpgrade: vi.fn(),
+}));
+
 beforeEach(() => {
+  vi.mocked(trackCallCompleted).mockClear();
   vi.stubGlobal('crypto', webcrypto);
   sdk.rooms = [];
   sdk.push.mockClear();
@@ -757,22 +764,51 @@ describe('Python Inworld call on the chat page', () => {
     );
   });
 
-  it('leaves chat available and skips the call when permission is denied', async () => {
-    sdk.getUserMedia.mockRejectedValueOnce(
-      new DOMException('Denied', 'NotAllowedError'),
-    );
+  it.each([
+    [
+      'Mozilla/5.0 Chrome/142.0.0.0 Safari/537.36',
+      messages.call.microphone.denied,
+    ],
+    [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1',
+      messages.call.microphone.deniedIos,
+    ],
+  ])(
+    'leaves chat available and skips the call when permission is denied on %s',
+    async (userAgent, help) => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+      sdk.getUserMedia.mockRejectedValueOnce(
+        new DOMException('Denied', 'NotAllowedError'),
+      );
+      renderPythonCall();
+      await screen.findByText('Earlier text');
+      fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
+
+      expect(await screen.findByText(help)).toBeVisible();
+      expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled();
+      expect(fetch).not.toHaveBeenCalledWith(
+        '/api/call-token',
+        expect.anything(),
+      );
+    },
+  );
+
+  it('explains the free call limit when the call token is refused', async () => {
     renderPythonCall();
     await screen.findByText('Earlier text');
+    const chat = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      url === '/api/call-token'
+        ? Response.json({ code: 'free_call_limit' }, { status: 403 })
+        : (chat?.(url, init) ?? Response.error()),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Start call' }));
 
     expect(
-      await screen.findByText(messages.call.microphone.denied),
+      await screen.findByText(messages.call.freeUserCallLimitExceeded),
     ).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled();
-    expect(fetch).not.toHaveBeenCalledWith(
-      '/api/call-token',
-      expect.anything(),
-    );
+    expect(attempt.fail).toHaveBeenCalledWith('http_403_free_call_limit');
   });
 
   it('releases a microphone granted after hanging up during the prompt', async () => {
@@ -811,6 +847,7 @@ describe('Python Inworld call on the chat page', () => {
     expect(document.body).toHaveAttribute('data-active-call');
     fireEvent.click(screen.getByRole('button', { name: 'End call' }));
     expect(await screen.findByTestId('call-ended-view')).toBeVisible();
+    expect(trackCallCompleted).toHaveBeenCalledTimes(1);
     expect(document.body).not.toHaveAttribute('data-active-call');
     expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
     expect(
@@ -865,6 +902,28 @@ describe('Python Inworld call on the chat page', () => {
       window.history.replaceState(null, '', '/');
     },
   );
+
+  it('keeps a call again denial on screen with iOS steps', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) CriOS/131.0 Mobile/15E148 Safari/604.1',
+    );
+    const openConversation = vi.fn();
+    const { room } = await startPythonCall(true, { openConversation });
+    await admitPythonAgent(room);
+    fireEvent.click(screen.getByRole('button', { name: 'End call' }));
+    const callAgain = await screen.findByRole('button', { name: 'Call again' });
+    await waitFor(() => expect(callAgain).toBeEnabled());
+    sdk.getUserMedia.mockRejectedValueOnce(
+      new DOMException('Denied', 'NotAllowedError'),
+    );
+    fireEvent.click(callAgain);
+
+    expect(
+      await screen.findByText(messages.call.microphone.deniedIos),
+    ).toBeVisible();
+    expect(openConversation).not.toHaveBeenCalled();
+    window.history.replaceState(null, '', '/');
+  });
 
   it('keeps the ended room and note when call feedback needs a retry', async () => {
     const { room } = await startPythonCall();
@@ -1157,6 +1216,10 @@ describe('Python Inworld call on the chat page', () => {
     await screen.findByText('Recover me', {
       selector: '[data-slot="voice-chat-bubble"]',
     });
+    expect(
+      vi.mocked(fetch).mock.calls.filter(([url]) => url === '/api/call-token'),
+    ).toHaveLength(1);
+    expect(room.connect).toHaveBeenCalledTimes(1);
     expect(composer).toHaveValue('');
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(

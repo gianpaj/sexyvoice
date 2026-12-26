@@ -7,15 +7,14 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import Link from 'next/link';
 import { getMessages } from 'next-intl/server';
 
+import { FaqAnswer } from '@/components/faq-answer';
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { faqAnswerText } from '@/lib/faq';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import {
   Accordion,
@@ -48,32 +47,6 @@ function sortFaqGroups<T extends { id: string }>(
     return index === -1 ? Number.POSITIVE_INFINITY : index;
   };
   return [...groups].sort((a, b) => priorityIndex(a.id) - priorityIndex(b.id));
-}
-
-interface FaqLink {
-  text: string;
-  url: string;
-}
-
-function renderAnswer(answer: string, link?: FaqLink) {
-  const processed = faqAnswerText(answer);
-  if (!link) return processed;
-  const parts = processed.split('{link}');
-  if (parts.length !== 2) return processed;
-  return (
-    <>
-      {parts[0]}
-      <Link
-        className="text-primary underline underline-offset-4 hover:no-underline"
-        href={link.url}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        {link.text}
-      </Link>
-      {parts[1]}
-    </>
-  );
 }
 
 export const FAQComponent = async ({
@@ -134,10 +107,7 @@ export const FAQComponent = async ({
                       {faq.question}
                     </CollapsibleTrigger>
                     <CollapsibleContent className="pb-4 text-sm whitespace-pre-wrap">
-                      {renderAnswer(
-                        faq.answer,
-                        (faq as { link?: FaqLink }).link,
-                      )}
+                      <FaqAnswer {...faq} />
                     </CollapsibleContent>
                   </Collapsible>
                 ))}

@@ -393,12 +393,11 @@ Do not add it until the server-side query exists and its plan proves the current
 The daily-stats route already uses keyset pagination, a planned all-time audio
 count, and one shared all-time credit transaction read. Preserve those choices.
 
-Measure these remaining all-time transfers after the retention rollout:
+Measure the remaining all-time transfer after the retention rollout: all credit
+transaction rows used for revenue windows. The report no longer reads all-time
+call-session durations.
 
-- all credit transaction rows used for revenue windows; and
-- all call-session durations used for lifetime duration totals.
-
-If they enter the fresh outlier set, create a migration containing a narrowly
+If it enters the fresh outlier set, create a migration containing a narrowly
 scoped aggregate function. It must:
 
 - use `security invoker`;

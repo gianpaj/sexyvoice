@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/generate-voice/route';
+import PostHogClient from '@/lib/posthog';
 import {
   calculateCreditsFromTokens,
   estimateCredits,
@@ -32,6 +33,7 @@ describe('Generate Voice API Route', () => {
 
   afterEach(() => {
     resetMockGoogleGenAIFactory();
+    vi.unstubAllEnvs();
   });
 
   describe('Text improvement metadata', () => {
@@ -630,7 +632,21 @@ describe('Generate Voice API Route', () => {
         voiceId: 'voice-tara-id',
       });
 
-      // Verify usage event was logged
+      await flushPromises();
+      const capture = vi.mocked(PostHogClient).mock.results.at(-1)
+        ?.value.capture;
+      expect(capture).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          event: 'generate-voice',
+          properties: expect.objectContaining({
+            product: 'tts',
+            textLength: 11,
+          }),
+        }),
+      );
+      expect(JSON.stringify(capture.mock.calls)).not.toMatch(
+        /Hello world|textPreview|generatedAudioUrl|https?:/,
+      );
       expect(insertUsageEvent).toHaveBeenCalledWith({
         creditsUsed: 48,
         inputChars: 11,
@@ -1532,6 +1548,7 @@ describe('Generate Voice API Route', () => {
       const request = new Request('http://localhost/api/generate-voice', {
         body: JSON.stringify({
           text: 'Hello world',
+          styleVariant: 'private instructions',
           voiceId: 'voice-achernar-38-id',
         }),
         headers: { 'content-type': 'application/json' },
@@ -1541,6 +1558,15 @@ describe('Generate Voice API Route', () => {
       const response = await POST(request);
 
       expect(response.status).toBe(200);
+      expect(Sentry.logger.info).toHaveBeenCalledWith(
+        'Gemini voice generation succeeded',
+        expect.objectContaining({
+          extra: expect.objectContaining({ stylePreset: 'custom' }),
+        }),
+      );
+      expect(
+        JSON.stringify(vi.mocked(Sentry.logger.info).mock.calls),
+      ).not.toContain('private instructions');
       expect(generateContent).toHaveBeenCalledWith(
         expect.objectContaining({ model: 'gemini-3.8-flash-tts' }),
       );
@@ -1853,43 +1879,96 @@ describe('Generate Voice API Route', () => {
       );
     });
 
-    it('rejects Gemini MAX_TOKENS with audio and refunds once', async () => {
-      const { restoreCredits } = await import('@/lib/supabase/queries');
-      const generateContent = vi.fn().mockResolvedValue({
-        candidates: [
-          {
-            content: {
-              parts: [
-                { inlineData: { data: 'AAAAAA==', mimeType: 'audio/wav' } },
-              ],
+    it.each([
+      {
+        paid: true,
+        settings: { styleVariant: 'Preset instructions', seed: 0 },
+        expected: { stylePreset: 'moan', hasSeed: true, hasTemperature: false },
+      },
+      {
+        paid: true,
+        settings: { styleVariant: 'Private instructions', temperature: 0 },
+        expected: {
+          stylePreset: 'custom',
+          hasSeed: false,
+          hasTemperature: true,
+        },
+      },
+      {
+        paid: false,
+        settings: { seed: 123, temperature: 1.5 },
+        expected: {
+          stylePreset: 'none',
+          hasSeed: false,
+          hasTemperature: false,
+        },
+      },
+    ])(
+      'refunds Gemini MAX_TOKENS once and logs only effective settings for $expected.stylePreset',
+      async ({ paid, settings, expected }) => {
+        vi.stubEnv(
+          'NEXT_PUBLIC_STYLE_PROMPT_VARIANT_MOAN',
+          'Preset instructions',
+        );
+        const { hasUserPaid, restoreCredits } = await import(
+          '@/lib/supabase/queries'
+        );
+        vi.mocked(hasUserPaid).mockResolvedValueOnce(paid);
+        const generateContent = vi.fn().mockResolvedValue({
+          responseId: 'limit-response',
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { inlineData: { data: 'AAAAAA==', mimeType: 'audio/wav' } },
+                ],
+              },
+              finishReason: FinishReason.MAX_TOKENS,
             },
-            finishReason: FinishReason.MAX_TOKENS,
-          },
-        ],
-      });
-      setMockGoogleGenAIFactory(() => ({ models: { generateContent } }));
+          ],
+        });
+        setMockGoogleGenAIFactory(() => ({ models: { generateContent } }));
 
-      const response = await POST(
-        new Request('http://localhost/api/generate-voice', {
-          body: JSON.stringify({
-            text: 'Hello world',
-            voiceId: 'voice-kore-id',
+        const response = await POST(
+          new Request('http://localhost/api/generate-voice', {
+            body: JSON.stringify({
+              ...settings,
+              text: 'Hello world',
+              voiceId: 'voice-kore-id',
+            }),
+            headers: { 'content-type': 'application/json' },
+            method: 'POST',
           }),
-          headers: { 'content-type': 'application/json' },
-          method: 'POST',
-        }),
-      );
+        );
 
-      expect(response.status).toBe(422);
-      expect(await response.json()).toMatchObject({
-        error: expect.stringContaining('output limit'),
-        errorCode: 'GEMINI_OUTPUT_LIMIT',
-      });
-      expect(generateContent).toHaveBeenCalledOnce();
-      expect(restoreCredits).toHaveBeenCalledOnce();
-      expect(mockUploadFileToR2).not.toHaveBeenCalled();
-      expect(Sentry.captureException).not.toHaveBeenCalled();
-    });
+        expect(response.status).toBe(422);
+        expect(await response.json()).toMatchObject({
+          error: expect.stringContaining('output limit'),
+          errorCode: 'GEMINI_OUTPUT_LIMIT',
+        });
+        expect(generateContent).toHaveBeenCalledOnce();
+        expect(restoreCredits).toHaveBeenCalledOnce();
+        expect(restoreCredits).toHaveBeenCalledWith({
+          amount: estimateCredits('Hello world', 'kore', 'gpro38'),
+          userId: 'test-user-id',
+        });
+        expect(mockUploadFileToR2).not.toHaveBeenCalled();
+        expect(Sentry.captureException).not.toHaveBeenCalled();
+        expect(Sentry.logger.warn).toHaveBeenCalledWith(
+          'Gemini voice generation reached the output limit',
+          {
+            extra: {
+              ...expected,
+              model: 'gemini-3.8-flash-tts',
+              responseId: 'limit-response',
+              textLength: 'Hello world'.length,
+              voice: 'kore',
+            },
+            user: { id: 'test-user-id' },
+          },
+        );
+      },
+    );
 
     it('should throw error when Gemini response has no data', async () => {
       // Mock Gemini to return response without data (both pro and flash will fail)

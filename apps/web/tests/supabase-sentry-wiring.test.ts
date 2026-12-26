@@ -5,13 +5,17 @@ import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resetAnalytics } from '@/lib/posthog-browser';
 import { getBrowserTracePropagationTargets } from '@/lib/sentry/trace-propagation';
+import { rememberLanding } from '@/lib/signup-attribution';
 
 vi.unmock('@/lib/supabase/server');
 vi.unmock('@/lib/supabase/admin');
 vi.unmock('next/server');
 vi.mock('@supabase/ssr', () => ({
-  createBrowserClient: vi.fn(() => ({})),
+  createBrowserClient: vi.fn(() => ({
+    auth: { onAuthStateChange: vi.fn() },
+  })),
   createServerClient: vi.fn(() => ({})),
 }));
 vi.mock('@supabase/supabase-js', () => ({
@@ -31,7 +35,11 @@ vi.mock('@supabase/supabase-js/tracing', () => {
     'Supabase SDK tracing must not load; Sentry owns propagation',
   );
 });
-vi.mock('@/lib/posthog-browser', () => ({ initPostHog: vi.fn() }));
+vi.mock('@/lib/posthog-browser', () => ({
+  initPostHog: vi.fn(),
+  resetAnalytics: vi.fn(),
+}));
+vi.mock('@/lib/signup-attribution', () => ({ rememberLanding: vi.fn() }));
 vi.mock('@/lib/sentry/supabase-privacy', () => ({
   sanitizeSupabaseBreadcrumb: vi.fn((breadcrumb) => breadcrumb),
   sanitizeSupabaseEvent: vi.fn((event) => event),
@@ -87,6 +95,22 @@ describe('Supabase factory Sentry wiring', () => {
       { db: { retry: false } },
     );
     expect(client).toBe(vi.mocked(createBrowserClient).mock.results[0].value);
+    expect(instrumentSupabaseClient).toHaveBeenCalledExactlyOnceWith(client, {
+      sendOperationData: false,
+    });
+  });
+
+  it('resets analytics only on sign-out while instrumenting the singleton once', async () => {
+    const { getSupabaseBrowserClient } = await import('@/lib/supabase/client');
+    getSupabaseBrowserClient();
+    getSupabaseBrowserClient();
+    const client = vi.mocked(createBrowserClient).mock.results[0].value;
+    expect(client.auth.onAuthStateChange).toHaveBeenCalledOnce();
+    const callback = vi.mocked(client.auth.onAuthStateChange).mock.calls[0][0];
+    callback('SIGNED_IN', null);
+    expect(resetAnalytics).not.toHaveBeenCalled();
+    callback('SIGNED_OUT', null);
+    expect(resetAnalytics).toHaveBeenCalledOnce();
     expect(instrumentSupabaseClient).toHaveBeenCalledExactlyOnceWith(client, {
       sendOperationData: false,
     });
@@ -382,6 +406,7 @@ describe('Sentry config initialization', () => {
     const privacy = await import('@/lib/sentry/supabase-privacy');
     await import('@/instrumentation-client');
 
+    expect(rememberLanding).toHaveBeenCalledOnce();
     expect(init).toHaveBeenCalledOnce();
     const options = vi.mocked(init).mock.calls[0][0];
     expect(options).toMatchObject({

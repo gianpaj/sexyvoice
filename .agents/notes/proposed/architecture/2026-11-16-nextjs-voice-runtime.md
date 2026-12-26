@@ -11,39 +11,14 @@ complexity while retaining reliable long mobile calls.
 
 ## Proposal
 
-Evaluate the pinned TanStack live-transcription PR with a Next.js TypeScript
-cascade and Inworld TTS. Keep the production call flow separate. The
-[spike plan](../../../../plans/2026-11-16-nextjs-voice-websocket.md) owns
-experiments, safety bounds, source references and acceptance criteria.
-The [product decision](../feature/2026-11-16-chat-first-conversations.md)
-retains ownership of chat UX, pricing, history and shared-memory requirements.
-
-Vercel WebSockets inherit function duration. A 60-minute logical call needs
-reconnection and external recovery state even with the 30-minute duration beta.
-The upstream PR implements STT; the application still owns turn orchestration,
-playback, cancellation, persistence, memory and billing.
-
-## Probe boundary
-
-The [internal runbook](../../../../apps/web/lib/voice-websocket/README.md) owns the
-wire contract, test configuration and implemented limits. Production is blocked;
-only configured test users can connect. The first probe has connection-local
-history and short leases, so its passing local tests establish neither durable
-recovery nor long-call viability. It reuses the exact Grok 4.20 model through
-TanStack's model-extension API and keeps the unmerged STT code attributed and
-isolated. Memory and customer billing remain production-readiness gates.
-
-Audio uses 24 kHz PCM and waits for each socket write before pulling another
-provider chunk. A five-second stalled write ends the probe. This bounds burst
-buffering and leaves bandwidth for the planned 1 Mbps network experiment;
-48 kHz base64 PCM alone would exceed that profile. Transport completion is not
-a playback acknowledgement. Interrupted history keeps the emitted text prefix
-and excludes late chunks; heard-audio reconciliation requires client playback
-acknowledgements in the mobile experiment.
+The [LiveKit experiment](../../../../plans/2026-11-16-livekit-voice-chat.md)
+compares a persistent JS worker with SexyCall. The [WebSocket proposal](../../../../plans/2026-11-16-nextjs-voice-websocket.md)
+would require recovery across Vercel function deadlines. The local JS
+experiment keeps LiveKit responsible for media and reconnection.
 
 ## JS comparison boundary
 
-The [JS call runbook](../../../../apps/voice-agent/README.md) owns the first
+The [JS call runbook](../../../../apps/voice-agent-experiment/README.md) owns the first
 browser demo and its evidence. A persistent Node 24 worker shares this
 repository with Next.js, while LiveKit carries media. Explicit JS dispatch
 and a runtime handshake keep its microphone from connecting to Python.
@@ -54,7 +29,7 @@ session, including mute/unmute. The local result supports continuing this
 comparison. It does not establish database context, pgvector parity, shared
 admission, billing, iOS reliability, or deployed duration. Each call starts
 fresh, and the internal demo has a five-minute limit and no wallet writes.
-The [saved voice comparison](../../../../apps/voice-agent/README.md#saved-inworld-voice-comparison)
+The [saved voice comparison](../../../../apps/voice-agent-experiment/README.md#saved-inworld-voice-comparison)
 uses the same owned Inworld clone in both runtimes. The token route reuses
 the signed-in Supabase lookup and creates the clone's LiveKit room with a
 named agent dispatch. A signed join token is readable by the browser, so it
@@ -82,9 +57,9 @@ transport across the initial media sections. Chrome, Safari, and iOS Firefox
 use the SDK defaults. The shared 2.24.1 SDK pin reaches the Python call flow,
 which still needs real Chrome and Safari checks before merge. Firefox on macOS
 also needs a demo retest. See the
-[browser evidence and remaining checks](../../../../apps/voice-agent/README.md#browser-transport-findings).
+[browser evidence and remaining checks](../../../../apps/voice-agent-experiment/README.md#browser-transport-findings).
 
-The [browser verification log](../../../../apps/voice-agent/README.md#browser-transport-findings)
+The [browser verification log](../../../../apps/voice-agent-experiment/README.md#browser-transport-findings)
 also records successful phone playback over Tailscale with the default voice,
 after an empty call-token POST passed validation on the live demo.
 

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCreditsQuery } from '@/hooks/use-credits-query';
 import { isCreditBalance } from '@/lib/credit-balance';
 import { Link } from '@/lib/i18n/navigation';
+import { trackUpgrade } from '@/lib/posthog-browser';
 import { CREDITS_PER_MINUTE } from '@/lib/supabase/constants';
 import { CreditBalanceError } from './credit-balance-error';
 import { Button } from './ui/button';
@@ -75,6 +76,7 @@ function CreditsSection({
           <Link
             href="/dashboard/credits"
             onClick={() => {
+              trackUpgrade('sidebar', 'clicked');
               if (isMobile && !doNotToggleSidebar) {
                 toggleSidebar?.();
               }

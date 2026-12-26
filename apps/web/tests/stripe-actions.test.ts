@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createCheckoutSession } from '@/app/[lang]/actions/stripe';
+import { captureConversion } from '@/lib/conversion-events';
 import {
   AccountBillingError,
   acquireAccountBillingOperation,
@@ -15,6 +16,8 @@ import {
 } from '@/lib/stripe/stripe-admin';
 import { getUserById } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
+
+vi.mock('@/lib/conversion-events', () => ({ captureConversion: vi.fn() }));
 
 vi.mock('@sentry/nextjs', () => ({
   captureException: vi.fn(),
@@ -101,6 +104,8 @@ describe('createCheckoutSession()', () => {
     vi.mocked(hasAnySubscriptionHistory).mockResolvedValue(false);
     vi.mocked(isStripeCouponUsable).mockResolvedValue(true);
     vi.mocked(stripe.checkout.sessions.create).mockResolvedValue({
+      created: 1_800_000_000,
+      id: 'cs_test',
       client_secret: 'client_secret_123',
       url: 'https://checkout.stripe.com/session',
     } as never);
@@ -175,6 +180,13 @@ describe('createCheckoutSession()', () => {
 
   it('uses the claims subject for checkout without requiring email', async () => {
     await createCheckoutSession(new FormData(), 'starter');
+    expect(captureConversion).toHaveBeenCalledWith(
+      'checkout-started',
+      'user_123',
+      'cs_test',
+      new Date(1_800_000_000_000),
+      { checkout_type: 'topup', package_id: 'starter' },
+    );
     expect(getUserById).toHaveBeenCalledWith('user_123');
     expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -578,6 +590,9 @@ describe('createCheckoutSession()', () => {
     expect(isStripeCouponUsable).toHaveBeenCalledWith('coupon_first_month');
     expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
       expect.objectContaining({
+        success_url: expect.stringContaining(
+          '/dashboard/credits?session_id={CHECKOUT_SESSION_ID}',
+        ),
         discounts: [{ coupon: 'coupon_first_month' }],
         metadata: expect.objectContaining({
           packageId: 'starter',

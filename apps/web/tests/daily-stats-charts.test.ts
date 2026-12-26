@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   buildDailyChartRows,
+  buildProductConversions,
   buildSignupConversionRows,
   movingAverages,
 } from '@/app/api/daily-stats/charts';
@@ -175,10 +176,78 @@ describe('buildSignupConversionRows', () => {
       days,
     );
 
-    expect(rows).toEqual([
+    expect(rows).toMatchObject([
       { date: '2026-09-01', rate: 2 / 5, movingAverage: null },
       { date: '2026-09-02', rate: null, movingAverage: null },
     ]);
+  });
+
+  it('groups the last 28 mature cohorts by distinct products before conversion', () => {
+    const profiles = ['tts', 'clone', 'call', 'both', 'none', 'late'].map(
+      (id) => ({ id, created_at: timestamp(id === 'late' ? 29 : 1) }),
+    );
+    const audio = (user_id: string, day: number, model = 'tts') => ({
+      user_id,
+      created_at: timestamp(day),
+      model,
+    });
+    const call = (user_id: string, duration_seconds: number) => ({
+      user_id,
+      started_at: timestamp(2),
+      status: 'completed',
+      duration_seconds,
+    });
+    const rows = buildProductConversions(
+      {
+        profiles,
+        creditTransactions: [
+          payment('tts', 4),
+          payment('tts', 3),
+          payment('none', 2),
+          payment('clone', 9),
+        ],
+        audioFiles: [
+          audio('tts', 2),
+          audio('tts', 2),
+          audio('tts', 3, CLONE_MODEL),
+          audio('clone', 2, CLONE_MODEL),
+          audio('clone', 9),
+          audio('both', 1),
+          audio('none', 0),
+          audio('none', 3),
+        ],
+        calls: [call('call', 11), call('both', 20), call('clone', 10)],
+      },
+      new Date(timestamp(36, 0)),
+    );
+    expect(rows).toEqual(
+      ['tts', 'clone', 'calls', 'multiple', 'none'].map((segment, i) => ({
+        segment,
+        signups: 1,
+        payers: i === 0 || i === 4 ? 1 : 0,
+        rate: i === 0 || i === 4 ? 1 : 0,
+      })),
+    );
+  });
+
+  it('weights 28 complete cohorts and keeps the seven-day payment cutoff', () => {
+    const days = Array.from({ length: 36 }, (_, i) => ({
+      date: timestamp(i + 1).slice(0, 10),
+      profiles: Number(i === 0) + 3 * Number(i === 27),
+    }));
+    const rows = buildSignupConversionRows(
+      {
+        profiles: [
+          { id: 'early', created_at: timestamp(1) },
+          { id: 'late', created_at: timestamp(28) },
+        ],
+        creditTransactions: [payment('early', 8), payment('late', 35, 13)],
+      },
+      days,
+    );
+    expect(rows[26]?.longAverage).toBeNull();
+    expect(rows[27]).toMatchObject({ longAverage: 0.25, movingAverage: 0 });
+    expect(rows[28]?.longAverage).toBe(0);
   });
 
   it('weights the moving average by signups over the trailing seven days', () => {
@@ -209,7 +278,7 @@ describe('buildSignupConversionRows', () => {
     expect(rows.slice(0, 6).every((row) => row.movingAverage === null)).toBe(
       true,
     );
-    expect(rows.slice(6)).toEqual([
+    expect(rows.slice(6)).toMatchObject([
       { date: '2026-09-07', rate: 1 / 3, movingAverage: 2 / 4 },
       { date: '2026-09-08', rate: null, movingAverage: 1 / 3 },
     ]);
@@ -311,17 +380,26 @@ describe('GET /api/daily-stats/charts', () => {
     expect(body.signupConversions).toHaveLength(23);
     expect(body.signupConversions.at(-1)).toEqual({
       date: '2026-09-22',
+      signups: 0,
+      payers: 0,
+      longAverage: null,
       rate: null,
       movingAverage: null,
     });
     for (const fetchInRange of [
+      mocks.getAudioFilesInRange,
       mocks.getCallSessionsInRange,
       mocks.getCreditTransactionsInRange,
       mocks.getProfilesInRange,
     ]) {
       expect(fetchInRange).toHaveBeenCalledExactlyOnceWith(
         { client: 'admin' },
-        new Date('2026-08-31T00:00:00Z'),
+        new Date(
+          fetchInRange === mocks.getAudioFilesInRange ||
+            fetchInRange === mocks.getCallSessionsInRange
+            ? '2026-08-26T00:00:00Z'
+            : '2026-08-04T00:00:00Z',
+        ),
         new Date('2026-09-30T00:00:00Z'),
         ['internal-1'],
       );
