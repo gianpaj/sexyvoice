@@ -35,7 +35,7 @@ export type DailyStatsUsageEvent = Pick<
 
 export type DailyStatsAudioFile = Pick<
   Tables<'audio_files'>,
-  'created_at' | 'id' | 'model'
+  'created_at' | 'id' | 'model' | 'user_id'
 >;
 export type DailyStatsProfile = Pick<
   Tables<'profiles'>,
@@ -94,7 +94,7 @@ export function getAudioFilesInRange(
   return fetchAllPages<DailyStatsAudioFile>('created_at', (cursor) => {
     let query = supabase
       .from('audio_files')
-      .select('id, created_at, model')
+      .select('id, created_at, model, user_id')
       .gte('created_at', start.toISOString())
       .lt('created_at', end.toISOString());
     // audio_files.user_id is nullable — keep NULL rows (not internal users).
@@ -277,6 +277,7 @@ export function getCreditTransactionsInRange(
 export type DailyStatsCallSession = Pick<
   Tables<'call_sessions'>,
   | 'id'
+  | 'user_id'
   | 'started_at'
   | 'duration_seconds'
   | 'credits_used'
@@ -296,7 +297,7 @@ export function getCallSessionsInRange(
     let query = supabase
       .from('call_sessions')
       .select(
-        'id, started_at, duration_seconds, credits_used, status, free_call, model, voice_id, character_id:metadata->>character_id',
+        'id, user_id, started_at, duration_seconds, credits_used, status, free_call, model, voice_id, character_id:metadata->>character_id',
       )
       .gte('started_at', start.toISOString())
       .lt('started_at', end.toISOString());

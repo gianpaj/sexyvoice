@@ -934,7 +934,7 @@ describe('NewVoiceClient', () => {
     },
   );
 
-  it.each(['da', 'fi', 'en-multi', 'en'])(
+  it.each(['he', 'ms', 'en-multi', 'en'])(
     'hides the preparation message when switching from French to %s',
     (code) => {
       mockFFmpegState.isLoading = true;

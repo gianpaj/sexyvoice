@@ -1,6 +1,8 @@
 import { createBrowserClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { resetAnalytics } from '@/lib/posthog-browser';
+
 export type TypedSupabaseClient = SupabaseClient<Database>;
 
 let client: TypedSupabaseClient | undefined;
@@ -23,6 +25,9 @@ export function getSupabaseBrowserClient() {
       db: { retry: false },
     },
   );
+  client.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') void resetAnalytics();
+  });
   return client;
 }
 

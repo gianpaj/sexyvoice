@@ -484,6 +484,10 @@
       "cheaperBadge": "{percent} moins cher"
     },
     "status": {
+      "pending": {
+        "title": "Paiement en cours",
+        "description": "Vos crédits apparaîtront dès que le paiement sera confirmé."
+      },
       "success": {
         "title": "Paiement réussi !",
         "description": "Vos crédits ont été ajoutés à votre compte avec succès.",
@@ -1570,6 +1574,7 @@
     "effects": "Effets vocaux",
     "emotions": "Émotions",
     "pace": "Rythme",
+    "pauses": "Pauses",
     "vocalSounds": "Sons vocaux"
   },
   "feedback": {
@@ -1636,20 +1641,5 @@
     "retrySend": "Réessayer",
     "sendError": "Échec de l’envoi. Votre message est toujours ici.",
     "ended": "L’appel est terminé. Vous pouvez en démarrer un autre."
-  },
-  "telegramStats": {
-    "chartDescription": "Les {days} derniers jours en UTC, hors utilisateurs internes.",
-    "freeUsers": "Utilisateurs gratuits",
-    "latestMovingAverage": "Moy. mobile sur {days} jours {average}",
-    "payingUsers": "Utilisateurs payants",
-    "seriesAverage": "{label} · moy. {average}",
-    "yesterdayValue": "Hier {value}",
-    "signupConversion": {
-      "title": "Conversion des inscriptions à {days} jours",
-      "description": "Part des inscriptions suivies d’un premier paiement sous {days} jours. Seuls les jours dont la période est complète sont affichés.",
-      "dailyRate": "Taux quotidien",
-      "movingAverage": "Moyenne mobile sur {days} jours",
-      "latestAverage": "Dernière moyenne {rate}"
-    }
   }
 }

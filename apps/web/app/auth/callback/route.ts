@@ -374,6 +374,8 @@ export async function GET(request: Request) {
     await recordSignupSideEffects(
       user,
       user.app_metadata.provider === 'email' ? 'email' : 'social',
+      request,
+      locale,
     );
 
     if (safeRedirectPath) {

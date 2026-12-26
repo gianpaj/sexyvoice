@@ -50,6 +50,7 @@ import {
 } from '@/lib/call-refusal';
 import { getCallerTime } from '@/lib/caller-time';
 import { useRouter } from '@/lib/i18n/navigation';
+import { trackCallCompleted } from '@/lib/posthog-browser';
 import { MINIMUM_CREDITS_FOR_CALL } from '@/lib/supabase/constants';
 import { CHAT_ROUTE, conversationCallHref } from '@/lib/voice-chat/protocol';
 import { VoiceChatComposer } from './voice-chat-composer';
@@ -203,6 +204,7 @@ export function LiveKitVoiceChat({
     const call = linkedCall.current;
     if (!call) return;
     linkedCall.current = null;
+    trackCallCompleted();
     setEndedCall({
       duration: formatTime(Math.floor((Date.now() - call.startedAt) / 1000)),
       roomName: call.roomName,

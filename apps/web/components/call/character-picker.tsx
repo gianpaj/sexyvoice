@@ -13,6 +13,7 @@ import {
   MAX_CUSTOM_CHARACTERS,
 } from '@/lib/characters';
 import { Link } from '@/lib/i18n/navigation';
+import { trackUpgrade } from '@/lib/posthog-browser';
 import { CharacterCard } from './character-card';
 
 interface CharacterPickerProps {
@@ -104,6 +105,7 @@ export function CharacterPicker({
       <Link
         className={`${createCardClass} transition-colors hover:bg-violet-950/30 focus-visible:outline-2 focus-visible:outline-violet-400`}
         href="/dashboard/credits"
+        onClick={() => trackUpgrade('character', 'clicked')}
       >
         <span
           aria-hidden="true"

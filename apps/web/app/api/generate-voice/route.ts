@@ -486,7 +486,6 @@ export async function POST(request: Request) {
       logger.info('Cache hit - returning existing audio', {
         creditsUsed: 0,
         filename,
-        url: result,
       });
       const [audioFileId] = await Promise.all([
         getActiveOwnedAudioFileId({ filename, url: result, userId: user.id }),
@@ -559,7 +558,7 @@ export async function POST(request: Request) {
               model: modelUsed,
               provider,
               responseId: genAIResponse?.responseId,
-              styleVariant,
+              stylePreset: getGeminiStylePreset(styleVariant),
               textLength: text.length,
               voice: voiceObj.name,
             },
@@ -573,7 +572,7 @@ export async function POST(request: Request) {
               model: modelUsed,
               provider,
               responseId: genAIResponse?.responseId,
-              styleVariant,
+              stylePreset: getGeminiStylePreset(styleVariant),
               textLength: text.length,
               textPreview: text.slice(0, 500),
               voice: voiceName,
@@ -605,7 +604,7 @@ export async function POST(request: Request) {
               provider,
               response: genAIResponse,
               responseId: genAIResponse?.responseId,
-              styleVariant,
+              stylePreset: getGeminiStylePreset(styleVariant),
               textLength: text.length,
               textPreview: text.slice(0, 500),
               voice: voiceObj.name,
@@ -652,9 +651,8 @@ export async function POST(request: Request) {
           model: modelUsed,
           provider,
           responseId: genAIResponse!.responseId,
-          styleVariant,
+          stylePreset: getGeminiStylePreset(styleVariant),
           textLength: text.length,
-          textPreview: text.slice(0, 500),
           voice: voiceObj.name,
         },
         user: {
@@ -1092,10 +1090,9 @@ async function sendPosthogEvent({
     properties: {
       credits_used: creditUsed,
       model,
-      // duration,
+      product: 'tts',
       predictionId,
       split,
-      text,
       textLength: text.length,
       voiceId,
     },

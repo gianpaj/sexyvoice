@@ -70,7 +70,7 @@ The repository has three main workspaces:
 | Dashboard and API TTS    | `gpro38`                                   | `gemini-3.8-flash-tts`                                              | WAV; no provider-model fallback                                 |
 | Dashboard and API TTS    | `xai`                                      | xAI TTS API                                                         | Supports MP3/WAV and a `0.7`–`1.5` speed setting                |
 | Dashboard and API TTS    | `orpheus`                                  | Replicate Orpheus                                                   | External API aliases supported Orpheus model paths to `orpheus` |
-| Voice cloning            | Locale-dependent                           | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual | See the cloning locale table below                              |
+| Voice cloning            | Locale-dependent                           | Mistral `voxtral-mini-tts-3-1` or Replicate Chatterbox Multilingual | See the cloning locale table below                              |
 | Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts` | Grok realtime, or STT + LLM + Inworld TTS                           | Built-in voices use Grok or Inworld; saved voices use Inworld   |
 | Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`          | xAI Batch API (JSON-schema prompt)                                  | Webhook enqueues analysis for the scheduled batch drain         |
 
@@ -342,20 +342,20 @@ the same workspace.
 
 ### Locale Routing
 
-| Locale group            | Locales                                                                                                                            | Model                                 | Provider  |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------- |
-| Voxtral                 | `ar`, `ca`, `de`, `el`, `en`, `es`, `fr`, `hi`, `hu`, `it`, `ja`, `ko`, `nl`, `no`, `pl`, `pt`, `ro`, `ru`, `tr`, `uk`, `vi`, `zh` | `voxtral-mini-tts-3-0`                | Mistral   |
-| Chatterbox Multilingual | `da`, `en-multi`, `fi`, `he`, `ms`, `sv`, `sw`                                                                                     | `resemble-ai/chatterbox-multilingual` | Replicate |
+| Locale group            | Locales                                                                                                                                              | Model                                 | Provider  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------- |
+| Voxtral                 | `ar`, `ca`, `da`, `de`, `el`, `en`, `es`, `fi`, `fr`, `hi`, `hu`, `it`, `ja`, `ko`, `nl`, `no`, `pl`, `pt`, `ro`, `ru`, `sv`, `tr`, `uk`, `vi`, `zh` | `voxtral-mini-tts-3-1`                | Mistral   |
+| Chatterbox Multilingual | `en-multi`, `he`, `ms`, `sw`                                                                                                                         | `resemble-ai/chatterbox-multilingual` | Replicate |
 
 The dashboard language dropdown and `POST /api/clone-voice` use
 `apps/web/lib/clone/constants.ts` for the same locale list and provider routing.
 The list contains 28 languages plus the explicit English Chatterbox option.
-Mistral confirms 21 languages in its
-[TTS preset table](https://docs.mistral.ai/studio/audio/specs-and-limits/languages)
-and Greek in its [launch article](https://mistral.ai/news/voxtral-3/).
-Its claimed 35-language coverage is not fully enumerated. Danish, Finnish,
-Hebrew, Malay, Swedish, and Swahili stay on Chatterbox pending confirmation;
-this routing does not establish that Mistral cannot speak them.
+The route sends the selected locale as Voxtral's `language`, which forces the
+spoken language. It omits `en`, the form's default, so Voxtral follows the text
+when the user leaves the language unchanged. `voxtral-mini-tts-3-1` accepts the
+field for every Voxtral locale; earlier Voxtral models reject it. Mistral lists its
+[supported languages](https://docs.mistral.ai/studio/audio/specs-and-limits/languages).
+Hebrew, Malay, and Swahili are not among them, so they use Chatterbox.
 
 Voxtral accepts 1,000 text characters for free users and 4,000 for paid users;
 Chatterbox accepts 300. Reference audio must be at least 10 seconds for every
@@ -384,9 +384,9 @@ live in `apps/web/lib/fetch-with-retry.ts`; they do not impose a caller deadline
 `apps/web/components/tts-editor.tsx` shares the Tiptap editor between Grok speech
 and Voxtral cloning. The provider selects its tag catalog, autocomplete, and
 unsupported-tag highlighting. Grok supports instant tags and paired wrappers;
-Voxtral supports 34 emotion tags, pace tags, and the documented vocal sounds in
-`apps/web/lib/voxtral-tags.ts`. Voxtral tags apply to the following text without
-a closing tag. The clone form uses a textarea for Chatterbox locales.
+Voxtral supports 29 emotion tags, pace tags, pause tags, and the documented vocal
+sounds in `apps/web/lib/voxtral-tags.ts`. Emotion and pace tags apply to the
+following text without a closing tag. The clone form uses a textarea for Chatterbox locales.
 
 `apps/web/lib/tts-editor.ts` parses and serializes provider tags as plain text.
 Copying preserves tag syntax and line breaks; unknown tags remain literal text.
@@ -938,11 +938,40 @@ it granted no credits. A top-up session without the expected metadata is
 reported and acknowledged, since a retry cannot repair it. Ignored event types
 return 200. Each failure is reported to Sentry once.
 
+The credits page uses the Checkout Session ID in the return URL to verify the
+session belongs to the signed-in user. It shows the credit amount from Stripe
+metadata for paid sessions and a processing message for pending payments.
+
+Checkout grants top-up credits only when `payment_status` is `paid`. For delayed
+payments, `checkout.session.async_payment_succeeded` grants the credits and
+`checkout.session.async_payment_failed` grants nothing. Unpaid subscription
+checkouts sync Redis and wait for `invoice.payment_succeeded` to grant credits.
+
 The `grant_purchased_credits` database function records the credit transaction
 and adds its credits in one transaction, so a failed balance update leaves no
 row behind to block the retry. It grants nothing for a payment intent
 (`credit_transactions.reference_id`) that is already recorded, so a retried
 event cannot grant twice.
+
+### Crisp support relay
+
+`POST /api/internal/crisp/webhook` forwards Crisp visitor messages to the Grok
+Bot support automation. The proxy skips `/api/`, so the request gets no
+session check or locale redirect. A request with `X-Crisp-Signature` (a Plugin
+Hook) must carry an HMAC-SHA256 of `[timestamp;body]` signed with
+`CRISP_WEBHOOK_SECRET`. Otherwise (a Website Hook, which Crisp does not sign)
+`?token=` must match `CRISP_WEBHOOK_TOKEN`. Both comparisons are constant-time.
+The route returns 401 for failed authentication, 500 when the matching secret
+or the Grok Bot settings are missing, and 403 when `CRISP_WEBSITE_ID` is set
+and the payload names another website.
+
+Only `message:send` events from the visitor (`data.from === "user"`) are
+forwarded; other authenticated events get 200 and are dropped. Crisp expects a
+2xx within about two seconds, so the route answers at once and posts the
+untouched body to `GROK_BOT_CRISP_WEBHOOK_URL` (HTTPS only) in `after()`, with
+`Authorization: Bearer <GROK_BOT_CRISP_WEBHOOK_SECRET>` and a 10-second
+timeout. `after()` does not retry, so a failed forward is reported to Sentry
+and the message is not redelivered.
 
 ### Credit purchase information
 
@@ -953,6 +982,48 @@ Paid credit validity and subscription renewal terms are defined in
 the individual questions for both `CreditsFaq` and `CallFaq`. `PricingCards` shows the
 billing commitment for the selected mode and displays the regular renewal
 price alongside an introductory monthly price.
+
+### Conversion analytics
+
+Supabase owns signup cohorts, first payments and revenue. See the
+[Telegram report](apps/web/app/api/daily-stats/README.md) for the calculation.
+Use PostHog to study behavior and acquisition. Browser blockers, closed tabs
+and delivery failures can leave gaps.
+
+Build a unique-person funnel with these steps. Use a seven-day window from
+signup for comparison with the report.
+
+1. Start with `sign-up`. Break down this step by `utm_source`, `utm_medium`,
+   `utm_campaign`, `utm_content`, `utm_term`, `referrer`, `landing_page`,
+   `signup_method` or `locale`. The server also sets these person properties
+   once. The browser keeps the first landing path, referring host and campaign
+   fields in `sv_acquisition` for 30 days. Confirmation in another browser
+   can lose that context.
+2. Group `generate-voice`, `clone-voice` and `call-completed` as alternatives.
+   Break down this step by `product` to compare `tts`, `clone` and `calls`.
+   The browser counts a call when the call screen handles a disconnect.
+   Navigating away mid-call can skip this event.
+   Skip this step to include people who buy before using a product.
+3. Use `checkout-started` for a created Stripe session and `payment-succeeded`
+   for a paid top-up or subscription invoice. Filter out `renewal = true`
+   for acquisition. Use `checkout_type` to separate top-ups and subscriptions.
+   To study upgrades, add `upgrade-prompt-clicked` before checkout and group
+   by `placement`. Opening a free user’s crown tooltip fires `upgrade-prompt-shown`.
+
+The dashboard identifies the anonymous browser with the Supabase user ID
+before loading the credit balance. Sign-out resets the browser identity.
+PostHog replay and click autocapture are disabled. Sentry replay masks inputs
+and text and blocks media. PostHog generation events record lengths and product
+metadata. Keep prompts, generated text and audio URLs out of PostHog.
+The customer usage page reads a 100-character preview from Supabase
+`usage_events`. Voice error diagnostics can include the full input.
+
+The Stripe webhook tracks subscription payments only on
+`invoice.payment_succeeded`. Top-ups use paid Checkout sessions, including
+delayed successes. The payment intent determines the PostHog event UUID.
+Retries keep the original Stripe event time so [PostHog deduplication](https://posthog.com/docs/data/events#event-deduplication)
+works across UTC midnight. Delivery runs after the response and cannot
+change a credit grant.
 
 ### Credit balance sync
 

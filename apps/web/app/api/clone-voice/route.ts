@@ -98,8 +98,8 @@ const ALLOWED_TYPES = [
 
 const REPLICATE_REFERENCE_AUDIO_MAX_DURATION = 10;
 const VOXTRAL_MAX_DURATION = 25;
-// Select 'voxtral-mini-tts-2603' to compare with the earlier model.
-const VOXTRAL_MODEL: VoxtralModel = 'voxtral-mini-tts-3-0';
+// In live calls, earlier Voxtral models rejected the `language` field with a 400.
+const VOXTRAL_MODEL: VoxtralModel = 'voxtral-mini-tts-3-1';
 const REFERENCE_AUDIO_ENHANCEMENT_MAX_DURATION = 60;
 const REFERENCE_AUDIO_ENHANCEMENT_MAX_INPUT_BYTES = 25 * 1024 * 1024;
 const REFERENCE_AUDIO_ENHANCEMENT_CREDITS_PER_SECOND = 10;
@@ -929,6 +929,7 @@ function isExpectedReferenceAudioEnhancementFailure(error: unknown): boolean {
 
 async function generateVoiceWithMistral(
   text: string,
+  locale: string,
   referenceAudio: Buffer,
 ): Promise<{ buffer: Buffer; modelUsed: string; requestId: string }> {
   const model = VOXTRAL_MODEL;
@@ -938,6 +939,9 @@ async function generateVoiceWithMistral(
   try {
     response = await client.audio.speech.complete({
       input: text,
+      // `en` is the form's default, so it may not match the text. Without a
+      // language, Voxtral follows the text.
+      language: locale === 'en' ? undefined : locale,
       model,
       refAudio: referenceAudio.toString('base64'),
       responseFormat: 'wav',
@@ -1147,6 +1151,15 @@ async function cachedCloneResponse({
     url,
     userId,
   });
+  after(async () => {
+    const posthog = PostHogClient();
+    posthog.capture({
+      distinctId: userId,
+      event: 'clone-voice',
+      properties: { product: 'clone', cached: true, credits_used: 0 },
+    });
+    await posthog.shutdown();
+  });
   return NextResponse.json(
     {
       audioFileId,
@@ -1300,7 +1313,7 @@ async function runBackgroundTasks(
       credits_used:
         audioFileData.baseCloneCredits +
         (audioFileData.referenceAudioEnhancementCredits ?? 0),
-      generatedAudioUrl: audioFileData.url,
+      product: 'clone',
       locale: audioFileData.locale,
       model: audioFileData.modelUsed,
       predictionId: audioFileData.requestId,
@@ -1313,8 +1326,7 @@ async function runBackgroundTasks(
       referenceAudioOriginalDurationSeconds:
         audioFileData.referenceAudioOriginalDurationSeconds ?? null,
       referenceAudioTrimmed: audioFileData.referenceAudioTrimmed,
-      text: audioFileData.text,
-      textPreview: audioFileData.text.slice(0, 100),
+      textLength: audioFileData.text.length,
       userHasPaid,
     },
   });
@@ -1689,6 +1701,7 @@ export async function POST(request: Request) {
     if (provider === 'mistral') {
       const result = await generateVoiceWithMistral(
         text,
+        locale,
         cloneInputAudio.buffer,
       );
 

@@ -1,30 +1,23 @@
 'use client';
 
-import { CircleCheckIcon, XCircle } from 'lucide-react';
+import { CircleCheckIcon, ClockIcon, XCircle } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import type { CheckoutResult } from './checkout-result';
 
-export function PaymentStatus() {
+export function PaymentStatus({ checkout }: { checkout: CheckoutResult }) {
   const t = useTranslations('credits.status');
   const searchParams = useSearchParams();
-  const creditsAmount = searchParams.get('creditsAmount');
-
-  const success = searchParams.get('success');
-  const canceled = searchParams.get('canceled');
-  const error = searchParams.get('error');
-
-  let status: 'success' | 'canceled' | 'error' | null = null;
-  if (success === 'true') {
-    status = 'success';
-  } else if (canceled === 'true') {
-    status = 'canceled';
-  } else if (error) {
-    status = 'error';
-  }
+  const creditsAmount =
+    checkout?.status === 'success' ? checkout.creditsAmount : undefined;
+  let status: 'pending' | 'success' | 'canceled' | 'error' | null =
+    checkout?.status ?? null;
+  if (!status && searchParams.get('canceled') === 'true') status = 'canceled';
+  if (!status && searchParams.get('error')) status = 'error';
 
   const [isVisible, setIsVisible] = useState(() => status !== null);
 
@@ -38,10 +31,9 @@ export function PaymentStatus() {
     setIsVisible(false);
     // Clean up URL parameters
     const url = new URL(window.location.href);
-    url.searchParams.delete('success');
+    url.searchParams.delete('session_id');
     url.searchParams.delete('canceled');
     url.searchParams.delete('error');
-    url.searchParams.delete('amount');
     window.history.replaceState({}, '', url.toString());
   };
 
@@ -51,6 +43,13 @@ export function PaymentStatus() {
 
   return (
     <div className="mb-6 w-full lg:w-1/2">
+      {status === 'pending' && (
+        <Alert>
+          <ClockIcon aria-hidden="true" />
+          <AlertTitle>{t('pending.title')}</AlertTitle>
+          <AlertDescription>{t('pending.description')}</AlertDescription>
+        </Alert>
+      )}
       {status === 'success' && (
         <Alert className="">
           <CircleCheckIcon
