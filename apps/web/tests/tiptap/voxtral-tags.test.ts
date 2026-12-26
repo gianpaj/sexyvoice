@@ -15,9 +15,9 @@ import {
 import { VOXTRAL_EMOTIONS, VOXTRAL_TAGS } from '@/lib/voxtral-tags';
 
 describe('Voxtral tags', () => {
-  it('includes all 34 unique documented emotions', () => {
-    expect(VOXTRAL_EMOTIONS).toHaveLength(34);
-    expect(new Set(VOXTRAL_EMOTIONS).size).toBe(34);
+  it('includes all 29 unique documented emotions', () => {
+    expect(VOXTRAL_EMOTIONS).toHaveLength(29);
+    expect(new Set(VOXTRAL_EMOTIONS).size).toBe(29);
   });
 
   it.each(VOXTRAL_TAGS)(
@@ -34,19 +34,19 @@ describe('Voxtral tags', () => {
   );
 
   it('keeps unknown and Grok-only tags as literal text for Voxtral', () => {
-    const text = '[emotion=ecstatic] [pause] <soft>Hi</soft>';
+    const text = '[emotion=ecstatic] [long-pause] <soft>Hi</soft>';
     expect(ttsTextToTipTapDoc(text, 'voxtral').content[0].content).toEqual([
       { type: 'text', text },
     ]);
     expect(
       findUnsupportedGrokTagMatches(text, 'voxtral').map(({ text }) => text),
-    ).toEqual(['[emotion=ecstatic]', '[pause]', '<soft>', '</soft>']);
+    ).toEqual(['[emotion=ecstatic]', '[long-pause]', '<soft>', '</soft>']);
   });
 
   it('recognizes assignment tags and vocal sounds in provider-aware highlighting', () => {
-    const text = '[emotion=sarcastic][pace=slow][throat clearing]';
+    const text = '[emotion=sarcastic][pace=slow][pause=long][throat clearing]';
     expect(findUnsupportedGrokTagMatches(text, 'voxtral')).toEqual([]);
-    expect(findUnsupportedGrokTagMatches(text, 'grok')).toHaveLength(3);
+    expect(findUnsupportedGrokTagMatches(text, 'grok')).toHaveLength(4);
   });
 
   it.each<TtsEditorProvider>(['grok', 'voxtral'])(
