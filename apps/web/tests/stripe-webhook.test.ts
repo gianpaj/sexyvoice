@@ -1,6 +1,7 @@
 // biome-ignore lint/performance/noNamespaceImport: tests assert across the mocked Sentry module
 import * as Sentry from '@sentry/nextjs';
 import { headers } from 'next/headers';
+import type Stripe from 'stripe';
 import {
   afterAll,
   afterEach,
@@ -213,13 +214,68 @@ describe('Stripe Webhook Route', () => {
       });
       session.amount_total = 500;
       session.payment_status = 'unpaid';
-      await POST(createMockRequest('checkout.session.completed', session));
+      const response = await POST(
+        createMockRequest('checkout.session.completed', session),
+      );
+      expect(response.status).toBe(200);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
       expect(captureConversion).not.toHaveBeenCalled();
+      expect(insertTopupCreditTransaction).not.toHaveBeenCalled();
       session.payment_status = 'paid';
       await POST(
         createMockRequest('checkout.session.async_payment_succeeded', session),
       );
       expect(captureConversion).toHaveBeenCalledTimes(1);
+      expect(insertTopupCreditTransaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('acknowledges delayed failures without granting or tracking', async () => {
+      const session = createMockCheckoutSession('payment', {
+        credits: '5000',
+        dollarAmount: '5.00',
+        packageId: 'starter',
+        type: 'topup',
+        userId: 'user_123',
+      });
+      session.payment_status = 'unpaid';
+      const response = await POST(
+        createMockRequest('checkout.session.async_payment_failed', session),
+      );
+      expect(response.status).toBe(200);
+      expect(insertTopupCreditTransaction).not.toHaveBeenCalled();
+      expect(captureConversion).not.toHaveBeenCalled();
+    });
+
+    it('uses the same payment intent on retries and ignores a late unpaid checkout', async () => {
+      const session = createMockCheckoutSession('payment', {
+        credits: '5000',
+        dollarAmount: '5.00',
+        packageId: 'starter',
+        type: 'topup',
+        userId: 'user_123',
+      });
+      session.amount_total = 500;
+      session.payment_intent = { id: 'pi_delayed' } as Stripe.PaymentIntent;
+      const event = createMockEvent(
+        'checkout.session.async_payment_succeeded',
+        session,
+      );
+      await POST(createWebhookRequest(event));
+      await POST(createWebhookRequest(event));
+      session.payment_status = 'unpaid';
+      const response = await POST(
+        createMockRequest('checkout.session.completed', session),
+      );
+      expect(response.status).toBe(200);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+      expect(
+        vi
+          .mocked(insertTopupCreditTransaction)
+          .mock.calls.map((call) => call[1]),
+      ).toEqual(['pi_delayed', 'pi_delayed']);
+      expect(
+        vi.mocked(captureConversion).mock.calls.map((call) => call[2]),
+      ).toEqual(['pi_delayed', 'pi_delayed']);
     });
 
     it('should handle promo in topup metadata', async () => {
@@ -248,18 +304,26 @@ describe('Stripe Webhook Route', () => {
       );
     });
 
-    it('should report and acknowledge a topup with missing metadata', async () => {
+    it.each([
+      'checkout.session.completed',
+      'checkout.session.async_payment_succeeded',
+    ] as const)('reports missing topup metadata for %s', async (eventType) => {
       const session = createMockCheckoutSession('payment', {
         type: 'topup',
         // Missing userId, credits, dollarAmount
       } as CheckoutMetadata);
 
-      const request = createMockRequest('checkout.session.completed', session);
+      const request = createMockRequest(eventType, session);
       const response = await POST(request);
 
       // A retry cannot repair the session's metadata.
       expect(response.status).toBe(200);
-      expect(Sentry.captureException).toHaveBeenCalledOnce();
+      expect(Sentry.captureException).toHaveBeenCalledExactlyOnceWith(
+        expect.any(Error),
+        expect.objectContaining({
+          tags: expect.objectContaining({ event_type: eventType }),
+        }),
+      );
       expect(insertTopupCreditTransaction).not.toHaveBeenCalled();
     });
   });
@@ -315,6 +379,30 @@ describe('Stripe Webhook Route', () => {
         28_750, // 25,000 * 1.15 (subscription bonus)
         10,
       );
+    });
+
+    it('syncs unpaid subscriptions and leaves delayed grants to the invoice', async () => {
+      const session = createMockCheckoutSession('subscription');
+      const subscription = createMockSubscription(
+        process.env.STRIPE_SUBSCRIPTION_STANDARD_PRICE_ID!,
+      );
+      vi.mocked(stripe.subscriptions.list).mockResolvedValue({
+        data: [subscription],
+      } as any);
+      session.payment_status = 'unpaid';
+      const response = await POST(
+        createMockRequest('checkout.session.completed', session),
+      );
+      expect(response.status).toBe(200);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+      expect(stripe.subscriptions.list).toHaveBeenCalledTimes(1);
+      session.payment_status = 'paid';
+      await POST(
+        createMockRequest('checkout.session.async_payment_succeeded', session),
+      );
+      expect(getUserIdByStripeCustomerId).not.toHaveBeenCalled();
+      expect(insertSubscriptionCreditTransaction).not.toHaveBeenCalled();
+      expect(captureConversion).not.toHaveBeenCalled();
     });
 
     it('should handle subscription checkout without payment_intent gracefully', async () => {

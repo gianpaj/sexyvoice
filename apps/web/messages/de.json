@@ -484,6 +484,10 @@
       "cheaperBadge": "{percent} günstiger"
     },
     "status": {
+      "pending": {
+        "title": "Zahlung wird verarbeitet",
+        "description": "Ihre Credits erscheinen, sobald die Zahlung bestätigt ist."
+      },
       "success": {
         "title": "Zahlung erfolgreich!",
         "description": "Ihre Credits wurden Ihrem Konto erfolgreich gutgeschrieben.",

@@ -590,6 +590,9 @@ describe('createCheckoutSession()', () => {
     expect(isStripeCouponUsable).toHaveBeenCalledWith('coupon_first_month');
     expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
       expect.objectContaining({
+        success_url: expect.stringContaining(
+          '/dashboard/credits?session_id={CHECKOUT_SESSION_ID}',
+        ),
         discounts: [{ coupon: 'coupon_first_month' }],
         metadata: expect.objectContaining({
           packageId: 'starter',

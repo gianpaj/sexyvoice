@@ -484,6 +484,10 @@
       "cheaperBadge": "{percent} más barato"
     },
     "status": {
+      "pending": {
+        "title": "Pago en proceso",
+        "description": "Tus créditos aparecerán cuando se confirme el pago."
+      },
       "success": {
         "title": "¡Pago Exitoso!",
         "description": "Tus créditos han sido añadidos exitosamente a tu cuenta.",

@@ -71,15 +71,17 @@ async function processEvent(event: Stripe.Event) {
   console.log(`[STRIPE HOOK] Processing event: ${event.type}`);
 
   switch (event.type) {
-    // Top-up purchases
     case 'checkout.session.completed':
-      await handleCheckoutSessionCompleted(
-        event.data.object as Stripe.Checkout.Session,
-      );
-      trackTopup(event.data.object, event.created);
-      break;
     case 'checkout.session.async_payment_succeeded':
-      trackTopup(event.data.object, event.created);
+      if (
+        event.type === 'checkout.session.completed' ||
+        event.data.object.mode === 'payment'
+      ) {
+        await handleCheckoutSession(event);
+      }
+      break;
+    case 'checkout.session.async_payment_failed':
+      // A failed payment cannot authorize a grant or an automatic reversal.
       break;
 
     // Subscription recurring payments - this is where credits are awarded for renewals
@@ -126,6 +128,7 @@ async function processEvent(event: Stripe.Event) {
 export const allowedEvents = [
   'checkout.session.completed',
   'checkout.session.async_payment_succeeded',
+  'checkout.session.async_payment_failed',
   'customer.subscription.created',
   'customer.subscription.updated',
   'customer.subscription.deleted',
@@ -173,44 +176,24 @@ async function getUserIdForPaidEvent(customerId: string) {
   return userId;
 }
 
-function trackTopup(session: Stripe.Checkout.Session, created: number) {
-  const paymentId = resolvePaymentIntentId(session.payment_intent);
-  if (
-    session.mode !== 'payment' ||
-    session.payment_status !== 'paid' ||
-    session.metadata?.type !== 'topup' ||
-    !session.metadata.userId ||
-    !session.metadata.credits ||
-    !session.metadata.dollarAmount ||
-    !paymentId ||
-    !session.amount_total
-  )
-    return;
-  captureConversion(
-    'payment-succeeded',
-    session.metadata.userId,
-    paymentId,
-    new Date(created * 1000),
-    {
-      checkout_type: 'topup',
-      amount: session.amount_total / 100,
-      currency: session.currency,
-    },
-  );
-}
-
-// Handles completed Stripe checkout sessions for both one-time credit purchases and subscription checkouts
-async function handleCheckoutSessionCompleted(
-  session: Stripe.Checkout.Session,
+async function handleCheckoutSession(
+  event:
+    | Stripe.CheckoutSessionCompletedEvent
+    | Stripe.CheckoutSessionAsyncPaymentSucceededEvent,
 ) {
+  const {
+    created,
+    data: { object: session },
+  } = event;
   if (session.mode === 'payment' && session.metadata?.type === 'topup') {
-    // This is a one-time credit purchase
+    if (session.payment_status !== 'paid') return;
+    const paymentId = resolvePaymentIntentId(session.payment_intent);
     const { userId, packageId, credits, dollarAmount, promo } =
       session.metadata as unknown as TopupCheckoutMetadata;
 
     // A retry cannot repair the session's metadata, so report the failure and
     // acknowledge the event.
-    if (!(userId && credits && dollarAmount && session.payment_intent)) {
+    if (!(userId && credits && dollarAmount && paymentId)) {
       const error = new Error('Missing metadata for topup transaction');
       const extra = {
         metadata: session.metadata,
@@ -224,7 +207,7 @@ async function handleCheckoutSessionCompleted(
       Sentry.captureException(error, {
         extra,
         tags: {
-          event_type: 'checkout_session_completed',
+          event_type: event.type,
           section: 'stripe_webhook',
         },
       });
@@ -240,12 +223,26 @@ async function handleCheckoutSessionCompleted(
 
     await insertTopupCreditTransaction(
       userId,
-      session.payment_intent.toString(),
+      paymentId,
       creditAmount,
       dollarAmountNum,
       packageId,
       promo,
     );
+
+    if (session.amount_total) {
+      captureConversion(
+        'payment-succeeded',
+        userId,
+        paymentId,
+        new Date(created * 1000),
+        {
+          checkout_type: 'topup',
+          amount: session.amount_total / 100,
+          currency: session.currency,
+        },
+      );
+    }
 
     console.log(
       `[STRIPE HOOK] Credits added: ${creditAmount} to user: ${userId}`,
@@ -266,7 +263,7 @@ async function handleCheckoutSessionCompleted(
           session_id: session.id,
         },
         tags: {
-          event_type: 'checkout_session_completed',
+          event_type: event.type,
           section: 'stripe_webhook',
         },
       });
@@ -275,6 +272,9 @@ async function handleCheckoutSessionCompleted(
 
     // Sync subscription data to Redis
     await syncStripeDataToKV(customerId);
+
+    // Delayed subscriptions receive credits through invoice.payment_succeeded.
+    if (session.payment_status !== 'paid') return;
 
     // Award initial subscription credits
     const userId = await getUserIdForPaidEvent(customerId);
