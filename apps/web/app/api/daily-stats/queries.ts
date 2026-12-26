@@ -35,7 +35,7 @@ export type DailyStatsUsageEvent = Pick<
 
 export type DailyStatsAudioFile = Pick<
   Tables<'audio_files'>,
-  'created_at' | 'id' | 'model'
+  'created_at' | 'id' | 'model' | 'user_id'
 >;
 export type DailyStatsProfile = Pick<
   Tables<'profiles'>,
@@ -44,11 +44,6 @@ export type DailyStatsProfile = Pick<
 export type DailyStatsCharacter = Pick<
   Tables<'characters'>,
   'created_at' | 'id'
->;
-// `id` and `started_at` are not reported on; they carry the keyset cursor.
-export type DailyStatsCallSessionDuration = Pick<
-  Tables<'call_sessions'>,
-  'duration_seconds' | 'id' | 'started_at'
 >;
 
 type DailyStatsSupabaseClient = SupabaseClient;
@@ -100,7 +95,7 @@ export function getAudioFilesInRange(
   return fetchAllPages<DailyStatsAudioFile>('created_at', (cursor) => {
     let query = supabase
       .from('audio_files')
-      .select('id, created_at, model')
+      .select('id, created_at, model, user_id')
       .gte('created_at', start.toISOString())
       .lt('created_at', end.toISOString());
     // audio_files.user_id is nullable — keep NULL rows (not internal users).
@@ -276,40 +271,14 @@ export function getCreditTransactionsInRange(
   });
 }
 
-export function getCallSessionDurationsBefore(
-  supabase: DailyStatsSupabaseClient,
-  end: Date,
-  excludeUserIds: readonly string[] = [],
-): Promise<DailyStatsCallSessionDuration[]> {
-  return fetchAllPages<DailyStatsCallSessionDuration>(
-    'started_at',
-    (cursor) => {
-      let query = supabase
-        .from('call_sessions')
-        .select('duration_seconds, id, started_at')
-        .lt('started_at', end.toISOString());
-      if (excludeUserIds.length > 0) {
-        query = query.notIn('user_id', excludeUserIds);
-      }
-      return applyPageCursor(query, cursor)
-        .order('started_at', { ascending: true })
-        .order('id', { ascending: true })
-        .limit(PAGE_SIZE)
-        .then(({ data, error }) => ({
-          data: (data as DailyStatsCallSessionDuration[] | null) ?? null,
-          error,
-        }));
-    },
-  );
-}
-
 // The call agent (gianpaj/sexycall, `CallSessionStore`) stores the character
 // in `metadata`; `call_sessions` has no character column. Null for calls with
 // an unsaved custom prompt. If the agent stops writing the key, every call
-// counts as custom and `Predefined characters` drops to zero without an error.
+// counts as custom and the predefined count drops to zero without an error.
 export type DailyStatsCallSession = Pick<
   Tables<'call_sessions'>,
   | 'id'
+  | 'user_id'
   | 'started_at'
   | 'duration_seconds'
   | 'credits_used'
@@ -329,7 +298,7 @@ export function getCallSessionsInRange(
     let query = supabase
       .from('call_sessions')
       .select(
-        'id, started_at, duration_seconds, credits_used, status, free_call, model, voice_id, character_id:metadata->>character_id',
+        'id, user_id, started_at, duration_seconds, credits_used, status, free_call, model, voice_id, character_id:metadata->>character_id',
       )
       .gte('started_at', start.toISOString())
       .lt('started_at', end.toISOString());

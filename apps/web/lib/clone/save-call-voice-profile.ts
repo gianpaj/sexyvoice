@@ -4,7 +4,6 @@ import { captureException } from '@sentry/nextjs';
 import { deleteFileFromR2, uploadFileToR2 } from '@/lib/storage/upload';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { insertUsageEvent } from '@/lib/supabase/queries';
-import type { CallCloneProvider } from './call-voice-config';
 import {
   CALL_VOICE_SAMPLE_TEXT,
   type CallVoiceSampleFormat,
@@ -34,7 +33,7 @@ export async function saveCallVoiceProfile({
   name: string;
   locale: string;
   userId: string;
-  provider: CallCloneProvider;
+  provider: 'inworld';
   sample: CallVoiceSample;
   deleteVoice: () => Promise<unknown>;
 }) {

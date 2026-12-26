@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   claims: vi.fn(),
   owned: vi.fn(),
-  sample: vi.fn(),
   inworldSample: vi.fn(),
 }));
 vi.mock(
@@ -15,11 +14,6 @@ vi.mock('@/lib/supabase/auth', () => ({ getVerifiedClaims: mocks.claims }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: () => ({}) }));
 vi.mock('@/lib/supabase/call-voices', () => ({
   getOwnedCallVoice: mocks.owned,
-}));
-vi.mock('@/lib/clone/mistral', () => ({
-  getMistralClient: () => ({
-    audio: { voices: { getSampleAudio: mocks.sample } },
-  }),
 }));
 vi.mock('@/lib/clone/inworld', () => ({
   getInworldVoiceSample: mocks.inworldSample,
@@ -45,23 +39,12 @@ describe('saved voice sample', () => {
     expect(mocks.owned).not.toHaveBeenCalled();
     expect(mockGetFileFromR2).not.toHaveBeenCalled();
   });
-  it('rejects invalid or inaccessible references before contacting Mistral', async () => {
+  it('rejects invalid or inaccessible references before contacting Inworld', async () => {
     expect((await request('invalid')).status).toBe(400);
     expect((await request()).status).toBe(404);
-    expect(mocks.sample).not.toHaveBeenCalled();
+    expect(mocks.inworldSample).not.toHaveBeenCalled();
     expect(mockGetFileFromR2).not.toHaveBeenCalled();
     expect(mocks.owned).toHaveBeenCalledWith(id, 'owner');
-  });
-  it('proxies the owner sample privately without exposing its provider ID', async () => {
-    mocks.owned.mockResolvedValue({
-      voice_id: 'provider-id',
-      provider: 'mistral',
-    });
-    mocks.sample.mockResolvedValue(new Response('RIFFsample').body);
-    const response = await request();
-    expect(await response.text()).toBe('RIFFsample');
-    expect(response.headers.get('cache-control')).toBe('private, no-store');
-    expect(mocks.sample).toHaveBeenCalledWith({ voiceId: 'provider-id' });
   });
   it('plays an owned Inworld preview as private MP3 audio', async () => {
     mocks.owned.mockResolvedValue({
@@ -74,13 +57,11 @@ describe('saved voice sample', () => {
     expect(response.headers.get('content-type')).toBe('audio/mpeg');
     expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(mocks.inworldSample).toHaveBeenCalledWith('workspace__clone');
-    expect(mocks.sample).not.toHaveBeenCalled();
   });
 
   it.each([
     ['inworld', 'mp3', 'audio/mpeg'],
     ['inworld', 'wav', 'audio/wav'],
-    ['mistral', 'wav', 'audio/wav'],
   ])(
     'serves the stored %s %s sample without provider synthesis',
     async (provider, format, contentType) => {
@@ -98,7 +79,6 @@ describe('saved voice sample', () => {
       expect(response.headers.get('content-type')).toBe(contentType);
       expect(response.headers.get('cache-control')).toBe('private, no-store');
       expect(mockGetFileFromR2).toHaveBeenCalledWith(key);
-      expect(mocks.sample).not.toHaveBeenCalled();
       expect(mocks.inworldSample).not.toHaveBeenCalled();
     },
   );

@@ -9,42 +9,43 @@ the report omits refund transaction counts.
 
 ## Calls section
 
-`calls.ts` formats the Calls section. Daily lines compare yesterday with the
-average of the 14 days before it, shown on the `14d daily avg` line, so the
-report reads calls from yesterday back 15 days. An average that included
+`calls.ts` formats the Calls section. Arrows on daily lines compare yesterday
+with the daily average of the 14 days before it, so the report reads calls from
+yesterday back 15 days. An average that included
 yesterday would pull every change toward zero. The `7d vs prior 7d` line
 compares the last seven days with the seven before them, because one day of a
 few paid calls is noisy.
 
-Total minutes carry an arrow only for a change of 25% or more; `new` marks
-minutes on a zero baseline. Minutes drive AI cost and engagement, and counts
-mostly move with them. The `7d vs prior 7d`, `Free users` and `Paying users`
-lines also compare average call length, with `→` for a change under 10%. Counts,
-cost and the other average lengths show plain values.
+Total minutes and AI cost carry an arrow only for a change of 25% or more, and
+average call length from 10%. `new` marks minutes or cost on a zero baseline;
+with no baseline calls, the average shows no arrow. Otherwise, no arrow means a
+smaller change. Counts show plain values, because minutes drive AI cost and
+engagement, and counts mostly move with them.
 
 Calls split two ways, and both splits include every session status:
 
-- By user: `Free users` are calls with `call_sessions.free_call = true`, set
-  when the user had never paid at call start. Every other call is a paying
-  user's.
-- By experience: `Predefined characters` are calls whose `metadata.character_id`
-  names a character with `is_public = true`, whatever the voice. Every other
-  call is custom, including unsaved custom prompts with no character. Custom
-  calls split by voice: saved cloned voices (Inworld or Mistral), which
-  SexyCall records as the shared cloned-voice row in `call_sessions.voice_id`,
-  and built-in Grok or Inworld voices.
+- By user: `Free` counts calls with `call_sessions.free_call = true`, set
+  when the user had never paid at call start. Every other call is `Paid`. Each
+  line ends with yesterday's longest call.
+- By experience, on the `Characters` line: `predefined` counts calls whose
+  `metadata.character_id` names a character with `is_public = true`, whatever
+  the voice. Every other
+  call is `custom`, including unsaved custom prompts with no character. The
+  `cloned voice` figure counts custom calls on a saved voice (Inworld or
+  Mistral), which SexyCall records as the shared cloned-voice row in
+  `call_sessions.voice_id`.
 
-The completed-call line matches the admin dashboard: `status = 'completed'`
-and `duration_seconds > 10`, regardless of end reason. Short calls alone do not
-establish a failure.
-
-`New custom characters` counts private characters by `characters.created_at`.
+`created` counts private characters by `characters.created_at`, not calls.
 Predefined characters (`is_public = true`) are excluded; deleted characters
 are absent.
 
 `Feedback` counts post-call ratings from the `feedback` table by
-`created_at`: yesterday, then the 14 days ending yesterday. A rating the user
-changes later keeps its original day.
+`created_at`: yesterday, then the 14 days ending yesterday. The line appears
+only when yesterday had a rating. A rating the user changes later keeps its
+original day.
+
+`Inworld voices` appears only once the workspace holds 80% of its voice limit.
+A failed count goes to Sentry and leaves the line out.
 
 Call lines use `started_at` and exclude internal users. `AI usage (est.)` uses
 the cost windows in [Cost sources](#cost-sources), so its cost per minute is
@@ -76,10 +77,18 @@ Audio files stack TTS and cloned voice. `charts.ts` builds the per-day rows.
 The signup conversion chart groups users by UTC signup day. Each user counts
 once if their first recorded subscription payment or one-time purchase falls
 within seven days of signup. The window uses the credit transaction's creation
-time. Later refunds or chargebacks leave the conversion counted. Profiles and
-payments come from the same 30-day chart range. The chart omits the newest
-seven signup days until their windows close. The moving average divides total
-conversions by total signups across seven complete signup days.
+time. Later refunds or chargebacks leave the conversion counted. The chart omits
+the newest seven signup days. Each rolling rate divides all first payers by all
+signups over the trailing 7 or 28 mature UTC signup days. An empty denominator
+shows a dash. The query reads 27 extra days of profiles and transactions so
+both lines cover every displayed cohort.
+
+The product table covers the latest 28 mature signup days. It counts audio
+files by model and completed calls over 10 seconds by start time. Activity
+must occur at or after signup and before the first payment or the seven-day
+deadline, whichever comes first. Each signup belongs to one row. Repeated use
+of one product stays in that product's row. The total payer count divided by
+the total signup count matches the last point on the 28-day line.
 
 Telegram passes signed init data in the page's URL fragment. The page sends it
 to `charts/route.ts` as `Authorization: tma <init data>`.

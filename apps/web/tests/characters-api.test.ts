@@ -13,7 +13,7 @@ let mockHasUserPaid = true;
 let mockCustomCharacterCount = 0;
 let mockVoiceExists = true;
 let mockReferenceOwner = mockUser.id;
-let mockReferenceProvider = 'mistral';
+let mockReferenceProvider = 'inworld';
 const referenceId = '11111111-1111-4111-8111-111111111111';
 
 // Track DB operations for assertions
@@ -343,7 +343,7 @@ describe('/api/characters', () => {
     mockCustomCharacterCount = 0;
     mockVoiceExists = true;
     mockReferenceOwner = mockUser.id;
-    mockReferenceProvider = 'mistral';
+    mockReferenceProvider = 'inworld';
     insertedPrompts.length = 0;
     insertedCharacters.length = 0;
     updatedPrompts.length = 0;
@@ -357,7 +357,7 @@ describe('/api/characters', () => {
       owner: mockUser.id,
       provider: 'mistral',
       model: 'mistral-tts',
-      status: 201,
+      status: 400,
     },
     {
       owner: 'other-user',
@@ -548,8 +548,8 @@ describe('/api/characters', () => {
 
   // ─── POST: create (happy path) ────────────────────────────────────
   describe('POST: create character', () => {
-    it('creates a character + prompt and returns 201', async () => {
-      const body = validCreateBody();
+    it('stores the display name separately from the unmodified prompt', async () => {
+      const body = validCreateBody({ name: 'Mira, 28, book lover' });
       const res = await POST(makeRequest(body));
       expect(res.status).toBe(201);
       expect(mockGetUser).not.toHaveBeenCalled();

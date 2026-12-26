@@ -314,7 +314,7 @@ describe('contribution reads', () => {
       expect(request.operations).toContainEqual([
         'select',
         [
-          'id, started_at, duration_seconds, credits_used, status, free_call, model, voice_id, character_id:metadata->>character_id',
+          'id, user_id, started_at, duration_seconds, credits_used, status, free_call, model, voice_id, character_id:metadata->>character_id',
         ],
       ]);
       expect(request.operations).toContainEqual([

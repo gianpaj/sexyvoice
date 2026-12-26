@@ -57,7 +57,7 @@ export interface CloneSuccessResponse {
 
 export interface SaveVoiceSuccessResponse {
   audioReferenceId: string;
-  provider: CallCloneProvider;
+  provider: 'inworld';
 }
 
 /** Names of the multipart form fields accepted by `POST /api/clone-voice`. */
@@ -70,5 +70,3 @@ export const CLONE_FORM_FIELDS = {
   savedVoiceId: 'savedVoiceId',
   voiceConsent: 'voiceConsent',
 } as const;
-
-import type { CallCloneProvider } from './call-voice-config';

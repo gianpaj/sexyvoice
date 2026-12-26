@@ -424,7 +424,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
     });
     await supabase.auth.signOut();
 
-    return encodedRedirect('success', `/${lang}/`, '');
+    return { deleted: true as const, locale: lang };
   } finally {
     if (billingOperation) {
       await releaseAccountBillingOperation(billingOperation);

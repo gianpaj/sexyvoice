@@ -70,7 +70,6 @@ describe('voice chat admission', () => {
   beforeEach(() => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('VERCEL_ENV', 'production');
-    vi.stubEnv('VOICE_CHAT_PREVIEW_USER_IDS', undefined);
     vi.mocked(getVerifiedClaims).mockResolvedValue({
       sub: 'free-user',
     } as never);

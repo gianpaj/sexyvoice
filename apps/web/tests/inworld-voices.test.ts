@@ -5,7 +5,6 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({ from: () => ({ insert: mocks.insert }) }),
 }));
 
-import { getCallCloneProvider } from '@/lib/clone/call-clone-provider';
 import {
   inworldAccent,
   supportsCallCloneLocale,
@@ -78,30 +77,19 @@ it.each([
 });
 
 describe('call clone provider configuration', () => {
-  it('defaults to Inworld and allows Mistral for new clones', () => {
-    vi.stubEnv('CALL_CLONE_PROVIDER', '');
-    expect(getCallCloneProvider()).toBe('inworld');
-    vi.stubEnv('CALL_CLONE_PROVIDER', 'mistral');
-    expect(getCallCloneProvider()).toBe('mistral');
-    expect(supportsCallCloneLocale('inworld', 'da')).toBe(true);
-    expect(supportsCallCloneLocale('inworld', 'en-multi')).toBe(false);
-    expect(supportsCallCloneLocale('mistral', 'da')).toBe(false);
+  it('limits saved voices to supported Inworld locales', () => {
+    expect(supportsCallCloneLocale('da')).toBe(true);
+    expect(supportsCallCloneLocale('en-multi')).toBe(false);
   });
   it('offers regional accents for Inworld voices only', () => {
-    expect(supportsCallCloneLocale('inworld', 'pt-PT')).toBe(true);
-    expect(supportsCallCloneLocale('inworld', 'es-419')).toBe(true);
-    expect(supportsCallCloneLocale('inworld', 'de-AT')).toBe(false);
-    expect(supportsCallCloneLocale('mistral', 'pt-PT')).toBe(false);
+    expect(supportsCallCloneLocale('pt-PT')).toBe(true);
+    expect(supportsCallCloneLocale('es-419')).toBe(true);
+    expect(supportsCallCloneLocale('de-AT')).toBe(false);
     expect(inworldAccent('pt')).toBe('pt-BR');
     expect(inworldAccent('de')).toBe('de');
     expect(toCloneLocale('pt-PT')).toBe('pt');
     expect(toCloneLocale('es-419')).toBe('es');
     expect(toCloneLocale('en-multi')).toBe('en-multi');
-  });
-
-  it('rejects invalid configuration instead of contacting another provider', () => {
-    vi.stubEnv('CALL_CLONE_PROVIDER', 'typo');
-    expect(getCallCloneProvider).toThrow('CALL_CLONE_PROVIDER');
   });
 });
 
@@ -265,31 +253,28 @@ describe('Inworld saved voices', () => {
       expect.objectContaining({ cache: 'no-store' }),
     );
   });
-  it.each(['mistral', 'inworld'] as const)(
-    'cleans up %s profiles through the shared persistence helper',
-    async (provider) => {
-      const deleteVoice = vi.fn();
-      mocks.single.mockResolvedValue({
-        data: null,
-        error: new Error('database unavailable'),
-      });
-      await expect(
-        saveCallVoiceProfile({
-          voiceId: 'clone',
-          name: 'My voice',
-          locale: 'en',
-          userId: 'owner',
-          provider,
-          sample: {
-            format: 'wav',
-            model: 'model',
-            dollarCost: 0,
-            generate: async () => Buffer.from('RIFFsample'),
-          },
-          deleteVoice,
-        }),
-      ).rejects.toThrow('database unavailable');
-      expect(deleteVoice).toHaveBeenCalledOnce();
-    },
-  );
+  it('cleans up Inworld profiles when persistence fails', async () => {
+    const deleteVoice = vi.fn();
+    mocks.single.mockResolvedValue({
+      data: null,
+      error: new Error('database unavailable'),
+    });
+    await expect(
+      saveCallVoiceProfile({
+        voiceId: 'clone',
+        name: 'My voice',
+        locale: 'en',
+        userId: 'owner',
+        provider: 'inworld',
+        sample: {
+          format: 'wav',
+          model: 'model',
+          dollarCost: 0,
+          generate: async () => Buffer.from('RIFFsample'),
+        },
+        deleteVoice,
+      }),
+    ).rejects.toThrow('database unavailable');
+    expect(deleteVoice).toHaveBeenCalledOnce();
+  });
 });

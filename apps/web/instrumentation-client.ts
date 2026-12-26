@@ -9,6 +9,7 @@ import {
 
 import { initPostHog } from '@/lib/posthog-browser';
 import { shouldDropClientSentryEvent } from '@/lib/sentry/client-filters';
+import { rememberLanding } from '@/lib/signup-attribution';
 
 init({
   // Only capture errors from sexyvoice.ai domain
@@ -86,8 +87,9 @@ function initSentryReplay() {
     .then((lazySentry) => {
       addIntegration(
         lazySentry.replayIntegration({
-          blockAllMedia: false,
-          maskAllText: false,
+          blockAllMedia: true,
+          maskAllText: true,
+          maskAllInputs: true,
         }),
       );
     })
@@ -96,7 +98,11 @@ function initSentryReplay() {
     });
 }
 
-if (typeof window !== 'undefined') {
+if (
+  typeof window !== 'undefined' &&
+  !window.location.pathname.startsWith('/telegram/')
+) {
+  void rememberLanding();
   // Replay loads on every route so error sessions are captured everywhere.
   runWhenIdle(initSentryReplay);
 

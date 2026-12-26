@@ -583,6 +583,7 @@ describe('/api/v1/speech', () => {
         creditsUsed: actualCredits,
         dollarAmount: null,
         durationSeconds: 12,
+        metadata: expect.objectContaining({ textPreview: 'Hello world' }),
         model: 'gemini-3.8-flash-tts',
       }),
     );
