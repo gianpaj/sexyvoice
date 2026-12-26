@@ -15,7 +15,7 @@ function loadPostHog() {
     .then(([{ default: posthog }, { AnalyticsExtensions }]) => {
       posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
         __extensionClasses: {
-          ...AnalyticsExtensions,
+          historyAutocapture: AnalyticsExtensions.historyAutocapture,
         },
         autocapture: false,
         disable_session_recording: true,
