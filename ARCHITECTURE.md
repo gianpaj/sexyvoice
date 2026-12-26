@@ -932,6 +932,11 @@ it granted no credits. A top-up session without the expected metadata is
 reported and acknowledged, since a retry cannot repair it. Ignored event types
 return 200. Each failure is reported to Sentry once.
 
+Checkout grants top-up credits only when `payment_status` is `paid`. For delayed
+payments, `checkout.session.async_payment_succeeded` grants the credits and
+`checkout.session.async_payment_failed` grants nothing. Unpaid subscription
+checkouts sync Redis and wait for `invoice.payment_succeeded` to grant credits.
+
 The `grant_purchased_credits` database function records the credit transaction
 and adds its credits in one transaction, so a failed balance update leaves no
 row behind to block the retry. It grants nothing for a payment intent
