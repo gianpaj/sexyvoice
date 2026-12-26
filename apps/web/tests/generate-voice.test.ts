@@ -1548,6 +1548,7 @@ describe('Generate Voice API Route', () => {
       const request = new Request('http://localhost/api/generate-voice', {
         body: JSON.stringify({
           text: 'Hello world',
+          styleVariant: 'private instructions',
           voiceId: 'voice-achernar-38-id',
         }),
         headers: { 'content-type': 'application/json' },
@@ -1557,6 +1558,15 @@ describe('Generate Voice API Route', () => {
       const response = await POST(request);
 
       expect(response.status).toBe(200);
+      expect(Sentry.logger.info).toHaveBeenCalledWith(
+        'Gemini voice generation succeeded',
+        expect.objectContaining({
+          extra: expect.objectContaining({ stylePreset: 'custom' }),
+        }),
+      );
+      expect(
+        JSON.stringify(vi.mocked(Sentry.logger.info).mock.calls),
+      ).not.toContain('private instructions');
       expect(generateContent).toHaveBeenCalledWith(
         expect.objectContaining({ model: 'gemini-3.8-flash-tts' }),
       );
