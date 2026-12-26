@@ -1649,7 +1649,15 @@
       "description": "Share of signups who make a first payment within {days} days. Only days with a complete window are shown.",
       "dailyRate": "Daily rate",
       "movingAverage": "{days}-day moving average",
-      "latestAverage": "Latest average {rate}"
+      "breakdown": "Usage before payment · {days} signup days",
+      "product": "Product",
+      "signups": "Signups",
+      "payers": "First payers",
+      "tts": "TTS only",
+      "clone": "Cloning only",
+      "calls": "Calls only",
+      "multiple": "Multiple products",
+      "none": "No usage"
     }
   }
 }

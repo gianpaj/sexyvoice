@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/generate-voice/route';
+import PostHogClient from '@/lib/posthog';
 import {
   calculateCreditsFromTokens,
   estimateCredits,
@@ -631,7 +632,21 @@ describe('Generate Voice API Route', () => {
         voiceId: 'voice-tara-id',
       });
 
-      // Verify usage event was logged
+      await flushPromises();
+      const capture = vi.mocked(PostHogClient).mock.results.at(-1)
+        ?.value.capture;
+      expect(capture).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          event: 'generate-voice',
+          properties: expect.objectContaining({
+            product: 'tts',
+            textLength: 11,
+          }),
+        }),
+      );
+      expect(JSON.stringify(capture.mock.calls)).not.toMatch(
+        /Hello world|textPreview|generatedAudioUrl|https?:/,
+      );
       expect(insertUsageEvent).toHaveBeenCalledWith({
         creditsUsed: 48,
         inputChars: 11,
@@ -643,7 +658,6 @@ describe('Generate Voice API Route', () => {
           provider: 'replicate',
           split: false,
           textLength: 11,
-          textPreview: 'Hello world',
           userHasPaid: false,
           voiceId: 'voice-tara-id',
           voiceName: 'tara',
@@ -732,7 +746,7 @@ describe('Generate Voice API Route', () => {
         extra: {
           errorData: capturedError,
           model: expect.stringContaining('lucataco/orpheus'),
-          text: 'Hello world',
+          textLength: 11,
           voice: 'tara',
         },
         user: { email: 'test@example.com', id: 'test-user-id' },
@@ -828,7 +842,6 @@ describe('Generate Voice API Route', () => {
           provider: 'grok',
           split: false,
           textLength: 13,
-          textPreview: 'Hello [laugh]',
           userHasPaid: false,
           voiceId: 'voice-eve-id',
           voiceName: 'eve',
@@ -871,7 +884,7 @@ describe('Generate Voice API Route', () => {
             codec: 'mp3',
             language: 'en',
             model: 'xai',
-            text: 'Hello world',
+            textLength: 11,
             voice: 'eve',
           },
           user: { email: 'test@example.com', id: 'test-user-id' },
@@ -985,7 +998,7 @@ describe('Generate Voice API Route', () => {
         extra: {
           errorData: uploadError,
           model: 'xai',
-          text: 'Hello world',
+          textLength: 11,
           voice: 'eve',
         },
         user: { email: 'test@example.com', id: 'test-user-id' },
@@ -1185,7 +1198,6 @@ describe('Generate Voice API Route', () => {
           provider: 'gemini',
           split: false,
           textLength: text.length,
-          textPreview: text.slice(0, 100),
           totalTokenCount: '23',
           userHasPaid: true,
           voiceId: 'voice-kore-id',

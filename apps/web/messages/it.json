@@ -1649,7 +1649,15 @@
       "description": "Percentuale di registrazioni con un primo pagamento entro {days} giorni. Sono mostrati solo i giorni con una finestra completa.",
       "dailyRate": "Tasso giornaliero",
       "movingAverage": "Media mobile a {days} giorni",
-      "latestAverage": "Ultima media {rate}"
+      "breakdown": "Uso prima del pagamento · {days} giorni di iscrizioni",
+      "product": "Prodotto",
+      "signups": "Iscritti",
+      "payers": "Primi pagamenti",
+      "tts": "Solo TTS",
+      "clone": "Solo clonazione",
+      "calls": "Solo chiamate",
+      "multiple": "Più prodotti",
+      "none": "Nessun uso"
     }
   }
 }

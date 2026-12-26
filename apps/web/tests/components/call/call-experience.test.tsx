@@ -14,6 +14,7 @@ import type { DBVoice } from '@/data/voices';
 import { PlaygroundStateProvider } from '@/hooks/use-playground-state';
 import type { CallBlock } from '@/lib/call-refusal';
 import type { SavedCallVoice } from '@/lib/call-voices';
+import { trackCallCompleted } from '@/lib/posthog-browser';
 import messages from '@/messages/en.json';
 
 const connection = vi.hoisted(() => ({
@@ -200,7 +201,13 @@ const savedResponse = (body: Record<string, unknown>, id: string) => ({
   voices: { name: body.voiceName },
 });
 
+vi.mock('@/lib/posthog-browser', () => ({
+  trackCallCompleted: vi.fn(),
+  trackUpgrade: vi.fn(),
+}));
+
 beforeEach(() => {
+  vi.mocked(trackCallCompleted).mockClear();
   window.history.replaceState({}, '', '/en/dashboard/call');
   connection.connect.mockReset().mockResolvedValue(undefined);
   connection.disconnect.mockReset().mockResolvedValue(undefined);
@@ -472,10 +479,16 @@ describe('CallExperience panel', () => {
         </PlaygroundStateProvider>
       </NextIntlClientProvider>
     );
+    connection.state = 'connected';
     rerender(tree());
     const activeCall = await screen.findByTestId('in-call-view');
     expect(activeCall).toHaveTextContent('Lily');
     expect(document.body).toHaveAttribute('data-active-call');
+    expect(trackCallCompleted).not.toHaveBeenCalled();
+    connection.state = 'disconnected';
+    connection.shouldConnect = false;
+    rerender(tree());
+    await waitFor(() => expect(trackCallCompleted).toHaveBeenCalledTimes(1));
     unmount();
     expect(document.body).not.toHaveAttribute('data-active-call');
   });

@@ -9,24 +9,46 @@ function loadPostHog() {
     import('posthog-js/dist/module.slim'),
     import('posthog-js/dist/extension-bundles'),
   ])
-    .then(
-      ([
-        { default: posthog },
-        { AnalyticsExtensions, SessionReplayExtensions },
-      ]) => {
-        posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
-          __extensionClasses: {
-            ...SessionReplayExtensions,
-            ...AnalyticsExtensions,
-          },
-          api_host: '/seguimiento',
-          defaults: '2026-01-30',
-          ui_host: 'https://eu.posthog.com',
-        });
+    .then(([{ default: posthog }, { AnalyticsExtensions }]) => {
+      posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
+        __extensionClasses: {
+          ...AnalyticsExtensions,
+        },
+        autocapture: false,
+        disable_session_recording: true,
+        capture_dead_clicks: false,
+        rageclick: false,
+        save_campaign_params: false,
+        save_referrer: false,
+        before_send(event) {
+          if (!event) return null;
+          for (const key of [
+            '$current_url',
+            '$referrer',
+            '$initial_current_url',
+            '$initial_referrer',
+          ]) {
+            for (const properties of [
+              event.properties,
+              event.properties.$set,
+              event.properties.$set_once,
+              event.$set,
+              event.$set_once,
+            ]) {
+              const value = properties?.[key];
+              if (typeof value === 'string')
+                properties[key] = value.split(/[?#]/)[0];
+            }
+          }
+          return event;
+        },
+        api_host: '/seguimiento',
+        defaults: '2026-01-30',
+        ui_host: 'https://eu.posthog.com',
+      });
 
-        return posthog;
-      },
-    )
+      return posthog;
+    })
     .catch((error) => {
       postHogInitPromise = null;
       console.error('Failed to initialize PostHog:', error);
@@ -37,4 +59,26 @@ function loadPostHog() {
 export function initPostHog() {
   postHogInitPromise ??= loadPostHog();
   return postHogInitPromise;
+}
+
+export function trackCallCompleted() {
+  void initPostHog().then((client) =>
+    client?.capture('call-completed', { product: 'calls' }),
+  );
+}
+
+export function trackUpgrade(
+  placement: 'crown' | 'call_block' | 'character' | 'sidebar',
+  action: 'shown' | 'clicked',
+) {
+  const product = (['call', 'clone', 'generate'] as const).find((page) =>
+    location.pathname.includes(`/dashboard/${page}`),
+  );
+  const products = { call: 'calls', clone: 'clone', generate: 'tts' };
+  void initPostHog().then((client) =>
+    client?.capture(`upgrade-prompt-${action}`, {
+      placement,
+      product: product && products[product],
+    }),
+  );
 }

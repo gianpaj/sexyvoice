@@ -14,6 +14,7 @@ import {
 
 import type { CheckoutMetadata } from '@/app/[lang]/actions/stripe';
 import { POST } from '@/app/api/stripe/webhook/route';
+import { captureConversion } from '@/lib/conversion-events';
 import { getCustomerData, setTestRedisClient } from '@/lib/redis/queries';
 import { stripe } from '@/lib/stripe/stripe-admin';
 import {
@@ -36,6 +37,8 @@ import {
 } from './utils/stripe-test-utils';
 
 // Mock next/headers
+vi.mock('@/lib/conversion-events', () => ({ captureConversion: vi.fn() }));
+
 vi.mock('next/headers', () => ({
   headers: vi.fn(),
 }));
@@ -175,9 +178,18 @@ describe('Stripe Webhook Route', () => {
         userId: 'user_123',
       });
 
+      session.amount_total = 500;
+      session.currency = 'usd';
       const request = createMockRequest('checkout.session.completed', session);
       const response = await POST(request);
 
+      expect(captureConversion).toHaveBeenCalledExactlyOnceWith(
+        'payment-succeeded',
+        'user_123',
+        'pi_test123',
+        expect.any(Date),
+        { checkout_type: 'topup', amount: 5, currency: 'usd' },
+      );
       expect(response.status).toBe(200);
       expect(insertTopupCreditTransaction).toHaveBeenCalledWith(
         'user_123',
@@ -187,6 +199,25 @@ describe('Stripe Webhook Route', () => {
         'starter',
         undefined,
       );
+    });
+
+    it('waits for payment confirmation on delayed top-ups', async () => {
+      const session = createMockCheckoutSession('payment', {
+        credits: '5000',
+        dollarAmount: '5.00',
+        packageId: 'starter',
+        type: 'topup',
+        userId: 'user_123',
+      });
+      session.amount_total = 500;
+      session.payment_status = 'unpaid';
+      await POST(createMockRequest('checkout.session.completed', session));
+      expect(captureConversion).not.toHaveBeenCalled();
+      session.payment_status = 'paid';
+      await POST(
+        createMockRequest('checkout.session.async_payment_succeeded', session),
+      );
+      expect(captureConversion).toHaveBeenCalledTimes(1);
     });
 
     it('should handle promo in topup metadata', async () => {
@@ -257,6 +288,7 @@ describe('Stripe Webhook Route', () => {
 
       await POST(request);
 
+      expect(captureConversion).not.toHaveBeenCalled();
       // Verify Redis sync was called
       expect(stripe.subscriptions.list).toHaveBeenCalledWith({
         customer: customerId,
@@ -411,6 +443,17 @@ describe('Stripe Webhook Route', () => {
         10,
       );
 
+      expect(captureConversion).toHaveBeenCalledExactlyOnceWith(
+        'payment-succeeded',
+        'user_recurring',
+        paymentIntentId,
+        expect.any(Date),
+        expect.objectContaining({
+          amount: 10,
+          checkout_type: 'subscription',
+          renewal: true,
+        }),
+      );
       // Verify Redis was also updated
       expect(stripe.subscriptions.list).toHaveBeenCalled();
       const customerData = await getCustomerData(customerId);

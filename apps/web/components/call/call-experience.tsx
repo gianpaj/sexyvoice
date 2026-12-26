@@ -37,6 +37,7 @@ import {
 } from '@/lib/call-voices';
 import { MAX_CUSTOM_CHARACTERS } from '@/lib/characters';
 import { useRouter } from '@/lib/i18n/navigation';
+import { trackCallCompleted } from '@/lib/posthog-browser';
 import { conversationCallHref } from '@/lib/voice-chat/protocol';
 import { CallEndedView } from './call-ended-view';
 import { CallPanel } from './call-panel';
@@ -200,6 +201,7 @@ function CallExperienceScreens({
   useEffect(() => {
     if (inCall || callPresetId === null) return;
     if (reachedConnected.current) {
+      trackCallCompleted();
       setEnded({ duration: lastDuration.current, presetId: callPresetId });
     }
     reachedConnected.current = false;

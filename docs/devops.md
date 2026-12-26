@@ -402,6 +402,12 @@ can fall back to the Site URL and drop the intended `redirect_to` destination.
 - `NEXT_PUBLIC_POSTHOG_HOST`
 - `NEXT_PUBLIC_CRISP_WEBSITE_ID`
 
+For [conversion tracking](../ARCHITECTURE.md#conversion-analytics), verify that
+the Stripe webhook receives `checkout.session.completed`,
+`checkout.session.async_payment_succeeded` and `invoice.payment_succeeded`.
+In test mode, replay a paid event and check that PostHog counts one payment
+after deduplication.
+
 ### Notifications and background jobs
 
 - `TELEGRAM_WEBHOOK_URL`

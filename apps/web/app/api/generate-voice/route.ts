@@ -467,7 +467,7 @@ export async function POST(request: Request) {
       logger.info('Request aborted by client', {
         extra: {
           hash,
-          text,
+          textLength: text.length,
           voiceName: voiceObj.name,
         },
         user: {
@@ -486,7 +486,6 @@ export async function POST(request: Request) {
       logger.info('Cache hit - returning existing audio', {
         creditsUsed: 0,
         filename,
-        url: result,
       });
       const [audioFileId] = await Promise.all([
         getActiveOwnedAudioFileId({ filename, url: result, userId: user.id }),
@@ -575,7 +574,6 @@ export async function POST(request: Request) {
               responseId: genAIResponse?.responseId,
               styleVariant,
               textLength: text.length,
-              textPreview: text.slice(0, 500),
               voice: voiceName,
             },
             user: { email: user.email, id: user.id },
@@ -607,7 +605,6 @@ export async function POST(request: Request) {
               responseId: genAIResponse?.responseId,
               styleVariant,
               textLength: text.length,
-              textPreview: text.slice(0, 500),
               voice: voiceObj.name,
             },
             user: { email: user.email, id: user.id },
@@ -635,7 +632,6 @@ export async function POST(request: Request) {
               isNoAudioData,
               mimeType,
               model: modelUsed,
-              textPreview: text.slice(0, 200),
               voice: voiceObj.name,
             },
             user: { id: user.id },
@@ -654,7 +650,6 @@ export async function POST(request: Request) {
           responseId: genAIResponse!.responseId,
           styleVariant,
           textLength: text.length,
-          textPreview: text.slice(0, 500),
           voice: voiceObj.name,
         },
         user: {
@@ -704,7 +699,7 @@ export async function POST(request: Request) {
             codec: outputCodec,
             language: selectedLanguage || voiceObj.language,
             model: voiceObj.model,
-            text,
+            textLength: text.length,
             voice: voiceObj.name,
           },
           user: {
@@ -867,7 +862,6 @@ export async function POST(request: Request) {
           provider,
           split: isSplit,
           textLength: text.length,
-          textPreview: text.slice(0, 100),
           userHasPaid,
           voiceId: voiceObj.id,
           voiceName: voiceObj.name,
@@ -1031,7 +1025,7 @@ export async function POST(request: Request) {
     const errorObj = {
       errorData: error,
       ...(modelUsed ? { model: modelUsed } : {}),
-      text,
+      textLength: text.length,
       voice: voiceName,
     };
     captureException(error, {
@@ -1092,10 +1086,9 @@ async function sendPosthogEvent({
     properties: {
       credits_used: creditUsed,
       model,
-      // duration,
+      product: 'tts',
       predictionId,
       split,
-      text,
       textLength: text.length,
       voiceId,
     },

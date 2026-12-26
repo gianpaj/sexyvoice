@@ -1649,7 +1649,15 @@
       "description": "Andel af tilmeldinger med en første betaling inden for {days} dage. Kun dage med en fuld periode vises.",
       "dailyRate": "Daglig andel",
       "movingAverage": "Glidende gennemsnit over {days} dage",
-      "latestAverage": "Seneste gennemsnit {rate}"
+      "breakdown": "Brug før betaling · {days} tilmeldingsdage",
+      "product": "Produkt",
+      "signups": "Tilmeldte",
+      "payers": "Nye betalere",
+      "tts": "Kun TTS",
+      "clone": "Kun kloning",
+      "calls": "Kun opkald",
+      "multiple": "Flere produkter",
+      "none": "Ingen brug"
     }
   }
 }

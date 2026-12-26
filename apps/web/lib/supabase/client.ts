@@ -1,6 +1,10 @@
 import { createBrowserClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { setCookie } from '@/lib/cookies';
+import { initPostHog } from '@/lib/posthog-browser';
+import { ATTRIBUTION_COOKIE } from '@/lib/signup-attribution';
+
 export type TypedSupabaseClient = SupabaseClient<Database>;
 
 let client: TypedSupabaseClient | undefined;
@@ -23,6 +27,12 @@ export function getSupabaseBrowserClient() {
       db: { retry: false },
     },
   );
+  client.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') {
+      void setCookie(ATTRIBUTION_COOKIE, '', { expires: new Date(0) });
+      void initPostHog().then((posthog) => posthog?.reset(true));
+    }
+  });
   return client;
 }
 

@@ -1649,7 +1649,15 @@
       "description": "Part des inscriptions suivies d’un premier paiement sous {days} jours. Seuls les jours dont la période est complète sont affichés.",
       "dailyRate": "Taux quotidien",
       "movingAverage": "Moyenne mobile sur {days} jours",
-      "latestAverage": "Dernière moyenne {rate}"
+      "breakdown": "Usage avant paiement · {days} jours d’inscriptions",
+      "product": "Produit",
+      "signups": "Inscrits",
+      "payers": "Nouveaux payeurs",
+      "tts": "TTS seul",
+      "clone": "Clonage seul",
+      "calls": "Appels seuls",
+      "multiple": "Plusieurs produits",
+      "none": "Aucun usage"
     }
   }
 }

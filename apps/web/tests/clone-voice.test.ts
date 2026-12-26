@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/clone-voice/route';
 import { InworldRequestError } from '@/lib/clone/inworld';
+import PostHogClient from '@/lib/posthog';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { CLONING_FILE_MAX_SIZE } from '@/lib/supabase/constants';
 // biome-ignore lint/performance/noNamespaceImport: tests mock several query exports as one module
@@ -1767,7 +1768,6 @@ describe('Clone Voice API Route', () => {
             referenceAudioProcessedMimeType: 'audio/wav',
             requestId: expect.any(String),
             textLength: 11,
-            textPreview: 'Hello world',
             userHasPaid: false,
           }),
           quantity: 1,
@@ -2424,8 +2424,21 @@ describe('Clone Voice API Route', () => {
       const response = await POST(request);
 
       expect(response.status).toBe(200);
-      // PostHog tracking is verified through the mock
-      // The actual event tracking happens in the after() callback
+      await flushPromises();
+      const capture = vi.mocked(PostHogClient).mock.results.at(-1)
+        ?.value.capture;
+      expect(capture).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          event: 'clone-voice',
+          properties: expect.objectContaining({
+            product: 'clone',
+            textLength: 11,
+          }),
+        }),
+      );
+      expect(JSON.stringify(capture.mock.calls)).not.toMatch(
+        /Hello world|textPreview|generatedAudioUrl|https?:/,
+      );
     });
 
     it('should track cached result with PostHog without credit usage', async () => {
@@ -2442,7 +2455,13 @@ describe('Clone Voice API Route', () => {
       const response = await POST(request);
 
       expect(response.status).toBe(200);
-      // PostHog should track with 0 credits used
+      expect(
+        vi.mocked(PostHogClient).mock.results.at(-1)?.value.capture,
+      ).toHaveBeenCalledExactlyOnceWith({
+        event: 'clone-voice',
+        distinctId: 'test-user-id',
+        properties: { product: 'clone', cached: true, credits_used: 0 },
+      });
     });
   });
 

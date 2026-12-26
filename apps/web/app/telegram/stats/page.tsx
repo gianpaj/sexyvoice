@@ -17,6 +17,7 @@ import {
 import {
   type ChartsResponse,
   type DailyChartRow,
+  LONG_AVERAGE_DAYS,
   movingAverages,
   SIGNUP_CONVERSION_AVERAGE_DAYS,
   SIGNUP_CONVERSION_DAYS,
@@ -287,16 +288,26 @@ function DailyChart({
   );
 }
 
-function SignupConversionChart({ days }: { days: SignupConversionRow[] }) {
+function SignupConversionChart({
+  days,
+  products,
+}: {
+  days: SignupConversionRow[];
+  products: ChartsResponse['productConversions'];
+}) {
   const t = useTranslations('telegramStats.signupConversion');
   const config = {
+    longAverage: {
+      color: 'var(--chart-3)',
+      label: t('movingAverage', { days: LONG_AVERAGE_DAYS }),
+    },
     rate: { color: 'hsl(var(--muted-foreground))', label: t('dailyRate') },
     movingAverage: {
       color: 'var(--chart-2)',
       label: t('movingAverage', { days: SIGNUP_CONVERSION_AVERAGE_DAYS }),
     },
   } satisfies ChartConfig;
-  const latest = days.at(-1)?.movingAverage;
+  const latest = days.at(-1);
 
   return (
     <section className="mt-6">
@@ -306,11 +317,21 @@ function SignupConversionChart({ days }: { days: SignupConversionRow[] }) {
       <p className="text-muted-foreground text-sm">
         {t('description', { days: SIGNUP_CONVERSION_DAYS })}
       </p>
-      {typeof latest === 'number' && (
-        <p className="mt-1 text-sm tabular-nums">
-          {t('latestAverage', { rate: formatPercent(latest) })}
-        </p>
-      )}
+      <p className="mt-1 text-sm tabular-nums">
+        {(['rate', 'movingAverage', 'longAverage'] as const).map((key) => {
+          const rate = latest?.[key];
+          return (
+            <span
+              className="mr-3 inline-block"
+              key={key}
+              style={{ color: config[key].color }}
+            >
+              {config[key].label}{' '}
+              {typeof rate === 'number' ? formatPercent(rate) : '—'}
+            </span>
+          );
+        })}
+      </p>
       <ChartContainer className="mt-2 aspect-auto h-51" config={config}>
         <LineChart
           accessibilityLayer
@@ -332,8 +353,25 @@ function SignupConversionChart({ days }: { days: SignupConversionRow[] }) {
             tickLine={false}
             width={48}
           />
-          <ChartTooltip content={conversionTooltip} cursor={false} />
-          <ChartLegend content={<ChartLegendContent />} />
+          <ChartTooltip
+            content={(props) => {
+              const row: SignupConversionRow | undefined =
+                props.payload[0]?.payload;
+              if (!row) return null;
+              return conversionTooltip({
+                ...props,
+                label: `${row.date} · ${t('signups')} ${row.signups} · ${t('payers')} ${row.payers}`,
+              });
+            }}
+            cursor={false}
+          />
+          <Line
+            dataKey="longAverage"
+            dot={false}
+            isAnimationActive={false}
+            stroke="var(--color-longAverage)"
+            strokeWidth={2}
+          />
           <Line
             dataKey="rate"
             dot={false}
@@ -350,6 +388,31 @@ function SignupConversionChart({ days }: { days: SignupConversionRow[] }) {
           />
         </LineChart>
       </ChartContainer>
+      <table className="mt-4 w-full text-right text-xs tabular-nums">
+        <caption className="mb-2 text-left font-medium">
+          {t('breakdown', { days: LONG_AVERAGE_DAYS })}
+        </caption>
+        <thead>
+          <tr>
+            <th className="text-left">{t('product')}</th>
+            <th>{t('signups')}</th>
+            <th>{t('payers')}</th>
+            <th>%</th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.map(({ segment, signups, payers, rate }) => (
+            <tr className="border-t" key={segment}>
+              <th className="py-2 text-left font-normal" scope="row">
+                {t(segment)}
+              </th>
+              <td>{signups}</td>
+              <td>{payers}</td>
+              <td>{rate === null ? '—' : formatPercent(rate)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
@@ -388,7 +451,10 @@ export default function TelegramStatsPage() {
       {charts.map((spec) => (
         <DailyChart days={state.days} key={spec.title} spec={spec} />
       ))}
-      <SignupConversionChart days={state.signupConversions} />
+      <SignupConversionChart
+        days={state.signupConversions}
+        products={state.productConversions}
+      />
     </main>
   );
 }

@@ -743,7 +743,6 @@ export async function POST(request: Request) {
         ...usageMetadata,
         model: modelUsed,
         textLength: input.length,
-        textPreview: input.slice(0, 100),
         voiceId: voiceObj.id,
         voiceName: voice,
         ...(seed === undefined ? {} : { seed }),
