@@ -486,7 +486,7 @@
     "status": {
       "pending": {
         "title": "Zahlung wird verarbeitet",
-        "description": "Deine Credits erscheinen, sobald die Zahlung bestätigt ist."
+        "description": "Ihre Credits erscheinen, sobald die Zahlung bestätigt ist."
       },
       "success": {
         "title": "Zahlung erfolgreich!",
