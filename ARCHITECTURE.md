@@ -70,7 +70,7 @@ The repository has three main workspaces:
 | Dashboard and API TTS    | `gpro38`                                   | `gemini-3.8-flash-tts`                                              | WAV; no provider-model fallback                                 |
 | Dashboard and API TTS    | `xai`                                      | xAI TTS API                                                         | Supports MP3/WAV and a `0.7`–`1.5` speed setting                |
 | Dashboard and API TTS    | `orpheus`                                  | Replicate Orpheus                                                   | External API aliases supported Orpheus model paths to `orpheus` |
-| Voice cloning            | Locale-dependent                           | Mistral `voxtral-mini-tts-3-0` or Replicate Chatterbox Multilingual | See the cloning locale table below                              |
+| Voice cloning            | Locale-dependent                           | Mistral `voxtral-mini-tts-3-1` or Replicate Chatterbox Multilingual | See the cloning locale table below                              |
 | Real-time calls          | `grok-voice-think-fast-2.0`, `inworld-tts` | Grok realtime, or STT + LLM + Inworld TTS                           | Built-in voices use Grok and saved voices use Inworld           |
 | Call transcript analysis | `XAI_SUMMARY_MODEL` or `grok-4.3`          | xAI Batch API (JSON-schema prompt)                                  | Webhook enqueues analysis for the scheduled batch drain         |
 
@@ -342,20 +342,20 @@ the same workspace.
 
 ### Locale Routing
 
-| Locale group            | Locales                                                                                                                            | Model                                 | Provider  |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------- |
-| Voxtral                 | `ar`, `ca`, `de`, `el`, `en`, `es`, `fr`, `hi`, `hu`, `it`, `ja`, `ko`, `nl`, `no`, `pl`, `pt`, `ro`, `ru`, `tr`, `uk`, `vi`, `zh` | `voxtral-mini-tts-3-0`                | Mistral   |
-| Chatterbox Multilingual | `da`, `en-multi`, `fi`, `he`, `ms`, `sv`, `sw`                                                                                     | `resemble-ai/chatterbox-multilingual` | Replicate |
+| Locale group            | Locales                                                                                                                                              | Model                                 | Provider  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------- |
+| Voxtral                 | `ar`, `ca`, `da`, `de`, `el`, `en`, `es`, `fi`, `fr`, `hi`, `hu`, `it`, `ja`, `ko`, `nl`, `no`, `pl`, `pt`, `ro`, `ru`, `sv`, `tr`, `uk`, `vi`, `zh` | `voxtral-mini-tts-3-1`                | Mistral   |
+| Chatterbox Multilingual | `en-multi`, `he`, `ms`, `sw`                                                                                                                         | `resemble-ai/chatterbox-multilingual` | Replicate |
 
 The dashboard language dropdown and `POST /api/clone-voice` use
 `apps/web/lib/clone/constants.ts` for the same locale list and provider routing.
 The list contains 28 languages plus the explicit English Chatterbox option.
-Mistral confirms 21 languages in its
-[TTS preset table](https://docs.mistral.ai/studio/audio/specs-and-limits/languages)
-and Greek in its [launch article](https://mistral.ai/news/voxtral-3/).
-Its claimed 35-language coverage is not fully enumerated. Danish, Finnish,
-Hebrew, Malay, Swedish, and Swahili stay on Chatterbox pending confirmation;
-this routing does not establish that Mistral cannot speak them.
+The route sends the selected locale as Voxtral's `language`, which forces the
+spoken language. It omits `en`, the form's default, so Voxtral follows the text
+when the user leaves the language unchanged. `voxtral-mini-tts-3-1` accepts the
+field for every Voxtral locale; earlier Voxtral models reject it. Mistral lists its
+[supported languages](https://docs.mistral.ai/studio/audio/specs-and-limits/languages).
+Hebrew, Malay, and Swahili are not among them, so they use Chatterbox.
 
 Voxtral accepts 1,000 text characters for free users and 4,000 for paid users;
 Chatterbox accepts 300. Reference audio must be at least 10 seconds for every
@@ -384,9 +384,9 @@ live in `apps/web/lib/fetch-with-retry.ts`; they do not impose a caller deadline
 `apps/web/components/tts-editor.tsx` shares the Tiptap editor between Grok speech
 and Voxtral cloning. The provider selects its tag catalog, autocomplete, and
 unsupported-tag highlighting. Grok supports instant tags and paired wrappers;
-Voxtral supports 34 emotion tags, pace tags, and the documented vocal sounds in
-`apps/web/lib/voxtral-tags.ts`. Voxtral tags apply to the following text without
-a closing tag. The clone form uses a textarea for Chatterbox locales.
+Voxtral supports 29 emotion tags, pace tags, pause tags, and the documented vocal
+sounds in `apps/web/lib/voxtral-tags.ts`. Emotion and pace tags apply to the
+following text without a closing tag. The clone form uses a textarea for Chatterbox locales.
 
 `apps/web/lib/tts-editor.ts` parses and serializes provider tags as plain text.
 Copying preserves tag syntax and line breaks; unknown tags remain literal text.
@@ -461,7 +461,7 @@ outside calls. Only the local `/dashboard/voice-spike` page uses the
 ```mermaid
 flowchart TD
     A["Choose a character or a custom voice and personality"] --> MIC["Capture a live, enabled, unmuted microphone track"]
-    MIC --> B["POST /api/call-token"]
+    A --> B["POST /api/call-token"]
     B --> C["Authenticate Supabase session"]
     C --> D["Check minimum credits and free-user lifetime call limit"]
     D --> E["Validate request configuration"]
@@ -470,6 +470,7 @@ flowchart TD
     G --> H["Check paid access for ad hoc calls, clones, and scenes"]
     H --> I["Mint LiveKit token with server-resolved metadata"]
     I --> J["Browser joins the WebRTC room"]
+    MIC --> J
     J --> K["LiveKit dispatches SexyCall"]
     J --> A1["Browser publishes the captured track"]
     K --> L["Agent sees the caller, creates a call session, and starts the voice pipeline"]
@@ -490,12 +491,19 @@ model's provider. An unavailable saved voice returns 404. Language,
 temperature, and maximum output tokens come from the request for all calls.
 Calls without a selected character also use the submitted voice and model.
 
-The browser opens the microphone before requesting a token and prefers the
-saved audio input. Capture failures show localized guidance and a retry in the
-call panel. An unanswered permission request times out after 30 seconds, and a
-late capture is released.
-The call-token request has its own 30-second deadline covering the response
-body. The browser allows another 30 seconds to connect to LiveKit and publish
+The browser asks for the microphone, preferring the saved audio input, and
+requests the token while the permission prompt is open. It joins the room only
+once it has both, so a refused microphone never dispatches the agent; the
+browser aborts the token request or discards a token that already arrived.
+The token route writes no database rows, and billing cannot start until the
+agent joins the room. A microphone that is already blocked, or a page that
+cannot capture one, gets no early token request. Capture failures show localized
+guidance and a retry in the call panel. An unanswered permission request times
+out after 30 seconds, and a late capture is released.
+An account below the call minimum or over the free call limit sees the reason
+and Add credits instead, with no microphone prompt or token request.
+Once the microphone is ready, the call-token request has 30 seconds to finish,
+including the response body. The browser allows another 30 seconds to connect to LiveKit and publish
 the captured track, including regional retries. A deadline expiry or terminal
 connection error disconnects the room, shows a localized message, and resets
 the call controls so the user can try again with a fresh token. An unexpected
@@ -597,7 +605,8 @@ and "Featured" grids. A card opens the call panel, a side sheet (bottom sheet
 on phones) with the voice sample, language, scene, microphone status and
 Start call. A card's Call, and Call in the creator preview of an unchanged
 saved character, start the call directly. They open the panel instead when
-the character has no voice or personality, or the microphone is blocked.
+the character has no voice or personality, the microphone is blocked, or the
+account cannot call yet (credits below the minimum or the free limit used).
 During a call the page shows the in-call view; when it ends it
 offers Call again and editing. The in-call timer starts when the agent first
 reports `listening`, `thinking` or `speaking`, which is when the SexyCall agent
@@ -673,9 +682,13 @@ stores nothing.
   `agentJoined`, and `firstSpeech`. Chat calls publish the microphone after
   the agent joins.
 - `outcome` is `spoke`, `failed`, or `abandoned`; `reached` is the last step,
-  and `reason` says why it stopped, such as `mic_denied`, `http_402`,
+  and `reason` says why it stopped, such as `mic_denied`,
+  `http_403_free_call_limit` (a refused token: status and `code`),
   `timeout`, a LiveKit connection reason like `ServerUnreachable`,
   `agent_left`, or `disconnected_<DisconnectReason>`.
+  The call view checks credits and the free limit on page load and never
+  starts an attempt for a blocked account, so `http_402_credits` and
+  `http_403_free_call_limit` come only from stale pages and chat calls.
 - `network` holds the LiveKit region, the ICE route (`udp`, `tcp`, or
   `relay-<protocol>` through TURN) and its round trip, reconnects, and the
   browser's network estimate where Chromium provides one. The route comes
@@ -684,7 +697,9 @@ stores nothing.
   accepts, so a missing worker leaves no route.
 
 `room` matches the token route's Sentry log, the "Call agent did not join"
-warning, and the agent's records in the Axiom `livekit-agent` dataset. See
+warning, and the agent's records in the Axiom `livekit-agent` dataset. A token
+log with no matching attempt or agent records is a call that stopped at the
+microphone. See
 [call attempt queries](./scripts/README.md#investigate-call-attempts).
 
 ### Call transcript analysis
@@ -931,11 +946,40 @@ it granted no credits. A top-up session without the expected metadata is
 reported and acknowledged, since a retry cannot repair it. Ignored event types
 return 200. Each failure is reported to Sentry once.
 
+The credits page uses the Checkout Session ID in the return URL to verify the
+session belongs to the signed-in user. It shows the credit amount from Stripe
+metadata for paid sessions and a processing message for pending payments.
+
+Checkout grants top-up credits only when `payment_status` is `paid`. For delayed
+payments, `checkout.session.async_payment_succeeded` grants the credits and
+`checkout.session.async_payment_failed` grants nothing. Unpaid subscription
+checkouts sync Redis and wait for `invoice.payment_succeeded` to grant credits.
+
 The `grant_purchased_credits` database function records the credit transaction
 and adds its credits in one transaction, so a failed balance update leaves no
 row behind to block the retry. It grants nothing for a payment intent
 (`credit_transactions.reference_id`) that is already recorded, so a retried
 event cannot grant twice.
+
+### Crisp support relay
+
+`POST /api/internal/crisp/webhook` forwards Crisp visitor messages to the Grok
+Bot support automation. The proxy skips `/api/`, so the request gets no
+session check or locale redirect. A request with `X-Crisp-Signature` (a Plugin
+Hook) must carry an HMAC-SHA256 of `[timestamp;body]` signed with
+`CRISP_WEBHOOK_SECRET`. Otherwise (a Website Hook, which Crisp does not sign)
+`?token=` must match `CRISP_WEBHOOK_TOKEN`. Both comparisons are constant-time.
+The route returns 401 for failed authentication, 500 when the matching secret
+or the Grok Bot settings are missing, and 403 when `CRISP_WEBSITE_ID` is set
+and the payload names another website.
+
+Only `message:send` events from the visitor (`data.from === "user"`) are
+forwarded; other authenticated events get 200 and are dropped. Crisp expects a
+2xx within about two seconds, so the route answers at once and posts the
+untouched body to `GROK_BOT_CRISP_WEBHOOK_URL` (HTTPS only) in `after()`, with
+`Authorization: Bearer <GROK_BOT_CRISP_WEBHOOK_SECRET>` and a 10-second
+timeout. `after()` does not retry, so a failed forward is reported to Sentry
+and the message is not redelivered.
 
 ### Credit purchase information
 
@@ -946,6 +990,48 @@ Paid credit validity and subscription renewal terms are defined in
 the individual questions for both `CreditsFaq` and `CallFaq`. `PricingCards` shows the
 billing commitment for the selected mode and displays the regular renewal
 price alongside an introductory monthly price.
+
+### Conversion analytics
+
+Supabase owns signup cohorts, first payments and revenue. See the
+[Telegram report](apps/web/app/api/daily-stats/README.md) for the calculation.
+Use PostHog to study behavior and acquisition. Browser blockers, closed tabs
+and delivery failures can leave gaps.
+
+Build a unique-person funnel with these steps. Use a seven-day window from
+signup for comparison with the report.
+
+1. Start with `sign-up`. Break down this step by `utm_source`, `utm_medium`,
+   `utm_campaign`, `utm_content`, `utm_term`, `referrer`, `landing_page`,
+   `signup_method` or `locale`. The server also sets these person properties
+   once. The browser keeps the first landing path, referring host and campaign
+   fields in `sv_acquisition` for 30 days. Confirmation in another browser
+   can lose that context.
+2. Group `generate-voice`, `clone-voice` and `call-completed` as alternatives.
+   Break down this step by `product` to compare `tts`, `clone` and `calls`.
+   The browser counts a call when the call screen handles a disconnect.
+   Navigating away mid-call can skip this event.
+   Skip this step to include people who buy before using a product.
+3. Use `checkout-started` for a created Stripe session and `payment-succeeded`
+   for a paid top-up or subscription invoice. Filter out `renewal = true`
+   for acquisition. Use `checkout_type` to separate top-ups and subscriptions.
+   To study upgrades, add `upgrade-prompt-clicked` before checkout and group
+   by `placement`. Opening a free user’s crown tooltip fires `upgrade-prompt-shown`.
+
+The dashboard identifies the anonymous browser with the Supabase user ID
+before loading the credit balance. Sign-out resets the browser identity.
+PostHog replay and click autocapture are disabled. Sentry replay masks inputs
+and text and blocks media. PostHog generation events record lengths and product
+metadata. Keep prompts, generated text and audio URLs out of PostHog.
+The customer usage page reads a 100-character preview from Supabase
+`usage_events`. Voice error diagnostics can include the full input.
+
+The Stripe webhook tracks subscription payments only on
+`invoice.payment_succeeded`. Top-ups use paid Checkout sessions, including
+delayed successes. The payment intent determines the PostHog event UUID.
+Retries keep the original Stripe event time so [PostHog deduplication](https://posthog.com/docs/data/events#event-deduplication)
+works across UTC midnight. Delivery runs after the response and cannot
+change a credit grant.
 
 ### Credit balance sync
 

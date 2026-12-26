@@ -10,8 +10,11 @@ import {
 } from '@/lib/telegram';
 import {
   buildDailyChartRows,
+  buildProductConversions,
   buildSignupConversionRows,
   type ChartsResponse,
+  LONG_AVERAGE_DAYS,
+  SIGNUP_CONVERSION_DAYS,
 } from '../charts';
 import {
   getAudioFilesInRange,
@@ -45,22 +48,30 @@ export async function GET(request: NextRequest) {
 
   const supabase = createAdminClient();
   const today = startOfDay(new Date());
-  const start = subtractDays(today, CHART_DAYS);
+  const historyDays = CHART_DAYS + LONG_AVERAGE_DAYS - 1;
+  const start = subtractDays(today, historyDays);
+  const usageStart = subtractDays(
+    today,
+    LONG_AVERAGE_DAYS + SIGNUP_CONVERSION_DAYS,
+  );
   const internalUserIds = await getInternalUserIds(supabase);
   const [audioFiles, calls, creditTransactions, profiles] = await Promise.all([
-    getAudioFilesInRange(supabase, start, today, internalUserIds),
-    getCallSessionsInRange(supabase, start, today, internalUserIds),
+    getAudioFilesInRange(supabase, usageStart, today, internalUserIds),
+    getCallSessionsInRange(supabase, usageStart, today, internalUserIds),
     getCreditTransactionsInRange(supabase, start, today, internalUserIds),
     getProfilesInRange(supabase, start, today, internalUserIds),
   ]);
 
   const sources = { audioFiles, calls, creditTransactions, profiles };
-  const days = buildDailyChartRows(sources, start, CHART_DAYS);
+  const days = buildDailyChartRows(sources, start, historyDays);
   return NextResponse.json<ChartsResponse>(
     {
       baselineDays: ROLLING_WINDOW_DAYS,
-      days,
-      signupConversions: buildSignupConversionRows(sources, days),
+      days: days.slice(-CHART_DAYS),
+      productConversions: buildProductConversions(sources, today),
+      signupConversions: buildSignupConversionRows(sources, days).slice(
+        LONG_AVERAGE_DAYS - 1,
+      ),
     },
     { headers: { 'Cache-Control': 'no-store' } },
   );

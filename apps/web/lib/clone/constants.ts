@@ -23,20 +23,22 @@ export const VOICE_CLONING_MODELS: readonly string[] = [
   'resemble-ai/chatterbox',
   'voxtral-mini-tts-2603',
   'voxtral-mini-tts-3-0',
+  'voxtral-mini-tts-3-1',
   // Saved Inworld voices; no other path stores this model.
   'inworld-tts-2',
 ];
 
-// Confirmed TTS languages; Mistral does not enumerate its full 35-language set.
+// Clone page languages routed to Voxtral, from the languages Mistral lists.
 // https://docs.mistral.ai/studio/audio/specs-and-limits/languages
-// Greek is also confirmed at https://mistral.ai/news/voxtral-3/
 export const VOXTRAL_SUPPORTED_LOCALE_CODES = new Set([
   'ar',
   'ca',
+  'da',
   'de',
   'el',
   'en',
   'es',
+  'fi',
   'fr',
   'hi',
   'hu',
@@ -49,6 +51,7 @@ export const VOXTRAL_SUPPORTED_LOCALE_CODES = new Set([
   'pt',
   'ro',
   'ru',
+  'sv',
   'tr',
   'uk',
   'vi',

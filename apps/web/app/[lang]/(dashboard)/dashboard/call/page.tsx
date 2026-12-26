@@ -25,6 +25,7 @@ import {
 } from '@/lib/e2e-mocks';
 import type { Locale } from '@/lib/i18n/i18n-config';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
+import { getCallBlock } from '@/lib/supabase/call-block';
 import { getSavedCallVoices } from '@/lib/supabase/call-voices';
 import {
   getCallVoices,
@@ -38,6 +39,14 @@ import { createClient } from '@/lib/supabase/server';
 import { openCallConversation } from './actions';
 
 export const generateMetadata = createDashboardMetadata('/dashboard/call');
+
+/** `/api/call-token` enforces the block, so a failed check leaves Call shown. */
+function readCallBlock(userId: string) {
+  return getCallBlock(userId).catch((error: unknown) => {
+    captureException(error, { extra: { context: 'getCallBlock' } });
+    return null;
+  });
+}
 
 export default async function Call(props: {
   params: Promise<{ lang: Locale }>;
@@ -76,6 +85,7 @@ export default async function Call(props: {
     callVoices,
     savedVoices,
     publicCharacters,
+    callBlock,
   ] = e2e
     ? [
         E2E_CREDIT_TRANSACTIONS,
@@ -83,6 +93,7 @@ export default async function Call(props: {
         E2E_CALL_VOICES,
         e2e.isPaidUser ? E2E_SAVED_CALL_VOICES : [],
         E2E_PUBLIC_CALL_CHARACTERS,
+        e2e.callBlock,
       ]
     : await Promise.all([
         getCreditTransactionAmounts(userId),
@@ -90,6 +101,8 @@ export default async function Call(props: {
         getCallVoices(),
         getSavedCallVoices(userId),
         getPublicCallCharacters(),
+        // The chat view learns about a block from its token request.
+        conversation === undefined ? readCallBlock(userId) : null,
       ]);
   const [userCharacters, publicCharacterPrompts] =
     !e2e && isPaidUser
@@ -167,6 +180,7 @@ export default async function Call(props: {
         <TooltipProvider>
           <RoomWrapper>
             <CallExperience
+              callBlock={callBlock}
               callVoices={callVoices}
               e2eFixtures={Boolean(e2e)}
               isPaidUser={isPaidUser}

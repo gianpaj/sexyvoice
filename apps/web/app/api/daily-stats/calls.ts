@@ -1,25 +1,22 @@
 import { CLONED_VOICE_ID } from '@/lib/call-voices';
+import { INWORLD_WORKSPACE_VOICE_LIMIT } from '@/lib/clone/inworld';
 import type { DailyStatsCallFeedback, DailyStatsCallSession } from './queries';
 import {
   filterByDateRange,
   formatDuration,
   formatMinutes,
   formatTrend,
-  isCompletedUserCall,
   isFreeUserCall,
   subtractDays,
 } from './utils';
 
 const TREND_DAYS = 7;
+// Share of the Inworld voice limit at which the report warns.
+const INWORLD_VOICES_WARN_RATIO = 0.8;
 
 type Call = Pick<
   DailyStatsCallSession,
-  | 'character_id'
-  | 'duration_seconds'
-  | 'free_call'
-  | 'started_at'
-  | 'status'
-  | 'voice_id'
+  'character_id' | 'duration_seconds' | 'free_call' | 'started_at' | 'voice_id'
 >;
 
 interface CallTotals {
@@ -30,14 +27,14 @@ interface CallTotals {
 interface CallsSectionInput {
   /** Estimated AI cost yesterday, and in total over the baseline days. */
   aiCost: { baseline: number; yesterday: number };
-  allTime: { count: number; avgSeconds: number };
   /** UTC days before yesterday that form the baseline; at least 13. */
   baselineDays: number;
   /** Calls started yesterday and in the baseline days before it. */
   calls: Call[];
-  /** Post-call ratings; the line counts yesterday and `baselineDays` ending yesterday. */
+  /** Post-call ratings from the `baselineDays` ending yesterday. */
   feedback: Pick<DailyStatsCallFeedback, 'created_at' | 'rating'>[];
-  inworldVoices: string;
+  /** Voices in the Inworld workspace; null when the count failed. */
+  inworldVoiceCount: number | null;
   newCharactersYesterday: number;
   publicCharacterIds: ReadonlySet<string>;
   today: Date;
@@ -61,32 +58,30 @@ const formatRatings = (ratings: Pick<DailyStatsCallFeedback, 'rating'>[]) => {
 const averageSeconds = ({ count, seconds }: CallTotals) =>
   count > 0 ? Math.round(seconds / count) : 0;
 
-// Average call length under this change reads as flat (`→`).
-const FLAT_AVERAGE_PCT = 10;
+// Average call length carries an arrow from this change.
+const AVERAGE_TREND_PCT = 10;
+
+const withTrend = (value: string, trend: string) =>
+  trend ? `${value} ${trend}` : value;
 
 // Minutes carry an arrow only for a large change: they drive both AI cost and
-// engagement, and counts mostly move with them. Lines that track engagement
-// also compare average call length.
-function formatTotals(
-  current: CallTotals,
-  baseline: CallTotals,
-  { averageTrend = false } = {},
-): string {
-  const minutes = formatMinutes(current.seconds);
-  const trend = formatTrend(current.seconds, baseline.seconds);
-  const parts = [`${current.count}`, trend ? `${minutes} ${trend}` : minutes];
+// engagement, and counts mostly move with them.
+function formatTotals(current: CallTotals, baseline: CallTotals): string {
+  const parts = [
+    `${current.count}`,
+    withTrend(
+      formatMinutes(current.seconds),
+      formatTrend(current.seconds, baseline.seconds),
+    ),
+  ];
   if (current.count > 0) {
     const average = averageSeconds(current);
-    let text = `avg ${formatDuration(average)}`;
-    if (averageTrend) {
-      const averageChange = formatTrend(
-        average,
-        averageSeconds(baseline),
-        FLAT_AVERAGE_PCT,
-      );
-      text += ` ${averageChange || '→'}`;
-    }
-    parts.push(text);
+    // Without baseline calls, the minutes already read as `new`.
+    const trend =
+      baseline.count > 0
+        ? formatTrend(average, averageSeconds(baseline), AVERAGE_TREND_PCT)
+        : '';
+    parts.push(withTrend(`avg ${formatDuration(average)}`, trend));
   }
   return parts.join(' · ');
 }
@@ -98,11 +93,10 @@ function formatTotals(
  */
 export function formatCallsSection({
   aiCost,
-  allTime,
   baselineDays,
   calls,
   feedback,
-  inworldVoices,
+  inworldVoiceCount,
   newCharactersYesterday,
   publicCharacterIds,
   today,
@@ -140,49 +134,50 @@ export function formatCallsSection({
     call.character_id !== null && publicCharacterIds.has(call.character_id);
   // SexyCall records a saved voice as the shared cloned-voice row.
   const isCloned = (call: Call) => call.voice_id === CLONED_VOICE_ID;
-  // Two independent splits: who called, and what they called. The user split
-  // also compares average call length.
-  const segments: [
-    label: string,
-    matches: (call: Call) => boolean,
-    averageTrend: boolean,
-  ][] = [
-    ['Free users', isFreeUserCall, true],
-    ['Paying users', (call) => !isFreeUserCall(call), true],
-    ['Predefined characters', isPublic, false],
-    [
-      'Custom, built-in voice',
-      (call) => !(isPublic(call) || isCloned(call)),
-      false,
-    ],
-    [
-      'Custom, cloned voice',
-      (call) => !isPublic(call) && isCloned(call),
-      false,
-    ],
-  ];
+  const customCalls = yesterdayCalls.filter((call) => !isPublic(call));
 
-  const aiCostParts = [`$${aiCost.yesterday.toFixed(2)}`];
+  const formatUserLine = (label: string, matches: (call: Call) => boolean) => {
+    const current = yesterdayCalls.filter(matches);
+    const baseline = perDay(totals(priorCalls.filter(matches)), baselineDays);
+    const line = `  - ${label}: ${formatTotals(totals(current), baseline)}`;
+    if (current.length === 0) {
+      return line;
+    }
+    const longest = Math.max(...current.map((call) => call.duration_seconds));
+    return `${line} · longest ${formatDuration(longest)}`;
+  };
+
+  const ratingsYesterday = filterByDateRange(feedback, yesterdayStart, today);
+
+  const aiCostParts = [
+    withTrend(
+      `$${aiCost.yesterday.toFixed(2)}`,
+      formatTrend(aiCost.yesterday, aiCost.baseline / baselineDays),
+    ),
+  ];
   if (yesterday.seconds > 0) {
     const perMinute = aiCost.yesterday / (yesterday.seconds / 60);
     aiCostParts.push(`$${perMinute.toFixed(3)}/min`);
   }
-  const aiCostPriorDaily = aiCost.baseline / baselineDays;
-  aiCostParts.push(`${baselineDays}d avg $${aiCostPriorDaily.toFixed(2)}/day`);
 
   return [
     `📞 Calls: ${formatTotals(yesterday, priorDaily)}`,
-    `  - ${baselineDays}d daily avg: ${priorDaily.count.toFixed(1)} · ${formatMinutes(priorDaily.seconds)} · avg ${formatDuration(averageSeconds(priorDaily))}`,
-    `  - ${TREND_DAYS}d vs prior ${TREND_DAYS}d: ${formatTotals(lastWeek, previousWeek, { averageTrend: true })}`,
-    `  - Completed (>10s): ${yesterdayCalls.filter(isCompletedUserCall).length}`,
-    ...segments.map(([label, matches, averageTrend]) => {
-      const current = totals(yesterdayCalls.filter(matches));
-      const baseline = perDay(totals(priorCalls.filter(matches)), baselineDays);
-      return `  - ${label}: ${formatTotals(current, baseline, { averageTrend })}`;
-    }),
-    `  - Feedback: ${formatRatings(filterByDateRange(feedback, yesterdayStart, today))} · ${baselineDays}d: ${formatRatings(filterByDateRange(feedback, subtractDays(today, baselineDays), today))}`,
-    `  - New custom characters: ${newCharactersYesterday}`,
+    `  - ${TREND_DAYS}d vs prior ${TREND_DAYS}d: ${formatTotals(lastWeek, previousWeek)}`,
+    formatUserLine('Free', isFreeUserCall),
+    formatUserLine('Paid', (call) => !isFreeUserCall(call)),
+    `  - Characters: ${yesterdayCalls.length - customCalls.length} predefined · ${customCalls.length} custom (${customCalls.filter(isCloned).length} cloned voice) · ${newCharactersYesterday} created`,
     `  - AI usage (est.): ${aiCostParts.join(' · ')}`,
-    `  - All-time: ${allTime.count.toLocaleString()} calls (avg ${formatDuration(allTime.avgSeconds)}) · Inworld voices: ${inworldVoices}`,
+    ...(ratingsYesterday.length > 0
+      ? [
+          `  - Feedback: ${formatRatings(ratingsYesterday)} · ${baselineDays}d: ${formatRatings(filterByDateRange(feedback, subtractDays(today, baselineDays), today))}`,
+        ]
+      : []),
+    ...(inworldVoiceCount !== null &&
+    inworldVoiceCount >=
+      INWORLD_WORKSPACE_VOICE_LIMIT * INWORLD_VOICES_WARN_RATIO
+      ? [
+          `  - ⚠️ Inworld voices: ${inworldVoiceCount.toLocaleString()} / ${INWORLD_WORKSPACE_VOICE_LIMIT.toLocaleString()}`,
+        ]
+      : []),
   ];
 }

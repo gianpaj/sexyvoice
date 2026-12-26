@@ -254,7 +254,12 @@ describe('email confirmation POST', () => {
     expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(response.cookies.get('sv_auth_callback_ok')?.value).toBeTruthy();
     expect(response.cookies.get(EMAIL_CONFIRMATION_COOKIE)?.maxAge).toBe(0);
-    expect(recordSignupSideEffects).toHaveBeenCalledWith(user, 'email');
+    expect(recordSignupSideEffects).toHaveBeenCalledWith(
+      user,
+      'email',
+      expect.any(Request),
+      expect.any(String),
+    );
     expect(mocks.cookies.get('browser_session')).toBe(
       'confirmed-account-session',
     );

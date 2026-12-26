@@ -484,6 +484,10 @@
       "cheaperBadge": "{percent} más barato"
     },
     "status": {
+      "pending": {
+        "title": "Pago en proceso",
+        "description": "Tus créditos aparecerán cuando se confirme el pago."
+      },
       "success": {
         "title": "¡Pago Exitoso!",
         "description": "Tus créditos han sido añadidos exitosamente a tu cuenta.",
@@ -667,6 +671,7 @@
     "scenePlaceholder": "Elige una escena",
     "sceneNone": "Sin escena",
     "sceneUpgradeRequired": "Mejora tu plan para usar escenas",
+    "customCharacterUpgradeRequired": "Mejora tu plan para llamar a tus propios personajes",
     "sceneTextLabel": "Texto de la escena",
     "startCall": "Llamar",
     "connecting": "Conectando",
@@ -679,6 +684,7 @@
     "microphone": {
       "checkFailed": "Error de comprobación",
       "denied": "Se ha denegado el acceso al micrófono o se ha cerrado el aviso. Permite el acceso en la configuración del sitio junto a la barra de direcciones e inténtalo de nuevo.",
+      "deniedIos": "El acceso al micrófono está bloqueado. Abre la app Ajustes → Apps → tu navegador (Safari, Chrome…), permite el Micrófono y recarga esta página.",
       "dismissed": "Permite el acceso al micrófono cuando te lo pida el navegador e inténtalo de nuevo.",
       "missing": "No se encontró ningún micrófono. Conecta uno o actívalo en los ajustes de sonido de tu dispositivo.",
       "busy": "No se pudo abrir el micrófono. Cierra las demás aplicaciones que lo usan y revisa los ajustes de sonido.",
@@ -1568,6 +1574,7 @@
     "effects": "Efectos de voz",
     "emotions": "Emociones",
     "pace": "Ritmo",
+    "pauses": "Pausas",
     "vocalSounds": "Sonidos vocales"
   },
   "feedback": {
@@ -1634,20 +1641,5 @@
     "retrySend": "Reintentar",
     "sendError": "No se pudo enviar. Tu mensaje sigue aquí.",
     "ended": "La llamada terminó. Puedes iniciar otra."
-  },
-  "telegramStats": {
-    "chartDescription": "Últimos {days} días en UTC, sin usuarios internos.",
-    "freeUsers": "Usuarios gratuitos",
-    "latestMovingAverage": "Media móvil de {days} días {average}",
-    "payingUsers": "Usuarios de pago",
-    "seriesAverage": "{label} · media {average}",
-    "yesterdayValue": "Ayer {value}",
-    "signupConversion": {
-      "title": "Conversión de registros a {days} días",
-      "description": "Porcentaje de registros que realizan su primer pago en {days} días. Solo se muestran días con el plazo completo.",
-      "dailyRate": "Tasa diaria",
-      "movingAverage": "Media móvil de {days} días",
-      "latestAverage": "Última media {rate}"
-    }
   }
 }

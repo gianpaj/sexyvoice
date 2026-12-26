@@ -40,7 +40,7 @@ Confirmation links require an email address and explicit account-switch consent.
 | Generate   | `/en/dashboard/generate`      | `generate-dashboard.spec.ts` | `pages/generate.page.ts` | `mocks/google-ai.mock.ts` and inline feedback mocks  | 20 _(1 skipped)_ |
 | Call       | `/en/dashboard/call`          | `call-dashboard.spec.ts`     | `pages/call.page.ts`     | server fixtures and inline `page.route()` mocks      |               14 |
 | Clone      | `/en/dashboard/clone`         | `clone-dashboard.spec.ts`    | `pages/clone.page.ts`    | inline clone generation and feedback mocks           |               16 |
-| Credits    | `/en/dashboard/credits`       | `credits-dashboard.spec.ts`  | `pages/credits.page.ts`  | no route mock; safe env-driven checkout failure path |               16 |
+| Credits    | `/en/dashboard/credits`       | `credits-dashboard.spec.ts`  | `pages/credits.page.ts`  | no route mock; safe env-driven checkout failure path |               17 |
 | History    | `/en/dashboard/history`       | `history-dashboard.spec.ts`  | `pages/history.page.ts`  | none currently required                              |               12 |
 | Usage      | `/en/dashboard/usage`         | `usage-dashboard.spec.ts`    | `pages/usage.page.ts`    | `mocks/usage.mock.ts`                                |               14 |
 | Profile    | `/en/dashboard/profile`       | `profile-dashboard.spec.ts`  | `pages/profile.page.ts`  | one narrow auth-route passthrough in mismatch test   |               13 |
@@ -171,7 +171,12 @@ Reason:
 - the call panel opens from a card, with an enabled Start call, language
   options and scene options gated by plan
 - free and paid users see microphone permission guidance and a retry button
-  when capture is denied, with no request for a call token
+  when capture is denied after the call token arrives, and the call never
+  connects to LiveKit
+- an iPhone sees iOS Settings steps instead of the address bar steps when
+  capture is denied
+- a free user past the free call minutes sees why in the panel, with Add
+  credits in place of Start call
 - notice text and FAQ are visible
 - paid users see the Create card; the creator reports missing fields, fills
   an example personality and selects a saved voice
@@ -207,10 +212,11 @@ instructions and independent original/copy edits. No character writes reach
 Supabase, and the clone dialog test stops before `/api/clone-voice`.
 The API tests separately exercise the real route and its UUID validation.
 
-Playwright sets `e2e-call-user=free|paid` before navigation in each test's
-isolated browser context. `lib/e2e-call-user.ts` reads this cookie only in
-E2E mode and supplies entitlement to the dashboard layout, call layout, and
-call page. Missing or invalid values default to free. Outside E2E mode,
+Playwright sets `e2e-call-user=free|paid|free-limit` before navigation in
+each test's isolated browser context. `lib/e2e-call-user.ts` reads this
+cookie only in E2E mode and supplies entitlement to the dashboard layout, call
+layout, and call page; `free-limit` is a free user past the free call minutes.
+Missing or invalid values default to free. Outside E2E mode,
 including production, entitlement comes from the database.
 
 Both scenarios have desktop and mobile screenshots. Free snapshot names stay
@@ -221,7 +227,8 @@ for free users and enabled for paid users. "No scene" stays enabled for both.
 Capture precedes interaction so hover and keyboard-focus styles do not alter
 the at-rest screenshots.
 
-Microphone denial screenshots use `call-microphone-denied-{user}-{project}`.
+Microphone denial screenshots use `call-microphone-denied-{user}-{project}`
+and `call-microphone-denied-ios-{project}`.
 
 Character and voice fixtures are a one-time snapshot of the linked database's
 public query results, including localized descriptions and voice assignments.
@@ -374,7 +381,8 @@ server yourself.
 
 #### Top-up Status Alerts
 
-- success alert via query param
+- pending alert for unpaid Checkout sessions
+- success alert for paid Checkout sessions
 - success alert with credits amount
 - canceled alert via query param
 - error alert via query param

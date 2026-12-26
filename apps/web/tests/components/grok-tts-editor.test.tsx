@@ -1184,13 +1184,13 @@ describe('Voxtral TTSEditor', () => {
       clipboardData: {
         getData: (type: string) =>
           type === 'text/html'
-            ? '<p><span data-grok-instant-tag="" tag="[pause]">[pause]</span> Hello</p>'
-            : '[pause] Hello',
+            ? '<p><span data-grok-instant-tag="" tag="[long-pause]">[long-pause]</span> Hello</p>'
+            : '[long-pause] Hello',
         types: ['text/plain', 'text/html'],
       },
     });
     await waitFor(() =>
-      expect(onChange).toHaveBeenLastCalledWith('[pause] Hello'),
+      expect(onChange).toHaveBeenLastCalledWith('[long-pause] Hello'),
     );
     expect(
       editor.querySelector('[data-grok-instant-tag]'),
@@ -1208,6 +1208,7 @@ describe('Voxtral TTSEditor', () => {
     for (const name of [
       messages.ttsEditor.emotions,
       messages.ttsEditor.pace,
+      messages.ttsEditor.pauses,
       messages.ttsEditor.vocalSounds,
     ]) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
@@ -1222,7 +1223,10 @@ describe('Voxtral TTSEditor', () => {
       screen.getByRole('button', { name: '[throat clearing]' }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: '[pause]' }),
+      screen.getByRole('button', { name: '[pause=long]' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '[long-pause]' }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('heading', {
@@ -1304,7 +1308,7 @@ describe('Voxtral TTSEditor', () => {
     const text = '[emotion=sarcastic] Hi [pause]';
     const { rerenderWith } = renderEditor({ provider: 'voxtral', value: text });
     let editor = await findEditor();
-    expect(editor.querySelectorAll('[data-grok-instant-tag]')).toHaveLength(1);
+    expect(editor.querySelectorAll('[data-grok-instant-tag]')).toHaveLength(2);
     rerenderWith({ provider: 'grok', value: text });
     editor = await findEditor();
     expect(editor).toHaveTextContent(text);

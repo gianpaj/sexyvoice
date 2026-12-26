@@ -14,6 +14,7 @@ it('counts Voxtral, Chatterbox and saved Inworld voices as clones in Wrapped tot
   const audio = [
     'voxtral-mini-tts-2603',
     'voxtral-mini-tts-3-0',
+    'voxtral-mini-tts-3-1',
     'resemble-ai/chatterbox',
     'resemble-ai/chatterbox-multilingual',
     'inworld-tts-2',
@@ -42,7 +43,7 @@ it('counts Voxtral, Chatterbox and saved Inworld voices as clones in Wrapped tot
   const response = await GET();
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({
-    totalAudioFiles: 6,
-    totalClonedAudioFiles: 5,
+    totalAudioFiles: 7,
+    totalClonedAudioFiles: 6,
   });
 });

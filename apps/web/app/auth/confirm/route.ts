@@ -214,7 +214,7 @@ export async function POST(request: Request) {
       const { recordSignupSideEffects } = await import(
         '@/lib/auth/signup-side-effects'
       );
-      await recordSignupSideEffects(user, 'email');
+      await recordSignupSideEffects(user, 'email', request, pending.locale);
     } catch (error) {
       captureException(error, {
         tags: {

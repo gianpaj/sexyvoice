@@ -484,6 +484,10 @@
       "cheaperBadge": "{percent} moins cher"
     },
     "status": {
+      "pending": {
+        "title": "Paiement en cours",
+        "description": "Vos crédits apparaîtront dès que le paiement sera confirmé."
+      },
       "success": {
         "title": "Paiement réussi !",
         "description": "Vos crédits ont été ajoutés à votre compte avec succès.",
@@ -667,6 +671,7 @@
     "scenePlaceholder": "Choisir une scène",
     "sceneNone": "Aucune scène",
     "sceneUpgradeRequired": "Passez à une offre supérieure pour utiliser les scènes",
+    "customCharacterUpgradeRequired": "Passez à une offre supérieure pour appeler vos propres personnages",
     "sceneTextLabel": "Texte de la scène",
     "startCall": "Démarrer un appel",
     "connecting": "Connexion en cours",
@@ -679,6 +684,7 @@
     "microphone": {
       "checkFailed": "Échec de la vérification",
       "denied": "L’accès au micro a été refusé ou la demande a été fermée. Autorisez l’accès dans les paramètres du site, près de la barre d’adresse, puis réessayez.",
+      "deniedIos": "L’accès au micro est bloqué. Ouvrez l’app Réglages → Apps → votre navigateur (Safari, Chrome…), autorisez le Micro, puis rechargez la page.",
       "dismissed": "Autorisez l’accès au micro quand le navigateur le demande, puis réessayez.",
       "missing": "Aucun micro détecté. Branchez un micro ou activez-le dans les paramètres de son de votre appareil.",
       "busy": "Impossible d’accéder au micro. Fermez les autres applications qui l’utilisent et vérifiez les paramètres de son.",
@@ -1568,6 +1574,7 @@
     "effects": "Effets vocaux",
     "emotions": "Émotions",
     "pace": "Rythme",
+    "pauses": "Pauses",
     "vocalSounds": "Sons vocaux"
   },
   "feedback": {
@@ -1634,20 +1641,5 @@
     "retrySend": "Réessayer",
     "sendError": "Échec de l’envoi. Votre message est toujours ici.",
     "ended": "L’appel est terminé. Vous pouvez en démarrer un autre."
-  },
-  "telegramStats": {
-    "chartDescription": "Les {days} derniers jours en UTC, hors utilisateurs internes.",
-    "freeUsers": "Utilisateurs gratuits",
-    "latestMovingAverage": "Moy. mobile sur {days} jours {average}",
-    "payingUsers": "Utilisateurs payants",
-    "seriesAverage": "{label} · moy. {average}",
-    "yesterdayValue": "Hier {value}",
-    "signupConversion": {
-      "title": "Conversion des inscriptions à {days} jours",
-      "description": "Part des inscriptions suivies d’un premier paiement sous {days} jours. Seuls les jours dont la période est complète sont affichés.",
-      "dailyRate": "Taux quotidien",
-      "movingAverage": "Moyenne mobile sur {days} jours",
-      "latestAverage": "Dernière moyenne {rate}"
-    }
   }
 }
