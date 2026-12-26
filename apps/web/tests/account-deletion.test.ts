@@ -348,14 +348,14 @@ describe('account deletion', () => {
       error: null,
     } as never);
 
-    await handleDeleteAccountAction({ lang: 'en' });
+    const result = await handleDeleteAccountAction({ lang: 'en' });
 
     expect(hasOngoingSubscription).toHaveBeenCalledWith(null);
     expect(expireOpenCheckoutSessions).not.toHaveBeenCalled();
     expect(commitAccountDeletion).toHaveBeenCalled();
     expect(sessionSupabase.auth.updateUser).toHaveBeenCalled();
     expect(sessionSupabase.auth.signOut).toHaveBeenCalled();
-    expect(encodedRedirect).toHaveBeenCalledWith('success', '/en/', '');
+    expect(result).toEqual({ deleted: true, locale: 'en' });
   });
 
   it('holds the reservation through cleanup and releases it after failure', async () => {
@@ -457,7 +457,7 @@ describe('account deletion', () => {
       ],
     });
 
-    await handleDeleteAccountAction({ lang: 'en' });
+    const result = await handleDeleteAccountAction({ lang: 'en' });
 
     expect(deleteFileFromR2).toHaveBeenCalledExactlyOnceWith('audio/one.mp3');
     expect(captureException).toHaveBeenCalledWith(
@@ -472,7 +472,7 @@ describe('account deletion', () => {
       ['audio/one.mp3'],
       expect.any(Object),
     );
-    expect(encodedRedirect).toHaveBeenCalledWith('success', '/en/', '');
+    expect(result).toEqual({ deleted: true, locale: 'en' });
   });
 
   it('erases all memory scopes for only the authenticated user', async () => {

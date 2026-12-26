@@ -1,3 +1,6 @@
+import { setCookie } from './cookies';
+import { ATTRIBUTION_COOKIE } from './signup-attribution';
+
 let postHogInitPromise: ReturnType<typeof loadPostHog> | null = null;
 
 function loadPostHog() {
@@ -69,6 +72,13 @@ function loadPostHog() {
 export function initPostHog() {
   postHogInitPromise ??= loadPostHog();
   return postHogInitPromise;
+}
+
+export async function resetAnalytics() {
+  await Promise.allSettled([
+    setCookie(ATTRIBUTION_COOKIE, '', { expires: new Date(0) }),
+    initPostHog().then((client) => client?.reset(true)),
+  ]);
 }
 
 export function trackCallCompleted() {
