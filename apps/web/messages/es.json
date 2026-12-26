@@ -1636,28 +1636,5 @@
     "retrySend": "Reintentar",
     "sendError": "No se pudo enviar. Tu mensaje sigue aquí.",
     "ended": "La llamada terminó. Puedes iniciar otra."
-  },
-  "telegramStats": {
-    "chartDescription": "Últimos {days} días en UTC, sin usuarios internos.",
-    "freeUsers": "Usuarios gratuitos",
-    "latestMovingAverage": "Media móvil de {days} días {average}",
-    "payingUsers": "Usuarios de pago",
-    "seriesAverage": "{label} · media {average}",
-    "yesterdayValue": "Ayer {value}",
-    "signupConversion": {
-      "title": "Conversión de registros a {days} días",
-      "description": "Porcentaje de registros que realizan su primer pago en {days} días. Solo se muestran días con el plazo completo.",
-      "dailyRate": "Tasa diaria",
-      "movingAverage": "Media móvil de {days} días",
-      "breakdown": "Uso antes del pago · {days} días de registros",
-      "product": "Producto",
-      "signups": "Registros",
-      "payers": "Primeros pagos",
-      "tts": "Solo TTS",
-      "clone": "Solo clonación",
-      "calls": "Solo llamadas",
-      "multiple": "Varios productos",
-      "none": "Sin uso"
-    }
   }
 }
