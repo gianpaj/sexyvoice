@@ -4,6 +4,20 @@ import { Redis } from '@upstash/redis';
 const redis = Redis.fromEnv();
 const EVICT_BATCH_SIZE = 100;
 
+export async function getCachedAudioUrl(storageKey: string) {
+  // Plain URL strings predate expiration and can point to deleted R2 objects.
+  const entry = await redis.get<string | { url: string }>(storageKey);
+  return typeof entry === 'string' ? null : (entry?.url ?? null);
+}
+
+export async function cacheAudioUrl(storageKey: string, url: string) {
+  // Leave one day before the matching R2 lifecycle rule deletes the object.
+  const free =
+    storageKey.startsWith('generated-audio-free/') ||
+    storageKey.startsWith('cloned-audio-free/');
+  await redis.set(storageKey, { url }, { ex: (free ? 29 : 89) * 86_400 });
+}
+
 /**
  * Evicts dashboard TTS and clone URL cache entries. Each key is the
  * main-bucket R2 key stored in `audio_files.storage_key`.

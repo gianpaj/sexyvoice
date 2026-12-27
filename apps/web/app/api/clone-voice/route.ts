@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { captureException, logger, setUser } from '@sentry/nextjs';
-import { Redis } from '@upstash/redis';
 import { after, NextResponse } from 'next/server';
 import Replicate, { type Prediction } from 'replicate';
 import { z } from 'zod';
@@ -59,6 +58,7 @@ import {
   isTransientProviderFailure,
   type ProviderId,
 } from '@/lib/provider-errors';
+import { cacheAudioUrl, getCachedAudioUrl } from '@/lib/redis/audio-url-cache';
 import { uploadFileToR2 } from '@/lib/storage/upload';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import {
@@ -232,8 +232,6 @@ function rethrowInworldError(error: unknown): never {
 // ============================================================================
 // Utilities
 // ============================================================================
-
-const redis = Redis.fromEnv();
 
 const sanitizeFilename = (filename: string): string => {
   return filename
@@ -1101,7 +1099,7 @@ async function uploadGeneratedAudio(
   }
 
   const url = await uploadFileToR2(filename, buffer, mimeType);
-  await redis.set(filename, url);
+  await cacheAudioUrl(filename, url);
 
   return url;
 }
@@ -1401,7 +1399,7 @@ export async function POST(request: Request) {
       const extension = 'mp3';
       const mimeType = INWORLD_AUDIO_MIME_TYPE;
       const filename = `cloned-audio/${locale}-${provider}-${voiceModel}-${await generateHash(`${voice.voice_id}-${text}`)}.${extension}`;
-      const cachedOutputUrl = await redis.get<string>(filename);
+      const cachedOutputUrl = await getCachedAudioUrl(filename);
       if (cachedOutputUrl) {
         return await cachedCloneResponse({
           currentAmount,
@@ -1549,7 +1547,7 @@ export async function POST(request: Request) {
       text,
     });
 
-    const cachedOutputUrl = await redis.get<string>(filename);
+    const cachedOutputUrl = await getCachedAudioUrl(filename);
     if (cachedOutputUrl) {
       return await cachedCloneResponse({
         currentAmount,
@@ -1653,7 +1651,7 @@ export async function POST(request: Request) {
         referenceAudioEnhancementDollarAmount = 0;
         referenceAudioEnhancementDurationSeconds = null;
 
-        const fallbackCachedOutputUrl = await redis.get<string>(filename);
+        const fallbackCachedOutputUrl = await getCachedAudioUrl(filename);
         if (fallbackCachedOutputUrl) {
           await refundReservedCloneCredits({
             amount: reservedCredits,
