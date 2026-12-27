@@ -102,3 +102,65 @@ it('ignores a split storage key that resolves after the style changes', async ()
     window.localStorage.removeItem('current-split-key');
   }
 });
+
+it('restores only unexpired split audio without renewing its lifetime', async () => {
+  Object.assign(globalThis.crypto, { randomUUID });
+  const utils = await import(
+    '@/components/audio-generator/split-segments-utils'
+  );
+  const storageKey = 'retention-split-key';
+  const buildStorageKey = vi
+    .spyOn(utils, 'buildSplitStorageKey')
+    .mockResolvedValue(storageKey);
+  const splitSegmentTexts = ['Old', 'Expired', 'Fresh'];
+  const options = {
+    selectedVoiceName: 'achernar',
+    shouldUseSplitMode: true,
+    splitSegmentTexts,
+    text: splitSegmentTexts.join(' '),
+  };
+  const now = Date.now();
+  const segments = splitSegmentTexts.map((text, index) => ({
+    audioUrl: `https://example.test/${text}`,
+    expiresAt: [undefined, now - 1, now + 60_000][index],
+    status: 'success',
+    text,
+  }));
+  const generatedByText = Object.fromEntries(
+    segments.map(({ text, audioUrl, expiresAt }) => [
+      utils.buildSplitGeneratedByTextKey(text),
+      expiresAt ? { url: audioUrl, expiresAt } : audioUrl,
+    ]),
+  );
+  window.localStorage.setItem(
+    storageKey,
+    JSON.stringify({ segments, generatedByText }),
+  );
+  try {
+    const { result } = renderHook(() => useSplitSegments(options));
+    await waitFor(() =>
+      expect(result.current.splitSegments.map((s) => s.status)).toEqual([
+        'idle',
+        'idle',
+        'success',
+      ]),
+    );
+    expect(result.current.splitSegments[2].expiresAt).toBe(now + 60_000);
+    act(() =>
+      result.current.markSegmentSuccess(0, 'Old', {
+        url: 'https://example.test/new',
+      }),
+    );
+    const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? '{}');
+    expect(saved.segments[0].expiresAt).toBeGreaterThanOrEqual(
+      now + 86_400_000,
+    );
+    expect(
+      saved.generatedByText[utils.buildSplitGeneratedByTextKey('Expired')],
+    ).toBeUndefined();
+    expect(saved.segments[2].expiresAt).toBe(now + 60_000);
+  } finally {
+    buildStorageKey.mockRestore();
+    window.localStorage.removeItem(storageKey);
+  }
+});

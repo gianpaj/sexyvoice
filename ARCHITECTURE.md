@@ -216,6 +216,10 @@ uses the upload prefix to hide expired files from History even after an
 upgrade. API speech uses a separate bucket. History hides API rows after
 30 days only for accounts that have never paid.
 
+The browser restores split audio for up to 24 hours after each generation
+response. Even a Redis hit near expiry has one day left before R2 deletion.
+Restoring a segment keeps its original deadline.
+
 `lib/tts/models.ts` excludes the retired `gpro` and `gpro31` catalogs from
 voice lists, lookups, generation, and estimates. Requests for retired model
 aliases fail validation; retired UUIDs return voice-not-found before cache

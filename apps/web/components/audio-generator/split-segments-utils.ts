@@ -12,22 +12,25 @@ export type SplitSegmentStatus = 'idle' | 'generating' | 'success' | 'failed';
 
 export interface SplitGeneratedAudio {
   audioFileId?: string;
+  expiresAt: number;
   url: string;
 }
 
 export interface SplitSegmentItem {
   audioFileId?: string;
   audioUrl: string;
+  expiresAt?: number;
   id: string;
   status: SplitSegmentStatus;
   text: string;
 }
 
 export interface PersistedSplitSegments {
-  generatedByText?: Record<string, string | SplitGeneratedAudio>;
+  generatedByText?: Record<string, SplitGeneratedAudio>;
   segments: Array<{
     audioFileId?: string;
     audioUrl?: string;
+    expiresAt?: number;
     status: SplitSegmentStatus;
     text: string;
   }>;

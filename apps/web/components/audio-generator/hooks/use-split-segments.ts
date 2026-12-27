@@ -16,6 +16,9 @@ import {
   type SplitSegmentItem,
 } from '../split-segments-utils';
 
+// A Redis hit can be just one day away from R2 deletion.
+const SEGMENT_CACHE_MS = 24 * 60 * 60 * 1000;
+
 // Returns a stable UUID for each unique segment text, generating one on first
 // encounter and reusing it on subsequent renders. This prevents React from
 // unmounting/remounting segment components when surrounding text changes but
@@ -134,11 +137,11 @@ export function useSplitSegments({
       }
 
       const parsed = JSON.parse(raw) as PersistedSplitSegments;
+      const now = Date.now();
       const generatedByText = Object.fromEntries(
-        Object.entries(parsed.generatedByText ?? {}).map(([key, audio]) => [
-          key,
-          typeof audio === 'string' ? { url: audio } : audio,
-        ]),
+        Object.entries(parsed.generatedByText ?? {}).filter(
+          ([, audio]) => audio?.expiresAt > now,
+        ),
       );
       if (!parsed.segments || parsed.segments.length !== baseSegments.length) {
         setSplitSegments(baseSegments);
@@ -155,12 +158,14 @@ export function useSplitSegments({
         if (
           persistedSegment?.text === segment.text &&
           persistedSegment.status === 'success' &&
-          persistedSegment.audioUrl
+          persistedSegment.audioUrl &&
+          (persistedSegment.expiresAt ?? 0) > now
         ) {
           return {
             ...segment,
             audioFileId: persistedSegment.audioFileId,
             audioUrl: persistedSegment.audioUrl,
+            expiresAt: persistedSegment.expiresAt,
             status: 'success' as const,
           };
         }
@@ -171,6 +176,7 @@ export function useSplitSegments({
             ...segment,
             audioFileId: cached.audioFileId,
             audioUrl: cached.url,
+            expiresAt: cached.expiresAt,
             status: 'success' as const,
           };
         }
@@ -199,6 +205,7 @@ export function useSplitSegments({
       segments: splitSegments.map((segment) => ({
         audioFileId: segment.audioFileId,
         audioUrl: segment.audioUrl || undefined,
+        expiresAt: segment.expiresAt,
         status: segment.status,
         text: segment.text,
       })),
@@ -236,12 +243,19 @@ export function useSplitSegments({
   const markSegmentSuccess = (
     index: number,
     textValue: string,
-    { audioFileId, url }: SplitGeneratedAudio,
+    { audioFileId, url }: Omit<SplitGeneratedAudio, 'expiresAt'>,
   ) => {
+    const expiresAt = Date.now() + SEGMENT_CACHE_MS;
     setSplitSegments((current) =>
       current.map((item, currentIndex) =>
         currentIndex === index
-          ? { ...item, audioFileId, audioUrl: url, status: 'success' }
+          ? {
+              ...item,
+              audioFileId,
+              audioUrl: url,
+              expiresAt,
+              status: 'success',
+            }
           : item,
       ),
     );
@@ -249,6 +263,7 @@ export function useSplitSegments({
       ...current,
       [buildSplitGeneratedByTextKey(textValue, generationContext)]: {
         audioFileId,
+        expiresAt,
         url,
       },
     }));
@@ -273,6 +288,7 @@ export function useSplitSegments({
   };
 
   const updateSegmentText = (index: number, nextText: string) => {
+    const now = Date.now();
     setSplitSegments((current) =>
       current.map((item, currentIndex) => {
         if (currentIndex !== index) {
@@ -283,11 +299,12 @@ export function useSplitSegments({
           splitGeneratedByText[
             buildSplitGeneratedByTextKey(nextText, generationContext)
           ];
-        if (cached?.url) {
+        if (cached?.url && cached.expiresAt > now) {
           return {
             ...item,
             audioFileId: cached.audioFileId,
             audioUrl: cached.url,
+            expiresAt: cached.expiresAt,
             status: 'success',
             text: nextText,
           };
