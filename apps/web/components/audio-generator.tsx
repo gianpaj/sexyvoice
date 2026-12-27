@@ -227,9 +227,22 @@ export function AudioGenerator({
     () =>
       JSON.stringify({
         language: isGrokVoice ? selectedGrokLanguage : '',
+        seed: isGeminiVoice ? (settings.seed ?? undefined) : undefined,
+        speed: isGrokVoice ? (settings.speed ?? undefined) : undefined,
+        temperature: isGeminiVoice
+          ? (settings.temperature ?? undefined)
+          : undefined,
         styleVariant: isGeminiVoice ? selectedStyle : '',
       }),
-    [isGeminiVoice, isGrokVoice, selectedGrokLanguage, selectedStyle],
+    [
+      isGeminiVoice,
+      isGrokVoice,
+      selectedGrokLanguage,
+      selectedStyle,
+      settings.seed,
+      settings.speed,
+      settings.temperature,
+    ],
   );
   const previewSplitSegmentTexts = useMemo(
     () => splitSegmentTexts.slice(0, SPLIT_SEGMENT_MAX_COUNT),
@@ -424,12 +437,15 @@ export function AudioGenerator({
         const result = await requestGenerateVoice(
           currentSegmentTexts[index],
           abortController.current.signal,
-          undefined,
+          existing.retrySeed,
           true,
         );
         if (!isCurrentSplitInput()) return;
 
-        markSegmentSuccess(index, currentSegmentTexts[index], result);
+        markSegmentSuccess(index, currentSegmentTexts[index], {
+          ...result,
+          retrySeed: existing.retrySeed,
+        });
         if (isLastPendingSegment && showProgress) {
           showGenerationProgressToast(
             pendingProgressIndex,
@@ -547,7 +563,10 @@ export function AudioGenerator({
         );
         if (!isCurrentSplitInput()) return;
 
-        markSegmentSuccess(segmentIndex, segment.text, result);
+        markSegmentSuccess(segmentIndex, segment.text, {
+          ...result,
+          retrySeed: seed,
+        });
         showGenerationProgressToast(
           segmentIndex + 1,
           splitSegments.length,

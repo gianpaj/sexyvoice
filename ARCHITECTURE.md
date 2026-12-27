@@ -218,7 +218,9 @@ upgrade. API speech uses a separate bucket. History hides API rows after
 
 The browser restores split audio for up to 24 hours after each generation
 response. Even a Redis hit near expiry has one day left before R2 deletion.
-Restoring a segment keeps its original deadline.
+Restoring a segment keeps its original deadline. After the URL expires,
+Generate reuses the successful retry seed for the same text and settings
+so Redis can return the same audio without a second charge.
 
 `lib/tts/models.ts` excludes the retired `gpro` and `gpro31` catalogs from
 voice lists, lookups, generation, and estimates. Requests for retired model

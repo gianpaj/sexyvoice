@@ -166,8 +166,17 @@ export function useSplitSegments({
             audioFileId: persistedSegment.audioFileId,
             audioUrl: persistedSegment.audioUrl,
             expiresAt: persistedSegment.expiresAt,
+            retrySeed: persistedSegment.retrySeed,
             status: 'success' as const,
           };
+        }
+
+        // The URL expires before the retry's Redis entry. Keep its cache key.
+        if (
+          persistedSegment?.text === segment.text &&
+          persistedSegment.retrySeed !== undefined
+        ) {
+          return { ...segment, retrySeed: persistedSegment.retrySeed };
         }
 
         const cached = generatedByText[generatedByTextKey];
@@ -177,6 +186,7 @@ export function useSplitSegments({
             audioFileId: cached.audioFileId,
             audioUrl: cached.url,
             expiresAt: cached.expiresAt,
+            retrySeed: cached.retrySeed,
             status: 'success' as const,
           };
         }
@@ -206,6 +216,7 @@ export function useSplitSegments({
         audioFileId: segment.audioFileId,
         audioUrl: segment.audioUrl || undefined,
         expiresAt: segment.expiresAt,
+        retrySeed: segment.retrySeed,
         status: segment.status,
         text: segment.text,
       })),
@@ -243,7 +254,7 @@ export function useSplitSegments({
   const markSegmentSuccess = (
     index: number,
     textValue: string,
-    { audioFileId, url }: Omit<SplitGeneratedAudio, 'expiresAt'>,
+    { audioFileId, retrySeed, url }: Omit<SplitGeneratedAudio, 'expiresAt'>,
   ) => {
     const expiresAt = Date.now() + SEGMENT_CACHE_MS;
     setSplitSegments((current) =>
@@ -254,6 +265,7 @@ export function useSplitSegments({
               audioFileId,
               audioUrl: url,
               expiresAt,
+              retrySeed,
               status: 'success',
             }
           : item,
@@ -264,6 +276,7 @@ export function useSplitSegments({
       [buildSplitGeneratedByTextKey(textValue, generationContext)]: {
         audioFileId,
         expiresAt,
+        retrySeed,
         url,
       },
     }));
@@ -305,6 +318,7 @@ export function useSplitSegments({
             audioFileId: cached.audioFileId,
             audioUrl: cached.url,
             expiresAt: cached.expiresAt,
+            retrySeed: cached.retrySeed,
             status: 'success',
             text: nextText,
           };
@@ -314,6 +328,7 @@ export function useSplitSegments({
           ...item,
           audioFileId: undefined,
           audioUrl: '',
+          retrySeed: undefined,
           status: 'idle',
           text: nextText,
         };
