@@ -1078,8 +1078,8 @@ not reach Crisp, check the claims and paid-status lookups before
 
 ## Caching and Rate Limiting
 
-Dashboard TTS and voice cloning use persistent Redis entries with no explicit
-TTL. Cache hits return the existing URL and consume zero credits.
+For dashboard TTS and voice cloning, see [audio cache expiry](#dashboard-speech-generation).
+Cache hits return the existing URL and consume zero credits.
 
 - TTS keys use a SHA-256 digest of the rendered text, voice, effective model,
   seed, temperature, and speed. The stored digest is truncated to eight hex
