@@ -11,14 +11,20 @@ select cron.schedule(
     update public.audio_files
     set status = 'deleted', deleted_at = now()
     where status = 'active'
-      -- API speech shares the generated prefixes in a separate bucket.
-      and usage ->> 'sourceType' is distinct from 'api_tts'
-      and (
-        (storage_key like any (array['generated-audio-free/%', 'cloned-audio-free/%'])
-          and created_at <= now() - interval '30 days')
-        or
-        (storage_key like any (array['generated-audio/%', 'cloned-audio/%'])
-          and created_at <= now() - interval '90 days')
-      );
+      and created_at <= now() - interval '30 days'
+      and case
+        -- API speech shares the prefixes but keeps its account-based History policy.
+        when usage ->> 'sourceType' = 'api_tts' then
+          created_at < now() - interval '30 days'
+          and exists (select 1 from public.profiles p where p.id = audio_files.user_id)
+          and not exists (
+            select 1 from public.credit_transactions ct
+            where ct.user_id = audio_files.user_id and ct.type in ('purchase', 'topup')
+          )
+        when storage_key like any (array['generated-audio-free/%', 'cloned-audio-free/%']) then true
+        when storage_key like any (array['generated-audio/%', 'cloned-audio/%']) then
+          created_at <= now() - interval '90 days'
+        else false
+      end;
   $cron$
 );

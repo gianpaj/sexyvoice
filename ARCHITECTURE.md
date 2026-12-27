@@ -213,7 +213,8 @@ files and 89 days for paid files. Cache reads ignore plain URL strings
 because those entries lack an expiry. R2 deletes the files after 30 and
 90 days respectively. The daily `soft-delete-expired-dashboard-audio` job
 uses the upload prefix to hide expired files from History even after an
-upgrade. It skips API speech, which uses a separate bucket.
+upgrade. API speech uses a separate bucket. History hides API rows after
+30 days only for accounts that have never paid.
 
 `lib/tts/models.ts` excludes the retired `gpro` and `gpro31` catalogs from
 voice lists, lookups, generation, and estimates. Requests for retired model

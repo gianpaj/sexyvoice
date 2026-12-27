@@ -1,6 +1,6 @@
 begin;
 set local search_path = public, extensions;
-select plan(2);
+select plan(3);
 
 insert into auth.users (id, aud, role, email) values
   ('14141414-1414-4414-8414-141414141414', 'authenticated', 'authenticated', 'retention-owner@example.test');
@@ -30,6 +30,16 @@ from (values
   ('other/i', interval '95 days', null)
 ) as files(key, age, metadata);
 
+insert into auth.users (id, aud, role, email) values
+  ('24242424-2424-4424-8424-242424242424', 'authenticated', 'authenticated', 'free-api@example.test');
+insert into public.profiles (id, username) values
+  ('24242424-2424-4424-8424-242424242424', 'free-api') on conflict (id) do nothing;
+insert into public.audio_files
+  (user_id, voice_id, storage_key, created_at, usage, url, duration, text_content, model)
+select '24242424-2424-4424-8424-242424242424', voice_id, storage_key || '-free-user',
+  now() - interval '31 days', usage, url || '-free-user', duration, text_content, model
+from public.audio_files where storage_key = 'generated-audio-free/h';
+
 select is_empty(
   $$select 1 from cron.job where jobname = 'soft-delete-old-free-user-audio-files'$$,
   'the account-based soft delete job is retired'
@@ -47,6 +57,11 @@ select results_eq(
       and status = 'deleted' and deleted_at is not null order by storage_key$$,
   $$values ('cloned-audio-free/b'), ('cloned-audio/d'), ('generated-audio-free/a'), ('generated-audio/c')$$,
   'only expired dashboard uploads are hidden, including free files after an upgrade'
+);
+select is(
+  (select status from public.audio_files where storage_key = 'generated-audio-free/h-free-user'),
+  'deleted',
+  'API speech stays hidden after 30 days for accounts that never paid'
 );
 select * from finish();
 rollback;
