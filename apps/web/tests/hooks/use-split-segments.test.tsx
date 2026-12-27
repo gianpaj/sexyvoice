@@ -96,6 +96,11 @@ it('ignores a split storage key that resolves after the style changes', async ()
       currentKey.resolve('current-split-key');
     });
     expect(result.current.splitSegments).toHaveLength(2);
+    act(() =>
+      result.current.markSegmentSuccess(0, splitSegmentTexts[0], {
+        url: 'https://example.test/first.wav',
+      }),
+    );
     expect(window.localStorage.getItem('current-split-key')).not.toBeNull();
   } finally {
     buildStorageKey.mockRestore();
@@ -162,5 +167,56 @@ it('restores only unexpired split audio without renewing its lifetime', async ()
   } finally {
     buildStorageKey.mockRestore();
     window.localStorage.removeItem(storageKey);
+  }
+});
+
+it('keeps retry seeds across settings changes and clears them for new text', async () => {
+  Object.assign(globalThis.crypto, { randomUUID });
+  const utils = await import(
+    '@/components/audio-generator/split-segments-utils'
+  );
+  const buildStorageKey = vi
+    .spyOn(utils, 'buildSplitStorageKey')
+    .mockImplementation(
+      async (_voice, text, context) => `settings-test-${text}-${context}`,
+    );
+  const initial = { context: 'cold', parts: ['First', 'Second'] };
+  const key = 'settings-test-First Second-cold';
+  try {
+    const { result, rerender } = renderHook(
+      ({ context, parts }) =>
+        useSplitSegments({
+          generationContext: context,
+          selectedVoiceName: 'achernar',
+          shouldUseSplitMode: true,
+          splitSegmentTexts: parts,
+          text: parts.join(' '),
+        }),
+      { initialProps: initial },
+    );
+    await waitFor(() => expect(result.current.splitSegments).toHaveLength(2));
+    act(() =>
+      result.current.markSegmentSuccess(0, 'First', {
+        retrySeed: 123,
+        url: 'https://example.test/take.wav',
+      }),
+    );
+    rerender({ ...initial, context: 'warm' });
+    await waitFor(() =>
+      expect(result.current.splitSegments[0]?.status).toBe('idle'),
+    );
+    rerender(initial);
+    await waitFor(() =>
+      expect(result.current.splitSegments[0]?.retrySeed).toBe(123),
+    );
+    expect(result.current.splitSegments[0].status).toBe('success');
+    expect(
+      window.localStorage.getItem('settings-test-First Second-warm'),
+    ).toBeNull();
+    rerender({ ...initial, parts: ['New', 'Second'] });
+    await waitFor(() => expect(window.localStorage.getItem(key)).toBeNull());
+  } finally {
+    buildStorageKey.mockRestore();
+    window.localStorage.removeItem(key);
   }
 });

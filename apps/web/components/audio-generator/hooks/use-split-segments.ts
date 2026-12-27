@@ -67,7 +67,7 @@ export function useSplitSegments({
   }>();
   const splitStorageKey =
     resolvedStorage?.input === splitInput ? resolvedStorage.key : '';
-  const prevSplitStorageKeyRef = useRef('');
+  const saved = useRef({ text, selectedVoiceName, keys: new Set<string>() });
   const getStableId = useStableSegmentIds();
 
   // A style edit must invalidate split results in the same render. Resetting
@@ -97,13 +97,16 @@ export function useSplitSegments({
     buildSplitStorageKey(selectedVoiceName, text, generationContext)
       .then((key) => {
         if (!cancelled) {
-          // Remove the old localStorage entry when the key changes to prevent
-          // unbounded growth from unique text hashes accumulating over time.
-          const prevKey = prevSplitStorageKeyRef.current;
-          if (prevKey && prevKey !== key && typeof window !== 'undefined') {
-            window.localStorage.removeItem(prevKey);
+          // Keep retry seeds when settings change, but discard the previous script.
+          if (
+            saved.current.text !== text ||
+            saved.current.selectedVoiceName !== selectedVoiceName
+          ) {
+            for (const previousKey of saved.current.keys) {
+              window.localStorage.removeItem(previousKey);
+            }
+            saved.current = { text, selectedVoiceName, keys: new Set() };
           }
-          prevSplitStorageKeyRef.current = key;
           setResolvedStorage({ input: splitInput, key });
         }
       })
@@ -210,6 +213,15 @@ export function useSplitSegments({
       return;
     }
 
+    // Moving a slider can visit many settings without generating any audio.
+    if (
+      !splitSegments.some(
+        (segment) => segment.audioUrl || segment.retrySeed !== undefined,
+      ) &&
+      Object.keys(splitGeneratedByText).length === 0
+    )
+      return;
+
     const payload: PersistedSplitSegments = {
       generatedByText: splitGeneratedByText,
       segments: splitSegments.map((segment) => ({
@@ -222,7 +234,12 @@ export function useSplitSegments({
       })),
     };
 
-    window.localStorage.setItem(splitStorageKey, JSON.stringify(payload));
+    try {
+      window.localStorage.setItem(splitStorageKey, JSON.stringify(payload));
+      saved.current.keys.add(splitStorageKey);
+    } catch {
+      // Keep the generated audio playable if browser storage is full or disabled.
+    }
   }, [
     shouldUseSplitMode,
     splitStorageKey,
