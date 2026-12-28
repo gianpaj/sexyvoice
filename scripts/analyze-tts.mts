@@ -32,6 +32,10 @@ type Groups = NonNullable<ReturnType<typeof resolveTtsGroups>>;
 interface Report {
   database: string;
   failed: string[];
+  failureReasons?: Record<
+    string,
+    'missing_result' | 'provider_error' | 'invalid_response'
+  >;
   pending?: {
     name: string;
     fileId?: string;
@@ -166,9 +170,21 @@ async function collect(
   );
   const results: Groups = [];
   for (const context of batch.contexts) {
-    const groups = resolveTtsGroups(context, outcomes.get(context.id));
-    if (groups) results.push(...groups);
-    else report.failed.push(...context.files.map((file) => file.id));
+    const outcome = outcomes.get(context.id);
+    const groups = resolveTtsGroups(context, outcome);
+    if (groups) {
+      results.push(...groups);
+      continue;
+    }
+    const responseFailure = outcome?.errorMessage
+      ? 'provider_error'
+      : 'invalid_response';
+    const reason = outcome ? responseFailure : 'missing_result';
+    report.failureReasons ??= {};
+    for (const file of context.files) {
+      report.failed.push(file.id);
+      report.failureReasons[file.id] = reason;
+    }
   }
   if (results.length) {
     const { error } = await client.rpc('save_tts_analysis', {
@@ -179,6 +195,12 @@ async function collect(
         'Failed to save TTS analysis. Rerun --submit to resume.',
         { cause: error },
       );
+  }
+  if (report.failureReasons) {
+    const failed = new Set(report.failed);
+    report.failureReasons = Object.fromEntries(
+      Object.entries(report.failureReasons).filter(([id]) => failed.has(id)),
+    );
   }
   report.pending = undefined;
   await save();

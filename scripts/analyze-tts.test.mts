@@ -278,6 +278,9 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
   assert.equal(batches, 1);
   assert.equal(deleted, 2);
   assert.deepEqual(JSON.parse(await readFile(path, 'utf8')).failed, ['b']);
+  assert.deepEqual(JSON.parse(await readFile(path, 'utf8')).failureReasons, {
+    b: 'invalid_response',
+  });
   await analyzeTts({ ...options, retry: true });
   assert.equal(requests.length, 1);
   await analyzeTts(options);
@@ -290,6 +293,7 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
   assert.equal(report.groups, undefined);
   assert.doesNotMatch(JSON.stringify(saved), /Private script/);
   assert.deepEqual(report.failed, []);
+  assert.deepEqual(report.failureReasons, {});
   assert.deepEqual(report.remaining, []);
   await analyzeTts({ ...options, path: join(directory, 'fresh.json') });
   assert.equal(batches, 2);

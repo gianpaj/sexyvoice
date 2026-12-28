@@ -717,7 +717,8 @@ If a process dies, check the PID in the adjacent
   `pending.batchId` if it exists. Only after confirming that no batch exists,
   move each `pending.contexts[].files[].id` into `remaining` and remove
   `pending` before retrying.
-- Missing or invalid results leave files in `failed`. Pass
+- Check `failureReasons` for `missing_result`, `provider_error` or
+  `invalid_response` before retrying files in `failed`. Pass
   `--retry-failed` to include them even below the threshold. Preview retries
   before adding `--submit`.
 
