@@ -109,6 +109,7 @@ where u.created_at < now() - interval '90 days'
     from public.credit_transactions t where t.user_id = u.id
   )
   and not exists (select from public.usage_events where user_id = u.id)
+  and not exists (select from public.tts_analysis where user_id = u.id)
   and not exists (select from public.audio_files where user_id = u.id)
   and not exists (select from public.call_sessions where user_id = u.id)
   and not exists (select from public.voices where user_id = u.id)
