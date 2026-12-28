@@ -147,14 +147,20 @@ async function submitBatch(db: Client, jobs: Job[]) {
     );
   }
   const providerId = await createReservedBatch(db, id, name, input);
-  const saved = await db
-    .from('tts_analysis_batches')
-    .update({ provider_id: providerId })
-    .eq('id', id)
-    .select('id')
-    .single();
-  if (saved.error)
-    throw new Error(`Could not record xAI ID. Reconcile ${name} in Supabase.`);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const saved = await db
+      .from('tts_analysis_batches')
+      .update({ provider_id: providerId })
+      .eq('id', id)
+      .select('id')
+      .single();
+    if (!saved.error) break;
+    if (attempt === 2)
+      throw new Error(
+        `Reconcile ${name} with xAI ID ${providerId} in Supabase.`,
+      );
+    await delay(250 * 2 ** attempt);
+  }
   return {
     files: contexts.reduce((n, c) => n + c.files.length, 0),
     requests: jobs.length,

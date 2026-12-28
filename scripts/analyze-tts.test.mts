@@ -193,6 +193,7 @@ test('submits independent batches without polling, then collects each once', asy
   let creates = 0;
   let cleaned = 0;
   let status = 0;
+  let writes = 0;
   let slots = 0;
   let attempts = 0;
   let pending = true;
@@ -233,6 +234,8 @@ test('submits independent batches without polling, then collects each once', asy
 
           batches.set(data.id, data);
         } else if (req.method === 'PATCH') {
+          if (++writes === 1)
+            return Response.json({ message: 'busy' }, { status: 500 });
           const batch = batches.get(id)!;
           Object.assign(batch, await req.json());
           return Response.json({ id });
@@ -342,6 +345,7 @@ test('submits independent batches without polling, then collects each once', asy
   );
   assert.doesNotMatch(JSON.stringify([...batches.values()]), /Private script/);
   assert.equal(creates, 2);
+  assert.equal(writes, 3);
   assert.equal(slots, 3);
   assert.equal(attempts, 3);
   assert.equal(uploads, 2);
