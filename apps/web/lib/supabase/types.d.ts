@@ -983,6 +983,78 @@ declare type Database = {
         };
         Relationships: [];
       };
+      tts_analysis: {
+        Row: {
+          analyzed_at: string;
+          credits_used: number;
+          delivery: string;
+          file_count: number;
+          format: string;
+          id: string;
+          input_chars: number;
+          language: string;
+          use_case: string;
+          user_id: string;
+          workflow: string;
+        };
+        Insert: {
+          analyzed_at?: string;
+          credits_used: number;
+          delivery: string;
+          file_count: number;
+          format: string;
+          id?: string;
+          input_chars: number;
+          language: string;
+          use_case: string;
+          user_id: string;
+          workflow: string;
+        };
+        Update: {
+          analyzed_at?: string;
+          credits_used?: number;
+          delivery?: string;
+          file_count?: number;
+          format?: string;
+          id?: string;
+          input_chars?: number;
+          language?: string;
+          use_case?: string;
+          user_id?: string;
+          workflow?: string;
+        };
+        Relationships: [];
+      };
+      tts_analysis_files: {
+        Row: {
+          analysis_id: string;
+          audio_file_id: string;
+        };
+        Insert: {
+          analysis_id: string;
+          audio_file_id: string;
+        };
+        Update: {
+          analysis_id?: string;
+          audio_file_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tts_analysis_files_analysis_id_fkey';
+            columns: ['analysis_id'];
+            isOneToOne: false;
+            referencedRelation: 'tts_analysis';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tts_analysis_files_audio_file_id_fkey';
+            columns: ['audio_file_id'];
+            isOneToOne: true;
+            referencedRelation: 'audio_files';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       usage_events: {
         Row: {
           api_key_id: string | null;
@@ -1275,6 +1347,16 @@ declare type Database = {
           },
         ];
       };
+      tts_analytics: {
+        Row: {
+          characters: number | null;
+          credits: number | null;
+          files: number | null;
+          use_case: string | null;
+          users: number | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       append_voice_call_message: {
@@ -1301,10 +1383,7 @@ declare type Database = {
         };
         Returns: boolean;
       };
-      cancel_memory_saves: {
-        Args: { p_user_id: string };
-        Returns: number;
-      };
+      cancel_memory_saves: { Args: { p_user_id: string }; Returns: number };
       claim_memory_save_job: {
         Args: { p_lease_seconds: number };
         Returns: {
@@ -1454,6 +1533,7 @@ declare type Database = {
         };
         Returns: string;
       };
+      save_tts_analysis: { Args: { p_groups: Json }; Returns: undefined };
       save_voice_chat_reply: {
         Args: {
           p_run_id: string;
