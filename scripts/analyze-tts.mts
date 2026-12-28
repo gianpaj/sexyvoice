@@ -71,7 +71,8 @@ async function main() {
   });
   if (values.help) {
     console.log(`pnpm analyze-tts [--user-id UUID | --all-users] [--retry-failed] [--submit]
-Preview paid users above 50,000 credits. --submit queues all batches and exits.
+Preview paid users above 50,000 credits.
+--submit requires --user-id or --all-users. It sends customer scripts to xAI, incurs charges and exits without waiting.
 --collect checks outstanding batches once and saves completed results.
 --import-report [--report PATH] imports a stopped writer's checkpoint.
 --enable-schedule --all-users enables weekly submission and collection every 15 minutes.
