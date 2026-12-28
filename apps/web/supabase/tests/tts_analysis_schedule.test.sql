@@ -1,6 +1,6 @@
 begin;
 set local search_path = public, extensions;
-select plan(14);
+select plan(16);
 select ok(not has_table_privilege('authenticated','public.tts_analysis_candidates','select'),'source text private');
 select ok(not has_table_privilege('anon','public.tts_analysis_batches','select'),'batch records private');
 select ok(not has_function_privilege('authenticated','public.queue_tts_analysis(uuid,boolean)','execute'),'queue private');
@@ -40,5 +40,10 @@ delete from public.tts_analysis_queue;
 select public.import_tts_checkpoint('{"since":"2026-10-01","remaining":["64646464-6464-4464-8464-646464646465"],"failed":["64646464-6464-4464-8464-646464646465"],"pending":{"batchId":"legacy","contexts":[{"files":[{"id":"64646464-6464-4464-8464-646464646464"}]}]}}');
 select is((select count(*) from public.tts_analysis_queue where batch_id is not null),1::bigint,'import reserves submitted files');
 select is((select count(*) from public.tts_analysis_queue where failure is not null),1::bigint,'import keeps failures even when also listed as remaining');
+select ok(not has_function_privilege('authenticated','public.reserve_tts_create_slot()','execute'),'creation slots are private');
+update public.tts_analysis_schedule set next_create_at = clock_timestamp() + interval '1 minute';
+select public.reserve_tts_create_slot();
+select public.reserve_tts_create_slot();
+select ok((select next_create_at > clock_timestamp() + interval '60 seconds' from public.tts_analysis_schedule),'two reservations add at least a second of spacing');
 select * from finish();
 rollback;

@@ -1160,16 +1160,19 @@ declare type Database = {
       tts_analysis_schedule: {
         Row: {
           enabled: boolean;
+          next_create_at: string;
           since: string;
           singleton: boolean;
         };
         Insert: {
           enabled?: boolean;
+          next_create_at?: string;
           since?: string;
           singleton?: boolean;
         };
         Update: {
           enabled?: boolean;
+          next_create_at?: string;
           since?: string;
           singleton?: boolean;
         };
@@ -1697,6 +1700,7 @@ declare type Database = {
         Args: { p_retry?: boolean; p_user?: string };
         Returns: number;
       };
+      reserve_tts_create_slot: { Args: never; Returns: number };
       save_tts_analysis: { Args: { p_groups: Json }; Returns: undefined };
       save_voice_chat_reply: {
         Args: {

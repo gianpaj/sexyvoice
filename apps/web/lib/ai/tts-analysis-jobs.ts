@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 // biome-ignore syntax/correctness/noTypeOnlyImportAttributes: TypeScript resolves the same ESM client type in Next.js and the Node CLI.
 import type { SupabaseClient } from '@supabase/supabase-js' with {
   'resolution-mode': 'import',
@@ -94,6 +95,49 @@ export async function parallel<T, R>(items: T[], run: (item: T) => Promise<R>) {
   return results;
 }
 
+async function createReservedBatch(
+  db: Client,
+  id: string,
+  name: string,
+  input: string,
+) {
+  let reason = 'Could not reserve an xAI creation slot';
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const slot = await db.rpc('reserve_tts_create_slot');
+    if (slot.error) break;
+    await delay(slot.data);
+    try {
+      return await createBatch(name, input);
+    } catch (error) {
+      // Only a definite rejection allows release. Provider bodies can contain scripts.
+      if (
+        !(
+          error instanceof XaiHttpError &&
+          [400, 401, 403, 413, 422, 429].includes(error.status)
+        )
+      ) {
+        // biome-ignore lint/style/useErrorCause: Keep provider response bodies out of the logs.
+        throw new Error(
+          `Batch creation uncertain. Check xAI for ${name} before resuming.`,
+          { cause: error instanceof XaiHttpError ? error.status : undefined },
+        );
+      }
+      reason = `xAI rejected batch creation (HTTP ${error.status})`;
+      if (error.status !== 429 || attempt === 3) break;
+      await delay(1000 * 2 ** attempt + Math.random() * 250);
+    }
+  }
+  const released = await db
+    .from('tts_analysis_batches')
+    .delete()
+    .eq('id', id)
+    .is('provider_id', null);
+  await cleanupInput(input);
+  if (released.error)
+    throw new Error(`Check rejected batch ${name} in Supabase`);
+  throw new Error(`${reason}. Files remain queued.`);
+}
+
 async function submitBatch(db: Client, jobs: Job[]) {
   const id = crypto.randomUUID();
   const name = `tts-analysis-${id}`;
@@ -111,34 +155,7 @@ async function submitBatch(db: Client, jobs: Job[]) {
       'Could not reserve TTS files. Check the queue before retrying.',
     );
   }
-  // xAI error bodies can include private scripts. Keep only the HTTP status.
-  const providerId = await createBatch(name, input).catch(
-    async (cause: unknown) => {
-      if (
-        cause instanceof XaiHttpError &&
-        [400, 401, 403, 413, 422, 429].includes(cause.status)
-      ) {
-        const released = await db
-          .from('tts_analysis_batches')
-          .delete()
-          .eq('id', id)
-          .is('provider_id', null);
-        await cleanupInput(input);
-        if (released.error)
-          throw new Error(`Check rejected batch ${name} in Supabase`, {
-            cause: cause.status,
-          });
-        throw new Error(
-          `xAI rejected batch creation (HTTP ${cause.status}). Files remain queued.`,
-          { cause: cause.status },
-        );
-      }
-      throw new Error(
-        `Batch creation uncertain. Check xAI for ${name} before resuming.`,
-        { cause: cause instanceof XaiHttpError ? cause.status : undefined },
-      );
-    },
-  );
+  const providerId = await createReservedBatch(db, id, name, input);
   const saved = await db
     .from('tts_analysis_batches')
     .update({ provider_id: providerId })

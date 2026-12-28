@@ -195,6 +195,8 @@ test('submits independent batches without polling, then collects each once', asy
   let creates = 0;
   let cleaned = 0;
   let status = 0;
+  let slots = 0;
+  let attempts = 0;
   let pending = true;
   let failSave = true;
   const saved: {
@@ -253,7 +255,13 @@ test('submits independent batches without polling, then collects each once', asy
         cleaned++;
         return new Response(null, { status: 204 });
       }
+      if (pathname === '/rest/v1/rpc/reserve_tts_create_slot') {
+        slots++;
+        return Response.json(0);
+      }
       if (pathname === '/v1/batches') {
+        attempts++;
+        if (attempts === 1) return new Response('busy', { status: 429 });
         if (status) return new Response('Private script', { status });
         creates++;
         return Response.json({ batch_id: String(creates) });
@@ -330,6 +338,9 @@ test('submits independent batches without polling, then collects each once', asy
   );
   assert.doesNotMatch(JSON.stringify([...batches.values()]), /Private script/);
   assert.equal(creates, 2);
+  assert.equal(slots, 3);
+  assert.equal(attempts, 3);
+  assert.equal(uploads, 2);
   assert.equal(polls, 0);
   const ids = (await jobs.listBatches(db)).map((b) => b.id);
   assert.equal(ids.length, 2);
@@ -350,7 +361,7 @@ test('submits independent batches without polling, then collects each once', asy
   );
   assert.equal(cleaned, 2);
   assert.equal(batches.size, 0);
-  status = 429;
+  status = 400;
   await assert.rejects(
     jobs.submitOwner(db, 'owner'),
     /rejected batch creation/,
@@ -362,4 +373,5 @@ test('submits independent batches without polling, then collects each once', asy
     /Batch creation uncertain/,
   );
   assert.equal(batches.size, 2);
+  assert.equal(attempts, 7);
 });

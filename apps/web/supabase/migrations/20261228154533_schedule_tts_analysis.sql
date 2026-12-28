@@ -19,6 +19,7 @@ for each row execute function public.hash_tts_analysis_file();
 create table public.tts_analysis_schedule (
   singleton boolean primary key default true check (singleton),
   enabled boolean not null default false,
+  next_create_at timestamptz not null default now(),
   since timestamptz not null default now() - interval '30 days'
 );
 insert into public.tts_analysis_schedule default values;
@@ -173,3 +174,19 @@ revoke all on function public.hash_tts_analysis_file(), public.claim_tts_batch()
   public.import_tts_checkpoint(jsonb) from public, anon, authenticated;
 grant execute on function public.queue_tts_analysis(uuid,boolean), public.finish_tts_batch(uuid,jsonb,jsonb),
   public.import_tts_checkpoint(jsonb) to service_role;
+
+-- Pace CLI and Inngest creates together. Wait outside the transaction.
+create function public.reserve_tts_create_slot()
+returns integer language plpgsql security invoker set search_path = '' as $$
+declare
+  slot timestamptz;
+begin
+  update public.tts_analysis_schedule
+    set next_create_at = greatest(next_create_at, clock_timestamp()) + interval '550 milliseconds'
+    where singleton
+    returning next_create_at - interval '550 milliseconds' into strict slot;
+  return greatest(0, ceil(extract(epoch from slot - clock_timestamp()) * 1000)::integer);
+end;
+$$;
+revoke all on function public.reserve_tts_create_slot() from public, anon, authenticated;
+grant execute on function public.reserve_tts_create_slot() to service_role;
