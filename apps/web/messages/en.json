@@ -527,13 +527,13 @@
       "surprise": "Surprise me",
       "flirty": {
         "label": "Flirty",
-        "first": "You took your time calling me back. I was starting to miss that voice.",
-        "second": "Be honest. Did you smile when you saw my name?"
+        "first": "I've been touching myself thinking about your hands on me all day.",
+        "second": "Tell me... are you getting hard just hearing my voice right now?"
       },
       "whisper": {
         "label": "Whisper",
-        "first": "Come a little closer. I have a secret to tell you.",
-        "second": "Shh. Can you hear the rain on the window?"
+        "first": "Come closer baby. Feel my breath on your skin while I tell you exactly what I'm not wearing.",
+        "second": "Can you hear how wet I already am for you?"
       },
       "romantic": {
         "label": "Romantic",
@@ -543,7 +543,7 @@
       "story": {
         "label": "Story",
         "first": "The hotel bar was almost empty when she walked in. I recognized her immediately.",
-        "second": "At midnight, the old radio crackled to life. Someone was calling my name."
+        "second": "His fingers slid slowly up her thigh in the back of the taxi until she was biting her lip to stay quiet."
       }
     },
     "abortedCloning": "Voice generation aborted.",
