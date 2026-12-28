@@ -245,7 +245,14 @@ async function collectResults(db: Client, id: string) {
     (state.num_error ?? 0) +
     (state.num_cancelled ?? 0);
   if (!isBatchSettled(state) || finished < contexts.length)
-    return { status: 'pending', finished, requests: contexts.length };
+    return {
+      status:
+        Date.now() - Date.parse(batch.created_at) >= 24 * 60 * 60 * 1000
+          ? 'overdue'
+          : 'pending',
+      finished,
+      requests: contexts.length,
+    };
   const outcomes = await getBatchOutcomes(batch.provider_id).catch(() => {
     throw new Error('Failed to read TTS outcomes');
   });

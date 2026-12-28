@@ -729,6 +729,11 @@ Manual `--collect` checks all outstanding batches once, including imported
 ones. It never submits new requests. Run `--submit --all-users` after import
 to send any remaining work before Monday.
 
+Collection reports each batch separately. A `collection failed` row stays
+available for the next sweep. After 24 hours, an unfinished batch shows as
+`overdue` and Inngest logs a warning. Check xAI before releasing any files.
+The collector keeps checking overdue work without resubmitting it.
+
 Check `tts_analysis_queue.failure` for provider errors, missing results or
 invalid responses. Preview retries with `--retry-failed`, then add
 `--submit --user-id <uuid>` to retry even below the threshold. Scheduled

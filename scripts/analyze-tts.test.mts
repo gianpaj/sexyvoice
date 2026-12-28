@@ -346,6 +346,11 @@ test('submits independent batches without polling, then collects each once', asy
   assert.equal(ids.length, 2);
   assert.equal((await jobs.collectBatch(db, ids[0])).status, 'pending');
   assert.equal(polls, 1);
+  batches.get(ids[0])!.created_at = new Date(
+    Date.now() - 86_400_000,
+  ).toISOString();
+  assert.equal((await jobs.collectBatch(db, ids[0])).status, 'overdue');
+  assert.equal(batches.size, 2);
   pending = false;
   assert.deepEqual(await jobs.collectBatch(db, ids[0]), {
     id: ids[0],

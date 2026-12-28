@@ -62,6 +62,7 @@ export const collectTts = inngest.createFunction(
     );
     for (const result of results) {
       if (
+        result.status === 'overdue' ||
         result.status === 'check creation' ||
         result.status === 'collection failed' ||
         ('failedFiles' in result && result.failedFiles)
