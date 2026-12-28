@@ -46,8 +46,11 @@ export function getTtsProvider(model?: string): TtsProvider {
 }
 
 export function getUsageTextPreview(text: string): string {
-  // PostgreSQL rejects JSON if the cut leaves half a surrogate pair.
-  return text.slice(0, 100).replace(/[\uD800-\uDBFF]$/, '');
+  // PostgreSQL rejects unpaired surrogates from truncation or the input itself.
+  return text
+    .slice(0, 100)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .toWellFormed();
 }
 
 export function countWords(text: string): number {

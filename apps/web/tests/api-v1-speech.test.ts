@@ -344,26 +344,30 @@ describe('/api/v1/speech', () => {
     );
   });
 
-  it('omits a split emoji from the usage preview and counts the full input', async () => {
-    const prefix = 'x'.repeat(99);
-    const input = `${prefix}😀`;
-    const response = await POST(
-      new Request('http://localhost/api/v1/speech', {
-        body: JSON.stringify({ input, model: 'orpheus', voice: 'tara' }),
-        headers: {
-          authorization: TEST_AUTH_HEADER,
-          'content-type': 'application/json',
-        },
-        method: 'POST',
-      }),
-    );
+  it.each([
+    [`${'x'.repeat(99)}😀`, 'x'.repeat(99)],
+    ['\uDE00hello\uD83D!', '\uFFFDhello\uFFFD!'],
+  ])(
+    'keeps usage preview %# well-formed and counts the full input',
+    async (input, textPreview) => {
+      const response = await POST(
+        new Request('http://localhost/api/v1/speech', {
+          body: JSON.stringify({ input, model: 'orpheus', voice: 'tara' }),
+          headers: {
+            authorization: TEST_AUTH_HEADER,
+            'content-type': 'application/json',
+          },
+          method: 'POST',
+        }),
+      );
 
-    expect(response.status).toBe(200);
-    expect(vi.mocked(insertUsageEvent).mock.calls[0][0]).toMatchObject({
-      inputChars: input.length,
-      metadata: { textPreview: prefix },
-    });
-  });
+      expect(response.status).toBe(200);
+      expect(vi.mocked(insertUsageEvent).mock.calls[0][0]).toMatchObject({
+        inputChars: input.length,
+        metadata: { textPreview },
+      });
+    },
+  );
 
   it('ignores style when charging credits for non-Gemini models', async () => {
     const input = 'hello';
