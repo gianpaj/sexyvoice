@@ -60,13 +60,14 @@ Claude GitHub App authentication requires the workflow content to match the
 default branch. A PR that edits `.github/workflows/claude.yml` skips Claude
 execution; test review changes after they reach the default branch.
 
-See the [database cleanup runbook](database-cleanup.md) before enabling weekly Auth pruning.
-
 ### Conversation and account-deletion migration order
 
 1. Deploy [SexyCall's admission conflict handler](../packages/voice-chat/contracts/README.md#thread-history-and-admission)
    before applying the shared admission trigger. The trigger applies to regular calls too.
-2. From the repository root, review pending migrations with
+2. Read the [database cleanup runbook](database-cleanup.md) before applying
+   migration `20261228121052`. It enables both Sunday jobs. Deploy the migration
+   before the web app, which calls `get_monthly_signups` for both signup reports.
+   From the repository root, review pending migrations with
    `supabase --workdir apps/web db push --dry-run`, then run the push without
    `--dry-run`. Add `--include-all` to both commands if the linked database
    already has migrations newer than the pending files. Supabase applies
