@@ -522,6 +522,30 @@
     "remainingTime": "Tempo rimanente"
   },
   "generate": {
+    "examples": {
+      "title": "Prova un esempio",
+      "surprise": "Sorprendimi",
+      "flirty": {
+        "label": "Flirt",
+        "first": "Mi sono toccata tutto il giorno pensando alle tue mani sul mio corpo.",
+        "second": "Dimmi... ti stai già eccitando solo a sentire la mia voce?"
+      },
+      "whisper": {
+        "label": "Sussurro",
+        "first": "Avvicinati tesoro. Senti il mio respiro sulla tua pelle mentre ti dico esattamente cosa non indosso.",
+        "second": "Senti quanto sono già bagnata per te?"
+      },
+      "romantic": {
+        "label": "Romantico",
+        "first": "Non riesco a smettere di immaginare la tua bocca tra le mie cosce mentre mi fai gemere il tuo nome.",
+        "second": "Voglio sentirti profondamente dentro di me mentre ti guardo negli occhi e vengo per te."
+      },
+      "story": {
+        "label": "Storia",
+        "first": "Si è sfilata il vestito nella stanza in penombra, con i capezzoli che si indurivano mentre lui la divorava con gli occhi nuda.",
+        "second": "Le sue dita scivolavano lentamente sulla coscia nel taxi finché lei non si morse il labbro per non urlare."
+      }
+    },
     "abortedCloning": "Generazione della voce interrotta.",
     "cancel": "Annulla la generazione",
     "ctaButton": "Genera audio",

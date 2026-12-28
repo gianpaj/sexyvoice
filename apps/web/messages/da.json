@@ -522,6 +522,30 @@
     "remainingTime": "Resterende tid"
   },
   "generate": {
+    "examples": {
+      "title": "Prøv et eksempel",
+      "surprise": "Overrask mig",
+      "flirty": {
+        "label": "Flirt",
+        "first": "Jeg har rørt ved mig selv hele dagen mens jeg tænkte på dine hænder på min krop.",
+        "second": "Sig mig... bliver du allerede hård bare af at høre min stemme?"
+      },
+      "whisper": {
+        "label": "Hvisken",
+        "first": "Kom tættere på skat. Mærk mit åndedræt på din hud mens jeg fortæller dig præcis hvad jeg ikke har på.",
+        "second": "Kan du høre hvor våd jeg allerede er for dig?"
+      },
+      "romantic": {
+        "label": "Romantik",
+        "first": "Jeg kan ikke stoppe med at forestille mig din mund mellem mine lår mens du får mig til at stønne dit navn.",
+        "second": "Jeg vil mærke dig dybt inde i mig mens jeg ser dig i øjnene og kommer for dig."
+      },
+      "story": {
+        "label": "Historie",
+        "first": "Hun lod kjolen glide af i det svagt oplyste rum, brystvorterne blev hårde mens han slugte hendes nøgne krop med blikket.",
+        "second": "Hans fingre gled langsomt op ad hendes lår bag i taxaen indtil hun bed sig i læben for at forblive stille."
+      }
+    },
     "abortedCloning": "Stemmegenerering afbrudt.",
     "cancel": "Annuller generering",
     "ctaButton": "Generer lyd",

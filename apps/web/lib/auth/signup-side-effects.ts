@@ -2,6 +2,7 @@ import { captureMessage } from '@sentry/nextjs';
 import type { User } from '@supabase/supabase-js';
 
 import { captureConversion } from '@/lib/conversion-events';
+import { INTERNAL_USER_EMAILS } from '@/lib/internal-users';
 import { readAttribution } from '@/lib/signup-attribution';
 import { createOrRetrieveCustomer } from '@/lib/stripe/stripe-admin';
 
@@ -54,9 +55,22 @@ export async function recordSignupSideEffects(
     locale,
     signup_method: user.app_metadata.provider ?? loginType,
   };
-  captureConversion('sign-up', user.id, user.id, new Date(user.created_at), {
-    ...acquisition,
-    login_type: loginType,
-    $set_once: acquisition,
-  });
+  captureConversion(
+    'sign-up',
+    user.id,
+    user.id,
+    new Date(user.created_at),
+    {
+      ...acquisition,
+      login_type: loginType,
+      $set_once: acquisition,
+    },
+    {
+      enrollSignup:
+        process.env.VERCEL_ENV === 'production' &&
+        !INTERNAL_USER_EMAILS.some(
+          (address) => address === email.toLowerCase(),
+        ),
+    },
+  );
 }

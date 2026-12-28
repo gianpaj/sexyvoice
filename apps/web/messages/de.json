@@ -522,6 +522,30 @@
     "remainingTime": "Verbleibende Zeit"
   },
   "generate": {
+    "examples": {
+      "title": "Beispiel ausprobieren",
+      "surprise": "Überraschung",
+      "flirty": {
+        "label": "Flirt",
+        "first": "Ich habe mich den ganzen Tag berührt und dabei an deine Hände auf meinem Körper gedacht.",
+        "second": "Sag mir... wirst du schon hart, nur weil du meine Stimme hörst?"
+      },
+      "whisper": {
+        "label": "Flüstern",
+        "first": "Komm näher Schatz. Spür meinen Atem auf deiner Haut während ich dir genau sage, was ich nicht anhabe.",
+        "second": "Hörst du, wie nass ich schon für dich bin?"
+      },
+      "romantic": {
+        "label": "Romantik",
+        "first": "Ich kann nicht aufhören mir vorzustellen, wie dein Mund zwischen meinen Schenkeln ist während du mich deinen Namen stöhnen lässt.",
+        "second": "Ich will dich tief in mir spüren während ich dir in die Augen sehe und für dich komme."
+      },
+      "story": {
+        "label": "Geschichte",
+        "first": "Sie ließ ihr Kleid in dem schwach beleuchteten Zimmer zu Boden gleiten, ihre Nippel wurden hart während er ihren nackten Körper mit Blicken verschlang.",
+        "second": "Seine Finger glitten langsam an ihrem Schenkel im Rücksitz des Taxis hoch, bis sie sich auf die Lippe beißen musste um still zu bleiben."
+      }
+    },
     "abortedCloning": "Sprachgenerierung abgebrochen.",
     "cancel": "Generierung abbrechen",
     "ctaButton": "Audio generieren",

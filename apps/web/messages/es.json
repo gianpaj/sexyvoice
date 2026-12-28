@@ -522,6 +522,30 @@
     "remainingTime": "Tiempo restante"
   },
   "generate": {
+    "examples": {
+      "title": "Prueba un ejemplo",
+      "surprise": "Sorpréndeme",
+      "flirty": {
+        "label": "Coqueteo",
+        "first": "Me he estado tocando todo el día pensando en tus manos sobre mí.",
+        "second": "Dime... ¿te estás poniendo duro solo con escuchar mi voz ahora mismo?"
+      },
+      "whisper": {
+        "label": "Susurro",
+        "first": "Acércate cariño. Siente mi aliento en tu piel mientras te digo exactamente qué es lo que no estoy usando.",
+        "second": "¿Puedes oír lo mojada que estoy ya para ti?"
+      },
+      "romantic": {
+        "label": "Romance",
+        "first": "No puedo dejar de imaginar tu boca entre mis muslos mientras me haces gemir tu nombre.",
+        "second": "Quiero sentirte bien dentro de mí mientras te miro a los ojos y me corro para ti."
+      },
+      "story": {
+        "label": "Historia",
+        "first": "Se quitó el vestido en la habitación tenuemente iluminada, con los pezones endureciéndose mientras él devoraba su cuerpo desnudo con la mirada.",
+        "second": "Sus dedos subían lentamente por su muslo en la parte trasera del taxi hasta que ella se mordía el labio para no gemir."
+      }
+    },
     "abortedCloning": "Clonación de voz cancelada",
     "cancel": "Cancelar",
     "ctaButton": "Generar audio",

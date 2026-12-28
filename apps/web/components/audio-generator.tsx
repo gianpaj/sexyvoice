@@ -40,6 +40,7 @@ import {
   AudioPlayerWithContext,
 } from './audio-player-with-context';
 import { GenerateButton } from './generate-button';
+import { type ExampleChoice, TtsExamples, trackExample } from './tts-examples';
 
 const NonGrokPromptEditor = dynamic(
   () => import('./non-grok-editor').then((mod) => mod.NonGrokPromptEditor),
@@ -187,12 +188,22 @@ export function AudioGenerator({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedGrokLanguage, setSelectedGrokLanguage] = useState('auto');
 
+  const editorContainer = useRef<HTMLDivElement>(null);
+  const example = useRef<ExampleChoice | null>(null);
   const textRevisionRef = useRef(0);
 
   const handleTextChange = (value: string) => {
     textRevisionRef.current += 1;
     setText(value);
     if (!value.trim()) setTextImproved(false);
+  };
+
+  const handleEditorChange = (value: string) => {
+    if (example.current && value !== text) {
+      if (value.trim()) trackExample('edited', example.current);
+      example.current = null;
+    }
+    handleTextChange(value);
   };
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -903,13 +914,13 @@ export function AudioGenerator({
         <CardTitle>{t('title')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
+        <div className="space-y-2" ref={editorContainer}>
           {isGrokVoice ? (
             <GrokTTSEditor
               charactersLimit={charactersLimit}
               enforceCharactersLimit={!shouldDisableCharactersLimit}
               isPaidUser={isPaidUser}
-              onChange={handleTextChange}
+              onChange={handleEditorChange}
               placeholder={t('textAreaPlaceholder')}
               selectedGrokLanguage={selectedGrokLanguage}
               setSelectedGrokLanguage={setSelectedGrokLanguage}
@@ -928,7 +939,7 @@ export function AudioGenerator({
               isGenerating={isGenerating}
               isPaidUser={isPaidUser}
               onEnhanceText={handleEnhanceText}
-              onTextChange={handleTextChange}
+              onTextChange={handleEditorChange}
               onToggleFullscreen={() => setIsFullscreen(!isFullscreen)}
               showEnhanceButton={showEnhanceButton}
               text={text}
@@ -938,6 +949,18 @@ export function AudioGenerator({
               textareaRef={textareaRef}
               textareaRightPadding={textareaRightPadding}
               textIsOverLimit={textIsOverLimit}
+            />
+          )}
+          {!(text || isFullscreen) && (
+            <TtsExamples
+              onPick={(choice, keyboard) => {
+                handleTextChange(choice.text);
+                example.current = choice;
+                if (keyboard)
+                  editorContainer.current
+                    ?.querySelector<HTMLElement>('textarea, [role="textbox"]')
+                    ?.focus();
+              }}
             />
           )}
 

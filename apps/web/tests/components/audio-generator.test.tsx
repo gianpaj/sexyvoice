@@ -161,7 +161,33 @@ const errorCodesDict = {
     '{provider} no está disponible temporalmente. Inténtalo de nuevo.',
 } as const;
 
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
+const analytics = vi.hoisted(() => ({
+  capture: vi.fn(),
+  variant: 'control' as string | false | undefined,
+}));
+vi.mock('@/lib/posthog-browser', () => ({
+  initPostHog: async () => ({
+    capture: analytics.capture,
+    onFeatureFlags: (
+      listener: (
+        keys: string[],
+        values: Record<string, string | false | undefined>,
+      ) => void,
+    ) => {
+      listener([], { 'tts-signup-examples': analytics.variant });
+      return () => {};
+    },
+    getFeatureFlag: () => analytics.variant,
+  }),
+}));
+
 const baseDict = {
+  examples: esMessages.generate.examples,
   GEMINI_OUTPUT_LIMIT: esMessages.generate.GEMINI_OUTPUT_LIMIT,
   cancel: 'Cancel',
   ctaButton: 'Generate',
@@ -346,7 +372,121 @@ function getFetchRequestBody(
 }
 
 describe('AudioGenerator', () => {
+  it.each([
+    ['preview', '?examples=1', true],
+    ['preview', '?examples=0', false],
+    ['production', '?examples=1', false],
+  ] as const)('checks the %s override %s', async (env, query, visible) => {
+    vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', env);
+    const original = window.location.href;
+    try {
+      window.history.replaceState(null, '', query);
+      renderAudioGenerator();
+      const editor = await screen.findByTestId('generate-textarea');
+      if (!visible) {
+        expect(screen.queryByText(baseDict.examples.title)).toBeNull();
+        return;
+      }
+      fireEvent.click(await screen.findByText(baseDict.examples.surprise));
+      expect(editor).not.toHaveValue('');
+      fireEvent.change(editor, { target: { value: 'edited preview' } });
+      await act(async () => {});
+      expect(analytics.capture).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', original);
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('populates the Grok editor from Surprise me', async () => {
+    analytics.variant = 'test';
+    renderAudioGenerator({
+      selectedVoice: createVoice({ model: 'xai', name: 'eve' }),
+    });
+    const user = userEvent.setup();
+    (await screen.findByText(baseDict.examples.surprise)).focus();
+    await user.keyboard('{Enter}');
+    const editor = await screen.findByRole('textbox', {
+      name: baseDict.textAreaPlaceholder,
+    });
+    await waitFor(() =>
+      expect(
+        editor.textContent || (editor as HTMLTextAreaElement).value,
+      ).toBeTruthy(),
+    );
+    expect(editor).toHaveFocus();
+    expect(screen.getByTestId('generate-button')).toBeEnabled();
+  });
+
+  it('does not count enhancement or replacing a cleared sample as editing it', async () => {
+    analytics.variant = 'test';
+    mockComplete.mockResolvedValue('Enhanced sample');
+    renderAudioGenerator();
+    const editor = await screen.findByTestId('generate-textarea');
+    fireEvent.click(await screen.findByText(baseDict.examples.flirty.label));
+    fireEvent.click(screen.getByTitle(baseDict.enhanceTextTitle));
+    await waitFor(() => expect(editor).toHaveValue('Enhanced sample'));
+    fireEvent.change(editor, { target: { value: '' } });
+    fireEvent.change(editor, { target: { value: 'my own words' } });
+    await act(async () => {});
+    expect(analytics.capture).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['control', undefined, false] as const)(
+    'keeps the original editor for %s',
+    async (variant) => {
+      analytics.variant = variant;
+      renderAudioGenerator();
+      await screen.findByTestId('generate-textarea');
+      expect(screen.queryByText(baseDict.examples.title)).toBeNull();
+    },
+  );
+
+  it.each([true, false])(
+    'inserts an editable example without generating or sharing its contents (paid %s)',
+    async (isPaidUser) => {
+      analytics.variant = 'test';
+      renderAudioGenerator({ isPaidUser });
+      const editor = await screen.findByTestId('generate-textarea');
+      (await screen.findByText(baseDict.examples.flirty.label)).focus();
+      await userEvent.setup().keyboard('{Enter}');
+      expect(editor).toHaveFocus();
+      expect([
+        baseDict.examples.flirty.first,
+        baseDict.examples.flirty.second,
+      ]).toContain((editor as HTMLTextAreaElement).value);
+      expect(screen.queryByText(baseDict.examples.title)).toBeNull();
+      expect(screen.getByTestId('generate-button')).toBeEnabled();
+      fireEvent.change(editor, { target: { value: 'my private script' } });
+      fireEvent.change(editor, { target: { value: 'more private script' } });
+      await waitFor(() =>
+        expect(analytics.capture.mock.calls).toEqual(
+          ['selected', 'edited'].map((action) => [
+            `tts-example-${action}`,
+            { product: 'tts', category: 'flirty', surprise: false },
+          ]),
+        ),
+      );
+      fireEvent.change(editor, { target: { value: '' } });
+      fireEvent.click(await screen.findByText(baseDict.examples.surprise));
+      await waitFor(() =>
+        expect(analytics.capture).toHaveBeenLastCalledWith(
+          'tts-example-selected',
+          {
+            product: 'tts',
+            category: expect.stringMatching(
+              /^(flirty|whisper|romantic|story)$/,
+            ),
+            surprise: true,
+          },
+        ),
+      );
+      expect(editor).not.toHaveValue('');
+    },
+  );
+
   beforeEach(() => {
+    analytics.variant = 'control';
     vi.clearAllMocks();
     mockComplete.mockReset();
     mockToastFn.mockClear();
