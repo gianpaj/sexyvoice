@@ -1580,6 +1580,38 @@ describe('Clone Voice API Route', () => {
       );
     });
 
+    it('uses the estimated enhancement cost when Fal billing fails', async () => {
+      server.use(
+        http.get('https://api.fal.ai/v1/models/billing-events', () =>
+          HttpResponse.json({ error: 'Forbidden' }, { status: 403 }),
+        ),
+      );
+      const response = await POST(
+        new Request('http://localhost/api/clone-voice', {
+          body: createFormDataWithAudio(
+            'Hello world',
+            createMockAudioFile(),
+            'en',
+            true,
+          ),
+          method: 'POST',
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect((await response.json()).creditsUsed).toBe(252);
+      await vi.waitFor(() =>
+        expect(queries.insertUsageEvent).toHaveBeenCalledWith(
+          expect.objectContaining({
+            creditsUsed: 120,
+            dollarAmount: 0.012,
+            durationSeconds: 12,
+            sourceType: 'audio_processing',
+          }),
+        ),
+      );
+    });
+
     it('should apply a hard timeout to reference audio enhancement requests', async () => {
       const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
       const anySpy = vi.spyOn(AbortSignal, 'any');

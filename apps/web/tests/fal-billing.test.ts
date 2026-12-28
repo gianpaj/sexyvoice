@@ -69,7 +69,6 @@ describe('getFalBillingEventCost', () => {
   it.each([
     null,
     {},
-    { billing_events: [] },
     { billing_events: [{}] },
     { billing_events: [{ cost_estimate_nano_usd: -1 }] },
     { billing_events: [{ cost_estimate_nano_usd: '1000' }] },
@@ -86,13 +85,7 @@ describe('getFalBillingEventCost', () => {
       expect(fetchMock).toHaveBeenCalledTimes(4);
       expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
         'Failed to fetch Fal billing event cost',
-        {
-          extra: {
-            errorMessage:
-              'Fal billing events API returned unexpected cost data',
-            requestId: 'request-id',
-          },
-        },
+        { failureCategory: 'invalid_cost', statusCode: 200 },
       );
     },
   );
@@ -109,12 +102,7 @@ describe('getFalBillingEventCost', () => {
       expect(vi.getTimerCount()).toBe(0);
       expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
         'Failed to fetch Fal billing event cost',
-        {
-          extra: {
-            errorMessage: expect.stringContaining(`HTTP ${status}`),
-            requestId: 'request-id',
-          },
-        },
+        { failureCategory: 'http_error', statusCode: status },
       );
     },
   );
@@ -135,21 +123,50 @@ describe('getFalBillingEventCost', () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
       'Failed to fetch Fal billing event cost',
-      {
-        extra: {
-          errorMessage: expect.stringContaining('HTTP 429'),
-          requestId: 'request-id',
-        },
-      },
+      { failureCategory: 'http_error', statusCode: 429 },
     );
   });
 
-  it('returns null and warns once after repeated network failures', async () => {
-    fetchMock.mockRejectedValue(new Error('Network unavailable'));
-    const result = getFalBillingEventCost('request-id');
-    await vi.advanceTimersByTimeAsync(7000);
-    await expect(result).resolves.toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(logger.warn).toHaveBeenCalledTimes(1);
-  });
+  it.each([
+    {
+      attempt: () => Response.json({ billing_events: [] }),
+      expected: { failureCategory: 'missing_event', statusCode: 200 },
+    },
+    {
+      attempt: () => new Response('private response body'),
+      expected: { failureCategory: 'invalid_json', statusCode: 200 },
+    },
+    {
+      attempt: () =>
+        new Response(null, { status: 503, statusText: 'private status' }),
+      expected: { failureCategory: 'http_error', statusCode: 503 },
+    },
+    {
+      attempt: () => Promise.reject(new TypeError('private request URL')),
+      expected: { failureCategory: 'network' },
+    },
+    {
+      attempt: () =>
+        Promise.reject(new DOMException('private timeout', 'TimeoutError')),
+      expected: { failureCategory: 'timeout' },
+    },
+  ])(
+    'logs only the final failure as $expected.failureCategory',
+    async ({ attempt, expected }) => {
+      fetchMock
+        .mockResolvedValueOnce(Response.json({ billing_events: [] }))
+        .mockResolvedValueOnce(new Response(null, { status: 502 }))
+        .mockRejectedValueOnce(new TypeError('private transport error'))
+        .mockImplementationOnce(async () => attempt());
+
+      const result = getFalBillingEventCost('request-id');
+      await vi.advanceTimersByTimeAsync(7000);
+      await expect(result).resolves.toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+      expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+        'Failed to fetch Fal billing event cost',
+        expected,
+      );
+    },
+  );
 });
