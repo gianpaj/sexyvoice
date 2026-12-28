@@ -29,10 +29,14 @@ function billingFailure(error: unknown) {
   }
   const statusCode = getProviderStatusCode(error);
   if (statusCode !== null) return { failureCategory: 'http_error', statusCode };
-  return {
-    failureCategory:
-      getProviderErrorName(error) === 'TimeoutError' ? 'timeout' : 'network',
-  };
+  if (getProviderErrorName(error) === 'TimeoutError') {
+    return { failureCategory: 'timeout' };
+  }
+  // Node fetch wraps transport failures in a TypeError with a cause.
+  if (error instanceof TypeError && Error.isError(error.cause)) {
+    return { failureCategory: 'network' };
+  }
+  return { failureCategory: 'unknown' };
 }
 
 export async function getFalBillingEventCost(

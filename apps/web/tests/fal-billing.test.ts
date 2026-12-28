@@ -142,8 +142,15 @@ describe('getFalBillingEventCost', () => {
       expected: { failureCategory: 'http_error', statusCode: 503 },
     },
     {
-      attempt: () => Promise.reject(new TypeError('private request URL')),
+      attempt: () =>
+        Promise.reject(
+          new TypeError('fetch failed', { cause: new Error('private host') }),
+        ),
       expected: { failureCategory: 'network' },
+    },
+    {
+      attempt: () => Promise.reject(new TypeError('private header value')),
+      expected: { failureCategory: 'unknown' },
     },
     {
       attempt: () =>
