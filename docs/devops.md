@@ -559,7 +559,9 @@ which hosted project is linked.
 
 The retained `supabase_db_sexyvoice.ai` volume contains Postgres 15 data. Do not
 start it with Postgres 17 or delete it with `stop --no-backup` or Docker volume
-pruning. Local cleanup cron jobs are disabled in the restored PG17 database.
+pruning. Migration `20261228121052` activates both Sunday jobs locally too.
+Check `cron.job` after restoring a database and follow the
+[cleanup runbook](database-cleanup.md#first-run) to pause pruning.
 See the [local upgrade record](../.agents/notes/implemented/operations/2026-09-30-local-postgres-17-upgrade.md)
 for backup locations, verification, and restore caveats.
 
