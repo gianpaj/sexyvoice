@@ -163,6 +163,10 @@ function setupAccountDeletion({
     data: audioFiles.map(({ id }) => ({ id })),
     error: null,
   });
+  const analysisDelete = {
+    delete: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockResolvedValue({ error: null }),
+  };
   const feedbackDelete = {
     delete: vi.fn().mockReturnThis(),
     eq: vi.fn().mockResolvedValue(feedbackResult),
@@ -170,6 +174,7 @@ function setupAccountDeletion({
   const adminSupabase = {
     from: vi.fn((table: string) => {
       if (table === 'call_sessions') return transcriptUpdate;
+      if (table === 'tts_analysis') return analysisDelete;
       if (table === 'feedback') return feedbackDelete;
       return audioUpdate;
     }),
@@ -184,6 +189,7 @@ function setupAccountDeletion({
     apiKeysUpdate,
     audioUpdate,
     feedbackDelete,
+    analysisDelete,
     memoryDelete,
     transcriptUpdate,
     sessionSupabase,
@@ -372,6 +378,16 @@ describe('account deletion', () => {
     expect(commitAccountDeletion).toHaveBeenCalled();
     expect(releaseAccountBillingOperation).toHaveBeenCalled();
     expect(deleteFileFromR2).not.toHaveBeenCalled();
+  });
+
+  it('erases TTS analysis after soft-deleting the account audio', async () => {
+    const { analysisDelete, audioUpdate } = setupAccountDeletion();
+    await handleDeleteAccountAction({ lang: 'en' });
+    expect(analysisDelete.eq).toHaveBeenCalledExactlyOnceWith(
+      'user_id',
+      'user-1',
+    );
+    expect(analysisDelete.delete).toHaveBeenCalledAfter(audioUpdate.update);
   });
 
   it('uses the admin client for the user-scoped audio soft delete', async () => {

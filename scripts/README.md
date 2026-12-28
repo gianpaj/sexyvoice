@@ -664,6 +664,64 @@ pnpm backfill-free-call
 
 ---
 
+## Analyze paid text-to-speech usage
+
+```bash
+pnpm analyze-tts
+pnpm analyze-tts --user-id <uuid>
+pnpm analyze-tts --submit --user-id <uuid>
+pnpm analyze-tts --submit --all-users
+```
+
+The preview lists each eligible user ID, file count and credit total using
+only Supabase metadata. It needs `NEXT_PUBLIC_SUPABASE_URL` and
+`SUPABASE_SECRET_KEY`. To select an environment, run
+`pnpm run analyze-tts -- --env-file <path>`. The preview is read-only.
+
+The first submission covers the last 30 days. Each user qualifies once their
+unanalyzed dashboard and API speech files total **more than 50,000 credits**.
+The script counts the final charge on each active, undeleted file with text
+and a paid flag at generation time. It excludes clones and free cache hits.
+Use `--user-id` to check one account after a successful generation.
+
+Only use `--all-users` if every eligible account is approved for this analysis.
+For individual approvals, submit with `--user-id`. Submission sends the
+original text and numbered voice aliases to the xAI Batch API and incurs
+provider charges. Text can contain personal details. It uses `XAI_API_KEY`
+and the call analysis model, configurable with `XAI_SUMMARY_MODEL`.
+Each request covers one user's consecutive files, up to 100 files or 60,000
+characters. Project groups apply within a request. The script deletes the
+xAI input file after saving results or confirming a rejection. Batch input
+files expire after 48 hours if cleanup fails or the script stops.
+
+With `--submit`, the script saves each validated group to Supabase in
+`tts_analysis`. The `tts_analysis_files` table links each audio file to one
+group. Both preview and submission exclude files with a saved link.
+The `tts_analytics` view supplies the terminal summary across all users and
+dates, including when `--user-id` limits the input. These relations require
+service access. They store classifications and usage totals without copying
+the scripts or audio.
+
+Keep the private checkpoint at `scripts/tts-analysis.json` or specify a
+persistent path with `--report <path>`. It holds the start date, queued and
+failed file IDs, and pending batch details. Reuse it so smaller balances
+accumulate and interrupted batches can resume. Run one writer at a time.
+Separate checkpoints can submit the same pending files before results land.
+If a process dies, check the PID in the adjacent
+`.lock.json` file before removing a stale lock.
+
+- Run with `--submit` again to collect a pending batch and continue.
+- If xAI rejects creation and the script reports that it restored the files,
+  correct the request or wait out the rate limit before retrying.
+- If the batch ID is missing, look up the saved batch name in xAI. Fill in
+  `pending.batchId` if it exists. Only after confirming that no batch exists,
+  move each `pending.contexts[].files[].id` into `remaining` and remove
+  `pending` before retrying.
+- Check `failureReasons` for `missing_result`, `provider_error` or
+  `invalid_response` before retrying files in `failed`. Pass
+  `--retry-failed` to include them even below the threshold. Preview retries
+  before adding `--submit`.
+
 ## Call Transcript Analysis Scripts
 
 Analyze `call_sessions` transcripts with xAI Grok and write one rich row per call
