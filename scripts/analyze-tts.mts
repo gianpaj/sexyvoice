@@ -326,7 +326,7 @@ async function main() {
     },
   });
   if (values.help) {
-    console.log(`pnpm analyze-tts [--user-id UUID] [--report PATH] [--env-file PATH] [--submit] [--retry-failed]
+    console.log(`pnpm run analyze-tts -- [--user-id UUID] [--report PATH] [--env-file PATH] [--submit] [--retry-failed]
 Preview paid users with more than 50,000 unanalyzed TTS credits. The first run covers 30 days.
 --submit sends eligible scripts to xAI and saves results to Supabase. Reuse the report to resume.
 --retry-failed includes failed requests even below the threshold.`);

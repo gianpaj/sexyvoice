@@ -673,9 +673,9 @@ pnpm analyze-tts --submit
 ```
 
 The preview lists each eligible user ID, file count and credit total using
-only Supabase metadata. It needs
-`NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Pass `--env-file <path>`
-to select an environment. The preview is read-only.
+only Supabase metadata. It needs `NEXT_PUBLIC_SUPABASE_URL` and
+`SUPABASE_SECRET_KEY`. To select an environment, run
+`pnpm run analyze-tts -- --env-file <path>`. The preview is read-only.
 
 The first submission covers the last 30 days. Each user qualifies once their
 unanalyzed dashboard and API speech files total **more than 50,000 credits**.
