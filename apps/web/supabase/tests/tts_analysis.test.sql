@@ -19,13 +19,16 @@ insert into public.voices (id, user_id, name, language, model, type) values
 insert into public.audio_files (id, user_id, voice_id, storage_key, url, duration, text_content, model, credits_used, usage)
 select id::uuid, '14141414-1414-4414-8414-141414141414', '34343434-3434-4434-8434-343434343434',
   'generated-audio/' || id, 'https://example.test/' || id, 1, 'Hello', 'grok-voice', 26000, '{"userHasPaid":true}'
-from (values ('64646464-6464-4464-8464-646464646464'), ('64646464-6464-4464-8464-646464646465')) as files(id);
+from (values ('64646464-6464-4464-8464-646464646464'), ('64646464-6464-4464-8464-646464646465'), ('64646464-6464-4464-8464-646464646466')) as files(id);
+
+update public.audio_files set deleted_at = now()
+where id = '64646464-6464-4464-8464-646464646466';
 
 set local role service_role;
 do $$
 declare
   payload jsonb := '[{"userId":"14141414-1414-4414-8414-141414141414",
-    "fileIds":["64646464-6464-4464-8464-646464646464","64646464-6464-4464-8464-646464646465"],
+    "fileIds":["64646464-6464-4464-8464-646464646464","64646464-6464-4464-8464-646464646465","64646464-6464-4464-8464-646464646466"],
     "useCase":"fixture","workflow":"sequence","language":"en","format":"dialogue","delivery":"neutral","credits":1}]';
 begin
   perform public.save_tts_analysis(jsonb_set(payload, '{0,userId}', '"14141414-1414-4414-8414-141414141415"'));
@@ -34,7 +37,7 @@ begin
 end;
 $$;
 select is((select count(*) from public.tts_analysis where use_case = 'fixture'), 1::bigint, 'replays save one group');
-select is((select count(*) from public.tts_analysis_files f join public.tts_analysis a on a.id=f.analysis_id where a.use_case='fixture'), 2::bigint, 'both files link to the group');
+select is((select count(*) from public.tts_analysis_files f join public.tts_analysis a on a.id=f.analysis_id where a.use_case='fixture'), 2::bigint, 'only the two surviving files link to the group');
 select is((select credits from public.tts_analytics where use_case='fixture'), 52000::numeric, 'charges come from audio files');
 select is((select characters from public.tts_analytics where use_case='fixture'), 10::bigint, 'summary counts input characters');
 select * from finish();

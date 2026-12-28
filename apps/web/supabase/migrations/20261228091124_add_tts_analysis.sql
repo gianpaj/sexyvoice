@@ -41,22 +41,26 @@ declare
 begin
   for item in select jsonb_array_elements(p_groups) loop
     ids := array(select jsonb_array_elements_text(item->'fileIds')::uuid);
-    perform 1 from public.audio_files
-      where id = any(ids) order by id for update;
-
-    if exists (select 1 from public.tts_analysis_files where audio_file_id = any(ids)) then
-      continue;
-    end if;
+    -- A file can disappear or be analyzed while the batch is in flight.
+    ids := array(
+      select id from public.audio_files
+      where id = any(ids) and user_id = (item->>'userId')::uuid
+        and status = 'active' and deleted_at is null and credits_used > 0
+        and storage_key like 'generated-audio/%' and usage->>'userHasPaid' = 'true'
+      order by id for update
+    );
+    ids := array(
+      select unnest(ids)
+      except select audio_file_id from public.tts_analysis_files where audio_file_id = any(ids)
+    );
 
     insert into public.tts_analysis
       (user_id, use_case, format, language, delivery, workflow, credits_used, input_chars, file_count)
     select (item->>'userId')::uuid, item->>'useCase', item->>'format', item->>'language',
       item->>'delivery', item->>'workflow', sum(credits_used), sum(length(text_content)), count(*)
     from public.audio_files
-    where id = any(ids) and user_id = (item->>'userId')::uuid
-      and status = 'active' and deleted_at is null and credits_used > 0
-      and storage_key like 'generated-audio/%' and usage->>'userHasPaid' = 'true'
-    having count(*) = cardinality(ids) and count(*) > 0
+    where id = any(ids)
+    having count(*) > 0
     returning id into group_id;
 
     if found then
