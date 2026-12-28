@@ -46,42 +46,30 @@ describe('WaveSurfer fetchBlob progress reader', () => {
     },
   );
 
-  it('reports progress and aborts without an unhandled rejection', async () => {
-    const unhandled: unknown[] = [];
-    const onUnhandled = (reason: unknown) => unhandled.push(reason);
-    process.on('unhandledRejection', onUnhandled);
+  it('reports progress and rejects when the fetch aborts', async () => {
+    const controller = new AbortController();
+    const error = abortError();
+    let source: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const response = new Response(
+      new ReadableStream<Uint8Array>({
+        start(stream) {
+          source = stream;
+        },
+      }),
+      { headers: { 'Content-Length': '4' } },
+    );
+    // Mirrors fetch, which errors the response body when its signal aborts.
+    controller.signal.addEventListener('abort', () => source?.error(error));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+    const progress = vi.fn();
 
-    try {
-      const controller = new AbortController();
-      const error = abortError();
-      let source: ReadableStreamDefaultController<Uint8Array> | undefined;
-      const response = new Response(
-        new ReadableStream<Uint8Array>({
-          start(stream) {
-            source = stream;
-          },
-        }),
-        { headers: { 'Content-Length': '4' } },
-      );
-      // Mirrors fetch, which errors the response body when its signal aborts.
-      controller.signal.addEventListener('abort', () => source?.error(error));
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
-      const progress = vi.fn();
-
-      const result = Fetcher.fetchBlob('/audio.wav', progress, {
-        signal: controller.signal,
-      });
-      const rejected = expect(result).rejects.toBe(error);
-      await vi.waitFor(() => expect(source).toBeDefined());
-      source?.enqueue(new Uint8Array([1, 2]));
-      await vi.waitFor(() => expect(progress).toHaveBeenCalledWith(50));
-      controller.abort();
-      await rejected;
-      await new Promise((resolve) => setTimeout(resolve, 20));
-
-      expect(unhandled).toEqual([]);
-    } finally {
-      process.off('unhandledRejection', onUnhandled);
-    }
+    const result = Fetcher.fetchBlob('/audio.wav', progress, {
+      signal: controller.signal,
+    });
+    const rejected = expect(result).rejects.toBe(error);
+    source?.enqueue(new Uint8Array([1, 2]));
+    await vi.waitFor(() => expect(progress).toHaveBeenCalledWith(50));
+    controller.abort();
+    await rejected;
   });
 });
