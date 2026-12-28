@@ -38,6 +38,7 @@ describe('WaveSurfer fetchBlob progress reader', () => {
       await expect(
         Fetcher.fetchBlob('/audio.wav', vi.fn(), { signal: controller.signal }),
       ).rejects.toBe(error);
+      expect(read).toHaveBeenCalledOnce();
       controller.abort();
       rejectRead(error);
       await Promise.resolve();
