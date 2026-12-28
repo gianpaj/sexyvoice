@@ -91,6 +91,9 @@ jobs:
       - name: Run tests
         run: pnpm test:affected
 
+      - name: Test shared TTS analysis jobs
+        run: pnpm --filter @sexyvoice/scripts exec tsx --test analyze-tts.test.mts
+
       - name: Check API error-code docs
         run: pnpm --filter @sexyvoice/web test api-v1-error-codes-docs
 

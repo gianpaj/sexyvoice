@@ -372,13 +372,13 @@ test('submits independent batches without polling, then collects each once', asy
   status = 400;
   await assert.rejects(
     jobs.submitOwner(db, 'owner'),
-    /rejected batch creation/,
+    /^Error: xAI rejected batch creation \(HTTP 400\)\. Files remain queued\.$/,
   );
   assert.equal(batches.size, 0);
   status = 503;
   await assert.rejects(
     jobs.submitOwner(db, 'owner'),
-    /Batch creation uncertain/,
+    /^Error: Batch creation uncertain\. Check xAI for tts-analysis-[a-f0-9-]+ before resuming\.$/,
   );
   assert.equal(batches.size, 2);
   assert.equal(attempts, 7);
