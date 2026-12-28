@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   existsSync: vi.fn(),
   fetch: vi.fn<typeof fetch>(),
   from: vi.fn(),
+  rpc: vi.fn(),
   getContributionData: vi.fn().mockResolvedValue({
     audioUsage: {},
     calls: [],
@@ -183,12 +184,13 @@ describe('GET /api/daily-stats cache', () => {
         },
       );
     });
+    mocks.rpc.mockResolvedValue({
+      data: [{ signup_month: '2025-01-01', signups: 42 }],
+      error: null,
+    });
     mocks.createAdminClient.mockReturnValue({
       from: mocks.from,
-      rpc: async () => ({
-        data: [{ signup_month: '2025-01-01', signups: 42 }],
-        error: null,
-      }),
+      rpc: mocks.rpc,
     });
   });
 
@@ -480,6 +482,22 @@ describe('GET /api/daily-stats cache', () => {
     expect(await response.text()).toContain(
       '- Calls: 🟡 below trend (1 calls, 1m 0s)',
     );
+  });
+
+  it('requests signup totals before today without internal accounts', async () => {
+    mocks.queries.getInternalUserIds.mockResolvedValueOnce(['internal']);
+    await GET(request());
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('get_monthly_signups', {
+      p_before: new Date(REPORT_DATE).toISOString(),
+      p_exclude_user_ids: ['internal'],
+    });
+  });
+
+  it('does not cache a report when signup counts fail', async () => {
+    const error = new Error('Signup query failed');
+    mocks.rpc.mockResolvedValueOnce({ data: null, error });
+    await expect(GET(request())).rejects.toBe(error);
+    expect(mocks.writeFileSync).not.toHaveBeenCalled();
   });
 
   it('writes fresh results when the default cache is missing', async () => {

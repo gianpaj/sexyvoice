@@ -2,24 +2,22 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { GET } from '@/app/api/wrapped/platform/route';
 
-const { from } = vi.hoisted(() => ({ from: vi.fn() }));
+const { from, rpc } = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({
-    from,
-    rpc: async () => ({
-      data: [
-        { signup_month: '2026-09-01', signups: 3 },
-        { signup_month: '2026-10-01', signups: 7 },
-      ],
-      error: null,
-    }),
-  }),
+  createAdminClient: () => ({ from, rpc }),
 }));
 
 afterEach(() => vi.unstubAllEnvs());
 
 it('counts Voxtral, Chatterbox and saved Inworld voices as clones in Wrapped totals', async () => {
   vi.stubEnv('NODE_ENV', 'development');
+  rpc.mockResolvedValueOnce({
+    data: [
+      { signup_month: '2026-09-01', signups: 3 },
+      { signup_month: '2026-10-01', signups: 7 },
+    ],
+    error: null,
+  });
   const audio = [
     'voxtral-mini-tts-2603',
     'voxtral-mini-tts-3-0',
@@ -50,6 +48,7 @@ it('counts Voxtral, Chatterbox and saved Inworld voices as clones in Wrapped tot
   });
 
   const response = await GET();
+  expect(rpc).toHaveBeenCalledExactlyOnceWith('get_monthly_signups', {});
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({
     totalUsers: 10,
