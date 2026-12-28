@@ -11,6 +11,7 @@ import { initPostHog } from '@/lib/posthog-browser';
 import { getVerifiedClaims } from '@/lib/supabase/auth';
 import useSupabaseBrowser from '@/lib/supabase/client';
 import { hasUserPaid } from '@/lib/supabase/queries.client';
+import { TTS_EXAMPLES_FLAG } from '@/lib/tts-examples';
 
 // Identifies the dashboard user to PostHog and Crisp, and resends the balance
 // whenever it changes. `DashboardUI` renders this once, outside the sidebar,
@@ -33,7 +34,22 @@ export function DashboardAnalytics({
       const changed = client.get_distinct_id() !== userId;
       client.identify(userId);
       // The first flag fetch can beat the signup event sent after the auth response.
-      if (changed) retry = setTimeout(() => client.reloadFeatureFlags(), 2500);
+      if (!changed) {
+        client.reloadFeatureFlags();
+        return;
+      }
+      const delays = [1000, 2000, 4000, 8000, 16_000];
+      function refresh() {
+        if (!client || client.get_distinct_id() !== userId) return;
+        const variant = client.getFeatureFlag(TTS_EXAMPLES_FLAG, {
+          send_event: false,
+        });
+        if (variant === 'test' || variant === 'control') return;
+        client.reloadFeatureFlags();
+        const delay = delays.shift();
+        if (delay) retry = setTimeout(refresh, delay);
+      }
+      retry = setTimeout(refresh, delays.shift());
     });
     return () => {
       active = false;
