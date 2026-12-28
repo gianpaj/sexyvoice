@@ -1,5 +1,21 @@
 begin;
-select plan(20);
+select plan(21);
+
+-- Require an eligibility review for each new application FK, including cascades.
+select is_empty($$
+  select fk.conrelid::regclass
+  from pg_constraint fk
+  where fk.contype = 'f'
+    and fk.connamespace = 'public'::regnamespace
+    and fk.confrelid in ('auth.users'::regclass, 'public.profiles'::regclass)
+    and not exists (
+      select from pg_rewrite r
+      join pg_depend d on d.classid = 'pg_rewrite'::regclass and d.objid = r.oid
+      where r.ev_class = 'maintenance.unused_users'::regclass
+        and d.refclassid = 'pg_class'::regclass and d.refobjid = fk.conrelid
+        and d.refobjsubid = any(fk.conkey)
+    )
+$$, 'the pruning view checks every public FK to users and profiles');
 
 create temp table fixtures as
 select n, gen_random_uuid() as id from generate_series(1, 12) n;
