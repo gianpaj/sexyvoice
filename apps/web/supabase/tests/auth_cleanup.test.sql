@@ -1,5 +1,5 @@
 begin;
-select plan(23);
+select plan(29);
 
 -- Some tables link users through a conversation instead of a direct FK.
 select is_empty($$
@@ -31,7 +31,7 @@ insert into auth.users (id, email, created_at, email_confirmed_at, last_sign_in_
 select id, id || '@example.test',
        case when n = 3 then now() - interval '90 days' else '2020-01-31 23:59+00' end,
        case when n = 2 then '2020-02-01'::timestamptz end,
-       case when n = 2 then '2020-02-01'::timestamptz when n = 4 then now() end,
+       case when n = 2 then '2020-02-01'::timestamptz when n = 4 then now() - interval '90 days' end,
        '{"provider":"email"}'
 from fixtures;
 
@@ -55,7 +55,7 @@ insert into public.call_sessions (user_id, voice_id, model)
 select id, (select id from public.voices limit 1), 'test' from fixtures where n = 11;
 
 insert into auth.sessions (id, user_id, created_at, refreshed_at)
-select id, id, now() - interval '100 days', case when n = 12 then now() end
+select id, id, now() - interval '100 days', case when n = 12 then now() - interval '89 days' end
 from fixtures where n in (1, 12);
 insert into auth.mfa_amr_claims (id, session_id, authentication_method, created_at, updated_at)
 select id, id, 'password', now(), now() from fixtures where n in (1, 12);
@@ -89,6 +89,18 @@ select is(
 );
 select is((select array_agg(n) from auth.flow_state join fixtures using (id)), '{4}'::int[], 'expire day-old flows');
 select is((select array_agg(runid) from cron.job_run_details where jobid = -1), '{-2}'::bigint[], 'keep recent logs');
+
+select throws_ok($$select maintenance.prune_unused_users('--aply')$$,
+  'P0001', 'Expected --dry-run or --apply', 'reject a misspelled mode');
+select throws_ok($$select maintenance.prune_unused_users(null)$$,
+  'P0001', 'Expected --dry-run or --apply', 'reject a null mode');
+select results_eq(
+  $$select jobname, schedule, command from cron.job
+    where active and jobname in ('clean-auth-state', 'prune-unused-users') order by jobname$$,
+  $$values ('clean-auth-state', '*/5 4 * * 0', 'select maintenance.clean_auth_state()'),
+           ('prune-unused-users', '*/5 5 * * 0', 'select maintenance.prune_unused_users(''--apply'')')$$,
+  'Sunday cleanup runs before pruning in apply mode'
+);
 
 select is(maintenance.prune_unused_users(), 2::bigint, 'preview by default');
 select is(maintenance.prune_unused_users('--dry-run'), 2::bigint, 'preview keeps users');
@@ -131,6 +143,34 @@ from generate_series(1, 251);
 select is(maintenance.prune_unused_users('--apply'), 250::bigint, 'bound each batch');
 select is(maintenance.prune_unused_users('--apply'), 1::bigint, 'resume with remaining user');
 select is((select never_used_count from public.pruned_user_stats), 253::bigint, 'add batches once');
+
+set local role service_role;
+select lives_ok('select * from public.get_monthly_signups()', 'reports can read the rollup');
+reset role;
+
+insert into fixtures select n, gen_random_uuid() from generate_series(13, 23) n;
+insert into auth.users (id, email, created_at, is_super_admin, is_sso_user, deleted_at, banned_until)
+select id, id || '@example.test', now() - interval '100 days', n = 13, n = 14,
+       case when n = 15 then now() end, case when n = 16 then now() + interval '1 day' end
+from fixtures where n >= 13;
+update public.credit_transactions set description = 'Restored initial user credits'
+where user_id = (select id from fixtures where n = 17);
+insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at)
+select id, id, 'totp', 'verified', now(), now() from fixtures where n = 18;
+insert into auth.webauthn_credentials (user_id, credential_id, public_key)
+select id, 'test', 'test' from fixtures where n = 19;
+insert into storage.buckets (id, name, owner_id)
+select id::text, id::text, id::text from fixtures where n = 20;
+insert into auth.oauth_clients (id, registration_type, redirect_uris, grant_types, token_endpoint_auth_method)
+select id, 'manual', 'https://example.test', 'authorization_code', 'none' from fixtures where n = 21;
+insert into auth.oauth_consents (id, user_id, client_id, scopes)
+select id, id, id, 'openid' from fixtures where n = 21;
+insert into auth.flow_state (id, user_id, linking_target_id, provider_type, authentication_method, created_at)
+select a.id, a.id, b.id, 'email', 'password', now() from fixtures a, fixtures b where a.n = 22 and b.n = 23;
+
+select is(maintenance.prune_unused_users('--apply'), 0::bigint, 'skip protected accounts');
+select is((select count(*) from auth.users join fixtures using (id) where n >= 13),
+          11::bigint, 'preserve admin, SSO, deleted, banned, restored, MFA, passkey, storage, OAuth and flow accounts');
 
 select * from finish();
 rollback;
