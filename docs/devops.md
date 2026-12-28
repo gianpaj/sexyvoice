@@ -60,6 +60,8 @@ Claude GitHub App authentication requires the workflow content to match the
 default branch. A PR that edits `.github/workflows/claude.yml` skips Claude
 execution; test review changes after they reach the default branch.
 
+See the [database cleanup runbook](database-cleanup.md) before enabling weekly Auth pruning.
+
 ### Conversation and account-deletion migration order
 
 1. Deploy [SexyCall's admission conflict handler](../packages/voice-chat/contracts/README.md#thread-history-and-admission)
