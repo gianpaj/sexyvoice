@@ -22,6 +22,9 @@ function loadPostHog() {
             featureFlags: FeatureFlagsExtensions.featureFlags,
             historyAutocapture: AnalyticsExtensions.historyAutocapture,
           },
+          // Dashboard identification loads flags. Public pages don't need them.
+          advanced_disable_feature_flags_on_first_load: true,
+          remote_config_refresh_interval_ms: 0,
           autocapture: false,
           disable_session_recording: true,
           capture_dead_clicks: false,
