@@ -208,6 +208,20 @@ flowchart TD
     H -->|"Failure"| Q["Refund reserved credits"]
 ```
 
+Dashboard speech and clone URLs expire in Redis after 29 days for free
+files and 89 days for paid files. Both routes store the URL and its
+`expiresAt` Unix timestamp in milliseconds and set Redis to expire the key
+at that instant. Cache reads ignore entries without a deadline.
+R2 deletes the files after 30 and 90 days respectively. The daily `soft-delete-expired-dashboard-audio` job
+uses the upload prefix to hide expired files from History even after an
+upgrade. API speech uses a separate bucket. History hides API rows after
+30 days only for accounts that have never paid.
+
+Fresh responses and cache hits return the same deadline. The browser
+restores split audio until that deadline and keeps successful retry seeds
+when switching between settings. Once the cache expires, generating the
+segment again can cost credits.
+
 `lib/tts/models.ts` excludes the retired `gpro` and `gpro31` catalogs from
 voice lists, lookups, generation, and estimates. Requests for retired model
 aliases fail validation; retired UUIDs return voice-not-found before cache
@@ -1071,8 +1085,8 @@ not reach Crisp, check the claims and paid-status lookups before
 
 ## Caching and Rate Limiting
 
-Dashboard TTS and voice cloning use persistent Redis entries with no explicit
-TTL. Cache hits return the existing URL and consume zero credits.
+For dashboard TTS and voice cloning, see [audio cache expiry](#dashboard-speech-generation).
+Cache hits return the existing URL and consume zero credits.
 
 - TTS keys use a SHA-256 digest of the rendered text, voice, effective model,
   seed, temperature, and speed. The stored digest is truncated to eight hex

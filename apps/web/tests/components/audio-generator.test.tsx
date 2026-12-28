@@ -1079,6 +1079,86 @@ describe('AudioGenerator', () => {
     expect(mockToastFn.success).not.toHaveBeenCalled();
   });
 
+  it('restores a retry beyond 24 hours and reuses its seed at server expiry', async () => {
+    const expiresAt = Date.now() + 2 * 86_400_000;
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ error: 'Server error' }, { status: 500 }),
+      )
+      .mockImplementation(async () =>
+        Response.json({
+          expiresAt,
+          url: 'https://example.com/take.wav',
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const openSegments = async (seed: number | null = null) => {
+      const view = renderAudioGenerator({
+        settings: { seed, speed: null, temperature: null },
+        selectedVoice: createVoice({ model: 'gpro38', name: 'achernar' }),
+      });
+      fireEvent.change(
+        await screen.findByPlaceholderText(baseDict.textAreaPlaceholder),
+        {
+          target: { value: `${'A'.repeat(300)}. ${'B'.repeat(300)}.` },
+        },
+      );
+      const toggle = screen.getByRole('checkbox', {
+        name: baseDict.split.splitToggleLabel,
+      });
+      if (toggle.getAttribute('aria-checked') !== 'true')
+        await user.click(toggle);
+      await screen.findByText(baseDict.split.segmentPreviews);
+      return view;
+    };
+
+    const view = await openSegments();
+    await user.click(screen.getByTestId('generate-button'));
+    await user.click(
+      await screen.findByRole('button', { name: baseDict.split.retry }),
+    );
+    await screen.findByText(baseDict.split.statusGenerated);
+    const seed = getFetchRequestBody(fetchMock, 1).seed;
+    expect(seed).toEqual(expect.any(Number));
+    view.unmount();
+
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(expiresAt - 1);
+    try {
+      const valid = await openSegments();
+      await screen.findByText(baseDict.split.statusGenerated);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      valid.unmount();
+
+      clock.mockReturnValue(expiresAt);
+      const restored = await openSegments();
+      await waitFor(() =>
+        expect(screen.getAllByText(baseDict.split.statusPending)).toHaveLength(
+          2,
+        ),
+      );
+      await user.click(screen.getByTestId('generate-button'));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+      expect(getFetchRequestBody(fetchMock, 2).seed).toBe(seed);
+      expect(getFetchRequestBody(fetchMock, 3).seed).toBeUndefined();
+      restored.unmount();
+
+      await openSegments(123);
+      await waitFor(() =>
+        expect(screen.getAllByText(baseDict.split.statusPending)).toHaveLength(
+          2,
+        ),
+      );
+      await user.click(screen.getByTestId('generate-button'));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+      expect(getFetchRequestBody(fetchMock, 4).seed).toBe(123);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('resets a retried split segment to pending when retry is aborted', async () => {
     const user = userEvent.setup();
     const firstSegment = `${'A'.repeat(300)}.`;

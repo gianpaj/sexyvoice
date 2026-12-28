@@ -990,7 +990,8 @@ describe('Clone Voice API Route', () => {
       const cachedOutputUrl = 'https://files.sexyvoice.ai/cached-output.wav';
 
       // Mock Redis.get to return cached generated output URL for this test
-      mockRedisGet.mockResolvedValueOnce(cachedOutputUrl);
+      const expiresAt = Date.now() + 60_000;
+      mockRedisGet.mockResolvedValueOnce({ expiresAt, url: cachedOutputUrl });
 
       const formData = createFormDataWithAudio('Hello world');
 
@@ -1006,6 +1007,7 @@ describe('Clone Voice API Route', () => {
       expect(json).toEqual({
         creditsRemaining: 1000,
         creditsUsed: 0,
+        expiresAt,
         url: cachedOutputUrl,
       });
       expect(mockUploadFileToR2).not.toHaveBeenCalled();
@@ -1013,36 +1015,51 @@ describe('Clone Voice API Route', () => {
       expect(queries.saveAudioFile).not.toHaveBeenCalled();
     });
 
-    it('should generate new audio when cache miss occurs', async () => {
-      // Mock cache miss for input audio
-      mockRedisGet.mockResolvedValueOnce(null);
+    it.each([
+      null,
+      'https://files.sexyvoice.ai/expired.wav',
+      { url: 'legacy.wav' },
+      { url: 'expired.wav', expiresAt: 1 },
+    ])(
+      'generates audio for a missing or legacy cache entry (%s)',
+      async (entry) => {
+        const startedAt = Date.now();
+        mockRedisGet.mockResolvedValueOnce(entry);
 
-      const formData = createFormDataWithAudio('Hello world');
+        const formData = createFormDataWithAudio('Hello world');
 
-      const request = new Request('http://localhost/api/clone-voice', {
-        body: formData,
-        method: 'POST',
-      });
+        const request = new Request('http://localhost/api/clone-voice', {
+          body: formData,
+          method: 'POST',
+        });
 
-      const response = await POST(request);
-      const json = await response.json();
+        const response = await POST(request);
+        const json = await response.json();
 
-      expect(response.status).toBe(200);
-      expect(json.audioFileId).toBe('test-audio-file-id');
-      expect(json.url).toContain('files.sexyvoice.ai');
+        expect(response.status).toBe(200);
+        expect(json.audioFileId).toBe('test-audio-file-id');
+        expect(json.url).toContain('files.sexyvoice.ai');
 
-      // Verify audio was generated and saved
-      expect(queries.reduceCredits).toHaveBeenCalled();
-      expect(queries.saveAudioFile).toHaveBeenCalled();
+        // Verify audio was generated and saved
+        expect(queries.reduceCredits).toHaveBeenCalled();
+        expect(queries.saveAudioFile).toHaveBeenCalled();
 
-      // Generated output should still be cached
-      expect(mockRedisSet).toHaveBeenCalledWith(
-        expect.stringMatching(
-          /^cloned-audio-free\/en-mistral-voxtral-mini-tts-3-1-[a-f0-9]+\.wav$/,
-        ),
-        expect.stringContaining('files.sexyvoice.ai'),
-      );
-    });
+        // Generated output should still be cached
+        expect(json.expiresAt).toBeGreaterThanOrEqual(
+          startedAt + 29 * 86_400_000,
+        );
+        expect(json.expiresAt).toBeLessThanOrEqual(
+          Date.now() + 29 * 86_400_000,
+        );
+        expect(mockRedisSet).toHaveBeenCalledWith(
+          expect.stringMatching(
+            /^cloned-audio-free\/en-mistral-voxtral-mini-tts-3-1-[a-f0-9]+\.wav$/,
+          ),
+          { url: json.url, expiresAt: json.expiresAt },
+          { pxat: json.expiresAt },
+        );
+      },
+    );
 
     it('returns playable audio when its history row could not be saved', async () => {
       vi.mocked(queries.saveAudioFile).mockResolvedValueOnce(undefined);
@@ -1102,7 +1119,8 @@ describe('Clone Voice API Route', () => {
     it('should return cached output without consuming credits or uploading output again', async () => {
       const cachedOutputUrl = 'https://files.sexyvoice.ai/cached-output.wav';
 
-      mockRedisGet.mockResolvedValueOnce(cachedOutputUrl);
+      const expiresAt = Date.now() + 60_000;
+      mockRedisGet.mockResolvedValueOnce({ expiresAt, url: cachedOutputUrl });
       vi.mocked(queries.getActiveOwnedAudioFileId).mockResolvedValueOnce(
         'cached-audio-file-id',
       );
@@ -1122,6 +1140,7 @@ describe('Clone Voice API Route', () => {
         audioFileId: 'cached-audio-file-id',
         creditsRemaining: 1000,
         creditsUsed: 0,
+        expiresAt,
         url: cachedOutputUrl,
       });
 
@@ -1147,7 +1166,8 @@ describe('Clone Voice API Route', () => {
       const cachedOutputUrl =
         'https://files.sexyvoice.ai/cached-enhanced-output.wav';
 
-      mockRedisGet.mockResolvedValueOnce(cachedOutputUrl);
+      const expiresAt = Date.now() + 60_000;
+      mockRedisGet.mockResolvedValueOnce({ expiresAt, url: cachedOutputUrl });
 
       const formData = createFormDataWithAudio(
         'Hello world',
@@ -1168,6 +1188,7 @@ describe('Clone Voice API Route', () => {
       expect(json).toEqual({
         creditsRemaining: 1000,
         creditsUsed: 0,
+        expiresAt,
         url: cachedOutputUrl,
       });
       expect(mockFalSubscribe).not.toHaveBeenCalled();
@@ -2525,7 +2546,8 @@ describe('Clone Voice API Route', () => {
 
     it('should track cached result with PostHog without credit usage', async () => {
       const cachedUrl = 'https://example.com/cached-clone-audio.wav';
-      mockRedisGet.mockResolvedValueOnce(cachedUrl);
+      const expiresAt = Date.now() + 60_000;
+      mockRedisGet.mockResolvedValueOnce({ expiresAt, url: cachedUrl });
 
       const formData = createFormDataWithAudio('Hello world');
 

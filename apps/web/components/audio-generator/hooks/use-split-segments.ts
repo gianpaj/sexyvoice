@@ -64,7 +64,7 @@ export function useSplitSegments({
   }>();
   const splitStorageKey =
     resolvedStorage?.input === splitInput ? resolvedStorage.key : '';
-  const prevSplitStorageKeyRef = useRef('');
+  const saved = useRef({ text, selectedVoiceName, keys: new Set<string>() });
   const getStableId = useStableSegmentIds();
 
   // A style edit must invalidate split results in the same render. Resetting
@@ -94,13 +94,16 @@ export function useSplitSegments({
     buildSplitStorageKey(selectedVoiceName, text, generationContext)
       .then((key) => {
         if (!cancelled) {
-          // Remove the old localStorage entry when the key changes to prevent
-          // unbounded growth from unique text hashes accumulating over time.
-          const prevKey = prevSplitStorageKeyRef.current;
-          if (prevKey && prevKey !== key && typeof window !== 'undefined') {
-            window.localStorage.removeItem(prevKey);
+          // Keep retry seeds when settings change, but discard the previous script.
+          if (
+            saved.current.text !== text ||
+            saved.current.selectedVoiceName !== selectedVoiceName
+          ) {
+            for (const previousKey of saved.current.keys) {
+              window.localStorage.removeItem(previousKey);
+            }
+            saved.current = { text, selectedVoiceName, keys: new Set() };
           }
-          prevSplitStorageKeyRef.current = key;
           setResolvedStorage({ input: splitInput, key });
         }
       })
@@ -134,11 +137,11 @@ export function useSplitSegments({
       }
 
       const parsed = JSON.parse(raw) as PersistedSplitSegments;
+      const now = Date.now();
       const generatedByText = Object.fromEntries(
-        Object.entries(parsed.generatedByText ?? {}).map(([key, audio]) => [
-          key,
-          typeof audio === 'string' ? { url: audio } : audio,
-        ]),
+        Object.entries(parsed.generatedByText ?? {}).filter(
+          ([, audio]) => audio?.expiresAt > now,
+        ),
       );
       if (!parsed.segments || parsed.segments.length !== baseSegments.length) {
         setSplitSegments(baseSegments);
@@ -155,14 +158,25 @@ export function useSplitSegments({
         if (
           persistedSegment?.text === segment.text &&
           persistedSegment.status === 'success' &&
-          persistedSegment.audioUrl
+          persistedSegment.audioUrl &&
+          (persistedSegment.expiresAt ?? 0) > now
         ) {
           return {
             ...segment,
             audioFileId: persistedSegment.audioFileId,
             audioUrl: persistedSegment.audioUrl,
+            expiresAt: persistedSegment.expiresAt,
+            retrySeed: persistedSegment.retrySeed,
             status: 'success' as const,
           };
+        }
+
+        // Keep this segment's retry seed even if another segment has identical text.
+        if (
+          persistedSegment?.text === segment.text &&
+          persistedSegment.retrySeed !== undefined
+        ) {
+          return { ...segment, retrySeed: persistedSegment.retrySeed };
         }
 
         const cached = generatedByText[generatedByTextKey];
@@ -171,6 +185,8 @@ export function useSplitSegments({
             ...segment,
             audioFileId: cached.audioFileId,
             audioUrl: cached.url,
+            expiresAt: cached.expiresAt,
+            retrySeed: cached.retrySeed,
             status: 'success' as const,
           };
         }
@@ -194,17 +210,33 @@ export function useSplitSegments({
       return;
     }
 
+    // Moving a slider can visit many settings without generating any audio.
+    if (
+      !splitSegments.some(
+        (segment) => segment.audioUrl || segment.retrySeed !== undefined,
+      ) &&
+      Object.keys(splitGeneratedByText).length === 0
+    )
+      return;
+
     const payload: PersistedSplitSegments = {
       generatedByText: splitGeneratedByText,
       segments: splitSegments.map((segment) => ({
         audioFileId: segment.audioFileId,
         audioUrl: segment.audioUrl || undefined,
+        expiresAt: segment.expiresAt,
+        retrySeed: segment.retrySeed,
         status: segment.status,
         text: segment.text,
       })),
     };
 
-    window.localStorage.setItem(splitStorageKey, JSON.stringify(payload));
+    try {
+      window.localStorage.setItem(splitStorageKey, JSON.stringify(payload));
+      saved.current.keys.add(splitStorageKey);
+    } catch {
+      // Keep the generated audio playable if browser storage is full or disabled.
+    }
   }, [
     shouldUseSplitMode,
     splitStorageKey,
@@ -236,12 +268,19 @@ export function useSplitSegments({
   const markSegmentSuccess = (
     index: number,
     textValue: string,
-    { audioFileId, url }: SplitGeneratedAudio,
+    { audioFileId, expiresAt, retrySeed, url }: SplitGeneratedAudio,
   ) => {
     setSplitSegments((current) =>
       current.map((item, currentIndex) =>
         currentIndex === index
-          ? { ...item, audioFileId, audioUrl: url, status: 'success' }
+          ? {
+              ...item,
+              audioFileId,
+              audioUrl: url,
+              expiresAt,
+              retrySeed,
+              status: 'success',
+            }
           : item,
       ),
     );
@@ -249,6 +288,8 @@ export function useSplitSegments({
       ...current,
       [buildSplitGeneratedByTextKey(textValue, generationContext)]: {
         audioFileId,
+        expiresAt,
+        retrySeed,
         url,
       },
     }));
@@ -273,6 +314,7 @@ export function useSplitSegments({
   };
 
   const updateSegmentText = (index: number, nextText: string) => {
+    const now = Date.now();
     setSplitSegments((current) =>
       current.map((item, currentIndex) => {
         if (currentIndex !== index) {
@@ -283,11 +325,13 @@ export function useSplitSegments({
           splitGeneratedByText[
             buildSplitGeneratedByTextKey(nextText, generationContext)
           ];
-        if (cached?.url) {
+        if (cached?.url && cached.expiresAt > now) {
           return {
             ...item,
             audioFileId: cached.audioFileId,
             audioUrl: cached.url,
+            expiresAt: cached.expiresAt,
+            retrySeed: cached.retrySeed,
             status: 'success',
             text: nextText,
           };
@@ -297,6 +341,7 @@ export function useSplitSegments({
           ...item,
           audioFileId: undefined,
           audioUrl: '',
+          retrySeed: undefined,
           status: 'idle',
           text: nextText,
         };

@@ -1,7 +1,6 @@
 import { type GenerateContentResponse, GoogleGenAI } from '@google/genai';
 // biome-ignore lint/performance/noNamespaceImport: keep Sentry imports consistent with its Next.js integration
 import * as Sentry from '@sentry/nextjs';
-import { Redis } from '@upstash/redis';
 import { after, NextResponse } from 'next/server';
 import type { Prediction } from 'replicate';
 
@@ -19,6 +18,7 @@ import {
   isTransientProviderFailure,
   type ProviderId,
 } from '@/lib/provider-errors';
+import { cacheAudioUrl, getCachedAudioUrl } from '@/lib/redis/audio-url-cache';
 import { settleReservedCredits } from '@/lib/reserved-credits';
 import { CANCELLED_CHARGE_FLOW } from '@/lib/sentry/server-filters';
 import { uploadFileToR2 } from '@/lib/storage/upload';
@@ -286,9 +286,6 @@ function reportCancelledCharge({
 // https://vercel.com/docs/functions/configuring-functions/duration
 export const maxDuration = 600; // seconds - fluid compute is enabled
 
-// Initialize Redis
-const redis = Redis.fromEnv();
-
 export async function POST(request: Request) {
   let text = '';
   let voiceId = '';
@@ -481,7 +478,7 @@ export async function POST(request: Request) {
     // const requestedGrokCodec = normalizeXaiTtsCodec(outputCodec);
     const fileExtension = isGrokVoice ? 'mp3' : 'wav';
     const filename = `${path}.${fileExtension}`;
-    const result = await redis.get<string>(filename);
+    const result = await getCachedAudioUrl(filename);
 
     if (result) {
       logger.info('Cache hit - returning existing audio', {
@@ -489,7 +486,11 @@ export async function POST(request: Request) {
         filename,
       });
       const [audioFileId] = await Promise.all([
-        getActiveOwnedAudioFileId({ filename, url: result, userId: user.id }),
+        getActiveOwnedAudioFileId({
+          filename,
+          url: result.url,
+          userId: user.id,
+        }),
         sendPosthogEvent({
           creditUsed: 0,
           model: effectiveModel,
@@ -501,7 +502,7 @@ export async function POST(request: Request) {
       ]);
 
       return NextResponse.json(
-        { audioFileId, cached: true, creditsUsed: 0, url: result },
+        { audioFileId, cached: true, creditsUsed: 0, ...result },
         { status: 200 },
       );
     }
@@ -778,7 +779,7 @@ export async function POST(request: Request) {
       uploadUrl = await uploadFileToR2(filename, audioBuffer, 'audio/mpeg');
     }
 
-    await redis.set(filename, uploadUrl);
+    const audio = await cacheAudioUrl(filename, uploadUrl);
 
     let creditsUsed = estimate;
 
@@ -889,7 +890,7 @@ export async function POST(request: Request) {
       {
         audioFileId,
         creditsUsed: creditsDebited,
-        url: uploadUrl,
+        ...audio,
       },
       { status: 200 },
     );
