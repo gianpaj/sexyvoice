@@ -702,6 +702,20 @@ log with no matching attempt or agent records is a call that stopped at the
 microphone. See
 [call attempt queries](./scripts/README.md#investigate-call-attempts).
 
+### Weekly TTS analysis
+
+Inngest runs separate submission and collection jobs. Supabase admits
+eligible paid files once their owner's unqueued balance exceeds 50,000
+credits. It reuses classifications by a user-scoped SHA-256 hash of the
+exact script. Each take retains its file link and charge. The queue and
+classification tables store no copy of the script.
+
+The CLI and Inngest reserve creation slots in Supabase to pace xAI requests.
+A confirmed 429 retries with the same upload. Uncertain creations stay
+reserved for reconciliation. The collector saves valid groups and records
+failed files in one transaction. See the [operator guide](scripts/README.md#weekly-schedule-and-manual-collection)
+for activation and recovery.
+
 ### Call transcript analysis
 
 Completed calls of at least 120 seconds with a transcript are analysed by Grok
