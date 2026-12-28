@@ -672,7 +672,8 @@ pnpm analyze-tts --user-id <uuid>
 pnpm analyze-tts --submit
 ```
 
-The preview reads metadata from Supabase and prints totals. It needs
+The preview lists each eligible user ID, file count and credit total using
+only Supabase metadata. It needs
 `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Pass `--env-file <path>`
 to select an environment. The preview is read-only.
 

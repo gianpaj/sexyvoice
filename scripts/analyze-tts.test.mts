@@ -216,7 +216,13 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
     },
   );
   const options = { path, submit: true, retry: false };
+  const preview = t.mock.method(console, 'table', () => undefined);
   await analyzeTts({ ...options, submit: false });
+  assert.deepEqual(preview.mock.calls[0].arguments[0], [
+    { userId: 'owner', files: 1, credits: 50_001 },
+    { userId: 'second', files: 1, credits: 60_000 },
+  ]);
+  preview.mock.restore();
   assert.equal(textReads, 0);
   assert.equal(existsSync(path), false);
   assert.equal(batches, 0);

@@ -253,6 +253,14 @@ export async function analyzeTts(options: {
     `${live ? 'Selected' : 'Dry run'} since ${report.since}: ${new Set(files.map((file) => file.user_id)).size} users, ${files.length} files, ${files.reduce((sum, file) => sum + file.credits_used, 0)} credits.`,
   );
   if (!live) {
+    const users = Map.groupBy(files, (file) => file.user_id);
+    console.table(
+      Array.from(users, ([userId, rows]) => ({
+        userId,
+        files: rows.length,
+        credits: rows.reduce((sum, row) => sum + row.credits_used, 0),
+      })),
+    );
     if (report.pending) console.log('A batch awaits collection.');
     return;
   }
