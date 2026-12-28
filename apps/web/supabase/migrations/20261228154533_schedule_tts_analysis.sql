@@ -150,7 +150,7 @@ begin
   perform 1 from public.tts_analysis_schedule for update;
   if (select enabled from public.tts_analysis_schedule) or exists(select from public.tts_analysis_queue)
     or exists(select from public.tts_analysis_batches) then raise exception 'Queue already active'; end if;
-  update public.tts_analysis_schedule set since = (p_report->>'since')::timestamptz;
+  update public.tts_analysis_schedule set since = (p_report->>'since')::timestamptz where singleton;
   if pending is not null then
     if nullif(pending->>'batchId','') is null then raise exception 'Resolve missing batch ID before import'; end if;
     insert into public.tts_analysis_batches(id, provider_id, input_id, contexts)

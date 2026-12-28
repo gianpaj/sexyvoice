@@ -119,7 +119,7 @@ Preview paid users above 50,000 credits. --submit queues all batches and exits.
     });
     if (error)
       throw new Error(
-        'Import failed. Check whether the queue is already active.',
+        `Import failed (database code ${error.code}). Check whether the queue is already active.`,
       );
     await rename(path, `${path}.imported.json`);
     console.log('Imported checkpoint. Use --collect to check pending work.');
