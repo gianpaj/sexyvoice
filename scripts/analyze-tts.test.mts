@@ -28,16 +28,12 @@ const labels = {
 };
 
 test('requires strictly more than 50,000 new credits per owner', () => {
-  const files = [
-    file('prior', 1),
-    file('a', 50_000),
-    file('b', 49_999, 'other'),
-  ];
-  const seen = new Set(['prior']);
-  assert.deepEqual(eligibleTtsFiles(files, seen), []);
+  const files = [file('a', 50_000), file('b', 49_999, 'other')];
+
+  assert.deepEqual(eligibleTtsFiles(files, 50_000), []);
   files.push(file('c', 1));
   assert.deepEqual(
-    eligibleTtsFiles(files, seen).map((row) => row.id),
+    eligibleTtsFiles(files, 50_000).map((row) => row.id),
     ['a', 'c'],
   );
 });
@@ -186,6 +182,7 @@ test('submits independent batches without polling, then collects each once', asy
   const rows = Array.from({ length: 1001 }, (_, i) => ({
     ...file(String(i).padStart(4, '0'), 60),
     text_content: `Private script ${i}`,
+    credit_threshold: 50_000,
     owner_key: 'opaque',
     queued: true,
     failure: null,

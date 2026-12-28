@@ -6,17 +6,15 @@ import type {
   XaiChatCompletionBatchRequest,
 } from './xai-batch.ts';
 
-export const TTS_ANALYSIS_CREDITS = 50_000;
-
 export type TtsFile = Pick<
   Tables<'audio_files'>,
   'id' | 'credits_used' | 'created_at' | 'user_id'
 >;
 
-export function eligibleTtsFiles(files: TtsFile[], seen: Set<string>) {
+export function eligibleTtsFiles(files: TtsFile[], threshold: number) {
   const users = new Map<string, TtsFile[]>();
   for (const file of files) {
-    if (!file.user_id || seen.has(file.id)) continue;
+    if (!file.user_id) continue;
     const group = users.get(file.user_id) ?? [];
     group.push(file);
     users.set(file.user_id, group);
@@ -24,8 +22,7 @@ export function eligibleTtsFiles(files: TtsFile[], seen: Set<string>) {
   return [...users.values()]
     .filter(
       (group) =>
-        group.reduce((sum, file) => sum + file.credits_used, 0) >
-        TTS_ANALYSIS_CREDITS,
+        group.reduce((sum, file) => sum + file.credits_used, 0) > threshold,
     )
     .flat();
 }

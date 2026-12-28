@@ -1472,6 +1472,7 @@ declare type Database = {
       };
       tts_analysis_candidates: {
         Row: {
+          credit_threshold: number | null;
           created_at: string | null;
           credits_used: number;
           failure: string | null;

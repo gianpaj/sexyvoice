@@ -49,7 +49,7 @@ grant select, insert, update, delete on public.tts_analysis_batches, public.tts_
 
 create view public.tts_analysis_candidates with (security_invoker = true) as
 select encode(sha256(convert_to('tts-owner:' || f.user_id::text, 'UTF8')), 'hex') as owner_key,
-  f.id, f.user_id, f.credits_used, f.created_at, f.text_content, f.voice_id,
+  50000 as credit_threshold, f.id, f.user_id, f.credits_used, f.created_at, f.text_content, f.voice_id,
   q.file_id is not null as queued, q.failure
 from public.audio_files f
 left join public.tts_analysis_queue q on q.file_id = f.id
@@ -77,9 +77,9 @@ begin
   end if;
   insert into public.tts_analysis_queue(file_id)
   select id from (
-    select id, sum(credits_used) over (partition by user_id) as credits
+    select id, credit_threshold, sum(credits_used) over (partition by user_id) as credits
     from public.tts_analysis_candidates where not queued and (p_user is null or user_id = p_user)
-  ) fresh where credits > 50000 on conflict do nothing;
+  ) fresh where credits > credit_threshold on conflict do nothing;
 
   with scripts as materialized (
     select user_id, sha256(convert_to(user_id::text || ':' || text_content, 'UTF8')) as hash,

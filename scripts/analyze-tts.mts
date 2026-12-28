@@ -26,17 +26,22 @@ export async function preview(
   const files = await readAllRows('TTS preview', (after) => {
     let q = db
       .from('tts_analysis_candidates')
-      .select('id,user_id,created_at,credits_used,queued,failure')
+      .select(
+        'id,user_id,created_at,credits_used,queued,failure,credit_threshold',
+      )
       .order('id')
       .limit(1000);
     if (userId) q = q.eq('user_id', userId);
     if (after) q = q.gt('id', after);
     return q;
   });
+  if (!files.length) return [];
+  const threshold = files[0].credit_threshold;
+  if (threshold === null) throw new Error('Missing analysis threshold');
   const queued = files.filter((f) => f.queued && (retry || !f.failure));
   const fresh = analysis.eligibleTtsFiles(
     files.filter((f) => !f.queued),
-    new Set(),
+    threshold,
   );
   return Array.from(
     Map.groupBy([...queued, ...fresh], (f) => f.user_id),
