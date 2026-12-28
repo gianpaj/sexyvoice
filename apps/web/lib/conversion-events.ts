@@ -47,6 +47,8 @@ export function captureConversion(
               sendFeatureFlagEvents: false,
             },
           );
+          if (variant === undefined)
+            console.warn('PostHog signup assignment unavailable');
           if (variant === 'test' || variant === 'control') {
             eventProperties = {
               ...properties,

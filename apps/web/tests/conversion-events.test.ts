@@ -134,9 +134,10 @@ it.each([
   },
 );
 
-it.each(['control', 'test', false, 'failure'])(
+it.each(['control', 'test', false, undefined, 'failure'])(
   'records the signup even when assignment is %s',
   async (variant) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'test');
     const capture = vi.fn();
     const getFeatureFlag = vi.fn(async () => {
@@ -157,6 +158,9 @@ it.each(['control', 'test', false, 'failure'])(
       { enrollSignup: true },
     );
     await vi.waitFor(() => expect(capture).toHaveBeenCalledTimes(1));
+    expect(warn).toHaveBeenCalledTimes(
+      variant === undefined || variant === 'failure' ? 1 : 0,
+    );
     expect(getFeatureFlag).toHaveBeenCalledWith('tts-signup-examples', 'user', {
       personProperties: { tts_examples_enrolled: 'yes' },
       sendFeatureFlagEvents: false,
