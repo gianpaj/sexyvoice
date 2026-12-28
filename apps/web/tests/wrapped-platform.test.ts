@@ -36,7 +36,16 @@ it('counts Voxtral, Chatterbox and saved Inworld voices as clones in Wrapped tot
     voices: null,
   }));
   from.mockImplementation((table: string) => {
-    const result = { data: table === 'audio_files' ? audio : [], error: null };
+    const rows: Record<string, unknown[]> = {
+      audio_files: audio,
+      credit_transactions: [
+        {
+          created_at: '2026-09-30T23:30:00-01:00',
+          metadata: { dollarAmount: 12 },
+        },
+      ],
+    };
+    const result = { data: rows[table] ?? [], error: null };
     const query = {
       select: () => query,
       is: () => query,
@@ -54,7 +63,7 @@ it('counts Voxtral, Chatterbox and saved Inworld voices as clones in Wrapped tot
     totalUsers: 10,
     monthlyStats: [
       { month: 'Sep 2026', userCount: 3 },
-      { month: 'Oct 2026', userCount: 7 },
+      { month: 'Oct 2026', userCount: 7, audioCount: 7, revenue: 12 },
     ],
     totalAudioFiles: 7,
     totalClonedAudioFiles: 6,

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { VOICE_CLONING_MODELS } from '@/lib/clone/constants';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getSignupCounts } from '@/lib/supabase/signup-counts';
+import { getSignupCounts, utcMonthKey } from '@/lib/supabase/signup-counts';
 
 interface CreditTransaction {
   created_at: string;
@@ -132,8 +132,7 @@ function calculateMonthlyStats(
 
   for (const audio of audioFiles) {
     if (audio.created_at) {
-      const date = new Date(audio.created_at);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      const monthKey = utcMonthKey(audio.created_at);
       monthlyAudio.set(monthKey, (monthlyAudio.get(monthKey) ?? 0) + 1);
     }
   }
@@ -142,8 +141,7 @@ function calculateMonthlyStats(
     if (transaction.created_at && transaction.metadata) {
       const { dollarAmount } = transaction.metadata;
       if (typeof dollarAmount === 'number') {
-        const date = new Date(transaction.created_at);
-        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        const monthKey = utcMonthKey(transaction.created_at);
         monthlyRevenue.set(
           monthKey,
           (monthlyRevenue.get(monthKey) ?? 0) + dollarAmount,
