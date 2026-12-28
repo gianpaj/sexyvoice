@@ -219,6 +219,15 @@ export function listBatches(db: Client) {
 }
 
 export async function collectBatch(db: Client, id: string) {
+  try {
+    return { id, ...(await collectResults(db, id)) };
+  } catch {
+    // The next sweep retries this batch. Never expose raw provider or database errors.
+    return { id, status: 'collection failed' };
+  }
+}
+
+async function collectResults(db: Client, id: string) {
   const { data: batch, error } = await db
     .from('tts_analysis_batches')
     .select('*')
@@ -226,7 +235,7 @@ export async function collectBatch(db: Client, id: string) {
     .maybeSingle();
   if (error) throw new Error('Failed to load TTS batch');
   if (!batch) return { status: 'collected' };
-  if (!batch.provider_id) return { status: 'check creation', id };
+  if (!batch.provider_id) return { status: 'check creation' };
   const contexts = batch.contexts as unknown as TtsContext[];
   const state = await getBatchState(batch.provider_id).catch(() => {
     throw new Error('Failed to poll TTS batch');

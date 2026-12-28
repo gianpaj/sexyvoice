@@ -63,6 +63,7 @@ export const collectTts = inngest.createFunction(
     for (const result of results) {
       if (
         result.status === 'check creation' ||
+        result.status === 'collection failed' ||
         ('failedFiles' in result && result.failedFiles)
       )
         logger.warn('Review TTS batch', result);

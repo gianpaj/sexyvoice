@@ -144,9 +144,12 @@ Preview paid users above 50,000 credits. --submit queues all batches and exits.
   if (values.collect) {
     requiredEnv('XAI_API_KEY');
     const batches = await jobs.listBatches(db);
-    console.table(
-      await jobs.parallel(batches, (b) => jobs.collectBatch(db, b.id)),
+    const results = await jobs.parallel(batches, (b) =>
+      jobs.collectBatch(db, b.id),
     );
+    console.table(results);
+    if (results.some((result) => result.status === 'collection failed'))
+      process.exitCode = 1;
     return;
   }
   if (!values.submit) {

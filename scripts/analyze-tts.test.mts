@@ -347,7 +347,10 @@ test('submits independent batches without polling, then collects each once', asy
   assert.equal((await jobs.collectBatch(db, ids[0])).status, 'pending');
   assert.equal(polls, 1);
   pending = false;
-  await assert.rejects(jobs.collectBatch(db, ids[0]), /Failed to save/);
+  assert.deepEqual(await jobs.collectBatch(db, ids[0]), {
+    id: ids[0],
+    status: 'collection failed',
+  });
   assert.equal(cleaned, 0);
   failSave = false;
   await jobs.parallel(ids, (id) => jobs.collectBatch(db, id));

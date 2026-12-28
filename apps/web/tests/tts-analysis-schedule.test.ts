@@ -72,17 +72,21 @@ it('checks outstanding batches once without submitting', async () => {
   schedule(true);
   vi.mocked(listBatches).mockResolvedValue([
     { id: 'b', provider_id: 'p', created_at: '2026-12-01' },
+    { id: 'c', provider_id: 'q', created_at: '2026-12-02' },
   ]);
-  vi.mocked(collectBatch).mockResolvedValue({
-    status: 'pending',
-    finished: 0,
-    requests: 2,
-  });
+  vi.mocked(collectBatch).mockImplementation(async (_, id) =>
+    id === 'b'
+      ? { id, status: 'pending', finished: 0, requests: 2 }
+      : { id, status: 'collection failed' },
+  );
   const run = await new InngestTestEngine({ function: collectTts }).execute({
     disableImmediateExecution: true,
   });
   expect(run.error).toBeUndefined();
-  expect(run.result).toEqual([{ status: 'pending', finished: 0, requests: 2 }]);
-  expect(collectBatch).toHaveBeenCalledTimes(1);
+  expect(run.result).toEqual([
+    { id: 'b', status: 'pending', finished: 0, requests: 2 },
+    { id: 'c', status: 'collection failed' },
+  ]);
+  expect(collectBatch).toHaveBeenCalledTimes(2);
   expect(queueAnalysis).not.toHaveBeenCalled();
 });
