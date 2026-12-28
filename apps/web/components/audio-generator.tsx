@@ -188,6 +188,7 @@ export function AudioGenerator({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedGrokLanguage, setSelectedGrokLanguage] = useState('auto');
 
+  const editorContainer = useRef<HTMLDivElement>(null);
   const example = useRef<ExampleChoice | null>(null);
   const textRevisionRef = useRef(0);
 
@@ -909,15 +910,7 @@ export function AudioGenerator({
         <CardTitle>{t('title')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          {!(text || isFullscreen) && (
-            <TtsExamples
-              onPick={(choice) => {
-                handleTextChange(choice.text);
-                example.current = choice;
-              }}
-            />
-          )}
+        <div className="space-y-2" ref={editorContainer}>
           {isGrokVoice ? (
             <GrokTTSEditor
               charactersLimit={charactersLimit}
@@ -952,6 +945,18 @@ export function AudioGenerator({
               textareaRef={textareaRef}
               textareaRightPadding={textareaRightPadding}
               textIsOverLimit={textIsOverLimit}
+            />
+          )}
+          {!(text || isFullscreen) && (
+            <TtsExamples
+              onPick={(choice, keyboard) => {
+                handleTextChange(choice.text);
+                example.current = choice;
+                if (keyboard)
+                  editorContainer.current
+                    ?.querySelector<HTMLElement>('textarea, [role="textbox"]')
+                    ?.focus();
+              }}
             />
           )}
 

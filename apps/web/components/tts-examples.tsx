@@ -33,7 +33,7 @@ export function trackExample(
 export function TtsExamples({
   onPick,
 }: {
-  onPick: (choice: ExampleChoice) => void;
+  onPick: (choice: ExampleChoice, keyboard: boolean) => void;
 }) {
   const t = useTranslations('generate.examples');
   const [enabled, setEnabled] = useState(false);
@@ -52,7 +52,7 @@ export function TtsExamples({
     };
   }, []);
   if (!enabled) return null;
-  function pick(key: Category | 'surprise') {
+  function pick(key: Category | 'surprise', keyboard: boolean) {
     const surprise = key === 'surprise';
     const category =
       key === 'surprise'
@@ -61,7 +61,7 @@ export function TtsExamples({
     const text = t(`${category}.${Math.random() < 0.5 ? 'first' : 'second'}`);
     const choice = { category, surprise, text };
     trackExample('selected', choice);
-    onPick(choice);
+    onPick(choice, keyboard);
   }
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -70,7 +70,7 @@ export function TtsExamples({
         <Button
           className="h-8 rounded-full px-3 text-xs"
           key={key}
-          onClick={() => pick(key)}
+          onClick={(event) => pick(key, event.detail === 0)}
           type="button"
           variant="outline"
         >

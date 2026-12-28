@@ -366,7 +366,9 @@ describe('AudioGenerator', () => {
     renderAudioGenerator({
       selectedVoice: createVoice({ model: 'xai', name: 'eve' }),
     });
-    fireEvent.click(await screen.findByText(baseDict.examples.surprise));
+    const user = userEvent.setup();
+    (await screen.findByText(baseDict.examples.surprise)).focus();
+    await user.keyboard('{Enter}');
     const editor = await screen.findByRole('textbox', {
       name: baseDict.textAreaPlaceholder,
     });
@@ -375,6 +377,7 @@ describe('AudioGenerator', () => {
         editor.textContent || (editor as HTMLTextAreaElement).value,
       ).toBeTruthy(),
     );
+    expect(editor).toHaveFocus();
     expect(screen.getByTestId('generate-button')).toBeEnabled();
   });
 
@@ -390,7 +393,9 @@ describe('AudioGenerator', () => {
       analytics.variant = 'test';
       renderAudioGenerator({ isPaidUser });
       const editor = await screen.findByTestId('generate-textarea');
-      fireEvent.click(await screen.findByText(baseDict.examples.flirty.label));
+      (await screen.findByText(baseDict.examples.flirty.label)).focus();
+      await userEvent.setup().keyboard('{Enter}');
+      expect(editor).toHaveFocus();
       expect([
         baseDict.examples.flirty.first,
         baseDict.examples.flirty.second,
