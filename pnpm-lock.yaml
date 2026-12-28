@@ -91,6 +91,7 @@ patchedDependencies:
   '@argos-ci/playwright@6.6.4': 3f784272df2e4ddbd344e611560c189aaeacbb08a6f165fb83419461c0b73e77
   '@ffmpeg/ffmpeg@0.12.15': 095eae7371e697aab2bfe2e9f45501c5fb2ddfe5584d50005bb53969dc04f060
   '@livekit/agents-plugin-xai@1.10.0': bee45195bd100a95e2c2fe5d21fdc36fe419ca19d0d31dd8433194bfbc4aabd9
+  wavesurfer.js@7.12.12: 5a379771f1145022497e72a3089d2ea29d772002e02056c3119cc3a08813b5af
 
 importers:
 
@@ -412,7 +413,7 @@ importers:
         version: 0.1.20
       '@wavesurfer/react':
         specifier: 1.0.14
-        version: 1.0.14(react@19.3.1)(wavesurfer.js@7.12.12)
+        version: 1.0.14(react@19.3.1)(wavesurfer.js@7.12.12(patch_hash=5a379771f1145022497e72a3089d2ea29d772002e02056c3119cc3a08813b5af))
       ai:
         specifier: 'catalog:'
         version: 6.0.289(zod@4.6.7)
@@ -544,7 +545,7 @@ importers:
         version: 1.0.7(tailwindcss@4.3.5)
       wavesurfer.js:
         specifier: 7.12.12
-        version: 7.12.12
+        version: 7.12.12(patch_hash=5a379771f1145022497e72a3089d2ea29d772002e02056c3119cc3a08813b5af)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -15550,10 +15551,10 @@ snapshots:
     dependencies:
       '@wasm-audio-decoders/common': 9.0.7
 
-  '@wavesurfer/react@1.0.14(react@19.3.1)(wavesurfer.js@7.12.12)':
+  '@wavesurfer/react@1.0.14(react@19.3.1)(wavesurfer.js@7.12.12(patch_hash=5a379771f1145022497e72a3089d2ea29d772002e02056c3119cc3a08813b5af))':
     dependencies:
       react: 19.3.1
-      wavesurfer.js: 7.12.12
+      wavesurfer.js: 7.12.12(patch_hash=5a379771f1145022497e72a3089d2ea29d772002e02056c3119cc3a08813b5af)
 
   '@webassemblyjs/ast@1.14.1':
     dependencies:
@@ -20341,7 +20342,7 @@ snapshots:
     dependencies:
       graceful-fs: 4.2.11
 
-  wavesurfer.js@7.12.12: {}
+  wavesurfer.js@7.12.12(patch_hash=5a379771f1145022497e72a3089d2ea29d772002e02056c3119cc3a08813b5af): {}
 
   web-namespaces@2.0.1: {}
 
