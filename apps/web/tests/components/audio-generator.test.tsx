@@ -161,6 +161,11 @@ const errorCodesDict = {
     '{provider} no está disponible temporalmente. Inténtalo de nuevo.',
 } as const;
 
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
 const analytics = vi.hoisted(() => ({
   capture: vi.fn(),
   variant: 'control' as string | false | undefined,
@@ -367,6 +372,32 @@ function getFetchRequestBody(
 }
 
 describe('AudioGenerator', () => {
+  it.each([
+    ['preview', '?examples=1', true],
+    ['preview', '?examples=0', false],
+    ['production', '?examples=1', false],
+  ] as const)('checks the %s override %s', async (env, query, visible) => {
+    vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', env);
+    const original = window.location.href;
+    try {
+      window.history.replaceState(null, '', query);
+      renderAudioGenerator();
+      const editor = await screen.findByTestId('generate-textarea');
+      if (!visible) {
+        expect(screen.queryByText(baseDict.examples.title)).toBeNull();
+        return;
+      }
+      fireEvent.click(await screen.findByText(baseDict.examples.surprise));
+      expect(editor).not.toHaveValue('');
+      fireEvent.change(editor, { target: { value: 'edited preview' } });
+      await act(async () => {});
+      expect(analytics.capture).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', original);
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('populates the Grok editor from Surprise me', async () => {
     analytics.variant = 'test';
     renderAudioGenerator({

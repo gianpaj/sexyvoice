@@ -1,6 +1,7 @@
 'use client';
 
 import { Shuffle } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
@@ -13,14 +14,16 @@ type Category = (typeof categories)[number];
 
 export interface ExampleChoice {
   category: Category;
+  preview: boolean;
   surprise: boolean;
   text: string;
 }
 
 export function trackExample(
   action: 'selected' | 'edited',
-  { category, surprise }: ExampleChoice,
+  { category, surprise, preview }: ExampleChoice,
 ) {
+  if (preview) return;
   void initPostHog().then((client) =>
     client?.capture(`tts-example-${action}`, {
       product: 'tts',
@@ -36,8 +39,13 @@ export function TtsExamples({
   onPick: (choice: ExampleChoice, keyboard: boolean) => void;
 }) {
   const t = useTranslations('generate.examples');
+  const searchParams = useSearchParams();
+  const preview =
+    process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' &&
+    searchParams.get('examples') === '1';
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
+    if (preview) return;
     let active = true;
     let unsubscribe: (() => void) | undefined;
     void initPostHog().then((client) => {
@@ -50,8 +58,8 @@ export function TtsExamples({
       active = false;
       unsubscribe?.();
     };
-  }, []);
-  if (!enabled) return null;
+  }, [preview]);
+  if (!(preview || enabled)) return null;
   function pick(key: Category | 'surprise', keyboard: boolean) {
     const surprise = key === 'surprise';
     const category =
@@ -59,7 +67,7 @@ export function TtsExamples({
         ? categories[Math.floor(Math.random() * categories.length)]
         : key;
     const text = t(`${category}.${Math.random() < 0.5 ? 'first' : 'second'}`);
-    const choice = { category, surprise, text };
+    const choice = { category, preview, surprise, text };
     trackExample('selected', choice);
     onPick(choice, keyboard);
   }

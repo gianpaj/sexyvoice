@@ -1026,6 +1026,9 @@ adds `$feature/tts-signup-examples` to the event and sets the person property
 and the split at 50/50. The browser uses the same ID and shows examples only
 for `test`. Missing flags leave the editor unchanged.
 
+On Vercel previews, open `/en/dashboard/generate?examples=1` with an empty
+editor to try the examples without sending selection or edit events.
+
 Measure the first `generate-voice` within 24 hours of signup. Review four weeks
 of signups, allowing seven more days for payments. Check repeat generations
 and TTS credits per signup against Supabase usage. Shared dashboard cache hits
