@@ -106,6 +106,7 @@ where u.created_at < now() - interval '90 days'
   and c.amount = 10000
   and (
     select count(*) = 1 and bool_and(t.type = 'freemium' and t.amount = 10000
+      and t.description = 'Initial user credits'
       and t.subscription_id is null and t.reference_id is null)
     from public.credit_transactions t where t.user_id = u.id
   )
