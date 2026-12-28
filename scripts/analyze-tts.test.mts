@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { test } from 'node:test';
 
 import analysis from '../apps/web/lib/ai/tts-analysis-batch.ts';
-import { analyzeTts } from './analyze-tts.mts';
+import jobs from '../apps/web/lib/ai/tts-analysis-jobs.ts';
+import { preview } from './analyze-tts.mts';
+import { createScriptAdminClient } from './lib/supabase.mts';
 
 const { eligibleTtsFiles, prepareTtsRequests, resolveTtsGroups } = analysis;
 
@@ -48,7 +46,10 @@ test('bounds requests and isolates owners without truncating scripts or exposing
   const long = { ...file('first-file', 1), text_content: 'a'.repeat(60_000) };
   const files = [
     long,
-    ...Array.from({ length: 101 }, (_, index) => file(String(index), 1)),
+    ...Array.from({ length: 101 }, (_, index) => ({
+      ...file(String(index), 1),
+      text_content: `Private script ${index}`,
+    })),
     file('last', 1, 'other'),
   ];
   const jobs = [...prepareTtsRequests(files)];
@@ -67,9 +68,79 @@ test('bounds requests and isolates owners without truncating scripts or exposing
   assert.doesNotMatch(JSON.stringify(jobs[1].context), /Private script/);
 });
 
+test('groups exact repeats across requests by owner and restores every take', () => {
+  const jobs = [
+    ...prepareTtsRequests([
+      file('a', 100),
+      { ...file('space', 1), text_content: 'Private script ' },
+      ...Array.from({ length: 1000 }, (_, i) => ({
+        ...file(String(i), 1),
+        text_content: String(i),
+      })),
+      file('b', 200),
+      { ...file('c', 300), voice_id: 'other-voice' },
+      file('d', 400, 'second'),
+    ]),
+  ];
+  assert.equal(
+    jobs.reduce((sum, job) => sum + job.scriptCount, 0),
+    1003,
+  );
+  assert.deepEqual(
+    jobs.at(-1)?.context.files.map((f) => f.id),
+    ['d'],
+  );
+  const { request, context } = jobs[0];
+  const inputs = JSON.parse(request.body.messages[1].content);
+  assert.deepEqual(inputs[0], {
+    index: 0,
+    text: 'Private script',
+    voices: { 0: 2, 1: 1 },
+  });
+  assert.equal(inputs[1].text, 'Private script ');
+  assert.doesNotMatch(JSON.stringify(request), /private-voice|other-voice/);
+  const groups = resolveTtsGroups(context, {
+    customId: context.id,
+    errorMessage: null,
+    content: JSON.stringify({
+      groups: [
+        { ...labels, files: [0] },
+        {
+          ...labels,
+          files: inputs.slice(1).map((item: { index: number }) => item.index),
+        },
+      ],
+    }),
+  });
+  assert.deepEqual(groups?.[0], {
+    ...labels,
+    userId: 'owner',
+    fileIds: ['a', 'b', 'c'],
+    credits: 600,
+    characters: 42,
+  });
+});
+
+test('resumes checkpoints with one index per original file', () => {
+  const context = {
+    id: 'batch',
+    userId: 'owner',
+    files: ['a', 'b'].map((id) => ({ id, credits: 10, characters: 14 })),
+  };
+  const groups = resolveTtsGroups(context, {
+    customId: context.id,
+    errorMessage: null,
+    content: JSON.stringify({ groups: [{ ...labels, files: [0, 1] }] }),
+  });
+  assert.deepEqual(groups?.[0].fileIds, ['a', 'b']);
+});
+
 test('requires a complete partition of inputs and computes group totals locally', () => {
   const [{ context }] = [
-    ...prepareTtsRequests([file('a', 45_000), file('b', 6000)]),
+    ...prepareTtsRequests([
+      file('a', 45_000),
+      { ...file('b', 6000), text_content: 'Private Script' },
+    ]),
   ];
   function resolve(groups: number[][]) {
     return resolveTtsGroups(context, {
@@ -100,208 +171,195 @@ test('requires a complete partition of inputs and computes group totals locally'
 });
 
 // biome-ignore lint/style/noDoneCallback: node:test supplies a TestContext.
-test('previews metadata, resumes a submitted batch, and retries only failed files', async (t) => {
-  function checkSpeechQuery(req: Request, params: URLSearchParams) {
-    assert.equal(req.method, 'GET');
-    assert.equal(params.get('tts_analysis_files'), 'is.null');
-    assert.equal(params.get('status'), 'eq.active');
-    assert.equal(params.get('deleted_at'), 'is.null');
-    assert.equal(params.get('storage_key'), 'like.generated-audio/%');
-    assert.equal(params.get('usage->>userHasPaid'), 'eq.true');
-    assert.equal(params.get('credits_used'), 'gt.0');
-    assert.equal(params.get('text_content'), 'not.match.^[[:space:]]*$');
-  }
-
-  const directory = await mkdtemp(join(tmpdir(), 'tts-analysis-'));
-  const path = join(directory, 'report.json');
-  const originalEnv = process.env;
+test('submits independent batches without polling, then collects each once', async (t) => {
+  const original = process.env;
   process.env = {
-    ...originalEnv,
+    ...original,
     NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:54321',
     SUPABASE_SECRET_KEY: 'test',
     XAI_API_BASE_URL: 'https://example.invalid',
     XAI_API_KEY: 'test',
   };
-  t.after(async () => {
-    process.env = originalEnv;
-    await rm(directory, { force: true, recursive: true });
+  t.after(() => {
+    process.env = original;
   });
-  const files = [
-    file('a', 50_001),
-    file('b', 60_000, 'second'),
-    file('c', 50_000, 'third'),
-  ];
-  let textReads = 0;
-  let batches = 0;
-  let deleted = 0;
-  let requests: {
-    custom_id: string;
-    body: { messages: { content: string }[] };
+  const rows = Array.from({ length: 1001 }, (_, i) => ({
+    ...file(String(i).padStart(4, '0'), 60),
+    text_content: `Private script ${i}`,
+    queued: true,
+    failure: null,
+  }));
+  const batches = new Map<string, Tables<'tts_analysis_batches'>>();
+  let uploads = 0;
+  let polls = 0;
+  let creates = 0;
+  let cleaned = 0;
+  let status = 0;
+  let pending = true;
+  let failSave = true;
+  const saved: {
+    p_groups: { fileIds: string[] }[];
+    p_failures: Record<string, string>;
   }[] = [];
-  let createStatus = 429;
-  const started = Date.now();
-  let cutoff = 0;
-  let interrupt = true;
-  let failWrite = true;
-  const saved: { fileIds: string[] }[] = [];
+  const queries: URLSearchParams[] = [];
+  let queueArgs: unknown;
   t.mock.method(
     globalThis,
     'fetch',
     async (input: string | Request | URL, init?: RequestInit) => {
       const req = new Request(input, init);
       const { pathname, searchParams: params } = new URL(req.url);
-      if (pathname === '/rest/v1/rpc/save_tts_analysis') {
-        if (failWrite)
-          return Response.json({ message: 'write failed' }, { status: 500 });
-        const { p_groups } = (await req.json()) as { p_groups: typeof saved };
-        saved.push(...p_groups);
-        return new Response(null, { status: 204 });
-      }
-      if (pathname === '/rest/v1/tts_analytics') return Response.json([]);
-      if (pathname === '/rest/v1/audio_files') {
-        checkSpeechQuery(req, params);
-        if (params.get('select')?.includes('text_content')) {
-          textReads++;
-          return Response.json(
-            files.filter((row) => params.get('id')?.includes(row.id)),
-          );
-        }
-        cutoff = Date.parse(params.get('created_at')?.slice(4) ?? '');
-        const owner = params
-          .getAll('user_id')
-          .find((value) => value.startsWith('eq.'))
-          ?.slice(3);
-        const cursor = params.get('id')?.slice(3) ?? '';
+      const id = params.get('id')?.slice(3) ?? '';
+      if (pathname === '/rest/v1/tts_analysis_candidates') {
+        queries.push(params);
+        const text = params.get('select')?.includes('text_content');
+
+        const page = rows
+          .filter((row) => row.id > id)
+          .slice(0, Number(params.get('limit')));
         return Response.json(
-          files
-            .filter(
-              (row) =>
-                (!owner || row.user_id === owner) &&
-                row.id > cursor &&
-                !saved.some((group) => group.fileIds.includes(row.id)),
-            )
-            .slice(0, 1)
-            .map(({ id, created_at, credits_used, user_id }) => ({
-              id,
-              created_at,
-              credits_used,
-              user_id,
-            })),
+          text
+            ? page
+            : page.map((row) => ({ ...row, text_content: undefined })),
         );
       }
-      if (pathname === '/v1/files/upload' && req.method === 'DELETE') {
-        deleted++;
+      if (pathname === '/rest/v1/rpc/queue_tts_analysis') {
+        queueArgs = await req.json();
+        return Response.json(5);
+      }
+      if (pathname === '/rest/v1/tts_analysis_batches') {
+        if (req.method === 'POST') {
+          const data = (await req.json()) as Tables<'tts_analysis_batches'>;
+
+          batches.set(data.id, data);
+        } else if (req.method === 'PATCH') {
+          const batch = batches.get(id)!;
+          Object.assign(batch, await req.json());
+          return Response.json({ id });
+        } else if (req.method === 'DELETE') batches.delete(id);
+        else if (params.get('select') === '*')
+          return Response.json([batches.get(id)]);
+        else
+          return Response.json(
+            [...batches.values()]
+              .filter((b) => b.id > id)
+              .sort((a, b) => a.id.localeCompare(b.id)),
+          );
         return new Response(null, { status: 204 });
       }
-      if (pathname === '/v1/files') {
-        const upload = (await req.formData()).get('file') as File;
-        requests = (await upload.text())
-          .trim()
-          .split('\n')
-          .map((line) => JSON.parse(line));
-        return Response.json({ id: 'upload' });
+      if (pathname === '/v1/files')
+        return Response.json({ id: String(++uploads) });
+      if (req.method === 'DELETE') {
+        cleaned++;
+        return new Response(null, { status: 204 });
       }
       if (pathname === '/v1/batches') {
-        if (createStatus)
-          return new Response('Private script', { status: createStatus });
-        batches++;
-        return Response.json({ batch_id: 'batch' });
+        if (status) return new Response('Private script', { status });
+        creates++;
+        return Response.json({ batch_id: String(creates) });
       }
-      if (pathname === '/v1/batches/batch') {
-        if (interrupt) return new Response('Private script', { status: 503 });
-        return Response.json({ num_success: requests.length });
+      if (pathname === '/rest/v1/rpc/finish_tts_batch') {
+        if (failSave)
+          return Response.json({ message: 'failed' }, { status: 500 });
+        const data = (await req.json()) as (typeof saved)[number] & {
+          p_id: string;
+        };
+        saved.push(data);
+        batches.delete(data.p_id);
+        return new Response(null, { status: 204 });
       }
-      assert.equal(pathname, '/v1/batches/batch/results');
-      const indices = JSON.parse(requests[0].body.messages[1].content).map(
-        (input: { index: number }) => input.index,
-      );
-      const content = JSON.stringify({
-        groups: [{ ...labels, files: indices }],
-      });
+      const batch = [...batches.values()].find(
+        (b) => b.provider_id === pathname.split('/')[3],
+      )!;
+      const contexts = batch.contexts as unknown as {
+        id: string;
+        files: unknown[];
+      }[];
+      if (!pathname.endsWith('/results')) {
+        polls++;
+        return Response.json(
+          pending ? { num_pending: 1 } : { num_success: contexts.length },
+        );
+      }
       return Response.json({
-        results: requests.map(({ custom_id }, i) => ({
-          custom_id,
+        results: contexts.map((context) => ({
+          custom_id: context.id,
           response: {
-            choices: [{ message: { content: i === 0 ? content : 'invalid' } }],
+            choices: [
+              {
+                message: {
+                  content:
+                    context.files.length === 1
+                      ? 'invalid'
+                      : JSON.stringify({
+                          groups: [
+                            {
+                              ...labels,
+                              files: context.files.map((_, i) => i),
+                            },
+                          ],
+                        }),
+                },
+              },
+            ],
           },
         })),
       });
     },
   );
-  const options = { path, submit: true, retry: false };
-  const preview = t.mock.method(console, 'table', () => undefined);
-  await analyzeTts({ ...options, submit: false });
-  assert.deepEqual(preview.mock.calls[0].arguments[0], [
-    { userId: 'owner', files: 1, credits: 50_001 },
-    { userId: 'second', files: 1, credits: 60_000 },
+  const db = createScriptAdminClient();
+  assert.deepEqual(await preview(db, 'owner'), [
+    { userId: 'owner', files: 1001, credits: 60_060 },
   ]);
-  preview.mock.restore();
-  assert.equal(textReads, 0);
-  assert.equal(existsSync(path), false);
-  assert.equal(batches, 0);
-  assert.ok(
-    cutoff >= started - 30 * 86_400_000 &&
-      cutoff <= Date.now() - 30 * 86_400_000,
-  );
-  await assert.rejects(analyzeTts({ ...options, userId: 'second' }), {
-    message:
-      'xAI rejected batch creation (HTTP 429). Files restored to the checkpoint.',
+  assert.deepEqual(await jobs.queueAnalysis(db, 'owner', true), {
+    reused: 5,
+    owners: ['owner'],
   });
-  const rejected = JSON.parse(await readFile(path, 'utf8'));
-  assert.equal(rejected.pending, undefined);
-  assert.deepEqual(rejected.remaining, ['b']);
-  assert.equal(requests.length, 1);
-  assert.equal(deleted, 1);
-  createStatus = 503;
-  const uncertain = { ...options, path: join(directory, 'uncertain.json') };
-  await assert.rejects(analyzeTts(uncertain), /Batch creation uncertain/);
-  createStatus = 0;
-  await assert.rejects(analyzeTts(uncertain), /batch ID was not recorded/);
-  assert.equal(batches, 0);
-  await assert.rejects(analyzeTts(options), /failed to poll the batch/);
-  assert.equal(requests.length, 2);
-  assert.doesNotMatch(await readFile(path, 'utf8'), /Private script/);
-  interrupt = false;
-  await assert.rejects(analyzeTts(options), /Failed to save TTS analysis/);
-  assert.equal(
-    JSON.parse(await readFile(path, 'utf8')).pending.batchId,
-    'batch',
-  );
-  assert.equal(
-    JSON.parse(await readFile(path, 'utf8')).pending.fileId,
-    'upload',
-  );
-  assert.equal(deleted, 1);
-  failWrite = false;
-  await assert.rejects(analyzeTts(options), /Analysis failed for 1 file/);
-  await analyzeTts(options);
-  assert.equal(batches, 1);
-  assert.equal(deleted, 2);
-  assert.deepEqual(JSON.parse(await readFile(path, 'utf8')).failed, ['b']);
-  assert.deepEqual(JSON.parse(await readFile(path, 'utf8')).failureReasons, {
-    b: 'invalid_response',
-  });
-  await analyzeTts({ ...options, retry: true });
-  assert.equal(requests.length, 1);
-  await analyzeTts(options);
-  assert.equal(batches, 2);
-  const report = JSON.parse(await readFile(path, 'utf8'));
+  assert.equal(uploads, 0);
+  const stats = await jobs.submitOwner(db, 'owner');
   assert.deepEqual(
-    saved.map((group) => group.fileIds),
-    [['a'], ['b']],
+    stats.map((batch) => batch.files),
+    [1000, 1],
   );
-  assert.equal(report.groups, undefined);
-  assert.doesNotMatch(JSON.stringify(saved), /Private script/);
-  assert.deepEqual(report.failed, []);
-  assert.deepEqual(report.failureReasons, {});
-  assert.deepEqual(report.remaining, []);
-  await analyzeTts({ ...options, path: join(directory, 'fresh.json') });
-  assert.equal(batches, 2);
-  files.push(file('d', 50_000));
-  await analyzeTts(options);
-  assert.equal(batches, 2);
-  files.push(file('e', 1));
-  await analyzeTts(options);
-  assert.equal(batches, 3);
-  assert.deepEqual(saved.at(-1)?.fileIds, ['d', 'e']);
+  assert.deepEqual(queueArgs, { p_user: 'owner', p_retry: true });
+  assert.ok(queries.every((q) => q.get('user_id') === 'eq.owner'));
+  assert.ok(
+    queries
+      .filter((q) => q.get('select')?.includes('text_content'))
+      .every((q) => q.get('failure') === 'is.null'),
+  );
+  assert.doesNotMatch(JSON.stringify([...batches.values()]), /Private script/);
+  assert.equal(creates, 2);
+  assert.equal(polls, 0);
+  const ids = (await jobs.listBatches(db)).map((b) => b.id);
+  assert.equal(ids.length, 2);
+  assert.equal((await jobs.collectBatch(db, ids[0])).status, 'pending');
+  assert.equal(polls, 1);
+  pending = false;
+  await assert.rejects(jobs.collectBatch(db, ids[0]), /Failed to save/);
+  assert.equal(cleaned, 0);
+  failSave = false;
+  await jobs.parallel(ids, (id) => jobs.collectBatch(db, id));
+  assert.equal(
+    saved.flatMap((s) => s.p_groups.flatMap((g) => g.fileIds)).length,
+    1000,
+  );
+  assert.deepEqual(
+    saved.flatMap((s) => Object.keys(s.p_failures)),
+    ['1000'],
+  );
+  assert.equal(cleaned, 2);
+  assert.equal(batches.size, 0);
+  status = 429;
+  await assert.rejects(
+    jobs.submitOwner(db, 'owner'),
+    /rejected batch creation/,
+  );
+  assert.equal(batches.size, 0);
+  status = 503;
+  await assert.rejects(
+    jobs.submitOwner(db, 'owner'),
+    /Batch creation uncertain/,
+  );
+  assert.equal(batches.size, 2);
 });

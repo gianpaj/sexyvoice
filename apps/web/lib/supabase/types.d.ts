@@ -1053,18 +1053,45 @@ declare type Database = {
         };
         Relationships: [];
       };
+      tts_analysis_batches: {
+        Row: {
+          contexts: NonNullable<Json>;
+          created_at: string;
+          id: string;
+          input_id: string | null;
+          provider_id: string | null;
+        };
+        Insert: {
+          contexts: NonNullable<Json>;
+          created_at?: string;
+          id: string;
+          input_id?: string | null;
+          provider_id?: string | null;
+        };
+        Update: {
+          contexts?: NonNullable<Json>;
+          created_at?: string;
+          id?: string;
+          input_id?: string | null;
+          provider_id?: string | null;
+        };
+        Relationships: [];
+      };
       tts_analysis_files: {
         Row: {
           analysis_id: string;
           audio_file_id: string;
+          script_hash: string | null;
         };
         Insert: {
           analysis_id: string;
           audio_file_id: string;
+          script_hash?: string | null;
         };
         Update: {
           analysis_id?: string;
           audio_file_id?: string;
+          script_hash?: string | null;
         };
         Relationships: [
           {
@@ -1081,7 +1108,72 @@ declare type Database = {
             referencedRelation: 'audio_files';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'tts_analysis_files_audio_file_id_fkey';
+            columns: ['audio_file_id'];
+            isOneToOne: true;
+            referencedRelation: 'tts_analysis_candidates';
+            referencedColumns: ['id'];
+          },
         ];
+      };
+      tts_analysis_queue: {
+        Row: {
+          batch_id: string | null;
+          failure: string | null;
+          file_id: string;
+        };
+        Insert: {
+          batch_id?: string | null;
+          failure?: string | null;
+          file_id: string;
+        };
+        Update: {
+          batch_id?: string | null;
+          failure?: string | null;
+          file_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tts_analysis_queue_batch_id_fkey';
+            columns: ['batch_id'];
+            isOneToOne: false;
+            referencedRelation: 'tts_analysis_batches';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tts_analysis_queue_file_id_fkey';
+            columns: ['file_id'];
+            isOneToOne: true;
+            referencedRelation: 'audio_files';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tts_analysis_queue_file_id_fkey';
+            columns: ['file_id'];
+            isOneToOne: true;
+            referencedRelation: 'tts_analysis_candidates';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      tts_analysis_schedule: {
+        Row: {
+          enabled: boolean;
+          since: string;
+          singleton: boolean;
+        };
+        Insert: {
+          enabled?: boolean;
+          since?: string;
+          singleton?: boolean;
+        };
+        Update: {
+          enabled?: boolean;
+          since?: string;
+          singleton?: boolean;
+        };
+        Relationships: [];
       };
       usage_events: {
         Row: {
@@ -1375,6 +1467,34 @@ declare type Database = {
           },
         ];
       };
+      tts_analysis_candidates: {
+        Row: {
+          created_at: string | null;
+          credits_used: number;
+          failure: string | null;
+          id: string;
+          queued: boolean | null;
+          text_content: string;
+          user_id: string | null;
+          voice_id: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'audio_files_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'audio_files_voice_id_fkey';
+            columns: ['voice_id'];
+            isOneToOne: false;
+            referencedRelation: 'voices';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       tts_analytics: {
         Row: {
           characters: number | null;
@@ -1567,6 +1687,15 @@ declare type Database = {
           p_user_id: string;
         };
         Returns: string;
+      };
+      finish_tts_batch: {
+        Args: { p_failures: Json; p_groups: Json; p_id: string };
+        Returns: undefined;
+      };
+      import_tts_checkpoint: { Args: { p_report: Json }; Returns: undefined };
+      queue_tts_analysis: {
+        Args: { p_retry?: boolean; p_user?: string };
+        Returns: number;
       };
       save_tts_analysis: { Args: { p_groups: Json }; Returns: undefined };
       save_voice_chat_reply: {

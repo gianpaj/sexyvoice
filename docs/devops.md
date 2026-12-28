@@ -697,6 +697,14 @@ message. See [daily-stats verification](../apps/web/app/api/daily-stats/README.m
 for read-only checks and [local benchmarking](../apps/web/app/api/daily-stats/README.md#local-benchmarking)
 for timing comparisons.
 
+## Weekly TTS analysis
+
+Apply `20261228154533_schedule_tts_analysis.sql` before deployment. Check
+that production has `XAI_API_KEY` and the existing Supabase admin and Inngest
+credentials. Verify that Inngest lists `submit-weekly-tts` and `collect-tts`
+on the production app. Follow the [checkpoint import and activation steps](../scripts/README.md#weekly-schedule-and-manual-collection)
+before enabling automatic submissions. Preview deployments skip both jobs.
+
 ## Call transcript analysis
 
 Apply the call-analysis queue migration before deploying the batch drain.
