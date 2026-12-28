@@ -101,6 +101,7 @@ join public.credits c on c.user_id = u.id
 where u.created_at < now() - interval '90 days'
   and (u.last_sign_in_at is null or u.last_sign_in_at < now() - interval '90 days')
   and u.deleted_at is null and u.is_super_admin is not true and u.is_sso_user is not true
+  and u.banned_until is null
   and p.stripe_id is null
   and c.amount = 10000
   and (
