@@ -1,7 +1,8 @@
 # Supabase database cleanup
 
-Back up the database before applying the [migration](../apps/web/supabase/migrations/20261228121052_schedule_auth_cleanup.sql).
-It enables both jobs immediately. Leave time to review the preview before Sunday.
+[Back up the data and schema](../README.md#database-operations) before applying the [migration](../apps/web/supabase/migrations/20261228121052_schedule_auth_cleanup.sql).
+Verify the backup includes Auth data. Apply outside the Sunday jobs' hours.
+The migration enables both jobs immediately. Each Sunday can remove up to 3,000 accounts.
 Run the queries as the scheduling role, `postgres`.
 
 On Sundays, pg_cron runs every five minutes during two UTC hours.
@@ -18,10 +19,17 @@ From 05:00 through 05:55 each run permanently deletes up to 250 unused accounts.
 Both signup and last sign-in must be over 90 days old, or the user must have
 signed up over 90 days ago and never signed in. The job requires an intact
 10,000-credit signup grant, no Stripe ID, no sessions and no activity or owned
-content. It skips missing profiles. Unlike [profile cleanup](../scripts/inactive-empty-user-profiles-retention.sql),
+content. It skips banned accounts and missing or restored profiles. Unlike [profile cleanup](../scripts/inactive-empty-user-profiles-retention.sql),
 this removes the login.
 
 ## First run
+
+Pause scheduled pruning while reviewing the first run. This leaves Auth state
+cleanup enabled. A pause does not cancel a batch already running.
+
+```sql
+select cron.alter_job(jobid, active := false) from cron.job where jobname = 'prune-unused-users';
+```
 
 Save these results before cleanup. Repeat after deletion and after compaction.
 Check the database size against the 500 MB target and monitor weekly for a growing backlog.
@@ -40,7 +48,6 @@ union all select 'public.profiles', count(*) from public.profiles
 union all select 'public.credits', count(*) from public.credits
 union all select 'public.credit_transactions', count(*) from public.credit_transactions;
 
-select maintenance.prune_unused_users('--dry-run') as eligible;
 select jobname, schedule, active, status, start_time, return_message
 from cron.job j left join lateral (
   select status, start_time, return_message from cron.job_run_details
@@ -48,15 +55,22 @@ from cron.job j left join lateral (
 ) r on true where jobname in ('clean-auth-state', 'prune-unused-users');
 ```
 
-To drain a backlog, run each statement separately with autocommit. Repeat the
-first until counts stabilize. Preview again because removing stale sessions can
-make more users eligible. Review the count before repeating the last statement
-until it returns zero. Locked rows wait for a later run.
+Run `select maintenance.clean_auth_state();` with autocommit until the counts
+stabilize. **Preview after cleanup.** Removing stale sessions, tokens and login
+flows can make more accounts eligible. The preview reflects current data and
+does not freeze the next batch.
 
 ```sql
-select maintenance.clean_auth_state();
-select maintenance.prune_unused_users('--dry-run');
-select maintenance.prune_unused_users('--apply');
+select maintenance.prune_unused_users('--dry-run') as eligible;
+select * from maintenance.unused_users order by id limit 250;
+```
+
+To drain a backlog manually, run `select maintenance.prune_unused_users('--apply');`
+once per transaction until it returns zero. Locked rows wait for a later run.
+Resume scheduled pruning after reviewing the candidates.
+
+```sql
+select cron.alter_job(jobid, active := true) from cron.job where jobname = 'prune-unused-users';
 ```
 
 ## One-time compaction
