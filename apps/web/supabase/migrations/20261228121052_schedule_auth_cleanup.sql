@@ -59,10 +59,10 @@ begin
   delete from auth.refresh_tokens where id in (
     select t.id from auth.refresh_tokens t
     where (t.revoked or t.created_at < now() - interval '90 days')
-      -- Concurrent refreshes can reuse a rotated token for 10 seconds.
+      -- Match Supabase Auth's 24-hour grace period for reuse detection.
       -- A lost response can require the active token's parent even later.
       and (t.session_id is null or (
-        greatest(t.updated_at, t.created_at) < now() - interval '10 seconds'
+        greatest(t.updated_at, t.created_at) < now() - interval '24 hours'
         and not exists (
           select from auth.refresh_tokens child
           where child.session_id = t.session_id and child.parent = t.token

@@ -59,9 +59,9 @@ insert into auth.refresh_tokens (session_id, token, parent, revoked, created_at,
 select id, token, parent, revoked, now() - age, now() - since_rotation
 from fixtures cross join (values
   ('obsolete', null, true, interval '95 days', interval '2 days'),
-  ('retry', 'obsolete', true, interval '2 days', interval '5 seconds'),
-  ('previous', 'retry', true, interval '1 day', interval '1 hour'),
-  ('current', 'previous', false, interval '1 hour', interval '1 hour')
+  ('retry', 'obsolete', true, interval '2 days', interval '23 hours'),
+  ('previous', 'retry', true, interval '4 days', interval '3 days'),
+  ('current', 'previous', false, interval '3 days', interval '3 days')
 ) tokens(token, parent, revoked, age, since_rotation)
 where n = 12;
 insert into auth.flow_state (id, provider_type, authentication_method, created_at)
