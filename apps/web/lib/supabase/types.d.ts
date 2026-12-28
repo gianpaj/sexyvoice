@@ -941,6 +941,34 @@ declare type Database = {
         };
         Relationships: [];
       };
+      pruned_user_stats: {
+        Row: {
+          never_signed_in_count: number;
+          never_used_count: number;
+          provider: string;
+          pruned_at: string;
+          signup_month: string;
+          unconfirmed_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          never_signed_in_count: number;
+          never_used_count: number;
+          provider: string;
+          pruned_at?: string;
+          signup_month: string;
+          unconfirmed_count: number;
+        };
+        Update: {
+          never_signed_in_count?: number;
+          never_used_count?: number;
+          provider?: string;
+          pruned_at?: string;
+          signup_month?: string;
+          unconfirmed_count?: number;
+        };
+        Relationships: [];
+      };
       speech_generation_jobs: {
         Row: {
           created_at: string;
@@ -1414,6 +1442,13 @@ declare type Database = {
         Returns: number;
       };
       expire_voice_chat_runs: { Args: never; Returns: number };
+      get_monthly_signups: {
+        Args: { p_before?: string; p_exclude_user_ids?: string[] };
+        Returns: {
+          signup_month: string;
+          signups: number;
+        }[];
+      };
       get_usage_summary: {
         Args: { p_end_date?: string; p_start_date?: string; p_user_id: string };
         Returns: {

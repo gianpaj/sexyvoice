@@ -860,6 +860,11 @@ Inactive profiles removed by the retention script are restored on dashboard
 return through `ensureUserApplicationState`. Billing recovery does not restore
 deleted files or characters.
 
+[Weekly pruning](docs/database-cleanup.md) permanently deletes the login for
+eligible unused accounts after 90 days. A returning user must sign up again.
+The daily report and platform Wrapped count these signups through
+`get_monthly_signups`, which combines live profiles with the monthly rollup.
+
 Account deletion clears `call_sessions.transcript`, erases feedback and TTS analysis,
 and revokes every owned API key through `lib/supabase/api-keys.ts`.
 Call-session metering fields and immutable

@@ -67,7 +67,10 @@ execution; test review changes after they reach the default branch.
 
 1. Deploy [SexyCall's admission conflict handler](../packages/voice-chat/contracts/README.md#thread-history-and-admission)
    before applying the shared admission trigger. The trigger applies to regular calls too.
-2. From the repository root, review pending migrations with
+2. Read the [database cleanup runbook](database-cleanup.md) before applying
+   migration `20261228121052`. It enables both Sunday jobs. Deploy the migration
+   before the web app, which calls `get_monthly_signups` for both signup reports.
+   From the repository root, review pending migrations with
    `supabase --workdir apps/web db push --dry-run`, then run the push without
    `--dry-run`. Add `--include-all` to both commands if the linked database
    already has migrations newer than the pending files. Supabase applies
@@ -559,7 +562,9 @@ which hosted project is linked.
 
 The retained `supabase_db_sexyvoice.ai` volume contains Postgres 15 data. Do not
 start it with Postgres 17 or delete it with `stop --no-backup` or Docker volume
-pruning. Local cleanup cron jobs are disabled in the restored PG17 database.
+pruning. Migration `20261228121052` activates both Sunday jobs locally too.
+Check `cron.job` after restoring a database and follow the
+[cleanup runbook](database-cleanup.md#first-run) to pause pruning.
 See the [local upgrade record](../.agents/notes/implemented/operations/2026-09-30-local-postgres-17-upgrade.md)
 for backup locations, verification, and restore caveats.
 

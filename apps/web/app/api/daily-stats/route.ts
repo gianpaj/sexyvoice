@@ -29,6 +29,7 @@ import {
 } from '@/lib/redis/queries';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getUserIdByStripeCustomerId } from '@/lib/supabase/queries';
+import { getSignupCounts } from '@/lib/supabase/signup-counts';
 import type { UsageSourceType } from '@/lib/supabase/usage-queries';
 import { sendTelegramMessage, TELEGRAM_ADMIN_CHAT_ID } from '@/lib/telegram';
 import {
@@ -309,17 +310,10 @@ export async function GET(request: NextRequest) {
         ),
       ),
 
-      // (profilesTotalCountResult) Total profiles count
-      (() => {
-        let q = supabase
-          .from('profiles')
-          .select('id', { count: 'exact', head: true })
-          .lt('created_at', today.toISOString());
-        if (hasInternalUserIds) {
-          q = q.notIn('id', internalUserIds);
-        }
-        return q;
-      })(),
+      getSignupCounts(supabase, {
+        p_before: today.toISOString(),
+        p_exclude_user_ids: internalUserIds,
+      }),
 
       // (apiKeysYesterdayResult) API keys created yesterday with usage
       (() => {
@@ -449,7 +443,6 @@ export async function GET(request: NextRequest) {
   if (audioTotalCountResult?.error) throw audioTotalCountResult.error;
   if (clonesResult?.error) throw clonesResult.error;
   if (profilesRecentResult?.error) throw profilesRecentResult.error;
-  if (profilesTotalCountResult?.error) throw profilesTotalCountResult.error;
   if (apiKeysYesterdayResult?.error) throw apiKeysYesterdayResult.error;
 
   if (callSessionsResult?.error) throw callSessionsResult.error;
@@ -483,7 +476,7 @@ export async function GET(request: NextRequest) {
       contributionData,
       nextSubscriptionDueForPayment,
       profilesRecentResult,
-      profilesTotalCountResult,
+      profilesTotalCountResult: { count: profilesTotalCountResult.count },
       publicCharacterIds,
       reportDate: cacheReportDate,
       subscriptionsMrr,
