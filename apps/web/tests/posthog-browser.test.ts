@@ -5,6 +5,7 @@ import { initPostHog } from '@/lib/posthog-browser';
 const init = vi.hoisted(() => vi.fn());
 vi.mock('posthog-js/dist/module.slim', () => ({ default: { init } }));
 vi.mock('posthog-js/dist/extension-bundles', () => ({
+  FeatureFlagsExtensions: { featureFlags: vi.fn() },
   AnalyticsExtensions: {
     historyAutocapture: vi.fn(),
     heatmaps: vi.fn(),
@@ -18,6 +19,7 @@ it('strips entry URLs and search terms from event and person properties before s
   vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'test');
   await initPostHog();
   expect(Object.keys(init.mock.calls[0]![1].__extensionClasses)).toEqual([
+    'featureFlags',
     'historyAutocapture',
   ]);
   const { before_send } = init.mock.calls[0]![1];
