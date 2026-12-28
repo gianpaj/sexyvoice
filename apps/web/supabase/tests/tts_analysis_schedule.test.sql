@@ -40,7 +40,7 @@ select is(public.queue_tts_analysis(),0,'other owner cannot reuse');
 select is((select count(*) from public.tts_analysis_queue),2::bigint,'remaining balance stays queued');
 insert into public.tts_analysis_batches(id,contexts) values ('11111111-1111-4111-8111-111111111111','[{"files":[{"id":"64646464-6464-4464-8464-646464646464"}]}]');
 select throws_ok($$insert into public.tts_analysis_batches(id,contexts) values (gen_random_uuid(),'[{"files":[{"id":"64646464-6464-4464-8464-646464646464"},{"id":"64646464-6464-4464-8464-646464646465"}]}]')$$,'P0001','TTS selection changed','partially overlapping claim rejected');
-select is((select count(*) from public.tts_analysis_candidates where queued),1::bigint,'pending excluded');
+select is((select count(*) from public.tts_analysis_candidates),1::bigint,'pending files stay hidden and queued files appear only once');
 update public.tts_analysis_batches set provider_id='provider' where id='11111111-1111-4111-8111-111111111111';
 select public.finish_tts_batch('11111111-1111-4111-8111-111111111111','[]','{"64646464-6464-4464-8464-646464646464":"provider_error"}');
 select public.finish_tts_batch('11111111-1111-4111-8111-111111111111','[]','{}');
