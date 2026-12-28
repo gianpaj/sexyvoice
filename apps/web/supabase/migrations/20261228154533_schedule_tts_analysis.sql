@@ -164,7 +164,7 @@ begin
     where id in (select value::uuid from jsonb_array_elements_text(p_report->'failed'));
   insert into public.tts_analysis_queue(file_id)
     select id from public.audio_files where id in
-      (select value::uuid from jsonb_array_elements_text(p_report->'remaining'));
+      (select value::uuid from jsonb_array_elements_text(p_report->'remaining')) on conflict (file_id) do nothing;
 end;
 $$;
 

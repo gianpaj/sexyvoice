@@ -37,8 +37,8 @@ select is((select count(*) from public.tts_analysis_queue where failure is not n
 select public.queue_tts_analysis('14141414-1414-4414-8414-141414141414',true);
 select is((select count(*) from public.tts_analysis_queue where failure is null),2::bigint,'explicit retry');
 delete from public.tts_analysis_queue;
-select public.import_tts_checkpoint('{"since":"2026-10-01","remaining":[],"failed":["64646464-6464-4464-8464-646464646465"],"pending":{"batchId":"legacy","contexts":[{"files":[{"id":"64646464-6464-4464-8464-646464646464"}]}]}}');
+select public.import_tts_checkpoint('{"since":"2026-10-01","remaining":["64646464-6464-4464-8464-646464646465"],"failed":["64646464-6464-4464-8464-646464646465"],"pending":{"batchId":"legacy","contexts":[{"files":[{"id":"64646464-6464-4464-8464-646464646464"}]}]}}');
 select is((select count(*) from public.tts_analysis_queue where batch_id is not null),1::bigint,'import reserves submitted files');
-select is((select count(*) from public.tts_analysis_queue where failure is not null),1::bigint,'import keeps failures');
+select is((select count(*) from public.tts_analysis_queue where failure is not null),1::bigint,'import keeps failures even when also listed as remaining');
 select * from finish();
 rollback;
