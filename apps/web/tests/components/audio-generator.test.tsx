@@ -161,7 +161,22 @@ const errorCodesDict = {
     '{provider} no está disponible temporalmente. Inténtalo de nuevo.',
 } as const;
 
+const analytics = vi.hoisted(() => ({ capture: vi.fn(), variant: 'control' }));
+vi.mock('@/lib/posthog-browser', () => ({
+  initPostHog: async () => ({
+    capture: analytics.capture,
+    onFeatureFlags: (
+      listener: (keys: string[], values: Record<string, string>) => void,
+    ) => {
+      listener([], { 'tts-signup-examples': analytics.variant });
+      return () => {};
+    },
+    getFeatureFlag: () => analytics.variant,
+  }),
+}));
+
 const baseDict = {
+  examples: esMessages.generate.examples,
   GEMINI_OUTPUT_LIMIT: esMessages.generate.GEMINI_OUTPUT_LIMIT,
   cancel: 'Cancel',
   ctaButton: 'Generate',
@@ -346,7 +361,72 @@ function getFetchRequestBody(
 }
 
 describe('AudioGenerator', () => {
+  it('populates the Grok editor from Surprise me', async () => {
+    analytics.variant = 'test';
+    renderAudioGenerator({
+      selectedVoice: createVoice({ model: 'xai', name: 'eve' }),
+    });
+    fireEvent.click(await screen.findByText(baseDict.examples.surprise));
+    const editor = await screen.findByRole('textbox', {
+      name: baseDict.textAreaPlaceholder,
+    });
+    await waitFor(() =>
+      expect(
+        editor.textContent || (editor as HTMLTextAreaElement).value,
+      ).toBeTruthy(),
+    );
+    expect(screen.getByTestId('generate-button')).toBeEnabled();
+  });
+
+  it('keeps the original editor for control', async () => {
+    renderAudioGenerator();
+    await screen.findByTestId('generate-textarea');
+    expect(screen.queryByText(baseDict.examples.title)).toBeNull();
+  });
+
+  it.each([true, false])(
+    'inserts an editable example without generating or sharing its contents (paid %s)',
+    async (isPaidUser) => {
+      analytics.variant = 'test';
+      renderAudioGenerator({ isPaidUser });
+      const editor = await screen.findByTestId('generate-textarea');
+      fireEvent.click(await screen.findByText(baseDict.examples.flirty.label));
+      expect([
+        baseDict.examples.flirty.first,
+        baseDict.examples.flirty.second,
+      ]).toContain((editor as HTMLTextAreaElement).value);
+      expect(screen.queryByText(baseDict.examples.title)).toBeNull();
+      expect(screen.getByTestId('generate-button')).toBeEnabled();
+      fireEvent.change(editor, { target: { value: 'my private script' } });
+      fireEvent.change(editor, { target: { value: 'more private script' } });
+      await waitFor(() =>
+        expect(analytics.capture.mock.calls).toEqual(
+          ['selected', 'edited'].map((action) => [
+            `tts-example-${action}`,
+            { product: 'tts', category: 'flirty', surprise: false },
+          ]),
+        ),
+      );
+      fireEvent.change(editor, { target: { value: '' } });
+      fireEvent.click(await screen.findByText(baseDict.examples.surprise));
+      await waitFor(() =>
+        expect(analytics.capture).toHaveBeenLastCalledWith(
+          'tts-example-selected',
+          {
+            product: 'tts',
+            category: expect.stringMatching(
+              /^(flirty|whisper|romantic|story)$/,
+            ),
+            surprise: true,
+          },
+        ),
+      );
+      expect(editor).not.toHaveValue('');
+    },
+  );
+
   beforeEach(() => {
+    analytics.variant = 'control';
     vi.clearAllMocks();
     mockComplete.mockReset();
     mockToastFn.mockClear();

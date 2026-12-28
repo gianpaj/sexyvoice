@@ -121,3 +121,41 @@ it('attributes a new OAuth signup to its provider and skips returning logins', a
     }),
   );
 });
+
+it.each(['control', 'test', false, 'failure'])(
+  'records the signup even when assignment is %s',
+  async (variant) => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'test');
+    const capture = vi.fn();
+    const getFeatureFlag = vi.fn(async () => {
+      if (variant === 'failure') throw new Error('offline');
+      return variant;
+    });
+    vi.mocked(PostHogClient).mockReturnValue({
+      capture,
+      getFeatureFlag,
+      shutdown: vi.fn(),
+    } as never);
+    captureConversion(
+      'sign-up',
+      'user',
+      'user',
+      new Date(),
+      { $set_once: { locale: 'en' } },
+      { enrollSignup: true },
+    );
+    await vi.waitFor(() => expect(capture).toHaveBeenCalledTimes(1));
+    expect(getFeatureFlag).toHaveBeenCalledWith('tts-signup-examples', 'user', {
+      personProperties: { tts_examples_enrolled: 'yes' },
+      sendFeatureFlagEvents: false,
+    });
+    expect(capture.mock.calls[0][0].properties).toEqual(
+      variant === 'control' || variant === 'test'
+        ? {
+            '$feature/tts-signup-examples': variant,
+            $set_once: { locale: 'en', tts_examples_enrolled: 'yes' },
+          }
+        : { $set_once: { locale: 'en' } },
+    );
+  },
+);

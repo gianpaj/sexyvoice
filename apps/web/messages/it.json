@@ -522,6 +522,30 @@
     "remainingTime": "Tempo rimanente"
   },
   "generate": {
+    "examples": {
+      "title": "Prova un esempio",
+      "surprise": "Sorprendimi",
+      "flirty": {
+        "label": "Flirt",
+        "first": "Ci hai messo un po’ a richiamarmi. Cominciava a mancarmi la tua voce.",
+        "second": "Dimmi la verità. Hai sorriso quando hai visto il mio nome?"
+      },
+      "whisper": {
+        "label": "Sussurro",
+        "first": "Avvicinati ancora un po’. Ho un segreto da raccontarti.",
+        "second": "Shhh. Senti la pioggia sul vetro?"
+      },
+      "romantic": {
+        "label": "Romantico",
+        "first": "Ho preso la strada più lunga per tornare a casa, solo per ascoltarti ancora un po’.",
+        "second": "Se domani potessi svegliarmi ovunque, sceglierei di stare accanto a te."
+      },
+      "story": {
+        "label": "Storia",
+        "first": "Il bar dell’albergo era quasi vuoto quando è entrata. L’ho riconosciuta subito.",
+        "second": "A mezzanotte la vecchia radio ha iniziato a gracchiare. Qualcuno mi chiamava per nome."
+      }
+    },
     "abortedCloning": "Generazione della voce interrotta.",
     "cancel": "Annulla la generazione",
     "ctaButton": "Genera audio",

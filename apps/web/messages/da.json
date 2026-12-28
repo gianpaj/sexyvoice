@@ -522,6 +522,30 @@
     "remainingTime": "Resterende tid"
   },
   "generate": {
+    "examples": {
+      "title": "Prøv et eksempel",
+      "surprise": "Overrask mig",
+      "flirty": {
+        "label": "Flirt",
+        "first": "Det tog dig lidt tid at ringe tilbage. Jeg var begyndt at savne din stemme.",
+        "second": "Vær ærlig. Smilede du, da du så mit navn?"
+      },
+      "whisper": {
+        "label": "Hvisken",
+        "first": "Kom lidt tættere på. Jeg vil fortælle dig en hemmelighed.",
+        "second": "Shh. Kan du høre regnen mod ruden?"
+      },
+      "romantic": {
+        "label": "Romantik",
+        "first": "Jeg tog den lange vej hjem bare for at høre din stemme lidt længere.",
+        "second": "Hvis jeg kunne vågne hvor som helst i morgen, ville jeg vælge at vågne ved siden af dig."
+      },
+      "story": {
+        "label": "Historie",
+        "first": "Hotelbaren var næsten tom, da hun kom ind. Jeg genkendte hende med det samme.",
+        "second": "Ved midnat begyndte den gamle radio at knitre. Nogen kaldte mit navn."
+      }
+    },
     "abortedCloning": "Stemmegenerering afbrudt.",
     "cancel": "Annuller generering",
     "ctaButton": "Generer lyd",

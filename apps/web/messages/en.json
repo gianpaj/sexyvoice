@@ -522,6 +522,30 @@
     "remainingTime": "Remaining time"
   },
   "generate": {
+    "examples": {
+      "title": "Try an example",
+      "surprise": "Surprise me",
+      "flirty": {
+        "label": "Flirty",
+        "first": "You took your time calling me back. I was starting to miss that voice.",
+        "second": "Be honest. Did you smile when you saw my name?"
+      },
+      "whisper": {
+        "label": "Whisper",
+        "first": "Come a little closer. I have a secret to tell you.",
+        "second": "Shh. Can you hear the rain on the window?"
+      },
+      "romantic": {
+        "label": "Romantic",
+        "first": "I took the long way home just to hear you talk a little longer.",
+        "second": "If I could wake up anywhere tomorrow, I'd choose somewhere next to you."
+      },
+      "story": {
+        "label": "Story",
+        "first": "The hotel bar was almost empty when she walked in. I recognized her immediately.",
+        "second": "At midnight, the old radio crackled to life. Someone was calling my name."
+      }
+    },
     "abortedCloning": "Voice generation aborted.",
     "cancel": "Cancel generation",
     "ctaButton": "Generate Audio",

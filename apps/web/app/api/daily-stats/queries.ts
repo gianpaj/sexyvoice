@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { VOICE_CLONING_MODELS } from '@/lib/clone/constants';
+import { INTERNAL_USER_EMAILS } from '@/lib/internal-users';
 import type { DailyStatsProfileRelation } from './types';
 import {
   applyPageCursor,
@@ -8,12 +9,6 @@ import {
   formatIdList,
   PAGE_SIZE,
 } from './utils';
-
-// Internal users excluded from daily stats aggregations.
-const INTERNAL_USER_EMAILS = [
-  'gianpa@gmail.com',
-  'alex.kostinskyi@gmail.com',
-] as const;
 
 export type DailyStatsCreditTransaction = Pick<
   Tables<'credit_transactions'>,

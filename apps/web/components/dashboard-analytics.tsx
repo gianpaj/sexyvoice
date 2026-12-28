@@ -27,11 +27,17 @@ export function DashboardAnalytics({
 
   useEffect(() => {
     let active = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     void initPostHog().then((client) => {
-      if (active) client?.identify(userId);
+      if (!(active && client)) return;
+      const changed = client.get_distinct_id() !== userId;
+      client.identify(userId);
+      // The first flag fetch can beat the signup event sent after the auth response.
+      if (changed) retry = setTimeout(() => client.reloadFeatureFlags(), 2500);
     });
     return () => {
       active = false;
+      clearTimeout(retry);
     };
   }, [userId]);
 

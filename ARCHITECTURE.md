@@ -1018,6 +1018,20 @@ signup for comparison with the report.
    To study upgrades, add `upgrade-prompt-clicked` before checkout and group
    by `placement`. Opening a free user’s crown tooltip fires `upgrade-prompt-shown`.
 
+The [TTS example experiment](https://eu.posthog.com/project/58141/experiments/130524)
+uses `sign-up` as its exposure event. Production evaluates `tts-signup-examples`
+for external signups by Supabase ID after the auth response. An active assignment
+adds `$feature/tts-signup-examples` to the event and sets the person property
+`tts_examples_enrolled=yes` once. Keep the flag restricted to that property
+and the split at 50/50. The browser uses the same ID and shows examples only
+for `test`. Missing flags leave the editor unchanged.
+
+Measure the first `generate-voice` within 24 hours of signup. Review four weeks
+of signups, allowing seven more days for payments. Check repeat generations
+and TTS credits per signup against Supabase usage. A selection emits
+`tts-example-selected` and the first nonempty edit emits `tts-example-edited`.
+Both include the category and whether the user chose Surprise me, without text.
+
 The dashboard identifies the anonymous browser with the Supabase user ID
 before loading the credit balance. Sign-out resets the browser identity.
 PostHog replay and click autocapture are disabled. Sentry replay masks inputs

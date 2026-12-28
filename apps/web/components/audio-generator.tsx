@@ -40,6 +40,7 @@ import {
   AudioPlayerWithContext,
 } from './audio-player-with-context';
 import { GenerateButton } from './generate-button';
+import { type ExampleChoice, TtsExamples, trackExample } from './tts-examples';
 
 const NonGrokPromptEditor = dynamic(
   () => import('./non-grok-editor').then((mod) => mod.NonGrokPromptEditor),
@@ -187,9 +188,14 @@ export function AudioGenerator({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedGrokLanguage, setSelectedGrokLanguage] = useState('auto');
 
+  const example = useRef<ExampleChoice | null>(null);
   const textRevisionRef = useRef(0);
 
   const handleTextChange = (value: string) => {
+    if (example.current && value !== text) {
+      if (value.trim()) trackExample('edited', example.current);
+      example.current = null;
+    }
     textRevisionRef.current += 1;
     setText(value);
     if (!value.trim()) setTextImproved(false);
@@ -904,6 +910,14 @@ export function AudioGenerator({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
+          {!(text || isFullscreen) && (
+            <TtsExamples
+              onPick={(choice) => {
+                handleTextChange(choice.text);
+                example.current = choice;
+              }}
+            />
+          )}
           {isGrokVoice ? (
             <GrokTTSEditor
               charactersLimit={charactersLimit}

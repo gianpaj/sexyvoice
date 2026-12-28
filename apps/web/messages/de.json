@@ -522,6 +522,30 @@
     "remainingTime": "Verbleibende Zeit"
   },
   "generate": {
+    "examples": {
+      "title": "Beispiel ausprobieren",
+      "surprise": "Überraschung",
+      "flirty": {
+        "label": "Flirt",
+        "first": "Du hast dir Zeit gelassen mit dem Rückruf. Ich habe deine Stimme schon vermisst.",
+        "second": "Sei ehrlich. Hast du gelächelt, als du meinen Namen gesehen hast?"
+      },
+      "whisper": {
+        "label": "Flüstern",
+        "first": "Komm ein bisschen näher. Ich möchte dir ein Geheimnis verraten.",
+        "second": "Psst. Hörst du den Regen am Fenster?"
+      },
+      "romantic": {
+        "label": "Romantik",
+        "first": "Ich habe den längeren Heimweg genommen, um dir noch ein bisschen zuzuhören.",
+        "second": "Wenn ich morgen überall aufwachen könnte, dann am liebsten neben dir."
+      },
+      "story": {
+        "label": "Geschichte",
+        "first": "Die Hotelbar war fast leer, als sie hereinkam. Ich erkannte sie sofort.",
+        "second": "Um Mitternacht knisterte das alte Radio. Jemand rief meinen Namen."
+      }
+    },
     "abortedCloning": "Sprachgenerierung abgebrochen.",
     "cancel": "Generierung abbrechen",
     "ctaButton": "Audio generieren",

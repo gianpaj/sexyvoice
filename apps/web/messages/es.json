@@ -522,6 +522,30 @@
     "remainingTime": "Tiempo restante"
   },
   "generate": {
+    "examples": {
+      "title": "Prueba un ejemplo",
+      "surprise": "Sorpréndeme",
+      "flirty": {
+        "label": "Coqueteo",
+        "first": "Has tardado en llamarme. Ya echaba de menos esa voz.",
+        "second": "Dime la verdad. ¿Has sonreído al ver mi nombre?"
+      },
+      "whisper": {
+        "label": "Susurro",
+        "first": "Acércate un poquito más. Tengo un secreto que contarte.",
+        "second": "Shhh. ¿Oyes la lluvia en la ventana?"
+      },
+      "romantic": {
+        "label": "Romance",
+        "first": "Volví a casa por el camino más largo para escucharte un ratito más.",
+        "second": "Si mañana pudiera despertar en cualquier lugar, elegiría estar a tu lado."
+      },
+      "story": {
+        "label": "Historia",
+        "first": "El bar del hotel estaba casi vacío cuando entró. La reconocí al instante.",
+        "second": "A medianoche, la vieja radio empezó a sonar. Alguien me llamaba por mi nombre."
+      }
+    },
     "abortedCloning": "Clonación de voz cancelada",
     "cancel": "Cancelar",
     "ctaButton": "Generar audio",
