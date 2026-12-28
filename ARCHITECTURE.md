@@ -1028,8 +1028,13 @@ for `test`. Missing flags leave the editor unchanged.
 
 Measure the first `generate-voice` within 24 hours of signup. Review four weeks
 of signups, allowing seven more days for payments. Check repeat generations
-and TTS credits per signup against Supabase usage. A selection emits
-`tts-example-selected` and the first nonempty edit emits `tts-example-edited`.
+and TTS credits per signup against Supabase usage. Shared dashboard cache hits
+count as `generate-voice` with zero credits and have no `usage_events` row.
+Repeated example scripts can increase cache hits in the test group.
+
+A selection emits
+`tts-example-selected` and the first nonempty manual edit emits `tts-example-edited`.
+AI enhancement does not count as an edit. Clearing the editor ends tracking for that example.
 Both include the category and whether the user chose Surprise me, without text.
 
 The dashboard identifies the anonymous browser with the Supabase user ID
