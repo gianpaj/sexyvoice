@@ -1,6 +1,6 @@
 begin;
 set local search_path = public, extensions;
-select plan(19);
+select plan(21);
 select ok(not has_table_privilege('authenticated','public.tts_analysis_candidates','select'),'source text private');
 select ok(not has_table_privilege('anon','public.tts_analysis_batches','select'),'batch records private');
 select ok(not has_function_privilege('authenticated','public.queue_tts_analysis(uuid,boolean)','execute'),'queue private');
@@ -29,6 +29,10 @@ select public.save_tts_analysis('[{"userId":"14141414-1414-4414-8414-14141414141
 select is(public.queue_tts_analysis(),2,'reuse two exact matches');
 select is((select credits from public.tts_analytics where use_case='fixture'),78000::numeric,'charges include repeats');
 select is((select count(*) from public.tts_analysis_queue),1::bigint,'whitespace differs and exactly 50k stays unqueued');
+update public.tts_analysis_schedule set since=now()+interval '1 day' where singleton;
+select is((select count(*) from public.tts_analysis_candidates where queued),1::bigint,'queued file survives a later cutoff');
+select is((select count(*) from public.tts_analysis_candidates where not queued),0::bigint,'later cutoff excludes unqueued files');
+update public.tts_analysis_schedule set since=now()-interval '30 days' where singleton;
 reset role;
 update public.audio_files set credits_used=50001 where id='64646464-6464-4464-8464-646464646465';
 set local role service_role;
@@ -36,7 +40,7 @@ select is(public.queue_tts_analysis(),0,'other owner cannot reuse');
 select is((select count(*) from public.tts_analysis_queue),2::bigint,'remaining balance stays queued');
 insert into public.tts_analysis_batches(id,contexts) values ('11111111-1111-4111-8111-111111111111','[{"files":[{"id":"64646464-6464-4464-8464-646464646464"}]}]');
 select throws_ok($$insert into public.tts_analysis_batches(id,contexts) values (gen_random_uuid(),'[{"files":[{"id":"64646464-6464-4464-8464-646464646464"},{"id":"64646464-6464-4464-8464-646464646465"}]}]')$$,'P0001','TTS selection changed','partially overlapping claim rejected');
-select is((select count(*) from public.tts_analysis_candidates where queued),1::bigint,'pending excluded');
+select is((select count(*) from public.tts_analysis_candidates),1::bigint,'pending files stay hidden and queued files appear only once');
 update public.tts_analysis_batches set provider_id='provider' where id='11111111-1111-4111-8111-111111111111';
 select public.finish_tts_batch('11111111-1111-4111-8111-111111111111','[]','{"64646464-6464-4464-8464-646464646464":"provider_error"}');
 select public.finish_tts_batch('11111111-1111-4111-8111-111111111111','[]','{}');

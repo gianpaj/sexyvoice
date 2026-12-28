@@ -206,6 +206,7 @@ test('submits independent batches without polling, then collects each once', asy
   }[] = [];
   const queries: URLSearchParams[] = [];
   let queueArgs: unknown;
+  let queueTimeout = true;
   t.mock.method(
     globalThis,
     'fetch',
@@ -227,6 +228,12 @@ test('submits independent batches without polling, then collects each once', asy
         );
       }
       if (pathname === '/rest/v1/rpc/queue_tts_analysis') {
+        if (queueTimeout) {
+          return Response.json(
+            { code: '57014', message: 'private database details' },
+            { status: 500 },
+          );
+        }
         queueArgs = await req.json();
         return Response.json(5);
       }
@@ -325,6 +332,11 @@ test('submits independent batches without polling, then collects each once', asy
   assert.deepEqual(await preview(db, 'owner'), [
     { userId: 'owner', files: 1001, credits: 60_060 },
   ]);
+  await assert.rejects(jobs.queueAnalysis(db), {
+    message:
+      'Supabase cancelled the TTS queue query or it timed out (57014). No new batches were submitted.',
+  });
+  queueTimeout = false;
   assert.deepEqual(await jobs.queueAnalysis(db, 'owner', true), {
     reused: 5,
     owners: ['opaque'],

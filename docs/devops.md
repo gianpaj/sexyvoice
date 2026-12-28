@@ -699,8 +699,13 @@ for timing comparisons.
 
 ## Weekly TTS analysis
 
-Apply `20261228154533_schedule_tts_analysis.sql` before deployment. Check
-that production has `XAI_API_KEY` and the existing Supabase admin and Inngest
+Apply these migrations in order before submitting a batch or enabling the schedule.
+
+1. `20261228154533_schedule_tts_analysis.sql`
+2. `20261228162718_speed_up_tts_queue.sql`
+3. `20261228164905_limit_tts_batch_claims.sql`
+
+Check that production has `XAI_API_KEY` and the existing Supabase admin and Inngest
 credentials. Verify that Inngest lists `submit-weekly-tts` and `collect-tts`
 on the production app. Follow the [checkpoint import and activation steps](../scripts/README.md#weekly-schedule-and-manual-collection)
 before enabling automatic submissions. Confirm that the approved privacy

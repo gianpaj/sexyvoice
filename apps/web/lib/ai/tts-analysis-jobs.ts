@@ -35,7 +35,13 @@ export async function queueAnalysis(
     p_user: userId,
     p_retry: retry,
   });
-  if (error) throw new Error('Failed to queue TTS files');
+  if (error?.code === '57014') {
+    throw new Error(
+      'Supabase cancelled the TTS queue query or it timed out (57014). No new batches were submitted.',
+    );
+  }
+  if (error)
+    throw new Error(`Failed to queue TTS files (${error.code || 'unknown'})`);
   const files = await readAllRows('queued TTS files', (after) => {
     let query = db
       .from('tts_analysis_candidates')

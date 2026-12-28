@@ -1108,13 +1108,6 @@ declare type Database = {
             referencedRelation: 'audio_files';
             referencedColumns: ['id'];
           },
-          {
-            foreignKeyName: 'tts_analysis_files_audio_file_id_fkey';
-            columns: ['audio_file_id'];
-            isOneToOne: true;
-            referencedRelation: 'tts_analysis_candidates';
-            referencedColumns: ['id'];
-          },
         ];
       };
       tts_analysis_queue: {
@@ -1146,13 +1139,6 @@ declare type Database = {
             columns: ['file_id'];
             isOneToOne: true;
             referencedRelation: 'audio_files';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'tts_analysis_queue_file_id_fkey';
-            columns: ['file_id'];
-            isOneToOne: true;
-            referencedRelation: 'tts_analysis_candidates';
             referencedColumns: ['id'];
           },
         ];
@@ -1483,22 +1469,7 @@ declare type Database = {
           user_id: string | null;
           voice_id: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: 'audio_files_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'audio_files_voice_id_fkey';
-            columns: ['voice_id'];
-            isOneToOne: false;
-            referencedRelation: 'voices';
-            referencedColumns: ['id'];
-          },
-        ];
+        Relationships: [];
       };
       tts_analytics: {
         Row: {
