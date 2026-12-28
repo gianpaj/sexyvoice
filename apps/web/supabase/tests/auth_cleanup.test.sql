@@ -1,21 +1,28 @@
 begin;
 select plan(23);
 
--- Require an eligibility review for each new application FK, including cascades.
+-- Some tables link users through a conversation instead of a direct FK.
 select is_empty($$
-  select fk.conrelid::regclass
-  from pg_constraint fk
-  where fk.contype = 'f'
-    and fk.connamespace = 'public'::regnamespace
-    and fk.confrelid in ('auth.users'::regclass, 'public.profiles'::regclass)
-    and not exists (
-      select from pg_rewrite r
-      join pg_depend d on d.classid = 'pg_rewrite'::regclass and d.objid = r.oid
-      where r.ev_class = 'maintenance.unused_users'::regclass
-        and d.refclassid = 'pg_class'::regclass and d.refobjid = fk.conrelid
-        and d.refobjsubid = any(fk.conkey)
-    )
-$$, 'the pruning view checks every public FK to users and profiles');
+  with ownership_columns as (
+    select fk.conrelid as relation, unnest(fk.conkey) as col
+    from pg_constraint fk
+    where fk.contype = 'f'
+      and fk.connamespace = 'public'::regnamespace
+      and fk.confrelid in ('auth.users'::regclass, 'public.profiles'::regclass)
+    union
+    select c.oid, a.attnum
+    from pg_class c join pg_attribute a on a.attrelid = c.oid
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+      and a.attname = 'user_id'
+  )
+  select relation::regclass, col from ownership_columns
+  except
+  select d.refobjid::regclass, d.refobjsubid
+  from pg_rewrite r
+  join pg_depend d on d.classid = 'pg_rewrite'::regclass and d.objid = r.oid
+  where r.ev_class = 'maintenance.unused_users'::regclass
+    and d.refclassid = 'pg_class'::regclass
+$$, 'the pruning view checks public user_id columns and FKs to users and profiles');
 
 create temp table fixtures as
 select n, gen_random_uuid() as id from generate_series(1, 12) n;
