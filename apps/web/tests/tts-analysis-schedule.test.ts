@@ -77,7 +77,7 @@ it('checks outstanding batches once without submitting', async () => {
   vi.mocked(collectBatch).mockImplementation(async (_, id) =>
     id === 'b'
       ? { id, status: 'pending', finished: 0, requests: 2 }
-      : { id, status: 'collection failed' },
+      : { id, status: 'collection failed', stage: 'save' },
   );
   const run = await new InngestTestEngine({ function: collectTts }).execute({
     disableImmediateExecution: true,
@@ -85,7 +85,7 @@ it('checks outstanding batches once without submitting', async () => {
   expect(run.error).toBeUndefined();
   expect(run.result).toEqual([
     { id: 'b', status: 'pending', finished: 0, requests: 2 },
-    { id: 'c', status: 'collection failed' },
+    { id: 'c', status: 'collection failed', stage: 'save' },
   ]);
   expect(collectBatch).toHaveBeenCalledTimes(2);
   expect(queueAnalysis).not.toHaveBeenCalled();

@@ -197,6 +197,7 @@ test('submits independent batches without polling, then collects each once', asy
   let slots = 0;
   let attempts = 0;
   let expired = false;
+  let timeout = false;
   let pending = true;
   let failSave = true;
   const saved: {
@@ -293,6 +294,7 @@ test('submits independent batches without polling, then collects each once', asy
           pending ? { num_pending: 1 } : { num_success: contexts.length },
         );
       }
+      if (timeout) throw new Error('Private script');
       return Response.json({
         results: contexts.map((context) => ({
           custom_id: context.id,
@@ -363,9 +365,17 @@ test('submits independent batches without polling, then collects each once', asy
   assert.equal((await jobs.collectBatch(db, ids[0])).status, 'overdue');
   assert.equal(batches.size, 2);
   pending = false;
+  timeout = true;
   assert.deepEqual(await jobs.collectBatch(db, ids[0]), {
     id: ids[0],
     status: 'collection failed',
+    stage: 'fetch results',
+  });
+  timeout = false;
+  assert.deepEqual(await jobs.collectBatch(db, ids[0]), {
+    id: ids[0],
+    status: 'collection failed',
+    stage: 'save',
   });
   assert.equal(cleaned, 0);
   failSave = false;
@@ -393,6 +403,7 @@ test('submits independent batches without polling, then collects each once', asy
     id: staleId,
     status: 'collection failed',
     httpStatus: 410,
+    stage: 'poll',
   });
   batches.get(staleId)!.created_at = new Date(
     Date.now() - 48 * 3_600_000,

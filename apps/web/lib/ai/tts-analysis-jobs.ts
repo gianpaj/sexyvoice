@@ -233,82 +233,86 @@ export function listBatches(db: Client) {
 }
 
 export async function collectBatch(db: Client, id: string) {
+  let stage = 'load';
   try {
-    return { id, ...(await collectResults(db, id)) };
+    const { data: batch, error } = await db
+      .from('tts_analysis_batches')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new Error('Failed to load TTS batch');
+    if (!batch) return { id, status: 'collected' };
+    if (!batch.provider_id) return { id, status: 'check creation' };
+    const contexts = batch.contexts as unknown as TtsContext[];
+    const hours = (Date.now() - Date.parse(batch.created_at)) / 3_600_000;
+    // After two days salvage any accessible results and quarantine missing files.
+    // Leave transient provider errors for the next sweep.
+    if (hours < 48) {
+      stage = 'poll';
+      const state = await getBatchState(batch.provider_id);
+      const finished =
+        (state.num_success ?? 0) +
+        (state.num_error ?? 0) +
+        (state.num_cancelled ?? 0);
+      if (!isBatchSettled(state) || finished < contexts.length)
+        return {
+          id,
+          status: hours >= 24 ? 'overdue' : 'pending',
+          finished,
+          requests: contexts.length,
+        };
+    }
+    let httpStatus: number | undefined;
+    stage = 'fetch results';
+    const outcomes = await getBatchOutcomes(batch.provider_id).catch(
+      (error: unknown) => {
+        if (
+          hours >= 48 &&
+          error instanceof XaiHttpError &&
+          [404, 410].includes(error.status)
+        ) {
+          httpStatus = error.status;
+          return new Map<string, never>();
+        }
+        throw error;
+      },
+    );
+    stage = 'validate results';
+    const failures: Record<string, string> = {};
+    const groups = contexts.flatMap((context) => {
+      const outcome = outcomes.get(context.id);
+      const resolved = resolveTtsGroups(context, outcome);
+      if (resolved) return resolved;
+      const reason = outcome?.errorMessage
+        ? 'provider_error'
+        : 'invalid_response';
+      for (const file of context.files)
+        failures[file.id] = outcome ? reason : 'missing_result';
+      return [];
+    });
+    stage = 'save';
+    const result = await db.rpc('finish_tts_batch', {
+      p_id: id,
+      p_groups: groups,
+      p_failures: failures,
+    });
+    if (result.error)
+      throw new Error('Failed to save TTS results. Collection can be retried.');
+    if (batch.input_id) await cleanupInput(batch.input_id);
+    return {
+      id,
+      status: 'collected',
+      httpStatus,
+      groups: groups.length,
+      failedFiles: Object.keys(failures).length,
+    };
   } catch (error) {
     // The next sweep retries this batch. Never expose raw provider or database errors.
     return {
       id,
       status: 'collection failed',
+      stage,
       ...(error instanceof XaiHttpError ? { httpStatus: error.status } : {}),
     };
   }
-}
-
-async function collectResults(db: Client, id: string) {
-  const { data: batch, error } = await db
-    .from('tts_analysis_batches')
-    .select('*')
-    .eq('id', id)
-    .maybeSingle();
-  if (error) throw new Error('Failed to load TTS batch');
-  if (!batch) return { status: 'collected' };
-  if (!batch.provider_id) return { status: 'check creation' };
-  const contexts = batch.contexts as unknown as TtsContext[];
-  const hours = (Date.now() - Date.parse(batch.created_at)) / 3_600_000;
-  // After two days salvage any accessible results and quarantine missing files.
-  // Leave transient provider errors for the next sweep.
-  if (hours < 48) {
-    const state = await getBatchState(batch.provider_id);
-    const finished =
-      (state.num_success ?? 0) +
-      (state.num_error ?? 0) +
-      (state.num_cancelled ?? 0);
-    if (!isBatchSettled(state) || finished < contexts.length)
-      return {
-        status: hours >= 24 ? 'overdue' : 'pending',
-        finished,
-        requests: contexts.length,
-      };
-  }
-  let httpStatus: number | undefined;
-  const outcomes = await getBatchOutcomes(batch.provider_id).catch(
-    (error: unknown) => {
-      if (
-        hours >= 48 &&
-        error instanceof XaiHttpError &&
-        [404, 410].includes(error.status)
-      ) {
-        httpStatus = error.status;
-        return new Map<string, never>();
-      }
-      throw error;
-    },
-  );
-  const failures: Record<string, string> = {};
-  const groups = contexts.flatMap((context) => {
-    const outcome = outcomes.get(context.id);
-    const resolved = resolveTtsGroups(context, outcome);
-    if (resolved) return resolved;
-    const reason = outcome?.errorMessage
-      ? 'provider_error'
-      : 'invalid_response';
-    for (const file of context.files)
-      failures[file.id] = outcome ? reason : 'missing_result';
-    return [];
-  });
-  const result = await db.rpc('finish_tts_batch', {
-    p_id: id,
-    p_groups: groups,
-    p_failures: failures,
-  });
-  if (result.error)
-    throw new Error('Failed to save TTS results. Collection can be retried.');
-  if (batch.input_id) await cleanupInput(batch.input_id);
-  return {
-    status: 'collected',
-    httpStatus,
-    groups: groups.length,
-    failedFiles: Object.keys(failures).length,
-  };
 }

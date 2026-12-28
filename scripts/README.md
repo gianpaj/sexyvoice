@@ -735,8 +735,9 @@ Manual `--collect` checks all outstanding batches once, including imported
 ones. It never submits new requests. Run `--submit --all-users` after import
 to send any remaining work before Monday.
 
-Collection reports each batch separately. A `collection failed` row stays
-available for the next sweep. After 24 hours, an unfinished batch shows as
+Collection reports each batch separately. For `collection failed`, the CLI
+and Inngest report the failed stage and any xAI HTTP status. The next
+sweep retries that batch. After 24 hours, an unfinished batch shows as
 `overdue` and Inngest logs a warning. Check xAI before releasing any files.
 After 48 hours the collector tries to save available results even if the
 counters are incomplete. Missing results and expired responses with HTTP
