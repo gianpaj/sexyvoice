@@ -171,10 +171,13 @@ Preview paid users above 50,000 credits. --submit queues all batches and exits.
   console.log(
     `Reused classifications for ${reused} files. Submitting for ${owners.length} users.`,
   );
-  const batches = await jobs.parallel(owners, (owner) =>
-    jobs.submitOwner(db, owner),
+  await jobs.parallel(owners, (owner) =>
+    jobs.submitOwner(db, owner, ({ files, requests, scripts }) =>
+      console.log(
+        `Submitted ${files} files as ${scripts} distinct scripts in ${requests} requests.`,
+      ),
+    ),
   );
-  console.table(batches.flat());
   console.log('Submission complete. Use --collect to check results.');
 }
 runScript(import.meta.url, main);

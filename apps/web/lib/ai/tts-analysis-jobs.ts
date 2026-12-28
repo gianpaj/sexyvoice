@@ -82,7 +82,16 @@ export async function parallel<T, R>(items: T[], run: (item: T) => Promise<R>) {
     }
   }
   await Promise.all(Array.from({ length: Math.min(items.length, 4) }, worker));
-  if (errors.length) throw errors[0];
+  if (errors.length === 1) throw errors[0];
+  if (errors.length)
+    throw new AggregateError(
+      errors,
+      errors
+        .map((error) =>
+          error instanceof Error ? error.message : 'TTS job failed',
+        )
+        .join('\n'),
+    );
   return results;
 }
 
@@ -168,7 +177,11 @@ async function submitBatch(db: Client, jobs: Job[]) {
   };
 }
 
-export async function submitOwner(db: Client, ownerKey: string) {
+export async function submitOwner(
+  db: Client,
+  ownerKey: string,
+  onSubmitted?: (stats: Awaited<ReturnType<typeof submitBatch>>) => void,
+) {
   const rows = await readAllRows<TtsInput>('TTS scripts', (after) => {
     let q = db
       .from('tts_analysis_candidates')
@@ -200,7 +213,11 @@ export async function submitOwner(db: Client, ownerKey: string) {
     batches.at(-1)!.push(job);
     scripts += job.scriptCount;
   }
-  return parallel(batches, (batch) => submitBatch(db, batch));
+  return parallel(batches, async (batch) => {
+    const stats = await submitBatch(db, batch);
+    onSubmitted?.(stats);
+    return stats;
+  });
 }
 
 export function listBatches(db: Client) {
