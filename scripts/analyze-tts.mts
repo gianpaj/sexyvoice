@@ -319,6 +319,7 @@ async function main() {
     options: {
       'env-file': { type: 'string', multiple: true },
       'user-id': { type: 'string' },
+      'all-users': { type: 'boolean' },
       report: { type: 'string' },
       submit: { type: 'boolean' },
       'retry-failed': { type: 'boolean' },
@@ -326,15 +327,19 @@ async function main() {
     },
   });
   if (values.help) {
-    console.log(`pnpm run analyze-tts -- [--user-id UUID] [--report PATH] [--env-file PATH] [--submit] [--retry-failed]
+    console.log(`pnpm run analyze-tts -- [--user-id UUID | --all-users] [--report PATH] [--env-file PATH] [--submit] [--retry-failed]
 Preview paid users with more than 50,000 unanalyzed TTS credits. The first run covers 30 days.
---submit sends eligible scripts to xAI and saves results to Supabase. Reuse the report to resume.
+--submit requires --user-id or --all-users. It sends eligible scripts to xAI and saves results to Supabase. Reuse the report to resume.
 --retry-failed includes failed requests even below the threshold.`);
     return;
   }
   const userId = normalizeUuid(values['user-id'] ?? '');
   if (values['user-id'] !== undefined && !userId)
     throw new Error('Invalid --user-id');
+  if (userId && values['all-users'])
+    throw new Error('Choose either --user-id or --all-users');
+  if (values.submit && !userId && !values['all-users'])
+    throw new Error('Specify --user-id or --all-users to submit');
   loadScriptEnv(values['env-file']);
   const path = values.report
     ? inputPath(values.report)

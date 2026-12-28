@@ -669,7 +669,8 @@ pnpm backfill-free-call
 ```bash
 pnpm analyze-tts
 pnpm analyze-tts --user-id <uuid>
-pnpm analyze-tts --submit
+pnpm analyze-tts --submit --user-id <uuid>
+pnpm analyze-tts --submit --all-users
 ```
 
 The preview lists each eligible user ID, file count and credit total using
@@ -683,7 +684,8 @@ The script counts the final charge on each active, undeleted file with text
 and a paid flag at generation time. It excludes clones and free cache hits.
 Use `--user-id` to check one account after a successful generation.
 
-Only use `--submit` for scripts approved for this analysis. It sends the
+Only use `--all-users` if every eligible account is approved for this analysis.
+For individual approvals, submit with `--user-id`. Submission sends the
 original text and numbered voice aliases to the xAI Batch API and incurs
 provider charges. Text can contain personal details. It uses `XAI_API_KEY`
 and the call analysis model, configurable with `XAI_SUMMARY_MODEL`.
