@@ -6,8 +6,11 @@ Run the queries as the scheduling role, `postgres`.
 
 On Sundays, pg_cron runs every five minutes during two UTC hours.
 From 04:00 through 04:55 each run removes up to 2,000 rows per table.
-Flows expire after 24 hours, revoked tokens immediately at cleanup, other tokens
-and idle sessions after 90 days, and cron logs after 14 days. Session deletion
+Flows expire after 24 hours, idle sessions after 90 days, and cron logs after
+14 days. Cleanup removes revoked refresh tokens and tokens older than 90 days.
+For [refresh recovery](https://supabase.com/docs/guides/auth/sessions), it keeps
+the active token's parent and session tokens rotated in the last 10 seconds.
+Session deletion
 also removes dependent tokens and MFA claims. Users with expired tokens may need to sign in again.
 
 From 05:00 through 05:55 each run permanently deletes up to 250 unused accounts.

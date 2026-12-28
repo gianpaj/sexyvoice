@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(20);
 
 create temp table fixtures as
 select n, gen_random_uuid() as id from generate_series(1, 12) n;
@@ -34,6 +34,15 @@ select id, id, 'password', now(), now() from fixtures where n in (1, 12);
 insert into auth.refresh_tokens (token, revoked, created_at)
 values ('cleanup-old', false, now() - interval '91 days'),
        ('cleanup-revoked', true, now()), ('cleanup-live', false, now());
+insert into auth.refresh_tokens (session_id, token, parent, revoked, created_at, updated_at)
+select id, token, parent, revoked, now() - age, now() - since_rotation
+from fixtures cross join (values
+  ('obsolete', null, true, interval '95 days', interval '2 days'),
+  ('retry', 'obsolete', true, interval '2 days', interval '5 seconds'),
+  ('previous', 'retry', true, interval '1 day', interval '1 hour'),
+  ('current', 'previous', false, interval '1 hour', interval '1 hour')
+) tokens(token, parent, revoked, age, since_rotation)
+where n = 12;
 insert into auth.flow_state (id, provider_type, authentication_method, created_at)
 select id, 'email', 'password', now() - n * interval '1 hour' from fixtures where n in (3, 4);
 update auth.flow_state set created_at = now() - interval '25 hours' where id = (select id from fixtures where n = 3);
@@ -45,6 +54,11 @@ select is((select array_agg(n) from auth.sessions join fixtures using (id)), '{1
 select is((select array_agg(n) from auth.mfa_amr_claims join fixtures using (id)), '{12}'::int[], 'cascade only stale claims');
 select is((select count(*) from auth.refresh_tokens where token like 'cleanup-%'), 1::bigint, 'remove revoked and expired tokens');
 select ok(exists(select from auth.refresh_tokens where token = 'cleanup-live'), 'keep live tokens');
+select is(
+  (select array_agg(token::text order by token) from auth.refresh_tokens
+   where session_id = (select id from fixtures where n = 12)),
+  array['current', 'previous', 'retry'], 'keep the active token, its parent and recent rotations'
+);
 select is((select array_agg(n) from auth.flow_state join fixtures using (id)), '{4}'::int[], 'expire day-old flows');
 select is((select array_agg(runid) from cron.job_run_details where jobid = -1), '{-2}'::bigint[], 'keep recent logs');
 
