@@ -17,6 +17,33 @@ alter table public.pruned_user_stats enable row level security;
 revoke all on public.pruned_user_stats from public, anon, authenticated, service_role;
 grant select on public.pruned_user_stats to service_role;
 
+-- Read live and pruned signups in one snapshot, even during a cleanup batch.
+create function public.get_monthly_signups(
+  p_before timestamptz default 'infinity',
+  p_exclude_user_ids uuid[] default '{}'
+)
+returns table (signup_month date, signups bigint)
+language sql stable security invoker
+set search_path = ''
+as $$
+  select month, sum(n)::bigint from (
+    select date_trunc('month', p.created_at at time zone 'UTC')::date as month,
+           count(*) as n
+    from public.profiles p
+    where p.created_at < p_before and p.id <> all(p_exclude_user_ids)
+    group by 1
+    union all
+    select s.signup_month, s.never_used_count
+    from public.pruned_user_stats s
+    where s.signup_month < (p_before at time zone 'UTC')
+  ) cohorts
+  group by month;
+$$;
+
+revoke execute on function public.get_monthly_signups(timestamptz, uuid[])
+  from public, anon, authenticated;
+grant execute on function public.get_monthly_signups(timestamptz, uuid[]) to service_role;
+
 create function maintenance.clean_auth_state()
 returns void
 language plpgsql security invoker

@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(23);
 
 -- Require an eligibility review for each new application FK, including cascades.
 select is_empty($$
@@ -27,6 +27,11 @@ select id, id || '@example.test',
        case when n = 2 then '2020-02-01'::timestamptz when n = 4 then now() end,
        '{"provider":"email"}'
 from fixtures;
+
+update public.profiles p set created_at = u.created_at
+from auth.users u join fixtures f on f.id = u.id where p.id = u.id;
+
+create temp table before_pruning as select * from public.get_monthly_signups();
 
 update public.profiles set stripe_id = 'cus_test' where id = (select id from fixtures where n = 5);
 insert into public.credit_transactions (user_id, type, amount, description, reference_id)
@@ -103,6 +108,13 @@ select results_eq(
   'select signup_month, provider, unconfirmed_count, never_signed_in_count, never_used_count from public.pruned_user_stats',
   $$values ('2020-01-01'::date, 'email'::text, 1::bigint, 1::bigint, 2::bigint)$$,
   'count overlapping activation states by UTC signup month and provider'
+);
+
+select set_eq('select * from public.get_monthly_signups()', 'select * from before_pruning',
+              'monthly signup counts survive pruning');
+select is(
+  (select sum(signups) from public.get_monthly_signups('2020-02-01', array[(select id from fixtures where n = 4)])),
+  10::numeric, 'daily totals include pruned signups and exclude internal and later profiles'
 );
 
 insert into auth.users (id, email, created_at, raw_app_meta_data)

@@ -183,7 +183,13 @@ describe('GET /api/daily-stats cache', () => {
         },
       );
     });
-    mocks.createAdminClient.mockReturnValue({ from: mocks.from });
+    mocks.createAdminClient.mockReturnValue({
+      from: mocks.from,
+      rpc: async () => ({
+        data: [{ signup_month: '2025-01-01', signups: 42 }],
+        error: null,
+      }),
+    });
   });
 
   afterEach(() => {
@@ -497,6 +503,7 @@ describe('GET /api/daily-stats cache', () => {
       allCreditTransactions: [],
       audio14dResult: { count: 0 },
       audioYesterdayResult: { data: [], error: null },
+      profilesTotalCountResult: { count: 42 },
       publicCharacterIds: [],
       reportDate: REPORT_DATE,
       usageEvents14dResult: { data: [], error: null },

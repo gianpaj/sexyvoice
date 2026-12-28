@@ -4,7 +4,16 @@ import { GET } from '@/app/api/wrapped/platform/route';
 
 const { from } = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ from }),
+  createAdminClient: () => ({
+    from,
+    rpc: async () => ({
+      data: [
+        { signup_month: '2026-09-01', signups: 3 },
+        { signup_month: '2026-10-01', signups: 7 },
+      ],
+      error: null,
+    }),
+  }),
 }));
 
 afterEach(() => vi.unstubAllEnvs());
@@ -43,6 +52,11 @@ it('counts Voxtral, Chatterbox and saved Inworld voices as clones in Wrapped tot
   const response = await GET();
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({
+    totalUsers: 10,
+    monthlyStats: [
+      { month: 'Sep 2026', userCount: 3 },
+      { month: 'Oct 2026', userCount: 7 },
+    ],
     totalAudioFiles: 7,
     totalClonedAudioFiles: 6,
   });

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { VOICE_CLONING_MODELS } from '@/lib/clone/constants';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getSignupCounts } from '@/lib/supabase/signup-counts';
 
 interface CreditTransaction {
   created_at: string;
@@ -65,11 +66,6 @@ interface AudioFile {
   voices: { name: string } | null;
 }
 
-interface Profile {
-  created_at: string | null;
-  id: string;
-}
-
 // Platform launch date (you can adjust this)
 const PLATFORM_LAUNCH_DATE = '2025-04-25';
 
@@ -108,36 +104,6 @@ async function fetchAllAudioFiles(
   return allAudioFiles;
 }
 
-/**
- * Fetches all profiles with pagination to handle Supabase's 1000 row limit
- */
-async function fetchAllProfiles(
-  supabase: ReturnType<typeof createAdminClient>,
-): Promise<Profile[]> {
-  const allProfiles: Profile[] = [];
-  let offset = 0;
-  let hasMore = true;
-
-  while (hasMore) {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, created_at')
-      .range(offset, offset + PAGE_SIZE - 1);
-
-    if (error) throw error;
-
-    if (data && data.length > 0) {
-      allProfiles.push(...data);
-      offset += PAGE_SIZE;
-      hasMore = data.length === PAGE_SIZE;
-    } else {
-      hasMore = false;
-    }
-  }
-
-  return allProfiles;
-}
-
 function calculateTopVoices(audioFiles: AudioFile[], limit = 5) {
   const voiceCounts = new Map<string, { name: string; count: number }>();
   for (const audio of audioFiles) {
@@ -158,11 +124,10 @@ function calculateTopVoices(audioFiles: AudioFile[], limit = 5) {
 
 function calculateMonthlyStats(
   audioFiles: AudioFile[],
-  profiles: Array<{ created_at: string | null }>,
+  monthlyUsers: Map<string, number>,
   creditTransactions: CreditTransaction[],
 ) {
   const monthlyAudio = new Map<string, number>();
-  const monthlyUsers = new Map<string, number>();
   const monthlyRevenue = new Map<string, number>();
 
   for (const audio of audioFiles) {
@@ -170,14 +135,6 @@ function calculateMonthlyStats(
       const date = new Date(audio.created_at);
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
       monthlyAudio.set(monthKey, (monthlyAudio.get(monthKey) ?? 0) + 1);
-    }
-  }
-
-  for (const profile of profiles) {
-    if (profile.created_at) {
-      const date = new Date(profile.created_at);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      monthlyUsers.set(monthKey, (monthlyUsers.get(monthKey) ?? 0) + 1);
     }
   }
 
@@ -210,6 +167,7 @@ function calculateMonthlyStats(
     const date = new Date(`${monthKey}-01`);
     const monthName = date.toLocaleDateString('en-US', {
       month: 'short',
+      timeZone: 'UTC',
       year: 'numeric',
     });
     return {
@@ -288,15 +246,14 @@ export async function GET() {
     // Fetch data - paginated queries run separately, others in parallel
     const [
       audioFiles,
-      profiles,
+      signups,
       voicesResult,
       paidUsersResult,
       creditTransactionsResult,
     ] = await Promise.all([
       // All audio files with voice info (paginated)
       fetchAllAudioFiles(supabase),
-      // All profiles (paginated)
-      fetchAllProfiles(supabase),
+      getSignupCounts(supabase),
       // All cloned voices (non-public) - unlikely to exceed 1000
       supabase.from('voices').select('id').eq('is_public', false),
       // Users with payment transactions
@@ -326,7 +283,7 @@ export async function GET() {
     const revenueStats = calculateRevenueStats(creditTransactions);
     const monthlyStats = calculateMonthlyStats(
       audioFiles,
-      profiles,
+      signups.monthly,
       creditTransactions,
     );
 
@@ -349,7 +306,7 @@ export async function GET() {
       ...coreStats,
       totalClonedAudioFiles: clonedAudioFiles.length,
       totalPaidUsers: uniquePaidUsers,
-      totalUsers: profiles.length,
+      totalUsers: signups.count,
       totalVoiceClones: userVoices.length,
       ...revenueStats,
       daysSinceLaunch,
