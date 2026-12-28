@@ -103,6 +103,7 @@ function CreditEstimator({
 interface GenerateVoiceResult {
   audioFileId?: string;
   cached?: boolean;
+  expiresAt: number;
   url: string;
 }
 

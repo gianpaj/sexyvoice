@@ -16,9 +16,6 @@ import {
   type SplitSegmentItem,
 } from '../split-segments-utils';
 
-// A Redis hit can be just one day away from R2 deletion.
-const SEGMENT_CACHE_MS = 24 * 60 * 60 * 1000;
-
 // Returns a stable UUID for each unique segment text, generating one on first
 // encounter and reusing it on subsequent renders. This prevents React from
 // unmounting/remounting segment components when surrounding text changes but
@@ -271,9 +268,8 @@ export function useSplitSegments({
   const markSegmentSuccess = (
     index: number,
     textValue: string,
-    { audioFileId, retrySeed, url }: Omit<SplitGeneratedAudio, 'expiresAt'>,
+    { audioFileId, expiresAt, retrySeed, url }: SplitGeneratedAudio,
   ) => {
-    const expiresAt = Date.now() + SEGMENT_CACHE_MS;
     setSplitSegments((current) =>
       current.map((item, currentIndex) =>
         currentIndex === index

@@ -400,7 +400,8 @@ describe('Generate Voice API Route', () => {
       const cachedUrl = 'https://example.com/cached-audio.wav';
 
       // Mock Redis.get to return cached URL for this test
-      mockRedisGet.mockResolvedValueOnce({ url: cachedUrl });
+      const expiresAt = Date.now() + 60_000;
+      mockRedisGet.mockResolvedValueOnce({ expiresAt, url: cachedUrl });
 
       const request = new Request('http://localhost/api/generate-voice', {
         body: JSON.stringify({ text: 'Hello world', voiceId: 'voice-tara-id' }),
@@ -414,7 +415,12 @@ describe('Generate Voice API Route', () => {
       const json = await response.json();
 
       expect(response.status).toBe(200);
-      expect(json).toEqual({ cached: true, creditsUsed: 0, url: cachedUrl });
+      expect(json).toEqual({
+        cached: true,
+        creditsUsed: 0,
+        expiresAt,
+        url: cachedUrl,
+      });
 
       // Verify no credits were consumed on cache hit
       expect(queries.reduceCredits).not.toHaveBeenCalled();
@@ -429,7 +435,8 @@ describe('Generate Voice API Route', () => {
     it('returns the owned ID for cached Gemini audio', async () => {
       const queries = await import('@/lib/supabase/queries');
       const cachedUrl = 'https://example.com/cached-gemini-audio.wav';
-      mockRedisGet.mockResolvedValueOnce({ url: cachedUrl });
+      const expiresAt = Date.now() + 60_000;
+      mockRedisGet.mockResolvedValueOnce({ expiresAt, url: cachedUrl });
       vi.mocked(queries.getActiveOwnedAudioFileId).mockResolvedValueOnce(
         'cached-audio-file-id',
       );
@@ -450,6 +457,7 @@ describe('Generate Voice API Route', () => {
         audioFileId: 'cached-audio-file-id',
         cached: true,
         creditsUsed: 0,
+        expiresAt,
         url: cachedUrl,
       });
       const filename = expect.stringContaining(
@@ -465,11 +473,17 @@ describe('Generate Voice API Route', () => {
       expect(mockRedisGet).toHaveBeenCalledWith(filename);
     });
 
-    it.each([null, 'https://files.sexyvoice.ai/expired.wav'])(
+    it.each([
+      null,
+      'https://files.sexyvoice.ai/expired.wav',
+      { url: 'legacy.wav' },
+      { url: 'expired.wav', expiresAt: 1 },
+    ])(
       'generates audio for a missing or legacy cache entry (%s)',
       async (entry) => {
         const queries = await import('@/lib/supabase/queries');
 
+        const startedAt = Date.now();
         mockRedisGet.mockResolvedValueOnce(entry);
 
         server.use(
@@ -504,10 +518,16 @@ describe('Generate Voice API Route', () => {
         expect(queries.saveAudioFile).toHaveBeenCalled();
 
         // Verify new URL was cached
+        expect(json.expiresAt).toBeGreaterThanOrEqual(
+          startedAt + 29 * 86_400_000,
+        );
+        expect(json.expiresAt).toBeLessThanOrEqual(
+          Date.now() + 29 * 86_400_000,
+        );
         expect(mockRedisSet).toHaveBeenCalledWith(
           expect.stringContaining('generated-audio-free/tara-'),
-          { url: expect.stringContaining('files.sexyvoice.ai') },
-          { ex: 29 * 86_400 },
+          { url: json.url, expiresAt: json.expiresAt },
+          { pxat: json.expiresAt },
         );
       },
     );
@@ -538,7 +558,8 @@ describe('Generate Voice API Route', () => {
       const queries = await import('@/lib/supabase/queries');
       const cachedUrl = 'https://example.com/cached-grok-audio.mp3';
 
-      mockRedisGet.mockResolvedValueOnce({ url: cachedUrl });
+      const expiresAt = Date.now() + 60_000;
+      mockRedisGet.mockResolvedValueOnce({ expiresAt, url: cachedUrl });
 
       const request = new Request('http://localhost/api/generate-voice', {
         body: JSON.stringify({
@@ -556,7 +577,12 @@ describe('Generate Voice API Route', () => {
       const json = await response.json();
 
       expect(response.status).toBe(200);
-      expect(json).toEqual({ cached: true, creditsUsed: 0, url: cachedUrl });
+      expect(json).toEqual({
+        cached: true,
+        creditsUsed: 0,
+        expiresAt,
+        url: cachedUrl,
+      });
       expect(queries.reduceCredits).not.toHaveBeenCalled();
       expect(queries.saveAudioFile).not.toHaveBeenCalled();
       expect(mockRedisGet).toHaveBeenCalledWith(
@@ -1020,6 +1046,7 @@ describe('Generate Voice API Route', () => {
 
   describe('Voice Generation - Google Gemini', () => {
     it('passes optional seed to Gemini provider config for paid users', async () => {
+      const startedAt = Date.now();
       const { hasUserPaid } = await import('@/lib/supabase/queries');
       // Seed is a paid-only feature, so it is only honoured for paid users.
       vi.mocked(hasUserPaid).mockResolvedValueOnce(true);
@@ -1069,10 +1096,13 @@ describe('Generate Voice API Route', () => {
       expect(response.status).toBe(200);
       expect(generateContent).toHaveBeenCalled();
       expect(generateContent.mock.calls[0][0].config.seed).toBe(1_234_567);
+      const { expiresAt, url } = await response.json();
+      expect(expiresAt).toBeGreaterThanOrEqual(startedAt + 89 * 86_400_000);
+      expect(expiresAt).toBeLessThanOrEqual(Date.now() + 89 * 86_400_000);
       expect(mockRedisSet).toHaveBeenCalledWith(
         expect.stringMatching(/^generated-audio\//),
-        { url: expect.any(String) },
-        { ex: 89 * 86_400 },
+        { expiresAt, url },
+        { pxat: expiresAt },
       );
     });
 
@@ -2475,7 +2505,10 @@ describe('Generate Voice API Route', () => {
         if (outcome === 'cancelled cache hit') {
           mockRedisGet.mockImplementationOnce(async () => {
             controller.abort();
-            return { url: 'https://files.sexyvoice.ai/cached.wav' };
+            return {
+              expiresAt: Date.now() + 60_000,
+              url: 'https://files.sexyvoice.ai/cached.wav',
+            };
           });
         } else if (outcome === 'refunded cancellation') {
           const abort = () => {

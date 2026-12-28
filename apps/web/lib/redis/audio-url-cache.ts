@@ -4,10 +4,24 @@ import { Redis } from '@upstash/redis';
 const redis = Redis.fromEnv();
 const EVICT_BATCH_SIZE = 100;
 
+export interface CachedAudio {
+  expiresAt: number;
+  url: string;
+}
+
 export async function getCachedAudioUrl(storageKey: string) {
-  // Plain URL strings predate expiration and can point to deleted R2 objects.
-  const entry = await redis.get<string | { url: string }>(storageKey);
-  return typeof entry === 'string' ? null : (entry?.url ?? null);
+  const entry = await redis.get<string | CachedAudio>(storageKey);
+  // Older entries have no deadline we can safely pass to the browser.
+  if (
+    !entry ||
+    typeof entry === 'string' ||
+    !entry.url ||
+    !Number.isSafeInteger(entry.expiresAt) ||
+    entry.expiresAt <= Date.now()
+  ) {
+    return null;
+  }
+  return { expiresAt: entry.expiresAt, url: entry.url };
 }
 
 export async function cacheAudioUrl(storageKey: string, url: string) {
@@ -15,7 +29,10 @@ export async function cacheAudioUrl(storageKey: string, url: string) {
   const free =
     storageKey.startsWith('generated-audio-free/') ||
     storageKey.startsWith('cloned-audio-free/');
-  await redis.set(storageKey, { url }, { ex: (free ? 29 : 89) * 86_400 });
+  const expiresAt = Date.now() + (free ? 29 : 89) * 86_400_000;
+  const entry = { expiresAt, url };
+  await redis.set(storageKey, entry, { pxat: expiresAt });
+  return entry;
 }
 
 /**

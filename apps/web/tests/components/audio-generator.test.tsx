@@ -1079,7 +1079,8 @@ describe('AudioGenerator', () => {
     expect(mockToastFn.success).not.toHaveBeenCalled();
   });
 
-  it('reuses the successful retry seed after the browser URL expires', async () => {
+  it('restores a retry beyond 24 hours and reuses its seed at server expiry', async () => {
+    const expiresAt = Date.now() + 2 * 86_400_000;
     const user = userEvent.setup();
     const fetchMock = vi
       .fn()
@@ -1087,7 +1088,10 @@ describe('AudioGenerator', () => {
         Response.json({ error: 'Server error' }, { status: 500 }),
       )
       .mockImplementation(async () =>
-        Response.json({ url: 'https://example.com/take.wav' }),
+        Response.json({
+          expiresAt,
+          url: 'https://example.com/take.wav',
+        }),
       );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -1121,10 +1125,14 @@ describe('AudioGenerator', () => {
     expect(seed).toEqual(expect.any(Number));
     view.unmount();
 
-    const clock = vi
-      .spyOn(Date, 'now')
-      .mockReturnValue(Date.now() + 86_400_001);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(expiresAt - 1);
     try {
+      const valid = await openSegments();
+      await screen.findByText(baseDict.split.statusGenerated);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      valid.unmount();
+
+      clock.mockReturnValue(expiresAt);
       const restored = await openSegments();
       await waitFor(() =>
         expect(screen.getAllByText(baseDict.split.statusPending)).toHaveLength(

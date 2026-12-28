@@ -485,7 +485,11 @@ export async function POST(request: Request) {
         filename,
       });
       const [audioFileId] = await Promise.all([
-        getActiveOwnedAudioFileId({ filename, url: result, userId: user.id }),
+        getActiveOwnedAudioFileId({
+          filename,
+          url: result.url,
+          userId: user.id,
+        }),
         sendPosthogEvent({
           creditUsed: 0,
           model: effectiveModel,
@@ -497,7 +501,7 @@ export async function POST(request: Request) {
       ]);
 
       return NextResponse.json(
-        { audioFileId, cached: true, creditsUsed: 0, url: result },
+        { audioFileId, cached: true, creditsUsed: 0, ...result },
         { status: 200 },
       );
     }
@@ -774,7 +778,7 @@ export async function POST(request: Request) {
       uploadUrl = await uploadFileToR2(filename, audioBuffer, 'audio/mpeg');
     }
 
-    await cacheAudioUrl(filename, uploadUrl);
+    const audio = await cacheAudioUrl(filename, uploadUrl);
 
     let creditsUsed = estimate;
 
@@ -885,7 +889,7 @@ export async function POST(request: Request) {
       {
         audioFileId,
         creditsUsed: creditsDebited,
-        url: uploadUrl,
+        ...audio,
       },
       { status: 200 },
     );

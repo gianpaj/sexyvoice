@@ -209,18 +209,18 @@ flowchart TD
 ```
 
 Dashboard speech and clone URLs expire in Redis after 29 days for free
-files and 89 days for paid files. Cache reads ignore plain URL strings
-because those entries lack an expiry. R2 deletes the files after 30 and
-90 days respectively. The daily `soft-delete-expired-dashboard-audio` job
+files and 89 days for paid files. Both routes store the URL and its
+`expiresAt` Unix timestamp in milliseconds and set Redis to expire the key
+at that instant. Cache reads ignore entries without a deadline.
+R2 deletes the files after 30 and 90 days respectively. The daily `soft-delete-expired-dashboard-audio` job
 uses the upload prefix to hide expired files from History even after an
 upgrade. API speech uses a separate bucket. History hides API rows after
 30 days only for accounts that have never paid.
 
-The browser restores split audio for up to 24 hours after each generation
-response. Even a Redis hit near expiry has one day left before R2 deletion.
-Restoring a segment keeps its original deadline. After the URL expires,
-Generate reuses the successful retry seed for the same text and settings
-so Redis can return the same audio without a second charge.
+Fresh responses and cache hits return the same deadline. The browser
+restores split audio until that deadline and keeps successful retry seeds
+when switching between settings. Once the cache expires, generating the
+segment again can cost credits.
 
 `lib/tts/models.ts` excludes the retired `gpro` and `gpro31` catalogs from
 voice lists, lookups, generation, and estimates. Requests for retired model

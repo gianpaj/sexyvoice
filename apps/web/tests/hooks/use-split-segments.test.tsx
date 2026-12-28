@@ -98,6 +98,7 @@ it('ignores a split storage key that resolves after the style changes', async ()
     expect(result.current.splitSegments).toHaveLength(2);
     act(() =>
       result.current.markSegmentSuccess(0, splitSegmentTexts[0], {
+        expiresAt: Date.now() + 60_000,
         url: 'https://example.test/first.wav',
       }),
     );
@@ -153,13 +154,16 @@ it('restores only unexpired split audio without renewing its lifetime', async ()
     expect(result.current.splitSegments[2].expiresAt).toBe(now + 60_000);
     act(() =>
       result.current.markSegmentSuccess(0, 'Old', {
+        expiresAt: now + 12_345,
         url: 'https://example.test/new',
       }),
     );
     const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? '{}');
-    expect(saved.segments[0].expiresAt).toBeGreaterThanOrEqual(
-      now + 86_400_000,
-    );
+    expect(saved.segments[0].expiresAt).toBe(now + 12_345);
+    expect(
+      saved.generatedByText[utils.buildSplitGeneratedByTextKey('Old')]
+        .expiresAt,
+    ).toBe(now + 12_345);
     expect(
       saved.generatedByText[utils.buildSplitGeneratedByTextKey('Expired')],
     ).toBeUndefined();
@@ -197,6 +201,7 @@ it('keeps retry seeds across settings changes and clears them for new text', asy
     await waitFor(() => expect(result.current.splitSegments).toHaveLength(2));
     act(() =>
       result.current.markSegmentSuccess(0, 'First', {
+        expiresAt: Date.now() + 60_000,
         retrySeed: 123,
         url: 'https://example.test/take.wav',
       }),
