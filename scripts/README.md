@@ -738,10 +738,14 @@ to send any remaining work before Monday.
 Collection reports each batch separately. A `collection failed` row stays
 available for the next sweep. After 24 hours, an unfinished batch shows as
 `overdue` and Inngest logs a warning. Check xAI before releasing any files.
-The collector keeps checking overdue work without resubmitting it.
+After 48 hours the collector tries to save available results even if the
+counters are incomplete. Missing results and expired responses with HTTP
+404 or 410 become `missing_result`. Other read errors leave the reservation
+in place for the next sweep.
 
 Check `tts_analysis_queue.failure` for provider errors, missing results or
-invalid responses. Preview retries with `--retry-failed`, then add
+invalid responses. An imported failure with no recorded reason is
+`legacy`. Preview retries with `--retry-failed`, then add
 `--submit --user-id <uuid>` to retry even below the threshold. Scheduled
 runs leave failures for review.
 

@@ -259,8 +259,8 @@ without the column, the call page fails to load.
   The agent uses `INWORLD_TTS_MODEL=inworld-tts-2`
   by default. The agent also supports the optional override `inworld-tts-2-flash`.
 - `REPLICATE_API_TOKEN`
-- `XAI_API_KEY`: Grok TTS and call transcript analysis.
-- `XAI_SUMMARY_MODEL`: optional call-analysis model override; default `grok-4.3`.
+- `XAI_API_KEY`: Grok TTS, call transcript analysis and weekly TTS analysis.
+- `XAI_SUMMARY_MODEL`: optional model override for call and TTS analysis. Defaults to `grok-4.3`.
 - `XAI_API_BASE_URL`: optional xAI Batch API REST host override; default
   `https://api.x.ai`.
 
@@ -703,7 +703,9 @@ Apply `20261228154533_schedule_tts_analysis.sql` before deployment. Check
 that production has `XAI_API_KEY` and the existing Supabase admin and Inngest
 credentials. Verify that Inngest lists `submit-weekly-tts` and `collect-tts`
 on the production app. Follow the [checkpoint import and activation steps](../scripts/README.md#weekly-schedule-and-manual-collection)
-before enabling automatic submissions. Preview deployments skip both jobs.
+before enabling automatic submissions. Confirm that the approved privacy
+terms cover sending customer scripts to xAI for product research. Preview
+deployments skip both jobs.
 
 ## Call transcript analysis
 
