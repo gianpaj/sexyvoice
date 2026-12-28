@@ -1,6 +1,6 @@
 begin;
 set local search_path = public, extensions;
-select plan(8);
+select plan(9);
 
 select ok(not has_table_privilege('authenticated', 'public.tts_analysis', 'SELECT,INSERT,UPDATE,DELETE'),
   'clients cannot read or write classifications');
@@ -40,5 +40,7 @@ select is((select count(*) from public.tts_analysis where use_case = 'fixture'),
 select is((select count(*) from public.tts_analysis_files f join public.tts_analysis a on a.id=f.analysis_id where a.use_case='fixture'), 2::bigint, 'only the two surviving files link to the group');
 select is((select credits from public.tts_analytics where use_case='fixture'), 52000::numeric, 'charges come from audio files');
 select is((select characters from public.tts_analytics where use_case='fixture'), 10::bigint, 'summary counts input characters');
+delete from public.tts_analysis where user_id = '14141414-1414-4414-8414-141414141414';
+select is((select count(*) from public.tts_analysis_files where audio_file_id = '64646464-6464-4464-8464-646464646464'), 0::bigint, 'account cleanup removes file links');
 select * from finish();
 rollback;

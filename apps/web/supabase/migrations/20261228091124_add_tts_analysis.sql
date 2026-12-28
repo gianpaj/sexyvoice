@@ -24,6 +24,7 @@ create index tts_analysis_files_analysis_idx on public.tts_analysis_files (analy
 alter table public.tts_analysis enable row level security;
 alter table public.tts_analysis_files enable row level security;
 revoke all on public.tts_analysis, public.tts_analysis_files from public, anon, authenticated;
+grant delete on public.tts_analysis to service_role;
 grant select, insert on public.tts_analysis, public.tts_analysis_files to service_role;
 
 -- Lock each group's files in a stable order. A retried batch can arrive after

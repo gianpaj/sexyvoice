@@ -846,7 +846,7 @@ Inactive profiles removed by the retention script are restored on dashboard
 return through `ensureUserApplicationState`. Billing recovery does not restore
 deleted files or characters.
 
-Account deletion clears `call_sessions.transcript`, erases the user's feedback,
+Account deletion clears `call_sessions.transcript`, erases feedback and TTS analysis,
 and revokes every owned API key through `lib/supabase/api-keys.ts`.
 Call-session metering fields and immutable
 `usage_events` remain available for billing and provider-cost reporting through

@@ -360,6 +360,14 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
       .eq('user_id', user.id)
       .select('id');
 
+    // Soft-delete audio first so a pending batch cannot recreate the analysis.
+    const { error: analysisError } = await admin
+      .from('tts_analysis')
+      .delete()
+      .eq('user_id', user.id);
+    if (analysisError)
+      throw new Error('User deletion failed', { cause: analysisError });
+
     if (customCharacters && customCharacters.length > 0) {
       const characterIds = customCharacters.map((character) => character.id);
       const promptIds = customCharacters
