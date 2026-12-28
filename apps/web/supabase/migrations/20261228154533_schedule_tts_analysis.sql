@@ -48,7 +48,8 @@ grant select, update on public.tts_analysis_schedule to service_role;
 grant select, insert, update, delete on public.tts_analysis_batches, public.tts_analysis_queue to service_role;
 
 create view public.tts_analysis_candidates with (security_invoker = true) as
-select f.id, f.user_id, f.credits_used, f.created_at, f.text_content, f.voice_id,
+select encode(sha256(convert_to('tts-owner:' || f.user_id::text, 'UTF8')), 'hex') as owner_key,
+  f.id, f.user_id, f.credits_used, f.created_at, f.text_content, f.voice_id,
   q.file_id is not null as queued, q.failure
 from public.audio_files f
 left join public.tts_analysis_queue q on q.file_id = f.id

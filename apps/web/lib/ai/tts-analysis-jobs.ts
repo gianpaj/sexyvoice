@@ -39,7 +39,7 @@ export async function queueAnalysis(
   const files = await readAllRows('queued TTS files', (after) => {
     let query = db
       .from('tts_analysis_candidates')
-      .select('id,user_id')
+      .select('id,owner_key')
       .eq('queued', true)
       .is('failure', null)
       .order('id')
@@ -50,7 +50,9 @@ export async function queueAnalysis(
   });
   return {
     reused,
-    owners: [...new Set(files.flatMap((f) => (f.user_id ? [f.user_id] : [])))],
+    owners: [
+      ...new Set(files.flatMap((f) => (f.owner_key ? [f.owner_key] : []))),
+    ],
   };
 }
 
@@ -160,12 +162,12 @@ async function submitBatch(db: Client, jobs: Job[]) {
   };
 }
 
-export async function submitOwner(db: Client, userId: string) {
+export async function submitOwner(db: Client, ownerKey: string) {
   const rows = await readAllRows<TtsInput>('TTS scripts', (after) => {
     let q = db
       .from('tts_analysis_candidates')
       .select('id,user_id,created_at,credits_used,text_content,voice_id')
-      .eq('user_id', userId)
+      .eq('owner_key', ownerKey)
       .eq('queued', true)
       .is('failure', null)
       .order('id')

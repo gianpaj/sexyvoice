@@ -1476,6 +1476,7 @@ declare type Database = {
           credits_used: number;
           failure: string | null;
           id: string;
+          owner_key: string | null;
           queued: boolean | null;
           text_content: string;
           user_id: string | null;

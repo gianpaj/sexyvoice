@@ -186,6 +186,7 @@ test('submits independent batches without polling, then collects each once', asy
   const rows = Array.from({ length: 1001 }, (_, i) => ({
     ...file(String(i).padStart(4, '0'), 60),
     text_content: `Private script ${i}`,
+    owner_key: 'opaque',
     queued: true,
     failure: null,
   }));
@@ -321,16 +322,22 @@ test('submits independent batches without polling, then collects each once', asy
   ]);
   assert.deepEqual(await jobs.queueAnalysis(db, 'owner', true), {
     reused: 5,
-    owners: ['owner'],
+    owners: ['opaque'],
   });
   assert.equal(uploads, 0);
-  const stats = await jobs.submitOwner(db, 'owner');
+  const stats = await jobs.submitOwner(db, 'opaque');
   assert.deepEqual(
     stats.map((batch) => batch.files),
     [1000, 1],
   );
   assert.deepEqual(queueArgs, { p_user: 'owner', p_retry: true });
-  assert.ok(queries.every((q) => q.get('user_id') === 'eq.owner'));
+  assert.ok(
+    queries.every((q) =>
+      q.get('select')?.includes('text_content')
+        ? q.get('owner_key') === 'eq.opaque'
+        : q.get('user_id') === 'eq.owner',
+    ),
+  );
   assert.ok(
     queries
       .filter((q) => q.get('select')?.includes('text_content'))
@@ -371,13 +378,13 @@ test('submits independent batches without polling, then collects each once', asy
   assert.equal(batches.size, 0);
   status = 400;
   await assert.rejects(
-    jobs.submitOwner(db, 'owner'),
+    jobs.submitOwner(db, 'opaque'),
     /^Error: xAI rejected batch creation \(HTTP 400\)\. Files remain queued\.$/,
   );
   assert.equal(batches.size, 0);
   status = 503;
   await assert.rejects(
-    jobs.submitOwner(db, 'owner'),
+    jobs.submitOwner(db, 'opaque'),
     /^Error: Batch creation uncertain\. Check xAI for tts-analysis-[a-f0-9-]+ before resuming\.$/,
   );
   assert.equal(batches.size, 2);
