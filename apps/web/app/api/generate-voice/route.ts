@@ -56,6 +56,7 @@ import {
   getErrorMessage,
   getErrorStatusCode,
   getTtsProvider,
+  getUsageTextPreview,
 } from '@/lib/utils';
 import { parseGoogleApiError } from '@/utils/google-errors';
 import {
@@ -865,7 +866,7 @@ export async function POST(request: Request) {
           provider,
           split: isSplit,
           textLength: text.length,
-          textPreview: text.slice(0, 100),
+          textPreview: getUsageTextPreview(text),
           userHasPaid,
           voiceId: voiceObj.id,
           voiceName: voiceObj.name,

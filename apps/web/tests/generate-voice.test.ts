@@ -1113,6 +1113,31 @@ describe('Generate Voice API Route', () => {
       expect(generateContent.mock.calls[0][0].config.seed).toBeUndefined();
     });
 
+    it.each([
+      [`${'x'.repeat(100)}tail`, 'x'.repeat(100)],
+      [`${'x'.repeat(98)}😀tail`, `${'x'.repeat(98)}😀`],
+      [`${'x'.repeat(99)}😀tail`, 'x'.repeat(99)],
+    ])(
+      'keeps complete characters in usage preview %#',
+      async (text, textPreview) => {
+        const { insertUsageEvent } = await import('@/lib/supabase/queries');
+        const response = await POST(
+          new Request('http://localhost/api/generate-voice', {
+            body: JSON.stringify({ text, voiceId: 'voice-kore-id' }),
+            headers: { 'content-type': 'application/json' },
+            method: 'POST',
+          }),
+        );
+
+        expect(response.status).toBe(200);
+        await vi.waitFor(() => expect(insertUsageEvent).toHaveBeenCalled());
+        expect(vi.mocked(insertUsageEvent).mock.calls[0][0]).toMatchObject({
+          inputChars: text.length,
+          metadata: { textPreview },
+        });
+      },
+    );
+
     it('should successfully generate voice using Google Gemini', async () => {
       const {
         reduceCredits,

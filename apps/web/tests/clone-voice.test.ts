@@ -1580,6 +1580,38 @@ describe('Clone Voice API Route', () => {
       );
     });
 
+    it('uses the estimated enhancement cost when Fal billing fails', async () => {
+      server.use(
+        http.get('https://api.fal.ai/v1/models/billing-events', () =>
+          HttpResponse.json({ error: 'Forbidden' }, { status: 403 }),
+        ),
+      );
+      const response = await POST(
+        new Request('http://localhost/api/clone-voice', {
+          body: createFormDataWithAudio(
+            'Hello world',
+            createMockAudioFile(),
+            'en',
+            true,
+          ),
+          method: 'POST',
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect((await response.json()).creditsUsed).toBe(252);
+      await vi.waitFor(() =>
+        expect(queries.insertUsageEvent).toHaveBeenCalledWith(
+          expect.objectContaining({
+            creditsUsed: 120,
+            dollarAmount: 0.012,
+            durationSeconds: 12,
+            sourceType: 'audio_processing',
+          }),
+        ),
+      );
+    });
+
     it('should apply a hard timeout to reference audio enhancement requests', async () => {
       const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
       const anySpy = vi.spyOn(AbortSignal, 'any');
@@ -1747,6 +1779,32 @@ describe('Clone Voice API Route', () => {
         expect.stringContaining('cloned-audio-free/'),
         expect.anything(),
         'audio/wav',
+      );
+    });
+
+    it('keeps a split emoji out of the usage preview and saves the full text', async () => {
+      const prefix = 'x'.repeat(99);
+      const text = `${prefix}😀`;
+      const response = await POST(
+        new Request('http://localhost/api/clone-voice', {
+          body: createFormDataWithAudio(text),
+          method: 'POST',
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      await flushPromises();
+      expect(queries.saveAudioFile).toHaveBeenCalledWith(
+        expect.objectContaining({ text }),
+      );
+      expect(queries.insertUsageEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sourceType: 'voice_cloning',
+          metadata: expect.objectContaining({
+            textLength: text.length,
+            textPreview: prefix,
+          }),
+        }),
       );
     });
 
