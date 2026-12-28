@@ -79,6 +79,7 @@ async function xaiApiFetch<T>(
       }`,
     );
   }
+  if (init.method === 'DELETE') return undefined as T;
   return response.json() as Promise<T>;
 }
 
@@ -89,13 +90,23 @@ export function toBatchJsonl(
   return `${requests.map((request) => JSON.stringify(request)).join('\n')}\n`;
 }
 
-// Upload the JSONL request file. Follows the documented curl (single `file`
-// multipart field); FormData sets the multipart Content-Type + boundary.
+export async function deleteBatchInputFile(fileId: string): Promise<void> {
+  try {
+    await xaiApiFetch<void>(`/v1/files/${encodeURIComponent(fileId)}`, {
+      method: 'DELETE',
+    });
+  } catch (error) {
+    if (!(error instanceof XaiHttpError && error.status === 404)) throw error;
+  }
+}
+
 export async function uploadBatchInputFile(
   jsonl: string,
   filename: string,
 ): Promise<string> {
   const form = new FormData();
+  // xAI requires expiry before the file part. Cover crashes and abandoned batches.
+  form.append('expires_after', String(48 * 60 * 60));
   form.append(
     'file',
     new Blob([jsonl], { type: 'application/jsonl' }),

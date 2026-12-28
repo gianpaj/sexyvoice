@@ -133,6 +133,7 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
   ];
   let textReads = 0;
   let batches = 0;
+  let deleted = 0;
   let requests: {
     custom_id: string;
     body: { messages: { content: string }[] };
@@ -179,6 +180,10 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
               user_id,
             })),
         );
+      }
+      if (pathname === '/v1/files/upload' && req.method === 'DELETE') {
+        deleted++;
+        return new Response(null, { status: 204 });
       }
       if (pathname === '/v1/files') {
         const upload = (await req.formData()).get('file') as File;
@@ -233,6 +238,7 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
   const rejected = JSON.parse(await readFile(path, 'utf8'));
   assert.equal(rejected.pending, undefined);
   assert.deepEqual(rejected.remaining, ['a', 'b']);
+  assert.equal(deleted, 1);
   rejectCreate = false;
   await assert.rejects(analyzeTts(options), /failed to poll the batch/);
   assert.equal(requests.length, 2);
@@ -243,10 +249,16 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
     JSON.parse(await readFile(path, 'utf8')).pending.batchId,
     'batch',
   );
+  assert.equal(
+    JSON.parse(await readFile(path, 'utf8')).pending.fileId,
+    'upload',
+  );
+  assert.equal(deleted, 1);
   failWrite = false;
   await assert.rejects(analyzeTts(options), /Analysis failed for 1 file/);
   await analyzeTts(options);
   assert.equal(batches, 1);
+  assert.equal(deleted, 2);
   assert.deepEqual(JSON.parse(await readFile(path, 'utf8')).failed, ['b']);
   await analyzeTts({ ...options, retry: true });
   assert.equal(requests.length, 1);

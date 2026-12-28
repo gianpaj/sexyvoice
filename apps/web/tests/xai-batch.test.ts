@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createBatch,
+  deleteBatchInputFile,
   extractBatchOutcome,
   getBatchOutcomes,
   getBatchState,
@@ -59,7 +60,21 @@ describe('xai-batch client', () => {
     expect(
       (init?.headers as Record<string, string> | undefined)?.Authorization,
     ).toBe('Bearer test-key');
-    expect(init?.body).toBeInstanceOf(FormData);
+    const form = init?.body as FormData;
+    expect([...form.keys()]).toEqual(['expires_after', 'file']);
+    expect(form.get('expires_after')).toBe('172800');
+  });
+
+  it('deletes uploaded inputs and tolerates expired files', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }));
+    await deleteBatchInputFile('file_1');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://xai.test/v1/files/file_1',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+    await deleteBatchInputFile('file_1');
   });
 
   it('creates a batch and surfaces API errors with the response detail', async () => {

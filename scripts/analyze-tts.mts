@@ -32,7 +32,12 @@ type Groups = NonNullable<ReturnType<typeof resolveTtsGroups>>;
 interface Report {
   database: string;
   failed: string[];
-  pending?: { name: string; batchId?: string; contexts: TtsContext[] };
+  pending?: {
+    name: string;
+    fileId?: string;
+    batchId?: string;
+    contexts: TtsContext[];
+  };
   remaining: string[];
   since: string;
 }
@@ -128,6 +133,16 @@ async function provider<T>(operation: Promise<T>, action: string) {
   }
 }
 
+async function cleanupInput(fileId: string) {
+  try {
+    await xai.deleteBatchInputFile(fileId);
+  } catch {
+    console.warn(
+      'Could not delete the xAI input file. It expires 48 hours after upload.',
+    );
+  }
+}
+
 async function collect(
   client: ScriptSupabaseClient,
   report: Report,
@@ -167,6 +182,7 @@ async function collect(
   }
   report.pending = undefined;
   await save();
+  if (batch.fileId) await cleanupInput(batch.fileId);
 }
 
 async function submit(
@@ -194,7 +210,7 @@ async function submit(
   report.remaining = report.remaining.filter((id) => !ids.has(id));
   report.failed = report.failed.filter((id) => !ids.has(id));
   // An interrupted create can still incur a charge. Never repeat it blindly.
-  report.pending = { name, contexts };
+  report.pending = { name, fileId, contexts };
   await save();
   try {
     report.pending.batchId = await xai.createBatch(name, fileId);
@@ -207,6 +223,7 @@ async function submit(
       report.remaining = remaining;
       report.failed = failed;
       await save();
+      await cleanupInput(fileId);
       throw new Error(
         `xAI rejected batch creation (HTTP ${cause.status}). Files restored to the checkpoint.`,
         { cause },

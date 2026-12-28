@@ -688,7 +688,9 @@ original text and numbered voice aliases to the xAI Batch API and incurs
 provider charges. Text can contain personal details. It uses `XAI_API_KEY`
 and the call analysis model, configurable with `XAI_SUMMARY_MODEL`.
 Each request covers one user's consecutive files, up to 100 files or 60,000
-characters. Project groups apply within a request.
+characters. Project groups apply within a request. The script deletes the
+xAI input file after saving results or confirming a rejection. Batch input
+files expire after 48 hours if cleanup fails or the script stops.
 
 With `--submit`, the script saves each validated group to Supabase in
 `tts_analysis`. The `tts_analysis_files` table links each audio file to one
