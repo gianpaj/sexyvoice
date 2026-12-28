@@ -193,13 +193,17 @@ export function AudioGenerator({
   const textRevisionRef = useRef(0);
 
   const handleTextChange = (value: string) => {
+    textRevisionRef.current += 1;
+    setText(value);
+    if (!value.trim()) setTextImproved(false);
+  };
+
+  const handleEditorChange = (value: string) => {
     if (example.current && value !== text) {
       if (value.trim()) trackExample('edited', example.current);
       example.current = null;
     }
-    textRevisionRef.current += 1;
-    setText(value);
-    if (!value.trim()) setTextImproved(false);
+    handleTextChange(value);
   };
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -916,7 +920,7 @@ export function AudioGenerator({
               charactersLimit={charactersLimit}
               enforceCharactersLimit={!shouldDisableCharactersLimit}
               isPaidUser={isPaidUser}
-              onChange={handleTextChange}
+              onChange={handleEditorChange}
               placeholder={t('textAreaPlaceholder')}
               selectedGrokLanguage={selectedGrokLanguage}
               setSelectedGrokLanguage={setSelectedGrokLanguage}
@@ -935,7 +939,7 @@ export function AudioGenerator({
               isGenerating={isGenerating}
               isPaidUser={isPaidUser}
               onEnhanceText={handleEnhanceText}
-              onTextChange={handleTextChange}
+              onTextChange={handleEditorChange}
               onToggleFullscreen={() => setIsFullscreen(!isFullscreen)}
               showEnhanceButton={showEnhanceButton}
               text={text}

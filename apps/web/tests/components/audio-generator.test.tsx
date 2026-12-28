@@ -381,6 +381,20 @@ describe('AudioGenerator', () => {
     expect(screen.getByTestId('generate-button')).toBeEnabled();
   });
 
+  it('does not count enhancement or replacing a cleared sample as editing it', async () => {
+    analytics.variant = 'test';
+    mockComplete.mockResolvedValue('Enhanced sample');
+    renderAudioGenerator();
+    const editor = await screen.findByTestId('generate-textarea');
+    fireEvent.click(await screen.findByText(baseDict.examples.flirty.label));
+    fireEvent.click(screen.getByTitle(baseDict.enhanceTextTitle));
+    await waitFor(() => expect(editor).toHaveValue('Enhanced sample'));
+    fireEvent.change(editor, { target: { value: '' } });
+    fireEvent.change(editor, { target: { value: 'my own words' } });
+    await act(async () => {});
+    expect(analytics.capture).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the original editor for control', async () => {
     renderAudioGenerator();
     await screen.findByTestId('generate-textarea');
