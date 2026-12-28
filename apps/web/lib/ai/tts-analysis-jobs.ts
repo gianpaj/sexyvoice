@@ -218,9 +218,13 @@ export function listBatches(db: Client) {
 export async function collectBatch(db: Client, id: string) {
   try {
     return { id, ...(await collectResults(db, id)) };
-  } catch {
+  } catch (error) {
     // The next sweep retries this batch. Never expose raw provider or database errors.
-    return { id, status: 'collection failed' };
+    return {
+      id,
+      status: 'collection failed',
+      ...(error instanceof XaiHttpError ? { httpStatus: error.status } : {}),
+    };
   }
 }
 
@@ -234,25 +238,36 @@ async function collectResults(db: Client, id: string) {
   if (!batch) return { status: 'collected' };
   if (!batch.provider_id) return { status: 'check creation' };
   const contexts = batch.contexts as unknown as TtsContext[];
-  const state = await getBatchState(batch.provider_id).catch(() => {
-    throw new Error('Failed to poll TTS batch');
-  });
-  const finished =
-    (state.num_success ?? 0) +
-    (state.num_error ?? 0) +
-    (state.num_cancelled ?? 0);
-  if (!isBatchSettled(state) || finished < contexts.length)
-    return {
-      status:
-        Date.now() - Date.parse(batch.created_at) >= 24 * 60 * 60 * 1000
-          ? 'overdue'
-          : 'pending',
-      finished,
-      requests: contexts.length,
-    };
-  const outcomes = await getBatchOutcomes(batch.provider_id).catch(() => {
-    throw new Error('Failed to read TTS outcomes');
-  });
+  const hours = (Date.now() - Date.parse(batch.created_at)) / 3_600_000;
+  // After two days salvage any accessible results and quarantine missing files.
+  // Leave transient provider errors for the next sweep.
+  if (hours < 48) {
+    const state = await getBatchState(batch.provider_id);
+    const finished =
+      (state.num_success ?? 0) +
+      (state.num_error ?? 0) +
+      (state.num_cancelled ?? 0);
+    if (!isBatchSettled(state) || finished < contexts.length)
+      return {
+        status: hours >= 24 ? 'overdue' : 'pending',
+        finished,
+        requests: contexts.length,
+      };
+  }
+  let httpStatus: number | undefined;
+  const outcomes = await getBatchOutcomes(batch.provider_id).catch(
+    (error: unknown) => {
+      if (
+        hours >= 48 &&
+        error instanceof XaiHttpError &&
+        [404, 410].includes(error.status)
+      ) {
+        httpStatus = error.status;
+        return new Map<string, never>();
+      }
+      throw error;
+    },
+  );
   const failures: Record<string, string> = {};
   const groups = contexts.flatMap((context) => {
     const outcome = outcomes.get(context.id);
@@ -275,6 +290,7 @@ async function collectResults(db: Client, id: string) {
   if (batch.input_id) await cleanupInput(batch.input_id);
   return {
     status: 'collected',
+    httpStatus,
     groups: groups.length,
     failedFiles: Object.keys(failures).length,
   };

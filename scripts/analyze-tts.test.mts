@@ -196,6 +196,7 @@ test('submits independent batches without polling, then collects each once', asy
   let writes = 0;
   let slots = 0;
   let attempts = 0;
+  let expired = false;
   let pending = true;
   let failSave = true;
   const saved: {
@@ -232,6 +233,7 @@ test('submits independent batches without polling, then collects each once', asy
         if (req.method === 'POST') {
           const data = (await req.json()) as Tables<'tts_analysis_batches'>;
 
+          data.created_at = new Date().toISOString();
           batches.set(data.id, data);
         } else if (req.method === 'PATCH') {
           if (++writes === 1)
@@ -277,6 +279,7 @@ test('submits independent batches without polling, then collects each once', asy
         batches.delete(data.p_id);
         return new Response(null, { status: 204 });
       }
+      if (expired) return new Response('Private script', { status: 410 });
       const batch = [...batches.values()].find(
         (b) => b.provider_id === pathname.split('/')[3],
       )!;
@@ -377,6 +380,26 @@ test('submits independent batches without polling, then collects each once', asy
   );
   assert.equal(cleaned, 2);
   assert.equal(batches.size, 0);
+  const staleId = 'stale';
+  batches.set(staleId, {
+    id: staleId,
+    provider_id: 'expired',
+    input_id: null,
+    created_at: new Date().toISOString(),
+    contexts: [{ id: 'expired', files: [{ id: 'lost' }] }],
+  });
+  expired = true;
+  assert.deepEqual(await jobs.collectBatch(db, staleId), {
+    id: staleId,
+    status: 'collection failed',
+    httpStatus: 410,
+  });
+  batches.get(staleId)!.created_at = new Date(
+    Date.now() - 48 * 3_600_000,
+  ).toISOString();
+  assert.equal((await jobs.collectBatch(db, staleId)).status, 'collected');
+  assert.deepEqual(saved.at(-1)?.p_failures, { lost: 'missing_result' });
+  expired = false;
   status = 400;
   await assert.rejects(
     jobs.submitOwner(db, 'opaque'),
