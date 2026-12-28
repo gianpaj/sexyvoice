@@ -161,12 +161,18 @@ const errorCodesDict = {
     '{provider} no está disponible temporalmente. Inténtalo de nuevo.',
 } as const;
 
-const analytics = vi.hoisted(() => ({ capture: vi.fn(), variant: 'control' }));
+const analytics = vi.hoisted(() => ({
+  capture: vi.fn(),
+  variant: 'control' as string | false | undefined,
+}));
 vi.mock('@/lib/posthog-browser', () => ({
   initPostHog: async () => ({
     capture: analytics.capture,
     onFeatureFlags: (
-      listener: (keys: string[], values: Record<string, string>) => void,
+      listener: (
+        keys: string[],
+        values: Record<string, string | false | undefined>,
+      ) => void,
     ) => {
       listener([], { 'tts-signup-examples': analytics.variant });
       return () => {};
@@ -395,11 +401,15 @@ describe('AudioGenerator', () => {
     expect(analytics.capture).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the original editor for control', async () => {
-    renderAudioGenerator();
-    await screen.findByTestId('generate-textarea');
-    expect(screen.queryByText(baseDict.examples.title)).toBeNull();
-  });
+  it.each(['control', undefined, false] as const)(
+    'keeps the original editor for %s',
+    async (variant) => {
+      analytics.variant = variant;
+      renderAudioGenerator();
+      await screen.findByTestId('generate-textarea');
+      expect(screen.queryByText(baseDict.examples.title)).toBeNull();
+    },
+  );
 
   it.each([true, false])(
     'inserts an editable example without generating or sharing its contents (paid %s)',
