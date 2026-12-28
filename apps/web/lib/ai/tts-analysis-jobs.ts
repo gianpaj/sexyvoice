@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js' with {
   'resolution-mode': 'import',
 };
 
+import { readAllRows } from '../supabase/read-all-rows.mts';
 import {
   prepareTtsRequests,
   resolveTtsGroups,
@@ -25,18 +26,6 @@ type Client = SupabaseClient<Database>;
 type Job =
   ReturnType<typeof prepareTtsRequests> extends Generator<infer T> ? T : never;
 
-export async function pageRows<T extends { id: string }>(
-  page: (after?: string) => PromiseLike<{ data: T[] | null; error: unknown }>,
-) {
-  const rows: T[] = [];
-  while (true) {
-    const { data, error } = await page(rows.at(-1)?.id);
-    if (error || !data) throw new Error('Failed to read TTS analysis records');
-    if (!data.length) return rows;
-    rows.push(...data);
-  }
-}
-
 export async function queueAnalysis(
   db: Client,
   userId?: string,
@@ -47,7 +36,7 @@ export async function queueAnalysis(
     p_retry: retry,
   });
   if (error) throw new Error('Failed to queue TTS files');
-  const files = await pageRows((after) => {
+  const files = await readAllRows('queued TTS files', (after) => {
     let query = db
       .from('tts_analysis_candidates')
       .select('id,user_id')
@@ -172,7 +161,7 @@ async function submitBatch(db: Client, jobs: Job[]) {
 }
 
 export async function submitOwner(db: Client, userId: string) {
-  const rows = await pageRows<TtsInput>((after) => {
+  const rows = await readAllRows<TtsInput>('TTS scripts', (after) => {
     let q = db
       .from('tts_analysis_candidates')
       .select('id,user_id,created_at,credits_used,text_content,voice_id')
@@ -207,7 +196,7 @@ export async function submitOwner(db: Client, userId: string) {
 }
 
 export function listBatches(db: Client) {
-  return pageRows((after) => {
+  return readAllRows('TTS batches', (after) => {
     let q = db
       .from('tts_analysis_batches')
       .select('id,provider_id,created_at')

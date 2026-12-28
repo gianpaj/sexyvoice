@@ -13,6 +13,7 @@ import {
 } from './lib/cli.mts';
 import {
   createScriptAdminClient,
+  readAllRows,
   type ScriptSupabaseClient,
 } from './lib/supabase.mts';
 import { normalizeUuid } from './lib/uuid.mts';
@@ -22,7 +23,7 @@ export async function preview(
   userId?: string,
   retry = false,
 ) {
-  const files = await jobs.pageRows((after) => {
+  const files = await readAllRows('TTS preview', (after) => {
     let q = db
       .from('tts_analysis_candidates')
       .select('id,user_id,created_at,credits_used,queued,failure')
