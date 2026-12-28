@@ -1750,6 +1750,32 @@ describe('Clone Voice API Route', () => {
       );
     });
 
+    it('keeps a split emoji out of the usage preview and saves the full text', async () => {
+      const prefix = 'x'.repeat(99);
+      const text = `${prefix}😀`;
+      const response = await POST(
+        new Request('http://localhost/api/clone-voice', {
+          body: createFormDataWithAudio(text),
+          method: 'POST',
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      await flushPromises();
+      expect(queries.saveAudioFile).toHaveBeenCalledWith(
+        expect.objectContaining({ text }),
+      );
+      expect(queries.insertUsageEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sourceType: 'voice_cloning',
+          metadata: expect.objectContaining({
+            textLength: text.length,
+            textPreview: prefix,
+          }),
+        }),
+      );
+    });
+
     it('should save audio file with correct metadata', async () => {
       const formData = createFormDataWithAudio('Hello world');
 

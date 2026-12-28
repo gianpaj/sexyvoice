@@ -77,7 +77,11 @@ import {
   saveAudioFile,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import { estimateCredits, getDollarCost } from '@/lib/utils';
+import {
+  estimateCredits,
+  getDollarCost,
+  getUsageTextPreview,
+} from '@/lib/utils';
 
 const ALLOWED_TYPES = [
   'audio/mpeg',
@@ -1252,7 +1256,7 @@ async function runBackgroundTasks(
       requestId: audioFileData.requestId,
       savedVoiceId: audioFileData.savedVoiceId,
       textLength: audioFileData.text.length,
-      textPreview: audioFileData.text.slice(0, 100),
+      textPreview: getUsageTextPreview(audioFileData.text),
       userHasPaid,
     },
     model: audioFileData.modelUsed,
