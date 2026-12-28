@@ -722,6 +722,12 @@ pending requests, remaining file IDs and failures to an empty Supabase queue,
 then renames the local checkpoint with an `.imported.json` suffix. Keep this
 backup private. Retire the old writer after import.
 
+If `pending.batchId` is missing, keep a private copy and look up
+`pending.name` in xAI. If the batch exists, set `pending.batchId` to its
+provider ID before importing. If creation is uncertain, leave the checkpoint
+intact. Only after confirming that xAI never created the batch, append every
+`pending.contexts[].files[].id` to `remaining`, remove `pending`, and import.
+
 In production, Inngest submits on Monday at 03:00 UTC and checks for results
 every 15 minutes. Use `--disable-schedule` to pause both jobs. Manual
 `--submit` sends batches in parallel and exits after recording their IDs.
