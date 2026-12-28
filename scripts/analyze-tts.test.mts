@@ -138,7 +138,9 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
     custom_id: string;
     body: { messages: { content: string }[] };
   }[] = [];
-  let rejectCreate = true;
+  let createStatus = 429;
+  const started = Date.now();
+  let cutoff = 0;
   let interrupt = true;
   let failWrite = true;
   const saved: { fileIds: string[] }[] = [];
@@ -164,11 +166,17 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
             files.filter((row) => params.get('id')?.includes(row.id)),
           );
         }
+        cutoff = Date.parse(params.get('created_at')?.slice(4) ?? '');
+        const owner = params
+          .getAll('user_id')
+          .find((value) => value.startsWith('eq.'))
+          ?.slice(3);
         const cursor = params.get('id')?.slice(3) ?? '';
         return Response.json(
           files
             .filter(
               (row) =>
+                (!owner || row.user_id === owner) &&
                 row.id > cursor &&
                 !saved.some((group) => group.fileIds.includes(row.id)),
             )
@@ -194,8 +202,8 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
         return Response.json({ id: 'upload' });
       }
       if (pathname === '/v1/batches') {
-        if (rejectCreate)
-          return new Response('Private script', { status: 429 });
+        if (createStatus)
+          return new Response('Private script', { status: createStatus });
         batches++;
         return Response.json({ batch_id: 'batch' });
       }
@@ -231,15 +239,25 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
   assert.equal(textReads, 0);
   assert.equal(existsSync(path), false);
   assert.equal(batches, 0);
-  await assert.rejects(analyzeTts(options), {
+  assert.ok(
+    cutoff >= started - 30 * 86_400_000 &&
+      cutoff <= Date.now() - 30 * 86_400_000,
+  );
+  await assert.rejects(analyzeTts({ ...options, userId: 'second' }), {
     message:
       'xAI rejected batch creation (HTTP 429). Files restored to the checkpoint.',
   });
   const rejected = JSON.parse(await readFile(path, 'utf8'));
   assert.equal(rejected.pending, undefined);
-  assert.deepEqual(rejected.remaining, ['a', 'b']);
+  assert.deepEqual(rejected.remaining, ['b']);
+  assert.equal(requests.length, 1);
   assert.equal(deleted, 1);
-  rejectCreate = false;
+  createStatus = 503;
+  const uncertain = { ...options, path: join(directory, 'uncertain.json') };
+  await assert.rejects(analyzeTts(uncertain), /Batch creation uncertain/);
+  createStatus = 0;
+  await assert.rejects(analyzeTts(uncertain), /batch ID was not recorded/);
+  assert.equal(batches, 0);
   await assert.rejects(analyzeTts(options), /failed to poll the batch/);
   assert.equal(requests.length, 2);
   assert.doesNotMatch(await readFile(path, 'utf8'), /Private script/);
