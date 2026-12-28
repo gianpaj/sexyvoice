@@ -171,7 +171,7 @@ export function useSplitSegments({
           };
         }
 
-        // The URL expires before the retry's Redis entry. Keep its cache key.
+        // Keep this segment's retry seed even if another segment has identical text.
         if (
           persistedSegment?.text === segment.text &&
           persistedSegment.retrySeed !== undefined
