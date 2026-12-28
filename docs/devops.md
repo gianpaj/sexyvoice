@@ -48,13 +48,16 @@ before merging to `main` and after deploying.
   human operator applies production migrations.
 - Confirm feature gates and commit-message deployment skips are intentional.
 
-Claude reviews run automatically when a non-draft PR opens or is marked ready
-for review. Pushes do not request another review; comment `@claude review` when
-one is needed. Claude runs `/review-pr` and its five reviewer agents from the
-pinned `claude-code-action` against the PR head resolved at the start of the
-job, and returns its assessment as structured output. The workflow posts that assessment
-as a top-level PR comment from `github-actions[bot]`. The review's CI report is
-not a merge gate.
+### Claude PR reviews
+
+Opening a non-draft PR or marking it ready triggers a review. Pushes do not.
+Comment `@claude review` to retry an incomplete review.
+
+The review step sets `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` so Claude waits
+for the five specialists from the pinned action. The workflow checks for one
+completed report per specialist before posting the assessment as
+`github-actions[bot]`. An empty findings list is valid. Missing or incomplete
+reports fail the job. Check CI results separately in GitHub.
 
 Claude GitHub App authentication requires the workflow content to match the
 default branch. A PR that edits `.github/workflows/claude.yml` skips Claude

@@ -383,6 +383,8 @@ See the [JS call runbook](apps/voice-agent-experiment/README.md).
 
 ## Pull Requests
 
+See [Claude PR reviews](docs/devops.md#claude-pr-reviews) for the workflow-only setting and completion checks.
+
 - Explain what changed and why.
 - Mention tests and checks run (`pnpm fixall`, `pnpm type-check`, `pnpm test`,
   and Playwright e2e when relevant).

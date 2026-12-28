@@ -400,7 +400,7 @@ We welcome contributions!
 
 - Report bugs
 - Suggest features
-- Submit pull requests
+- Submit pull requests and check the [Claude review](./docs/devops.md#claude-pr-reviews)
 - Review [Deployment and release checks](./docs/devops.md) when changing environment variables, infrastructure, or deployment configuration
 
 <!-- - Follow the code of conduct -->
