@@ -190,15 +190,33 @@ async function submit(
   const ids = new Set(
     contexts.flatMap((context) => context.files.map((file) => file.id)),
   );
+  const { remaining, failed } = report;
   report.remaining = report.remaining.filter((id) => !ids.has(id));
   report.failed = report.failed.filter((id) => !ids.has(id));
   // An interrupted create can still incur a charge. Never repeat it blindly.
   report.pending = { name, contexts };
   await save();
-  report.pending.batchId = await provider(
-    xai.createBatch(name, fileId),
-    'create the batch',
-  );
+  try {
+    report.pending.batchId = await xai.createBatch(name, fileId);
+  } catch (cause) {
+    if (
+      cause instanceof xai.XaiHttpError &&
+      [400, 401, 403, 413, 422, 429].includes(cause.status)
+    ) {
+      report.pending = undefined;
+      report.remaining = remaining;
+      report.failed = failed;
+      await save();
+      throw new Error(
+        `xAI rejected batch creation (HTTP ${cause.status}). Files restored to the checkpoint.`,
+        { cause },
+      );
+    }
+    throw new Error(
+      `Batch creation uncertain. Check xAI for ${name} before resuming.`,
+      { cause },
+    );
+  }
   await save();
   await collect(client, report, save);
   return ids.size;

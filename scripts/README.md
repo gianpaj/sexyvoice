@@ -706,8 +706,12 @@ If a process dies, check the PID in the adjacent
 `.lock.json` file before removing a stale lock.
 
 - Run with `--submit` again to collect a pending batch and continue.
-  If the batch ID is missing, find the saved batch name in xAI and fill in
-  `pending.batchId` before resuming.
+- If xAI rejects creation and the script reports that it restored the files,
+  correct the request or wait out the rate limit before retrying.
+- If the batch ID is missing, look up the saved batch name in xAI. Fill in
+  `pending.batchId` if it exists. Only after confirming that no batch exists,
+  move each `pending.contexts[].files[].id` into `remaining` and remove
+  `pending` before retrying.
 - Missing or invalid results leave files in `failed`. Pass
   `--retry-failed` to include them even below the threshold. Preview retries
   before adding `--submit`.

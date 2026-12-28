@@ -137,6 +137,7 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
     custom_id: string;
     body: { messages: { content: string }[] };
   }[] = [];
+  let rejectCreate = true;
   let interrupt = true;
   let failWrite = true;
   const saved: { fileIds: string[] }[] = [];
@@ -188,6 +189,8 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
         return Response.json({ id: 'upload' });
       }
       if (pathname === '/v1/batches') {
+        if (rejectCreate)
+          return new Response('Private script', { status: 429 });
         batches++;
         return Response.json({ batch_id: 'batch' });
       }
@@ -217,6 +220,14 @@ test('previews metadata, resumes a submitted batch, and retries only failed file
   assert.equal(textReads, 0);
   assert.equal(existsSync(path), false);
   assert.equal(batches, 0);
+  await assert.rejects(analyzeTts(options), {
+    message:
+      'xAI rejected batch creation (HTTP 429). Files restored to the checkpoint.',
+  });
+  const rejected = JSON.parse(await readFile(path, 'utf8'));
+  assert.equal(rejected.pending, undefined);
+  assert.deepEqual(rejected.remaining, ['a', 'b']);
+  rejectCreate = false;
   await assert.rejects(analyzeTts(options), /failed to poll the batch/);
   assert.equal(requests.length, 2);
   assert.doesNotMatch(await readFile(path, 'utf8'), /Private script/);

@@ -50,6 +50,15 @@ export interface XaiChatCompletionBatchRequest {
   url: '/v1/chat/completions';
 }
 
+export class XaiHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function xaiApiFetch<T>(
   path: string,
   init: RequestInit = {},
@@ -63,7 +72,8 @@ async function xaiApiFetch<T>(
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
-    throw new Error(
+    throw new XaiHttpError(
+      response.status,
       `xAI ${init.method || 'GET'} ${path} failed: ${response.status} ${response.statusText}${
         detail ? ` - ${detail}` : ''
       }`,
