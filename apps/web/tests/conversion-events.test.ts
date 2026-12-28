@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { captureConversion } from '@/lib/conversion-events';
 import { setCookie } from '@/lib/cookies';
+import { INTERNAL_USER_EMAILS } from '@/lib/internal-users';
 import PostHogClient from '@/lib/posthog';
 import {
   ATTRIBUTION_COOKIE,
@@ -71,56 +72,67 @@ vi.mock('@/lib/stripe/stripe-admin', () => ({
   createOrRetrieveCustomer: vi.fn().mockResolvedValue('cus_test'),
 }));
 
-it('attributes a new OAuth signup to its provider and skips returning logins', async () => {
-  vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'test');
-  const { recordSignupSideEffects } = await import(
-    '@/lib/auth/signup-side-effects'
-  );
-  const capture = vi.fn();
-  vi.mocked(PostHogClient).mockReturnValue({
-    capture,
-    shutdown: vi.fn(),
-  } as never);
-  const created_at = '2026-12-01T10:00:00Z';
-  const user = {
-    id: 'u1',
-    email: 'private@example.com',
-    app_metadata: { provider: 'google' },
-    created_at,
-    last_sign_in_at: created_at,
-    user_metadata: {},
-    aud: 'authenticated',
-  };
-  const request = new Request('https://example.com/auth/callback', {
-    headers: {
-      cookie: `${ATTRIBUTION_COOKIE}=landing_page=%2Ffr&utm_source=search&secret=private`,
-    },
-  });
-  await recordSignupSideEffects(user, 'social', request, 'fr');
-  await recordSignupSideEffects(
-    { ...user, last_sign_in_at: '2026-12-02T10:00:00Z' },
-    'social',
-    request,
-    'fr',
-  );
-  const acquisition = {
-    landing_page: '/fr',
-    utm_source: 'search',
-    signup_method: 'google',
-    locale: 'fr',
-  };
-  expect(capture).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({
-      event: 'sign-up',
-      distinctId: 'u1',
-      properties: {
-        ...acquisition,
-        login_type: 'social',
-        $set_once: acquisition,
+it.each([
+  ['production', 'private@example.com', 1],
+  ['preview', 'private@example.com', 0],
+  ['production', INTERNAL_USER_EMAILS[0].toUpperCase(), 0],
+] as const)(
+  'attributes OAuth signup and checks enrollment in %s for %s',
+  async (environment, email, expectedCalls) => {
+    vi.stubEnv('VERCEL_ENV', environment);
+    const getFeatureFlag = vi.fn().mockResolvedValue(false);
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'test');
+    const { recordSignupSideEffects } = await import(
+      '@/lib/auth/signup-side-effects'
+    );
+    const capture = vi.fn();
+    vi.mocked(PostHogClient).mockReturnValue({
+      capture,
+      shutdown: vi.fn(),
+      getFeatureFlag,
+    } as never);
+    const created_at = '2026-12-01T10:00:00Z';
+    const user = {
+      id: 'u1',
+      email,
+      app_metadata: { provider: 'google' },
+      created_at,
+      last_sign_in_at: created_at,
+      user_metadata: {},
+      aud: 'authenticated',
+    };
+    const request = new Request('https://example.com/auth/callback', {
+      headers: {
+        cookie: `${ATTRIBUTION_COOKIE}=landing_page=%2Ffr&utm_source=search&secret=private`,
       },
-    }),
-  );
-});
+    });
+    await recordSignupSideEffects(user, 'social', request, 'fr');
+    await recordSignupSideEffects(
+      { ...user, last_sign_in_at: '2026-12-02T10:00:00Z' },
+      'social',
+      request,
+      'fr',
+    );
+    expect(getFeatureFlag).toHaveBeenCalledTimes(expectedCalls);
+    const acquisition = {
+      landing_page: '/fr',
+      utm_source: 'search',
+      signup_method: 'google',
+      locale: 'fr',
+    };
+    expect(capture).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        event: 'sign-up',
+        distinctId: 'u1',
+        properties: {
+          ...acquisition,
+          login_type: 'social',
+          $set_once: acquisition,
+        },
+      }),
+    );
+  },
+);
 
 it.each(['control', 'test', false, 'failure'])(
   'records the signup even when assignment is %s',
