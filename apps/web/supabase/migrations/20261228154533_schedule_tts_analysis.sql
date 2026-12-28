@@ -80,19 +80,24 @@ begin
     from public.tts_analysis_candidates where not queued and (p_user is null or user_id = p_user)
   ) fresh where credits > 50000 on conflict do nothing;
 
-  with matches as (
-    select f.id, prior.analysis_id
-    from public.tts_analysis_candidates f
+  with scripts as materialized (
+    select user_id, sha256(convert_to(user_id::text || ':' || text_content, 'UTF8')) as hash,
+      array_agg(id) as files
+    from public.tts_analysis_candidates
+    where queued and failure is null and (p_user is null or user_id = p_user)
+    group by user_id, hash
+  ), matches as materialized (
+    select f.files, prior.analysis_id
+    from scripts f
     cross join lateral (
       select l.analysis_id from public.tts_analysis_files l
       join public.tts_analysis a on a.id = l.analysis_id
-      where l.script_hash = sha256(convert_to(f.user_id::text || ':' || f.text_content, 'UTF8'))
+      where l.script_hash = f.hash
         and a.user_id = f.user_id
       order by a.analyzed_at desc, a.id limit 1
     ) prior
-    where f.queued and f.failure is null and (p_user is null or f.user_id = p_user)
   ), grouped as (
-    select analysis_id, jsonb_agg(id) as ids from matches group by analysis_id
+    select analysis_id, jsonb_agg(id) as ids from matches cross join lateral unnest(files) id group by analysis_id
   )
   select jsonb_agg(jsonb_build_object('userId', a.user_id, 'fileIds', g.ids,
       'useCase', a.use_case, 'format', a.format, 'language', a.language,
