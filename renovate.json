@@ -31,6 +31,12 @@
       "prBodyNotes": [
         "Regenerate the @livekit/agents-plugin-xai patch for the new version before merging."
       ]
+    },
+    {
+      "matchPackageNames": ["wavesurfer.js"],
+      "prBodyNotes": [
+        "Regenerate the wavesurfer.js patch for the new version before merging, or drop it if upstream no longer calls reader.cancel() in watchProgress."
+      ]
     }
   ]
 }
