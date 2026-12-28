@@ -82,6 +82,13 @@ vacuum (full, analyze) public.credit_transactions;
 
 ## Historical signups
 
+The query below counts Auth logins and the weekly rollup. The daily report and
+Wrapped count profiles and the same rollup. The separate [profile cleanup
+script](../scripts/inactive-empty-user-profiles-retention.sql) keeps the login
+and writes no rollup, so those signups appear only in this query until the
+profile is restored. Avoid running that script if the reports must retain
+those signups.
+
 Run this before and after pruning. Totals should agree apart from concurrent
 account activity. Each pruned account contributes one signup. The two activation
 counts overlap. Use the combined signup total as the denominator for usage rates.
