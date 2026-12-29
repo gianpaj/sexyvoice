@@ -42,12 +42,14 @@ const characterSchema = z.object({
 export function characterPrompt(
   prompts: {
     prompt: string;
-    localized_prompts: Record<string, string> | null;
+    localized_prompts: Partial<Record<string, string>> | null;
   } | null,
   language: string,
 ) {
   return (
-    prompts?.localized_prompts?.[language]?.trim() || prompts?.prompt.trim()
+    prompts?.localized_prompts?.[language]?.trim() ||
+    prompts?.localized_prompts?.en?.trim() ||
+    prompts?.prompt.trim()
   );
 }
 

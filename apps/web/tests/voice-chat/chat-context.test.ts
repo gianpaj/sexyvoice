@@ -159,3 +159,27 @@ it('does not send a private character owned by someone else to the provider', as
   await generateChatReply(db, key, 'Otra vez');
   expect(streamReply).not.toHaveBeenCalled();
 });
+
+it.each([
+  { localized: { fr: ' Français ', en: 'English' }, expected: 'Français' },
+  { localized: { en: 'English' }, expected: 'English' },
+  { localized: { fr: '   ', en: ' English ' }, expected: 'English' },
+  { localized: { fr: '   ', en: '   ' }, expected: 'Book lover' },
+])(
+  'resolves chat personality to $expected',
+  async ({ localized, expected }) => {
+    const { db } = database(
+      {
+        ...saved,
+        name: 'Mira',
+        prompts: { prompt: 'Book lover', localized_prompts: localized },
+      },
+      'fr',
+    );
+    await generateChatReply(db, key, 'Bonjour');
+    const instructions =
+      vi.mocked(streamReply).mock.lastCall?.[0].systemPrompts;
+    expect(instructions).toContain(expected);
+    expect(instructions).toContain('Conversation language: fr.');
+  },
+);
