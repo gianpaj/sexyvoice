@@ -9,8 +9,10 @@ import {
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Editor } from '@tiptap/core';
 import { NextIntlClientProvider } from 'next-intl';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import { GrokTTSEditor } from '@/components/grok-tts-editor';
@@ -148,30 +150,35 @@ async function settleEffects() {
 function ControlledEditorHarness({
   externalValue,
   onChange,
+  provider = 'grok',
 }: {
+  provider?: TtsEditorProvider;
   externalValue: string;
   onChange: (text: string) => void;
 }) {
   const [value, setValue] = useState('');
 
   return (
-    <NextIntlClientProvider locale="en" messages={messages}>
-      <GrokTTSEditor
-        charactersLimit={500}
-        onChange={(text) => {
+    <>
+      {editorTree({
+        provider,
+        charactersLimit: 500,
+        disabled: false,
+        enforceCharactersLimit: true,
+        onChange(text) {
           onChange(text);
           setValue(text);
-        }}
-        placeholder={messages.generate.textAreaPlaceholder}
-        selectedGrokLanguage="auto"
-        setSelectedGrokLanguage={vi.fn()}
-        value={value}
-      />
+        },
+        placeholder: messages.generate.textAreaPlaceholder,
+        selectedGrokLanguage: 'auto',
+        setSelectedGrokLanguage: vi.fn(),
+        value,
+      })}
       <button onClick={() => setValue(externalValue)} type="button">
         set external value
       </button>
       <output data-testid="parent-value">{value}</output>
-    </NextIntlClientProvider>
+    </>
   );
 }
 
@@ -253,6 +260,35 @@ function pasteIntoEditor(editor: HTMLElement, text: string) {
     clipboardData,
   });
 }
+
+it.each(['grok', 'voxtral'] as const)(
+  'keeps rapid edits in the %s editor',
+  async (provider) => {
+    render(
+      <ControlledEditorHarness
+        externalValue=""
+        onChange={vi.fn()}
+        provider={provider}
+      />,
+    );
+    const input = await findEditor();
+    const { editor } = input as HTMLElement & { editor: Editor };
+    const edits = 'abcdefghij'.repeat(6);
+    // Each transaction commits before the next, as during rapid typing.
+    act(() => {
+      for (const char of edits) {
+        flushSync(() => {
+          editor.commands.insertContent(char);
+        });
+      }
+    });
+    expect(input.textContent).toBe(edits);
+    expect(screen.getByTestId('parent-value').textContent).toBe(edits);
+    expect(screen.getByTestId('generate-character-count')).toHaveTextContent(
+      '60 / 500',
+    );
+  },
+);
 
 describe('GrokTTSEditor', () => {
   it('renders the editable content area and effects trigger', async () => {

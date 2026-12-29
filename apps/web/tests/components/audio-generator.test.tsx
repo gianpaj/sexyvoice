@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
+import { flushSync } from 'react-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AudioGenerator } from '@/components/audio-generator';
@@ -372,6 +373,56 @@ function getFetchRequestBody(
 }
 
 describe('AudioGenerator', () => {
+  it.each([
+    { isPaidUser: false, split: false },
+    { isPaidUser: true, split: true },
+  ])(
+    'keeps rapid edits with split mode $split',
+    async ({ isPaidUser, split }) => {
+      renderAudioGenerator({ isPaidUser });
+      const input =
+        await screen.findByTestId<HTMLTextAreaElement>('generate-textarea');
+      const initial = split ? `${'A'.repeat(300)}. ${'B'.repeat(300)}.` : '';
+      if (split) {
+        fireEvent.change(input, { target: { value: initial } });
+        await userEvent.click(
+          screen.getByRole('checkbox', {
+            name: baseDict.split.splitToggleLabel,
+          }),
+        );
+        await screen.findByText(baseDict.split.segmentPreviews);
+      }
+      // Commit each input before React can drain lower-priority updates.
+      const edits = 'abcdefghij'.repeat(6);
+      act(() => {
+        for (const char of edits) {
+          flushSync(() =>
+            fireEvent.input(input, { target: { value: input.value + char } }),
+          );
+        }
+      });
+      expect(input).toHaveValue(initial + edits);
+    },
+  );
+
+  it('clears the displayed credit estimate when the text changes', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ estimatedCredits: 42 })),
+    );
+    renderAudioGenerator({
+      selectedVoice: createVoice({ model: 'gpro38', name: 'kore' }),
+    });
+    const input = await screen.findByTestId('generate-textarea');
+    fireEvent.change(input, { target: { value: 'Hello' } });
+    await userEvent.click(
+      screen.getByRole('button', { name: baseDict.estimateCreditsButton }),
+    );
+    await screen.findByText('~42');
+    fireEvent.change(input, { target: { value: 'Hello there' } });
+    expect(screen.queryByText('~42')).not.toBeInTheDocument();
+  });
+
   it.each([
     ['preview', '?examples=1', true],
     ['preview', '?examples=0', false],

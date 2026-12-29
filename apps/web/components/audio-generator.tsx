@@ -195,6 +195,7 @@ export function AudioGenerator({
   const handleTextChange = (value: string) => {
     textRevisionRef.current += 1;
     setText(value);
+    setEstimatedCredits(null);
     if (!value.trim()) setTextImproved(false);
   };
 
@@ -829,10 +830,10 @@ export function AudioGenerator({
     setPlayerControls(controls);
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset estimate when voice or text changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset estimate when voice changes
   useEffect(() => {
     setEstimatedCredits(null);
-  }, [selectedVoice, text]);
+  }, [selectedVoice]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: textarea should resize when text or fullscreen changes
   useEffect(() => {
