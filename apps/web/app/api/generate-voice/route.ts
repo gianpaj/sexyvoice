@@ -22,7 +22,7 @@ import { cacheAudioUrl, getCachedAudioUrl } from '@/lib/redis/audio-url-cache';
 import { settleReservedCredits } from '@/lib/reserved-credits';
 import { CANCELLED_CHARGE_FLOW } from '@/lib/sentry/server-filters';
 import { uploadFileToR2 } from '@/lib/storage/upload';
-import { getVerifiedClaims } from '@/lib/supabase/auth';
+import { getGenerationClaims } from '@/lib/supabase/auth';
 import {
   getActiveOwnedAudioFileId,
   getCredits,
@@ -345,7 +345,7 @@ export async function POST(request: Request) {
 
     const supabase = await createClient();
 
-    const claims = await getVerifiedClaims(supabase);
+    const claims = await getGenerationClaims(supabase);
 
     if (!claims?.sub) {
       logger.error('User not found', {

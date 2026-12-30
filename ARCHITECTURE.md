@@ -839,6 +839,7 @@ Fresh `getUser()` lookups are reserved for:
   on the profile page and in `POST /api/call-token`.
 - Auth `created_at` during proxy restoration when the profile is missing and
   an email is present.
+- Account status before dashboard speech generation and voice cloning.
 - Account deletion and durable credential issuance in `POST /api/api-keys`
   and `POST /api/cli-login-sessions`.
 

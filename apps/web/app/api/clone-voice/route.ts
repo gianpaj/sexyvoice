@@ -64,7 +64,7 @@ import {
   getCachedAudioUrl,
 } from '@/lib/redis/audio-url-cache';
 import { uploadFileToR2 } from '@/lib/storage/upload';
-import { getVerifiedClaims } from '@/lib/supabase/auth';
+import { getGenerationClaims } from '@/lib/supabase/auth';
 import {
   countSavedCallVoices,
   getOwnedCallVoice,
@@ -1358,7 +1358,7 @@ export async function POST(request: Request) {
   try {
     // Authentication
     const supabase = await createClient();
-    const claims = await getVerifiedClaims(supabase);
+    const claims = await getGenerationClaims(supabase);
 
     if (!claims?.sub) {
       return routeErrorResponse('User not found', 401, 'errors.userNotFound');
