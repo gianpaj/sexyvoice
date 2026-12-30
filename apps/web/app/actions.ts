@@ -422,7 +422,12 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
     const suffix = previousDeletion ? user.id.replaceAll('-', '') : '';
     const email = `deleted+${hash.slice(0, 24)}${suffix}@deleted.sexyvoice.invalid`;
     if (stripeId) {
-      await stripe.customers.update(stripeId, { email, name: email });
+      try {
+        await stripe.customers.update(stripeId, { email, name: email });
+      } catch (error) {
+        const customer = await stripe.customers.retrieve(stripeId);
+        if (!customer.deleted) throw error;
+      }
     }
 
     // The Auth trigger records the hash and scrubs identities in this transaction.

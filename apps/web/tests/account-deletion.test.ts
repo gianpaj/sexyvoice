@@ -38,7 +38,7 @@ vi.mock('@/lib/clone/mistral', () => ({
 vi.mock('@/lib/stripe/stripe-admin', () => ({
   expireOpenCheckoutSessions: vi.fn(),
   hasOngoingSubscription: vi.fn(),
-  stripe: { customers: { update: vi.fn() } },
+  stripe: { customers: { retrieve: vi.fn(), update: vi.fn() } },
 }));
 
 vi.mock('@/lib/stripe/account-billing', async (importOriginal) => {
@@ -430,11 +430,27 @@ describe('account deletion', () => {
     });
   });
 
+  it('finishes anonymization if Stripe confirms the customer was deleted', async () => {
+    const { updateUserById } = setupAccountDeletion();
+    vi.mocked(stripe.customers.update).mockRejectedValueOnce(
+      new Error('Deleted'),
+    );
+    vi.mocked(stripe.customers.retrieve).mockResolvedValueOnce({
+      deleted: true,
+    } as never);
+    await handleDeleteAccountAction({ lang: 'en' });
+    expect(stripe.customers.retrieve).toHaveBeenCalledWith('cus_123');
+    expect(updateUserById).toHaveBeenCalledOnce();
+  });
+
   it('keeps the original login available for retry if Stripe fails', async () => {
     const { updateUserById } = setupAccountDeletion();
     vi.mocked(stripe.customers.update).mockRejectedValueOnce(
       new Error('Stripe failed'),
     );
+    vi.mocked(stripe.customers.retrieve).mockResolvedValueOnce({
+      id: 'cus_123',
+    } as never);
     await expect(handleDeleteAccountAction({ lang: 'en' })).rejects.toThrow(
       'Stripe failed',
     );
