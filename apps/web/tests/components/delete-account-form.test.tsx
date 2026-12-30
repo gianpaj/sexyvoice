@@ -54,10 +54,8 @@ describe('DeleteAccountForm', () => {
         <DeleteAccountForm />
       </NextIntlClientProvider>,
     );
-    await user.click(
-      screen.getByRole('button', { name: 'Delete account or content' }),
-    );
-    await user.click(screen.getByRole('button', { name: 'Delete content' }));
+    await user.click(screen.getByRole('button', { name: 'Close account' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm closure' }));
     expect(resetAnalytics).toHaveBeenCalledOnce();
     expect(replace).not.toHaveBeenCalled();
     pending.resolve();
@@ -77,10 +75,10 @@ describe('DeleteAccountForm', () => {
     );
 
     const trigger = screen.getByRole('button', {
-      name: 'Delete account or content',
+      name: 'Close account',
     });
     await user.click(trigger);
-    await user.click(screen.getByRole('button', { name: 'Delete content' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm closure' }));
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
@@ -104,10 +102,10 @@ describe('DeleteAccountForm', () => {
     );
 
     const trigger = screen.getByRole('button', {
-      name: 'Delete account or content',
+      name: 'Close account',
     });
     await user.click(trigger);
-    await user.click(screen.getByRole('button', { name: 'Delete content' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm closure' }));
     expect(trigger).toBeDisabled();
     await user.click(trigger);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -136,11 +134,9 @@ describe('DeleteAccountForm', () => {
         </NextIntlClientProvider>,
       );
 
-      await user.click(
-        screen.getByRole('button', { name: 'Delete account or content' }),
-      );
+      await user.click(screen.getByRole('button', { name: 'Close account' }));
       const dialog = screen.getByRole('alertdialog', {
-        name: 'Delete content',
+        name: 'Close account and delete content?',
       });
       expect(dialog).toHaveAccessibleDescription(
         /sign up again with the same email, you’ll start with 0 credits/,
@@ -150,7 +146,7 @@ describe('DeleteAccountForm', () => {
       );
       expect(handleDeleteAccountAction).not.toHaveBeenCalled();
       await user.click(
-        within(dialog).getByRole('button', { name: 'Delete content' }),
+        within(dialog).getByRole('button', { name: 'Confirm closure' }),
       );
 
       await waitFor(() => expect(toast.error).toHaveBeenCalled());

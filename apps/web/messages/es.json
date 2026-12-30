@@ -1082,12 +1082,12 @@
     "dangerZone": {
       "title": "Zona de Peligro",
       "deleteAccount": {
-        "button": "Eliminar cuenta o contenido",
-        "confirmTitle": "Eliminar contenido",
+        "button": "Cerrar cuenta",
+        "confirmTitle": "¿Cerrar la cuenta y eliminar el contenido?",
         "confirmDescription": "Se cerrará tu sesión en todos los dispositivos y perderás el acceso a esta cuenta y a los créditos restantes. Eliminamos tu correo electrónico de la cuenta y conservamos un hash de la dirección. Si vuelves a registrarte con el mismo correo, empezarás con 0 créditos.\n\nSe eliminarán:\n• Los archivos de audio generados del almacenamiento y de tu historial\n• Los personajes personalizados y sus instrucciones\n• Los recuerdos de las llamadas\n• Las voces clonadas\n\nTus claves API dejarán de funcionar. Conservamos los registros de uso para la facturación y el seguimiento de costes internos. El contenido eliminado no se puede recuperar.\n\nPara solicitar la eliminación completa de tu cuenta, escribe a info@sexyvoice.ai o usa el chat integrado.",
-        "alertTitle": "Elimina contenido de tu cuenta",
+        "alertTitle": "Perderás el acceso a tu cuenta y a los créditos restantes.",
         "cancel": "Cancelar",
-        "continue": "Eliminar contenido",
+        "continue": "Confirmar cierre",
         "errors": {
           "manageBilling": "Gestionar facturación",
           "subscriptionExists": "Tu cuenta todavía tiene una suscripción de Stripe. Cancélala en el portal de facturación y espera a que termine antes de eliminar tu contenido.",
