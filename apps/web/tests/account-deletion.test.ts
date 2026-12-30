@@ -407,16 +407,21 @@ describe('account deletion', () => {
   });
 
   it('uses a unique address when the first placeholder is taken', async () => {
-    const { hashes, updateUserById } = setupAccountDeletion();
+    const { hashes, sessionSupabase, updateUserById } = setupAccountDeletion();
+    const id = '22222222-1234-4321-8888-123456789012';
+    sessionSupabase.auth.getUser.mockResolvedValueOnce({
+      data: { user: { email: 'user@example.com', id } },
+    });
     hashes.maybeSingle.mockResolvedValueOnce({
       data: { hash: 'existing' },
       error: null,
     });
     await handleDeleteAccountAction({ lang: 'en' });
     const email =
-      'deleted+b4c9a289323b21a01c3e940f+user1@deleted.sexyvoice.invalid';
+      'deleted+b4c9a289323b21a01c3e940f22222222123443218888123456789012@deleted.sexyvoice.invalid';
+    expect(email.split('@')[0]).toHaveLength(64);
     expect(updateUserById).toHaveBeenCalledWith(
-      'user-1',
+      id,
       expect.objectContaining({ email }),
     );
     expect(stripe.customers.update).toHaveBeenCalledWith('cus_123', {

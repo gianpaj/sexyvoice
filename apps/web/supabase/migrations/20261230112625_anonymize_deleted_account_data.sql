@@ -48,7 +48,7 @@ begin
   end if;
 
   if new.email not in (prefix || '@deleted.sexyvoice.invalid',
-                       prefix || '+' || replace(new.id::text, '-', '') || '@deleted.sexyvoice.invalid') then
+                       prefix || replace(new.id::text, '-', '') || '@deleted.sexyvoice.invalid') then
     raise exception 'Deletion email does not match the account';
   end if;
 

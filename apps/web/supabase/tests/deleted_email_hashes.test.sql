@@ -34,7 +34,7 @@ values ('22222222-1234-4321-8888-123456789012', 'example-google', 'google', '{"s
 select is((select amount::integer from public.credits where user_id = '22222222-1234-4321-8888-123456789012'), 0, 'returning signup starts at zero');
 select is_empty($$select from public.credit_transactions where user_id = '22222222-1234-4321-8888-123456789012'$$, 'no repeat grant');
 
-update auth.users set email = 'deleted+b4c9a289323b21a01c3e940f+22222222123443218888123456789012@deleted.sexyvoice.invalid',
+update auth.users set email = 'deleted+b4c9a289323b21a01c3e940f22222222123443218888123456789012@deleted.sexyvoice.invalid',
   raw_app_meta_data = '{"account_deleted":true}' where id = '22222222-1234-4321-8888-123456789012';
 select is((select count(*) from public.deleted_email_hashes where hash = maintenance.email_hash('user@example.com')), 1::bigint, 'second deletion reuses the hash');
 

@@ -419,7 +419,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
     if (lookupError) throw lookupError;
 
     // Auth and profiles require unique addresses even on a second deletion.
-    const suffix = previousDeletion ? `+${user.id.replaceAll('-', '')}` : '';
+    const suffix = previousDeletion ? user.id.replaceAll('-', '') : '';
     const email = `deleted+${hash.slice(0, 24)}${suffix}@deleted.sexyvoice.invalid`;
     if (stripeId) {
       await stripe.customers.update(stripeId, { email, name: email });
