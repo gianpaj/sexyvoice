@@ -39,8 +39,9 @@ import { type MicrophoneError, microphoneHelpKey } from '@/lib/call-microphone';
 import { CALL_REFUSAL_MESSAGE, type CallBlock } from '@/lib/call-refusal';
 import {
   callReadiness,
+  callVoiceLabel,
+  findCallVoice,
   type SavedCallVoice,
-  usesCallVoice,
 } from '@/lib/call-voices';
 import {
   getPresetDescription,
@@ -110,19 +111,15 @@ export function CallPanel({
   const { audioReferenceId } = preset.sessionConfig;
   const { personalityMissing: missingPersonality, voiceMissing } =
     callReadiness(preset, pgState.instructions, savedVoices);
+  const builtInVoice = findCallVoice(preset.sessionConfig, callVoices);
   const voiceName = voiceMissing
     ? t('noVoice')
-    : (preset.voiceName ?? preset.sessionConfig.voice);
+    : callVoiceLabel(preset.sessionConfig, builtInVoice);
   let voiceDescription: string | null | undefined;
   if (!voiceMissing) {
     voiceDescription = audioReferenceId
       ? t('clonedVoice')
-      : callVoices.find((voice) =>
-          usesCallVoice(preset.sessionConfig, {
-            name: voice.name,
-            provider: voice.model,
-          }),
-        )?.description;
+      : builtInVoice?.description;
   }
   const sampleUrl = getPresetSampleUrl(preset, pgState.language);
   const listenKey = `panel:${preset.id}`;
