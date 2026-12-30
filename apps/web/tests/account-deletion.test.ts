@@ -417,6 +417,17 @@ describe('account deletion', () => {
     expect(captureException).toHaveBeenCalledWith(error, expect.any(Object));
   });
 
+  it('stops before changing Stripe or Auth if the hash lookup fails', async () => {
+    const { hashes, updateUserById } = setupAccountDeletion();
+    const error = new Error('Lookup failed');
+    hashes.maybeSingle.mockResolvedValueOnce({ data: null, error });
+    await expect(handleDeleteAccountAction({ lang: 'en' })).rejects.toThrow(
+      error,
+    );
+    expect(stripe.customers.update).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
   it('uses a unique address when the first placeholder is taken', async () => {
     const { hashes, sessionSupabase, updateUserById } = setupAccountDeletion();
     const id = '22222222-1234-4321-8888-123456789012';
