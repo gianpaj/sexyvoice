@@ -40,6 +40,7 @@ import {
   AudioPlayerWithContext,
 } from './audio-player-with-context';
 import { GenerateButton } from './generate-button';
+import { type ExampleChoice, TtsExamples, trackExample } from './tts-examples';
 
 const NonGrokPromptEditor = dynamic(
   () => import('./non-grok-editor').then((mod) => mod.NonGrokPromptEditor),
@@ -103,6 +104,7 @@ function CreditEstimator({
 interface GenerateVoiceResult {
   audioFileId?: string;
   cached?: boolean;
+  expiresAt: number;
   url: string;
 }
 
@@ -186,12 +188,23 @@ export function AudioGenerator({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedGrokLanguage, setSelectedGrokLanguage] = useState('auto');
 
+  const editorContainer = useRef<HTMLDivElement>(null);
+  const example = useRef<ExampleChoice | null>(null);
   const textRevisionRef = useRef(0);
 
   const handleTextChange = (value: string) => {
     textRevisionRef.current += 1;
     setText(value);
+    setEstimatedCredits(null);
     if (!value.trim()) setTextImproved(false);
+  };
+
+  const handleEditorChange = (value: string) => {
+    if (example.current && value !== text) {
+      if (value.trim()) trackExample('edited', example.current);
+      example.current = null;
+    }
+    handleTextChange(value);
   };
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -227,9 +240,22 @@ export function AudioGenerator({
     () =>
       JSON.stringify({
         language: isGrokVoice ? selectedGrokLanguage : '',
+        seed: isGeminiVoice ? (settings.seed ?? undefined) : undefined,
+        speed: isGrokVoice ? (settings.speed ?? undefined) : undefined,
+        temperature: isGeminiVoice
+          ? (settings.temperature ?? undefined)
+          : undefined,
         styleVariant: isGeminiVoice ? selectedStyle : '',
       }),
-    [isGeminiVoice, isGrokVoice, selectedGrokLanguage, selectedStyle],
+    [
+      isGeminiVoice,
+      isGrokVoice,
+      selectedGrokLanguage,
+      selectedStyle,
+      settings.seed,
+      settings.speed,
+      settings.temperature,
+    ],
   );
   const previewSplitSegmentTexts = useMemo(
     () => splitSegmentTexts.slice(0, SPLIT_SEGMENT_MAX_COUNT),
@@ -424,12 +450,15 @@ export function AudioGenerator({
         const result = await requestGenerateVoice(
           currentSegmentTexts[index],
           abortController.current.signal,
-          undefined,
+          existing.retrySeed,
           true,
         );
         if (!isCurrentSplitInput()) return;
 
-        markSegmentSuccess(index, currentSegmentTexts[index], result);
+        markSegmentSuccess(index, currentSegmentTexts[index], {
+          ...result,
+          retrySeed: existing.retrySeed,
+        });
         if (isLastPendingSegment && showProgress) {
           showGenerationProgressToast(
             pendingProgressIndex,
@@ -547,7 +576,10 @@ export function AudioGenerator({
         );
         if (!isCurrentSplitInput()) return;
 
-        markSegmentSuccess(segmentIndex, segment.text, result);
+        markSegmentSuccess(segmentIndex, segment.text, {
+          ...result,
+          retrySeed: seed,
+        });
         showGenerationProgressToast(
           segmentIndex + 1,
           splitSegments.length,
@@ -798,10 +830,10 @@ export function AudioGenerator({
     setPlayerControls(controls);
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset estimate when voice or text changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset estimate when voice changes
   useEffect(() => {
     setEstimatedCredits(null);
-  }, [selectedVoice, text]);
+  }, [selectedVoice]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: textarea should resize when text or fullscreen changes
   useEffect(() => {
@@ -883,13 +915,13 @@ export function AudioGenerator({
         <CardTitle>{t('title')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
+        <div className="space-y-2" ref={editorContainer}>
           {isGrokVoice ? (
             <GrokTTSEditor
               charactersLimit={charactersLimit}
               enforceCharactersLimit={!shouldDisableCharactersLimit}
               isPaidUser={isPaidUser}
-              onChange={handleTextChange}
+              onChange={handleEditorChange}
               placeholder={t('textAreaPlaceholder')}
               selectedGrokLanguage={selectedGrokLanguage}
               setSelectedGrokLanguage={setSelectedGrokLanguage}
@@ -908,7 +940,7 @@ export function AudioGenerator({
               isGenerating={isGenerating}
               isPaidUser={isPaidUser}
               onEnhanceText={handleEnhanceText}
-              onTextChange={handleTextChange}
+              onTextChange={handleEditorChange}
               onToggleFullscreen={() => setIsFullscreen(!isFullscreen)}
               showEnhanceButton={showEnhanceButton}
               text={text}
@@ -918,6 +950,18 @@ export function AudioGenerator({
               textareaRef={textareaRef}
               textareaRightPadding={textareaRightPadding}
               textIsOverLimit={textIsOverLimit}
+            />
+          )}
+          {!(text || isFullscreen) && (
+            <TtsExamples
+              onPick={(choice, keyboard) => {
+                handleTextChange(choice.text);
+                example.current = choice;
+                if (keyboard)
+                  editorContainer.current
+                    ?.querySelector<HTMLElement>('textarea, [role="textbox"]')
+                    ?.focus();
+              }}
             />
           )}
 

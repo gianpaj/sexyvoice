@@ -191,6 +191,20 @@ describe('Generation route claims authentication', () => {
   });
 
   describe.each(routes)('$name', ({ name, post, request }) => {
+    if (name === 'generate-voice' || name === 'clone-voice') {
+      it('rejects a valid token from a closed account before spending credits', async () => {
+        mocks.getUser.mockResolvedValueOnce({
+          data: {
+            user: { id: subject, app_metadata: { account_deleted: true } },
+          },
+          error: null,
+        });
+        expect((await post(request())).status).toBe(401);
+        expect(queries.reduceCredits).not.toHaveBeenCalled();
+        expect(queries.saveAudioFile).not.toHaveBeenCalled();
+      });
+    }
+
     it.each([undefined, 'claims@example.com'])(
       'accepts verified claims with email %s',
       async (email) => {
@@ -208,7 +222,7 @@ describe('Generation route claims authentication', () => {
 
         expect(response.status).toBe(200);
         expect(mocks.getClaims).toHaveBeenCalledOnce();
-        if (name === 'call-token') {
+        if (['call-token', 'generate-voice', 'clone-voice'].includes(name)) {
           expect(mocks.getUser).toHaveBeenCalledOnce();
         } else {
           expect(mocks.getUser).not.toHaveBeenCalled();

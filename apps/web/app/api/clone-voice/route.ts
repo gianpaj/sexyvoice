@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { captureException, logger, setUser } from '@sentry/nextjs';
-import { Redis } from '@upstash/redis';
 import { after, NextResponse } from 'next/server';
 import Replicate, { type Prediction } from 'replicate';
 import { z } from 'zod';
@@ -59,8 +58,13 @@ import {
   isTransientProviderFailure,
   type ProviderId,
 } from '@/lib/provider-errors';
+import {
+  type CachedAudio,
+  cacheAudioUrl,
+  getCachedAudioUrl,
+} from '@/lib/redis/audio-url-cache';
 import { uploadFileToR2 } from '@/lib/storage/upload';
-import { getVerifiedClaims } from '@/lib/supabase/auth';
+import { getGenerationClaims } from '@/lib/supabase/auth';
 import {
   countSavedCallVoices,
   getOwnedCallVoice,
@@ -77,7 +81,11 @@ import {
   saveAudioFile,
 } from '@/lib/supabase/queries';
 import { createClient } from '@/lib/supabase/server';
-import { estimateCredits, getDollarCost } from '@/lib/utils';
+import {
+  estimateCredits,
+  getDollarCost,
+  getUsageTextPreview,
+} from '@/lib/utils';
 
 const ALLOWED_TYPES = [
   'audio/mpeg',
@@ -232,8 +240,6 @@ function rethrowInworldError(error: unknown): never {
 // ============================================================================
 // Utilities
 // ============================================================================
-
-const redis = Redis.fromEnv();
 
 const sanitizeFilename = (filename: string): string => {
   return filename
@@ -1090,7 +1096,7 @@ async function uploadGeneratedAudio(
   audioData: Buffer | Blob,
   filename: string,
   mimeType: string,
-): Promise<string> {
+): Promise<CachedAudio> {
   let buffer: Buffer;
 
   if (audioData instanceof Blob) {
@@ -1101,9 +1107,7 @@ async function uploadGeneratedAudio(
   }
 
   const url = await uploadFileToR2(filename, buffer, mimeType);
-  await redis.set(filename, url);
-
-  return url;
+  return cacheAudioUrl(filename, url);
 }
 
 async function createCloneOutputFilename({
@@ -1136,6 +1140,7 @@ async function createCloneOutputFilename({
 // ============================================================================
 
 async function cachedCloneResponse({
+  expiresAt,
   currentAmount,
   filename,
   url,
@@ -1143,6 +1148,7 @@ async function cachedCloneResponse({
 }: {
   currentAmount: number;
   filename: string;
+  expiresAt: number;
   url: string;
   userId: string;
 }) {
@@ -1165,6 +1171,7 @@ async function cachedCloneResponse({
       audioFileId,
       creditsRemaining: currentAmount || 0,
       creditsUsed: 0,
+      expiresAt,
       url,
     } satisfies CloneSuccessResponse,
     { status: 200 },
@@ -1252,7 +1259,7 @@ async function runBackgroundTasks(
       requestId: audioFileData.requestId,
       savedVoiceId: audioFileData.savedVoiceId,
       textLength: audioFileData.text.length,
-      textPreview: audioFileData.text.slice(0, 100),
+      textPreview: getUsageTextPreview(audioFileData.text),
       userHasPaid,
     },
     model: audioFileData.modelUsed,
@@ -1351,7 +1358,7 @@ export async function POST(request: Request) {
   try {
     // Authentication
     const supabase = await createClient();
-    const claims = await getVerifiedClaims(supabase);
+    const claims = await getGenerationClaims(supabase);
 
     if (!claims?.sub) {
       return routeErrorResponse('User not found', 401, 'errors.userNotFound');
@@ -1401,12 +1408,12 @@ export async function POST(request: Request) {
       const extension = 'mp3';
       const mimeType = INWORLD_AUDIO_MIME_TYPE;
       const filename = `cloned-audio/${locale}-${provider}-${voiceModel}-${await generateHash(`${voice.voice_id}-${text}`)}.${extension}`;
-      const cachedOutputUrl = await redis.get<string>(filename);
-      if (cachedOutputUrl) {
+      const cachedOutput = await getCachedAudioUrl(filename);
+      if (cachedOutput) {
         return await cachedCloneResponse({
           currentAmount,
           filename,
-          url: cachedOutputUrl,
+          ...cachedOutput,
           userId: user.id,
         });
       }
@@ -1426,7 +1433,7 @@ export async function POST(request: Request) {
       ).catch(rethrowInworldError);
       modelUsed = INWORLD_TTS_MODEL;
       const requestId = randomUUID();
-      const outputUrl = await uploadGeneratedAudio(buffer, filename, mimeType);
+      const output = await uploadGeneratedAudio(buffer, filename, mimeType);
       const audioDuration = (await getAudioDuration(buffer, mimeType)) ?? 0;
       reservedCredits = 0;
       const audioFileId = await finalizeGeneratedAudio(
@@ -1448,7 +1455,7 @@ export async function POST(request: Request) {
           requestId,
           savedVoiceId: voice.id,
           text,
-          url: outputUrl,
+          url: output.url,
         },
       );
       return NextResponse.json(
@@ -1456,7 +1463,7 @@ export async function POST(request: Request) {
           audioFileId,
           creditsRemaining: (currentAmount || 0) - estimate,
           creditsUsed: estimate,
-          url: outputUrl,
+          ...output,
         } satisfies CloneSuccessResponse,
         { status: 200 },
       );
@@ -1549,12 +1556,12 @@ export async function POST(request: Request) {
       text,
     });
 
-    const cachedOutputUrl = await redis.get<string>(filename);
-    if (cachedOutputUrl) {
+    const cachedOutput = await getCachedAudioUrl(filename);
+    if (cachedOutput) {
       return await cachedCloneResponse({
         currentAmount,
         filename,
-        url: cachedOutputUrl,
+        ...cachedOutput,
         userId: user.id,
       });
     }
@@ -1653,8 +1660,8 @@ export async function POST(request: Request) {
         referenceAudioEnhancementDollarAmount = 0;
         referenceAudioEnhancementDurationSeconds = null;
 
-        const fallbackCachedOutputUrl = await redis.get<string>(filename);
-        if (fallbackCachedOutputUrl) {
+        const fallbackCachedOutput = await getCachedAudioUrl(filename);
+        if (fallbackCachedOutput) {
           await refundReservedCloneCredits({
             amount: reservedCredits,
             context: 'clone_voice_enhancement_fallback_cache_hit',
@@ -1664,7 +1671,7 @@ export async function POST(request: Request) {
           return await cachedCloneResponse({
             currentAmount,
             filename,
-            url: fallbackCachedOutputUrl,
+            ...fallbackCachedOutput,
             userId: user.id,
           });
         }
@@ -1695,7 +1702,7 @@ export async function POST(request: Request) {
     }
 
     // Generate voice
-    let outputUrl: string;
+    let output: CachedAudio;
     let requestId: string;
 
     if (provider === 'mistral') {
@@ -1705,11 +1712,7 @@ export async function POST(request: Request) {
         cloneInputAudio.buffer,
       );
 
-      outputUrl = await uploadGeneratedAudio(
-        result.buffer,
-        filename,
-        'audio/wav',
-      );
+      output = await uploadGeneratedAudio(result.buffer, filename, 'audio/wav');
 
       modelUsed = result.modelUsed;
       requestId = result.requestId;
@@ -1735,11 +1738,7 @@ export async function POST(request: Request) {
         referenceAudioUrl,
       );
 
-      outputUrl = await uploadGeneratedAudio(
-        result.blob,
-        filename,
-        'audio/wav',
-      );
+      output = await uploadGeneratedAudio(result.blob, filename, 'audio/wav');
 
       modelUsed = result.modelUsed;
       requestId = result.requestId;
@@ -1768,7 +1767,7 @@ export async function POST(request: Request) {
         referenceAudioTrimmed: processedAudio.wasTrimmed,
         requestId,
         text,
-        url: outputUrl,
+        url: output.url,
       },
     );
 
@@ -1777,7 +1776,7 @@ export async function POST(request: Request) {
         audioFileId,
         creditsRemaining: (currentAmount || 0) - creditsUsed,
         creditsUsed,
-        url: outputUrl,
+        ...output,
       } satisfies CloneSuccessResponse,
       { status: 200 },
     );

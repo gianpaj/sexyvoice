@@ -209,6 +209,20 @@ flowchart TD
     H -->|"Failure"| Q["Refund reserved credits"]
 ```
 
+Dashboard speech and clone URLs expire in Redis after 29 days for free
+files and 89 days for paid files. Both routes store the URL and its
+`expiresAt` Unix timestamp in milliseconds and set Redis to expire the key
+at that instant. Cache reads ignore entries without a deadline.
+R2 deletes the files after 30 and 90 days respectively. The daily `soft-delete-expired-dashboard-audio` job
+uses the upload prefix to hide expired files from History even after an
+upgrade. API speech uses a separate bucket. History hides API rows after
+30 days only for accounts that have never paid.
+
+Fresh responses and cache hits return the same deadline. The browser
+restores split audio until that deadline and keeps successful retry seeds
+when switching between settings. Once the cache expires, generating the
+segment again can cost credits.
+
 `lib/tts/models.ts` excludes the retired `gpro` and `gpro31` catalogs from
 voice lists, lookups, generation, and estimates. Requests for retired model
 aliases fail validation; retired UUIDs return voice-not-found before cache
@@ -634,10 +648,15 @@ as `returnFromClone`. `PlaygroundStateProvider` rewrites the URL on mount,
 before `LiveKitRoom` renders its children. Prompt text never enters the URL;
 only `?preset=<id>` is written.
 
-Built-in voices use Grok, Gemini Live or Inworld; the `voices.model` of a
-public call voice (`xai`, `gemini-live` or `inworld`) picks the call model.
-Gemini Live never speaks saved voices. Saved voices set `sessionConfig.model=inworld-tts`
-and `sessionConfig.audioReferenceId` to an
+A built-in voice's `model` picks the call model: Grok Realtime for `xai`,
+Gemini Live for `gemini-live`, `inworld-tts` for `inworld`. Gemini Live never
+speaks saved voices. The creator offers Inworld and Gemini Live built-in
+voices, plus the voice an edited character already has; only Inworld
+characters can chat. A new character starts on the Inworld voice with the same
+display name. Without an Inworld row it offers every voice. Grok rows stay
+public, because existing characters resolve them. An Inworld clone's `name` is
+its voice ID, so `getVoiceDisplayName` supplies the label people see. Saved
+voices set `sessionConfig.model=inworld-tts` and `sessionConfig.audioReferenceId` to an
 owned `audio_references` row. The token route rechecks ownership and provider,
 then sends the reference row ID as the LiveKit `voice` metadata value. The
 agent resolves the provider voice and runs STT, an LLM, and the matching TTS plugin.
@@ -692,6 +711,20 @@ warning, and the agent's records in the Axiom `livekit-agent` dataset. A token
 log with no matching attempt or agent records is a call that stopped at the
 microphone. See
 [call attempt queries](./scripts/README.md#investigate-call-attempts).
+
+### Weekly TTS analysis
+
+Inngest runs separate submission and collection jobs. Supabase admits
+eligible paid files once their owner's unqueued balance exceeds 50,000
+credits. It reuses classifications by a user-scoped SHA-256 hash of the
+exact script. Each take retains its file link and charge. The queue and
+classification tables store no copy of the script.
+
+The CLI and Inngest reserve creation slots in Supabase to pace xAI requests.
+A confirmed 429 retries with the same upload. Uncertain creations stay
+reserved for reconciliation. The collector saves valid groups and records
+failed files in one transaction. See the [operator guide](scripts/README.md#weekly-schedule-and-manual-collection)
+for activation and recovery.
 
 ### Call transcript analysis
 
@@ -816,6 +849,7 @@ Fresh `getUser()` lookups are reserved for:
   on the profile page and in `POST /api/call-token`.
 - Auth `created_at` during proxy restoration when the profile is missing and
   an email is present.
+- Account status before dashboard speech generation and voice cloning.
 - Account deletion and durable credential issuance in `POST /api/api-keys`
   and `POST /api/cli-login-sessions`.
 
@@ -846,12 +880,34 @@ After the commit, account deletion deletes the user's generated audio from R2. E
 `api_tts`) lives in `R2_SPEECH_API_BUCKET_NAME`. Other audio lives in
 `R2_BUCKET_NAME`, and its dashboard cache entries are evicted after deletion.
 
-Auth users remain able to sign in and check out after deletion finishes.
+After content cleanup, the action replaces the Stripe customer's name and email
+with the same placeholder it sends to Supabase Auth. The address uses the first
+24 hex digits of the SHA-256 hash of the trimmed, lowercased email. Repeat
+deletions append the account ID because Auth requires unique addresses.
+
+The admin update sets `app_metadata.account_deleted`. At commit, the
+`anonymize_deleted_account` trigger records the hash in the service-role-only
+`deleted_email_hashes` table, clears the password and profile avatar, and
+replaces the username. It keeps only the deletion timestamp in user metadata
+and `sub` in each identity's data. It releases OAuth provider IDs so the next
+login can create a new account. The trigger revokes sessions in the same
+transaction. The action clears the browser session. An issued access token
+can still pass local signature checks until it expires.
+
+Every Auth signup runs `handle_new_user`. A matching hash creates a zero balance
+and skips the initial credit transaction. Other signups receive 10,000 credits.
+The hash allows matching a known address, so it remains sensitive.
+
 Inactive profiles removed by the retention script are restored on dashboard
 return through `ensureUserApplicationState`. Billing recovery does not restore
 deleted files or characters.
 
-Account deletion clears `call_sessions.transcript`, erases the user's feedback,
+[Weekly pruning](docs/database-cleanup.md) permanently deletes the login for
+eligible unused accounts after 90 days. A returning user must sign up again.
+The daily report and platform Wrapped count these signups through
+`get_monthly_signups`, which combines live profiles with the monthly rollup.
+
+Account deletion clears `call_sessions.transcript`, erases feedback and TTS analysis,
 and revokes every owned API key through `lib/supabase/api-keys.ts`.
 Call-session metering fields and immutable
 `usage_events` remain available for billing and provider-cost reporting through
@@ -1009,6 +1065,28 @@ signup for comparison with the report.
    To study upgrades, add `upgrade-prompt-clicked` before checkout and group
    by `placement`. Opening a free user’s crown tooltip fires `upgrade-prompt-shown`.
 
+The [TTS example experiment](https://eu.posthog.com/project/58141/experiments/130524)
+uses `sign-up` as its exposure event. Production evaluates `tts-signup-examples`
+for external signups by Supabase ID after the auth response. An active assignment
+adds `$feature/tts-signup-examples` to the event and sets the person property
+`tts_examples_enrolled=yes` once. Keep the flag restricted to that property
+and the split at 50/50. The browser uses the same ID and shows examples only
+for `test`. Missing flags leave the editor unchanged.
+
+On Vercel previews, open `/en/dashboard/generate?examples=1` with an empty
+editor to try the examples without sending selection or edit events.
+
+Measure the first `generate-voice` within 24 hours of signup. Review four weeks
+of signups, allowing seven more days for payments. Check repeat generations
+and TTS credits per signup against Supabase usage. Shared dashboard cache hits
+count as `generate-voice` with zero credits and have no `usage_events` row.
+Repeated example scripts can increase cache hits in the test group.
+
+A selection emits
+`tts-example-selected` and the first nonempty manual edit emits `tts-example-edited`.
+AI enhancement does not count as an edit. Clearing the editor ends tracking for that example.
+Both include the category and whether the user chose Surprise me, without text.
+
 The dashboard identifies the anonymous browser with the Supabase user ID
 before loading the credit balance. Sign-out resets the browser identity.
 PostHog replay and click autocapture are disabled. Sentry replay masks inputs
@@ -1076,8 +1154,8 @@ not reach Crisp, check the claims and paid-status lookups before
 
 ## Caching and Rate Limiting
 
-Dashboard TTS and voice cloning use persistent Redis entries with no explicit
-TTL. Cache hits return the existing URL and consume zero credits.
+For dashboard TTS and voice cloning, see [audio cache expiry](#dashboard-speech-generation).
+Cache hits return the existing URL and consume zero credits.
 
 - TTS keys use a SHA-256 digest of the rendered text, voice, effective model,
   seed, temperature, and speed. The stored digest is truncated to eight hex

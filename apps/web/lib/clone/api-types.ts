@@ -52,6 +52,7 @@ export interface CloneSuccessResponse {
   audioFileId?: string;
   creditsRemaining: number;
   creditsUsed: number;
+  expiresAt: number;
   url: string;
 }
 

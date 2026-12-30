@@ -48,7 +48,10 @@ export async function fetchWithRetry<T>(
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        throw Object.assign(
+          new Error(`HTTP ${response.status}: ${response.statusText}`),
+          { status: response.status },
+        );
       }
 
       return await parseResponse(response);

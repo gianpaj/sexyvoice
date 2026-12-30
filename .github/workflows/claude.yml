@@ -34,8 +34,6 @@ jobs:
       contents: read
       pull-requests: write
       id-token: write
-      actions: read # Grants the workflow permission to read CI results
-      checks: read # Allows watching check progress
     env:
       PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
     steps:
@@ -111,42 +109,56 @@ jobs:
               destination.write_text('---\n' + frontmatter + '---\n' + body)
           PY
 
-      # Claude returns the review as structured output and the next step posts
-      # it, so publication never depends on Claude choosing to comment.
       - name: PR Review
         id: review
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+        env:
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # Allow Claude to read CI runs and logs using its separate GitHub App token.
-          # Job-level permissions only apply to the workflow's GITHUB_TOKEN.
-          additional_permissions: |
-            actions: read
-            checks: read
-          # Agent mode keeps /review-pr at the start of the SDK prompt.
           prompt: |
             /review-pr REPO: ${{ github.repository }} PR_NUMBER: ${{ env.PR_NUMBER }}
 
-            Review the whole PR diff: git diff ${{ steps.pr.outputs.base }}...${{ steps.pr.outputs.sha }}.
-            Run it and give each reviewer the output; the reviewers cannot run Bash.
-            Do not review newer commits.
+            Review only git diff ${{ steps.pr.outputs.base }}...${{ steps.pr.outputs.sha }}.
+            Run it and give the full diff to each of the five specialists named in /review-pr.
+            Run them in the foreground. Wait for all five final reports before synthesizing.
+            For each specialist, return its exact name, status, a short summary of what it
+            checked, and its findings. An empty findings list is valid after a completed check.
+            A launch, timeout or missing response is incomplete. Never substitute your own
+            assessment for a specialist's report. If any cannot finish, mark it incomplete.
 
-            Report the "Run Unit Tests" result for this commit:
-            gh run list --repo ${{ github.repository }} --workflow tests.yml --commit ${{ steps.pr.outputs.sha }} --limit 1 --json databaseId,status,conclusion,url
-            If it is still running, wait at most 5 minutes with
-            gh run watch <run-id> --repo ${{ github.repository }} --interval 15.
-            If it is still pending after that, say so.
-
-            Return the final review in the `review` field: a short assessment, the
-            noteworthy findings, and the CI result. Return it even if there are no
-            noteworthy findings. Inline comments are fine, but put general
-            observations in the review field. Do not post any top-level PR comment;
-            the workflow posts the review.
+            Verify and deduplicate the findings in the review field. Include a short assessment
+            and cite files and lines for actionable findings. Do not monitor CI or post comments.
+            The workflow publishes the review only after validating all five reports.
           claude_args: |
-            --json-schema '{"type":"object","properties":{"review":{"type":"string"}},"required":["review"]}'
-            --allowedTools "Bash(pnpm:*),Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh run list:*),Bash(gh run view:*),Bash(gh run watch:*),Bash(sleep 15),mcp__github_inline_comment__create_inline_comment"
+            --json-schema '{"type":"object","required":["review","reports"],"properties":{"review":{"type":"string"},"reports":{"type":"array","minItems":5,"maxItems":5,"items":{"type":"object","required":["name","status","summary","findings"],"properties":{"name":{"type":"string"},"status":{"enum":["complete","incomplete"]},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"string"}}}}}}}'
+            --allowedTools "Bash(git diff:*)"
+            --disallowedTools "Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
             --model "claude-opus-5-6"
             --effort xhigh
+
+      - name: Validate specialist reports
+        env:
+          RESULT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          jq -se '
+            length == 1 and (.[0] |
+              (.review | type == "string" and test("[^[:space:]]")) and
+              (.reports | type == "array") and
+              ([.reports[].name] | sort == [
+                "code-quality-reviewer", "documentation-accuracy-reviewer",
+                "performance-reviewer", "security-code-reviewer", "test-coverage-reviewer"
+              ]) and
+              all(.reports[];
+                .status == "complete" and
+                (.summary | type == "string" and test("[^[:space:]]")) and
+                (.findings | type == "array" and all(.[]; type == "string"))
+              )
+            )
+          ' <<< "$RESULT" > /dev/null || {
+            echo "::error::Expected a review and five completed specialist reports."
+            exit 1
+          }
 
       - name: Publish review
         env:

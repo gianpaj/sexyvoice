@@ -159,8 +159,9 @@ database rows.
 ## Restore account billing
 
 Account deletion blocks checkout during cleanup and releases its block when the
-request finishes, including handled failures. Retained Auth users can sign in
-and check out again. A terminated request or failed Redis release can block
+request finishes, including handled failures. Users can sign in again only if
+the request failed before the Auth update. Restoring billing does not reopen a
+closed account. A terminated request or failed Redis release can block
 checkout and further deletion requests. Both return `accountBillingBlocked`
 with support guidance. A competing reservation returns `accountBillingBusy`
 and asks the user to wait. Deletion returns these errors without reporting
@@ -435,6 +436,46 @@ before it expires; a new ID needs a new `voices` row and display label.
 Generate a custom voice sample from its own one-voice catalog and output
 directory, so the 28-voice batch stays unchanged.
 
+## Clone Grok call voices into Inworld
+
+A built-in Inworld call voice can be a clone of a Grok voice. Generate the
+reference with xAI TTS (`XAI_API_KEY`), then clone it in the Inworld workspace
+the SexyCall agent uses (`INWORLD_API_KEY` from Vercel production).
+
+1. Generate a 20–25 second reference with `POST https://api.x.ai/v1/tts`,
+   using `voice_id` (such as `eve`), `language: 'en'`, and
+   `output_format: { codec: 'wav', sample_rate: 44100 }`. Inworld accepts up
+   to 30 seconds, and similarity improves with length.
+2. Write the text as a call: short lines with Grok tags such as `[pause]`,
+   `[sigh]`, `[inhale]`, `[chuckle]`, `<soft>`, `<whisper>`, and `<emphasis>`.
+   Grok has no `<gasp>`; use `[inhale]`. Flat narration loses the character's
+   delivery in the clone.
+3. Clone with `POST https://api.inworld.ai/voices/v1/voices:clone`. Set
+   `languageCode: 'en-US'`, since a bare `en` gave Eve an English accent. Send
+   the spoken words, with the tags removed, as the sample's `transcription`.
+   Set `removeBackgroundNoise: false` for clean TTS audio.
+4. Listen to a preview from `POST /tts/v1/voice` (`modelId: 'inworld-tts-2'`)
+   beside the Grok reference. Delete rejected clones with
+   `DELETE /voices/v1/voices/<id>`.
+
+Inworld allows two clones per minute. The voice ID comes from the display
+name: `SexyVoice Eve d` becomes `default-<workspace>__sexyvoice_eve_d`. The
+call voice picker would show that ID, so map it to a name in
+`INWORLD_DISPLAY_NAMES` in `apps/web/lib/voice-names.ts`. To offer a clone
+for custom characters, add a public `voices` row as described in
+[public Inworld voices](../docs/devops.md#python-calls-and-nextjs-chat).
+`add-inworld-call-voices.sql` adds the rows below, with samples uploaded by
+`upload-r2-files`.
+
+| Grok voice | Inworld voice ID                                     |
+| ---------- | ---------------------------------------------------- |
+| Ara        | `default-g16raugwkppmeeuex7qjla__sexyvoice_ara`      |
+| Carina     | `default-g16raugwkppmeeuex7qjla__sexyvoice_carina_b` |
+| Rex        | `default-g16raugwkppmeeuex7qjla__sexyvoice_rex`      |
+| Sal        | `default-g16raugwkppmeeuex7qjla__sexyvoice_sal_b`    |
+| Eve        | `default-g16raugwkppmeeuex7qjla__sexyvoice_eve_d`    |
+| Leo        | `default-g16raugwkppmeeuex7qjla__sexyvoice_leo_b`    |
+
 ## Audio cleanup comparison
 
 `compare-audio-cleanup.mts` runs local audio through fal cleanup models and
@@ -663,6 +704,98 @@ pnpm backfill-free-call
 - Output timestamps are normalized to second precision
 
 ---
+
+## Analyze paid text-to-speech usage
+
+```bash
+pnpm analyze-tts
+pnpm analyze-tts --user-id <uuid>
+pnpm analyze-tts --submit --user-id <uuid>
+pnpm analyze-tts --submit --all-users
+```
+
+The preview lists each eligible user ID, file count and credit total using
+only Supabase metadata. It needs `NEXT_PUBLIC_SUPABASE_URL` and
+`SUPABASE_SECRET_KEY`. To select an environment, run
+`pnpm run analyze-tts -- --env-file <path>`. The preview is read-only.
+
+The start date is fixed at 30 days before the migration, or the imported
+checkpoint date. Smaller balances accumulate across weeks. Each user qualifies once their
+unanalyzed dashboard and API speech files total **more than 50,000 credits**.
+The script counts the final charge on each active, undeleted file with text
+and a paid flag at generation time. It excludes clones and free cache hits.
+Use `--user-id` to check one account after a successful generation.
+
+Only use `--all-users` if every eligible account is approved for this analysis.
+For individual approvals, submit with `--user-id`. Submission sends the
+original text and numbered voice aliases to the xAI Batch API and incurs
+provider charges. Text can contain personal details. It uses `XAI_API_KEY`
+and the call analysis model, configurable with `XAI_SUMMARY_MODEL`.
+Within each selection, the script sends identical text once per user, with
+take counts by voice. Case and whitespace matter. Each request covers one
+user and up to 100 distinct scripts or 60,000 characters in order of first
+use. Project groups apply within a request. Each take keeps its own file
+link, credit charge and character count. The script deletes the
+xAI input file after saving results or confirming a rejection. Batch input
+files expire after 48 hours if cleanup fails or the script stops.
+
+Supabase stores a user-scoped SHA-256 hash on each `tts_analysis_files`
+link. A match reuses the most recent classification for that user and exact
+text. The new group counts only the new files. The preview includes cache
+hits because it reads metadata only. See `tts_analysis` for groups and
+`tts_analytics` for the overall summary.
+
+### Weekly schedule and manual collection
+
+The migration leaves scheduling off so you can transfer any outstanding
+local work first. Wait for the old writer to exit. If a lock remains, verify
+its PID before removing a stale lock. Import the private checkpoint once
+from its original worktree. Skip import for a fresh installation.
+
+```bash
+pnpm analyze-tts --import-report
+pnpm analyze-tts --collect
+pnpm analyze-tts --enable-schedule --all-users
+```
+
+Import reads `scripts/tts-analysis.json` or `--report <path>`. It transfers
+pending requests, remaining file IDs and failures to an empty Supabase queue,
+then renames the local checkpoint with an `.imported.json` suffix. Keep this
+backup private. Retire the old writer after import.
+
+If `pending.batchId` is missing, keep a private copy and look up
+`pending.name` in xAI. If the batch exists, set `pending.batchId` to its
+provider ID before importing. If creation is uncertain, leave the checkpoint
+intact. Only after confirming that xAI never created the batch, append every
+`pending.contexts[].files[].id` to `remaining`, remove `pending`, and import.
+
+In production, Inngest submits on Monday at 03:00 UTC and checks for results
+every 15 minutes. Use `--disable-schedule` to pause both jobs. Manual
+`--submit` sends batches in parallel and exits after recording their IDs.
+Manual `--collect` checks all outstanding batches once, including imported
+ones. It never submits new requests. Run `--submit --all-users` after import
+to send any remaining work before Monday.
+
+Collection reports each batch separately. For `collection failed`, the CLI
+and Inngest report the failed stage and any xAI HTTP status. The next
+sweep retries that batch. After 24 hours, an unfinished batch shows as
+`overdue` and Inngest logs a warning. Check xAI before releasing any files.
+After 48 hours the collector tries to save available results even if the
+counters are incomplete. Missing results and expired responses with HTTP
+404 or 410 become `missing_result`. Other read errors leave the reservation
+in place for the next sweep.
+
+Check `tts_analysis_queue.failure` for provider errors, missing results or
+invalid responses. An imported failure with no recorded reason is
+`legacy`. Preview retries with `--retry-failed`, then add
+`--submit --user-id <uuid>` to retry even below the threshold. Scheduled
+runs leave failures for review.
+
+If a batch stays in `check creation`, verify the submitter has exited.
+Look up `tts-analysis-<id>` in xAI using the `tts_analysis_batches` row ID.
+Record its `provider_id` if it exists. Only after confirming xAI never
+created it, delete that unresolved batch row to release the files. The next
+submission picks them up.
 
 ## Call Transcript Analysis Scripts
 

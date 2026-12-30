@@ -28,11 +28,14 @@ import {
 } from '@/lib/call-voices';
 import { MAX_SAVED_CALL_VOICES } from '@/lib/clone/call-voice-config';
 import { cn } from '@/lib/utils';
+import { getVoiceDisplayName } from '@/lib/voice-names';
 import { ListenButton } from './listen-button';
 
 interface VoiceOption {
   description: string;
   id: string;
+  /** Shown to people; `name` is what the provider calls the voice. */
+  label: string;
   name: string;
   provider: string;
   sampleUrl: string | null;
@@ -171,7 +174,7 @@ function VoiceTile({
   const content = (
     <span className="flex min-w-0 flex-col">
       <span className="flex items-center gap-1.5 text-[15px] font-semibold text-slate-50">
-        <span className="truncate">{voice.name}</span>
+        <span className="truncate">{voice.label}</span>
         {isNew && (
           <span className="rounded-full bg-violet-400 px-1.5 text-[11px] font-bold text-slate-950">
             {t('new')}
@@ -210,7 +213,7 @@ function VoiceTile({
       {voice.sampleUrl && (
         // Drawn at 36px; the ::after keeps a 44px touch target.
         <ListenButton
-          ariaLabel={t(playing ? 'stop' : 'play', { name: voice.name })}
+          ariaLabel={t(playing ? 'stop' : 'play', { name: voice.label })}
           className="relative size-9 after:absolute after:-inset-1 after:content-['']"
           onClick={() => player.toggle(key, voice.sampleUrl)}
           playing={playing}
@@ -222,7 +225,7 @@ function VoiceTile({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
-              aria-label={tPicker('moreOptions', { name: voice.name })}
+              aria-label={tPicker('moreOptions', { name: voice.label })}
               className="-ml-1 flex h-11 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800/60 hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-violet-400 disabled:opacity-50"
               disabled={disabled}
               type="button"
@@ -292,6 +295,7 @@ export function SavedCallVoices({
         voices={voices.map((voice) => ({
           ...voice,
           description: t('clonedVoice'),
+          label: voice.name,
           sampleUrl: savedVoiceSampleUrl(voice.id),
         }))}
       />
@@ -331,6 +335,7 @@ export function VoicePicker({
   const saved: VoiceOption[] = savedVoices.map((voice) => ({
     description: t('clonedVoice'),
     id: voice.id,
+    label: voice.name,
     name: voice.name,
     sampleUrl: savedVoiceSampleUrl(voice.id),
     savedId: voice.id,
@@ -339,6 +344,7 @@ export function VoicePicker({
   const builtIn: VoiceOption[] = callVoices.map((voice) => ({
     description: voice.description ?? voice.type ?? '',
     id: voice.id,
+    label: getVoiceDisplayName(voice),
     name: voice.name,
     provider: voice.model,
     sampleUrl: voice.sample_url,

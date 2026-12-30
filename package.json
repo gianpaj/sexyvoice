@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "analyze-call-sessions": "pnpm --filter @sexyvoice/scripts analyze-call-sessions",
+    "analyze-tts": "pnpm --filter @sexyvoice/scripts analyze-tts",
     "audit-unexplained-credits": "pnpm --filter @sexyvoice/scripts audit-unexplained-credits",
     "backfill-call-analysis": "pnpm --filter @sexyvoice/scripts backfill-call-analysis",
     "backfill-free-call": "pnpm --filter @sexyvoice/scripts backfill-free-call",

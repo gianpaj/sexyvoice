@@ -107,11 +107,11 @@ from (select user_id from public.voices
       where model = 'xai' and feature = 'call' and name = 'Ara' limit 1) ara
 cross join (values
   ('Sulafat',   'Female', 'Warm and inviting (Gemini Live)',
-   'https://files.sexyvoice.ai/gemini-live/sulafat.mp3', 5),
+   'https://files.sexyvoice.ai/gemini-live/sulafat.mp3', 11),
   ('Achernar',  'Female', 'Soft and soothing (Gemini Live)',
-   'https://files.sexyvoice.ai/gemini-live/achernar.mp3', 6),
+   'https://files.sexyvoice.ai/gemini-live/achernar.mp3', 12),
   ('Enceladus', 'Male',   'Breathy and intimate (Gemini Live)',
-   'https://files.sexyvoice.ai/gemini-live/enceladus.mp3', 7)
+   'https://files.sexyvoice.ai/gemini-live/enceladus.mp3', 13)
 ) as v(name, type, description, sample_url, sort_order);
 ```
 

@@ -233,6 +233,32 @@ describe('useAudioAnalyser', () => {
     });
   });
 
+  describe('without Web Audio support', () => {
+    it('returns empty bands without touching the audio element', () => {
+      vi.stubGlobal('AudioContext', undefined);
+      vi.stubGlobal('webkitAudioContext', undefined);
+      const audio = createMockAudioElement();
+      const { result, unmount } = renderHook(() => useAudioAnalyser(audio));
+      expect(result.current).toEqual([]);
+      expect(mockAudioContext.createMediaElementSource).not.toHaveBeenCalled();
+      expect(() => unmount()).not.toThrow();
+    });
+
+    it('falls back to webkitAudioContext', () => {
+      const WebkitAudioContext = vi.fn(function webkitAudioContext() {
+        return mockAudioContext;
+      });
+      vi.stubGlobal('AudioContext', undefined);
+      vi.stubGlobal('webkitAudioContext', WebkitAudioContext);
+      const audio = createMockAudioElement();
+      const { unmount } = renderHook(() => useAudioAnalyser(audio));
+      expect(WebkitAudioContext).toHaveBeenCalledTimes(1);
+      expect(mockSourceNode.connect).toHaveBeenCalledWith(mockAnalyserNode);
+      unmount();
+      expect(mockAudioContext.close).toHaveBeenCalled();
+    });
+  });
+
   describe('AudioContext autoplay policy', () => {
     it('resumes AudioContext when state is suspended', () => {
       mockAudioContext.state = 'suspended';

@@ -53,6 +53,37 @@ beforeEach(() => {
 });
 
 describe('dashboard analytics', () => {
+  it.each(['control', 'test', undefined])(
+    'bounds enrollment refreshes and stops on %s',
+    async (variant) => {
+      vi.useFakeTimers();
+      try {
+        let id = 'anonymous';
+        const reloadFeatureFlags = vi.fn();
+        const getFeatureFlag = vi.fn(() =>
+          reloadFeatureFlags.mock.calls.length >= 2 ? variant : false,
+        );
+        vi.mocked(getCredits).mockResolvedValue({ amount: 100 });
+        vi.mocked(initPostHog).mockResolvedValue({
+          identify: (userId: string) => {
+            id = userId;
+          },
+          get_distinct_id: () => id,
+          getFeatureFlag,
+          reloadFeatureFlags,
+        } as never);
+        renderAnalytics();
+        await act(() => vi.advanceTimersByTimeAsync(60_000));
+        expect(reloadFeatureFlags).toHaveBeenCalledTimes(variant ? 2 : 5);
+        expect(getFeatureFlag).toHaveBeenCalledWith('tts-signup-examples', {
+          send_event: false,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it.each([
     undefined,
     null,

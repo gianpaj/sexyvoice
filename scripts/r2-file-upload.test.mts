@@ -35,7 +35,8 @@ function cli(directory: string, args: string[]) {
     {
       cwd: directory,
       encoding: 'utf8',
-      env: { PATH: process.env.PATH },
+      // Prevent dotenv from loading a real access key from the workspace.
+      env: { PATH: process.env.PATH, R2_ACCESS_KEY_ID: '' },
     },
   );
 }
@@ -143,12 +144,7 @@ test('shared uploader supports private binary objects and preserves the requeste
     contentType: 'application/octet-stream',
     client: client((command) => {
       commands.push(command);
-      if (command instanceof PutObjectCommand) {
-        assert.equal(command.input.ContentType, 'application/octet-stream');
-        assert.equal(command.input.IfNoneMatch, '*');
-        assert.equal(command.input.Metadata?.sha256, sha256(bytes));
-        return {};
-      }
+      if (command instanceof PutObjectCommand) return {};
       assert.ok(command instanceof HeadObjectCommand);
       return matchingHead;
     }),
@@ -158,6 +154,11 @@ test('shared uploader supports private binary objects and preserves the requeste
       )) as typeof fetch,
   });
   assert.equal(commands.length, 2);
+  const [command] = commands;
+  assert.ok(command instanceof PutObjectCommand);
+  assert.equal(command.input.ContentType, 'application/octet-stream');
+  assert.equal(command.input.IfNoneMatch, '*');
+  assert.equal(command.input.Metadata?.sha256, sha256(bytes));
 });
 
 test('shared uploader verifies public binary downloads and rejects existing different content', async () => {

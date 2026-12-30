@@ -48,13 +48,16 @@ before merging to `main` and after deploying.
   human operator applies production migrations.
 - Confirm feature gates and commit-message deployment skips are intentional.
 
-Claude reviews run automatically when a non-draft PR opens or is marked ready
-for review. Pushes do not request another review; comment `@claude review` when
-one is needed. Claude runs `/review-pr` and its five reviewer agents from the
-pinned `claude-code-action` against the PR head resolved at the start of the
-job, and returns its assessment as structured output. The workflow posts that assessment
-as a top-level PR comment from `github-actions[bot]`. The review's CI report is
-not a merge gate.
+### Claude PR reviews
+
+Opening a non-draft PR or marking it ready triggers a review. Pushes do not.
+Comment `@claude review` to retry an incomplete review.
+
+The review step sets `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` so Claude waits
+for the five specialists from the pinned action. The workflow checks for one
+completed report per specialist before posting the assessment as
+`github-actions[bot]`. An empty findings list is valid. Missing or incomplete
+reports fail the job. Check CI results separately in GitHub.
 
 Claude GitHub App authentication requires the workflow content to match the
 default branch. A PR that edits `.github/workflows/claude.yml` skips Claude
@@ -64,13 +67,18 @@ execution; test review changes after they reach the default branch.
 
 1. Deploy [SexyCall's admission conflict handler](../packages/voice-chat/contracts/README.md#thread-history-and-admission)
    before applying the shared admission trigger. The trigger applies to regular calls too.
-2. From the repository root, review pending migrations with
+2. Read the [database cleanup runbook](database-cleanup.md) before applying
+   migration `20261228121052`. It enables both Sunday jobs. Deploy the migration
+   before the web app, which calls `get_monthly_signups` for both signup reports.
+   From the repository root, review pending migrations with
    `supabase --workdir apps/web db push --dry-run`, then run the push without
    `--dry-run`. Add `--include-all` to both commands if the linked database
    already has migrations newer than the pending files. Supabase applies
    pending migrations in timestamp order.
 3. Apply the schema before deploying the web app. Account deletion needs the
-   erasure RPC and feedback table. Apply the
+   erasure RPC, feedback table and
+   [account closure migration](../apps/web/supabase/migrations/20261230112625_anonymize_deleted_account_data.sql).
+   Apply the
    [turn-order migration](../apps/web/supabase/migrations/20261204131758_preserve_voice_turn_order.sql)
    before deploying a SexyCall worker that calls `insert_voice_call_message_before`.
 
@@ -253,8 +261,8 @@ without the column, the call page fails to load.
   The agent uses `INWORLD_TTS_MODEL=inworld-tts-2`
   by default. The agent also supports the optional override `inworld-tts-2-flash`.
 - `REPLICATE_API_TOKEN`
-- `XAI_API_KEY`: Grok TTS and call transcript analysis.
-- `XAI_SUMMARY_MODEL`: optional call-analysis model override; default `grok-4.3`.
+- `XAI_API_KEY`: Grok TTS, call transcript analysis and weekly TTS analysis.
+- `XAI_SUMMARY_MODEL`: optional model override for call and TTS analysis. Defaults to `grok-4.3`.
 - `XAI_API_BASE_URL`: optional xAI Batch API REST host override; default
   `https://api.x.ai`.
 
@@ -565,7 +573,9 @@ which hosted project is linked.
 
 The retained `supabase_db_sexyvoice.ai` volume contains Postgres 15 data. Do not
 start it with Postgres 17 or delete it with `stop --no-backup` or Docker volume
-pruning. Local cleanup cron jobs are disabled in the restored PG17 database.
+pruning. Migration `20261228121052` activates both Sunday jobs locally too.
+Check `cron.job` after restoring a database and follow the
+[cleanup runbook](database-cleanup.md#first-run) to pause pruning.
 See the [local upgrade record](../.agents/notes/implemented/operations/2026-09-30-local-postgres-17-upgrade.md)
 for backup locations, verification, and restore caveats.
 
@@ -697,6 +707,21 @@ Do not call production `/api/daily-stats` as a smoke test: it sends a Telegram
 message. See [daily-stats verification](../apps/web/app/api/daily-stats/README.md#verification)
 for read-only checks and [local benchmarking](../apps/web/app/api/daily-stats/README.md#local-benchmarking)
 for timing comparisons.
+
+## Weekly TTS analysis
+
+Apply these migrations in order before submitting a batch or enabling the schedule.
+
+1. `20261228154533_schedule_tts_analysis.sql`
+2. `20261228162718_speed_up_tts_queue.sql`
+3. `20261228164905_limit_tts_batch_claims.sql`
+
+Check that production has `XAI_API_KEY` and the existing Supabase admin and Inngest
+credentials. Verify that Inngest lists `submit-weekly-tts` and `collect-tts`
+on the production app. Follow the [checkpoint import and activation steps](../scripts/README.md#weekly-schedule-and-manual-collection)
+before enabling automatic submissions. Confirm that the approved privacy
+terms cover sending customer scripts to xAI for product research. Preview
+deployments skip both jobs.
 
 ## Call transcript analysis
 

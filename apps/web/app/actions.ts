@@ -1,4 +1,5 @@
 'use server';
+import { createHash } from 'node:crypto';
 // biome-ignore lint/performance/noNamespaceImport: keep Sentry imports consistent with its Next.js integration
 import * as Sentry from '@sentry/nextjs';
 import { redirect } from 'next/navigation';
@@ -17,6 +18,7 @@ import {
 import {
   expireOpenCheckoutSessions,
   hasOngoingSubscription,
+  stripe,
 } from '@/lib/stripe/stripe-admin';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revokeApiKeys } from '@/lib/supabase/api-keys';
@@ -149,6 +151,9 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
     throw new Error('User not found');
   }
 
+  if (!user.email) throw new Error('User email not found');
+
+  let stripeId: string | null;
   let billingOperation:
     | Awaited<ReturnType<typeof acquireAccountBillingOperation>>
     | undefined;
@@ -176,6 +181,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
           return { error: 'subscriptionExists' as const };
         }
       }
+      stripeId = profile.stripe_id;
       await commitAccountDeletion(billingOperation);
     } catch (error) {
       if (error instanceof AccountBillingError) {
@@ -204,12 +210,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
       throw new Error('User deletion failed');
     }
 
-    const deletedAt = new Date();
-    const deletedAtIso = deletedAt.toISOString();
-
-    const { error } = await supabase.auth.updateUser({
-      data: { deleted: deletedAt },
-    });
+    const deletedAtIso = new Date().toISOString();
 
     const [
       { data: audio_files, error: audioFilesError },
@@ -295,7 +296,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
           context: 'retained usage event count during account deletion',
         },
         level: 'warning',
-        user: { email: user.email, id: user.id },
+        user: { id: user.id },
       });
     }
 
@@ -315,7 +316,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
               extra: {
                 file,
               },
-              user: { email: user.email, id: user.id },
+              user: { id: user.id },
             },
           );
           console.error(
@@ -329,7 +330,7 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
         audio_files
           .filter((file) => !isExternalApiAudio(file))
           .map((file) => file.storage_key),
-        { email: user.email, id: user.id },
+        { id: user.id },
       );
     }
 
@@ -359,6 +360,14 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
       })
       .eq('user_id', user.id)
       .select('id');
+
+    // Soft-delete audio first so a pending batch cannot recreate the analysis.
+    const { error: analysisError } = await admin
+      .from('tts_analysis')
+      .delete()
+      .eq('user_id', user.id);
+    if (analysisError)
+      throw new Error('User deletion failed', { cause: analysisError });
 
     if (customCharacters && customCharacters.length > 0) {
       const characterIds = customCharacters.map((character) => character.id);
@@ -390,15 +399,66 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
                 'custom character prompt cleanup during account deletion',
               promptIds,
             },
-            user: { email: user.email, id: user.id },
+            user: { id: user.id },
           });
         }
       }
     }
 
-    if (error || deleteError) {
+    if (deleteError) {
       throw new Error('User deletion failed');
     }
+    const hash = createHash('sha256')
+      .update(user.email.trim().toLowerCase())
+      .digest('hex');
+    const { data: previousDeletion, error: lookupError } = await admin
+      .from('deleted_email_hashes')
+      .select('hash')
+      .eq('hash', hash)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+
+    // Auth and profiles require unique addresses even on a second deletion.
+    const suffix = previousDeletion ? user.id.replaceAll('-', '') : '';
+    const email = `deleted+${hash.slice(0, 24)}${suffix}@deleted.sexyvoice.invalid`;
+    if (stripeId) {
+      const options = { timeout: 5000, maxNetworkRetries: 0 };
+      try {
+        await stripe.customers.update(
+          stripeId,
+          { email, name: email },
+          options,
+        );
+      } catch (error) {
+        const customer = await stripe.customers.retrieve(stripeId, options);
+        if (!customer.deleted) throw error;
+      }
+    }
+
+    // The Auth trigger records the hash and scrubs identities in this transaction.
+    const { error: authError } = await admin.auth.admin.updateUserById(
+      user.id,
+      {
+        app_metadata: { account_deleted: true },
+        email,
+        email_confirm: true,
+      },
+    );
+    if (authError) throw authError;
+
+    // The trigger revoked all sessions. Clear the browser cookies too.
+    try {
+      const { error: signOutError } = await supabase.auth.signOut({
+        scope: 'global',
+      });
+      if (signOutError) throw signOutError;
+    } catch (error) {
+      captureException(error, {
+        user: { id: user.id },
+        extra: { context: 'account_deletion_sign_out' },
+      });
+    }
+
     logger.info('User deleted', {
       apiKeysRevoked: apiKeys?.length ?? 0,
       clearedCallTranscripts: clearedCallTranscripts?.length ?? 0,
@@ -422,7 +482,6 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
       usageEventsRetained: retainedUsageEventsCount,
       userId: user.id,
     });
-    await supabase.auth.signOut();
 
     return { deleted: true as const, locale: lang };
   } finally {

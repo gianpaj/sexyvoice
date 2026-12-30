@@ -497,7 +497,6 @@ function ProviderTTSEditor({
 
     const current = ttsTipTapDocToText(editor.getJSON(), provider);
     if (current === value) {
-      setCurrentLength(current.length);
       return;
     }
 

@@ -522,6 +522,30 @@
     "remainingTime": "Tiempo restante"
   },
   "generate": {
+    "examples": {
+      "title": "Prueba un ejemplo",
+      "surprise": "Sorpréndeme",
+      "flirty": {
+        "label": "Coqueteo",
+        "first": "Me he estado tocando todo el día pensando en tus manos sobre mí.",
+        "second": "Dime... ¿te estás poniendo duro solo con escuchar mi voz ahora mismo?"
+      },
+      "whisper": {
+        "label": "Susurro",
+        "first": "Acércate cariño. Siente mi aliento en tu piel mientras te digo exactamente qué es lo que no estoy usando.",
+        "second": "¿Puedes oír lo mojada que estoy ya para ti?"
+      },
+      "romantic": {
+        "label": "Romance",
+        "first": "No puedo dejar de imaginar tu boca entre mis muslos mientras me haces gemir tu nombre.",
+        "second": "Quiero sentirte bien dentro de mí mientras te miro a los ojos y me corro para ti."
+      },
+      "story": {
+        "label": "Historia",
+        "first": "Se quitó el vestido en la habitación tenuemente iluminada, con los pezones endureciéndose mientras él devoraba su cuerpo desnudo con la mirada.",
+        "second": "Sus dedos subían lentamente por su muslo en la parte trasera del taxi hasta que ella se mordía el labio para no gemir."
+      }
+    },
     "abortedCloning": "Clonación de voz cancelada",
     "cancel": "Cancelar",
     "ctaButton": "Generar audio",
@@ -1058,12 +1082,12 @@
     "dangerZone": {
       "title": "Zona de Peligro",
       "deleteAccount": {
-        "button": "Eliminar cuenta o contenido",
-        "confirmTitle": "Eliminar contenido",
-        "confirmDescription": "Tu cuenta seguirá activa. Se eliminarán:\n• Los archivos de audio generados del almacenamiento y de tu historial\n• Los personajes personalizados y sus instrucciones\n• Los recuerdos de las llamadas\n• Las voces clonadas\n\nSe cerrará tu sesión. Podrás volver a iniciarla con el mismo correo electrónico y conservarás tu perfil y tus créditos restantes. Tus claves API dejarán de funcionar. Conservamos los registros de uso para la facturación y el seguimiento de costes internos. El contenido eliminado no se puede recuperar.\n\nPara solicitar la eliminación completa de tu cuenta, escribe a info@sexyvoice.ai o usa el chat integrado.",
-        "alertTitle": "Elimina contenido de tu cuenta",
+        "button": "Cerrar cuenta",
+        "confirmTitle": "¿Cerrar la cuenta y eliminar el contenido?",
+        "confirmDescription": "Se cerrará tu sesión en todos los dispositivos y perderás el acceso a esta cuenta y a los créditos restantes. Eliminamos tu correo electrónico de la cuenta y conservamos un hash de la dirección. Si vuelves a registrarte con el mismo correo, empezarás con 0 créditos.\n\nSe eliminarán:\n• Los archivos de audio generados del almacenamiento y de tu historial\n• Los personajes personalizados y sus instrucciones\n• Los recuerdos de las llamadas\n• Las voces clonadas\n\nTus claves API dejarán de funcionar. Conservamos los registros de uso para la facturación y el seguimiento de costes internos. El contenido eliminado no se puede recuperar.\n\nPara solicitar la eliminación completa de tu cuenta, escribe a info@sexyvoice.ai o usa el chat integrado.",
+        "alertTitle": "Perderás el acceso a tu cuenta y a los créditos restantes.",
         "cancel": "Cancelar",
-        "continue": "Eliminar contenido",
+        "continue": "Confirmar cierre",
         "errors": {
           "manageBilling": "Gestionar facturación",
           "subscriptionExists": "Tu cuenta todavía tiene una suscripción de Stripe. Cancélala en el portal de facturación y espera a que termine antes de eliminar tu contenido.",

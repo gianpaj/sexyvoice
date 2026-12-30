@@ -522,6 +522,30 @@
     "remainingTime": "Temps restant"
   },
   "generate": {
+    "examples": {
+      "title": "Essayer un exemple",
+      "surprise": "Surprends-moi",
+      "flirty": {
+        "label": "Flirt",
+        "first": "Je me suis caressée toute la journée en pensant à tes mains sur moi.",
+        "second": "Dis-moi... est-ce que tu bandes juste en entendant ma voix là tout de suite ?"
+      },
+      "whisper": {
+        "label": "Chuchotement",
+        "first": "Approche-toi bébé. Sens mon souffle sur ta peau pendant que je te dis exactement ce que je ne porte pas.",
+        "second": "Tu entends à quel point je suis déjà mouillée pour toi ?"
+      },
+      "romantic": {
+        "label": "Romance",
+        "first": "Je n’arrête pas d’imaginer ta bouche entre mes cuisses pendant que tu me fais gémir ton nom.",
+        "second": "Je veux te sentir profondément en moi pendant que je te regarde dans les yeux et que je jouis pour toi."
+      },
+      "story": {
+        "label": "Histoire",
+        "first": "Elle a laissé glisser sa robe dans la chambre à la lumière tamisée, les tétons durcissant pendant qu’il dévorait son corps nu du regard.",
+        "second": "Ses doigts glissaient lentement le long de sa cuisse à l’arrière du taxi jusqu’à ce qu’elle se morde la lèvre pour rester silencieuse."
+      }
+    },
     "abortedCloning": "Génération de voix annulée.",
     "cancel": "Annuler la génération",
     "ctaButton": "Générer l'audio",
@@ -1058,12 +1082,12 @@
     "dangerZone": {
       "title": "Zone de danger",
       "deleteAccount": {
-        "button": "Supprimer le compte ou le contenu",
-        "confirmTitle": "Supprimer le contenu",
-        "confirmDescription": "Votre compte reste actif. Cette action supprime :\n• Les fichiers audio générés du stockage et de votre historique\n• Les personnages personnalisés et leurs instructions\n• Les souvenirs des appels\n• Les voix clonées\n\nVous serez déconnecté. Vous pourrez vous reconnecter avec la même adresse e-mail et conserver votre profil et vos crédits restants. Vos clés API cesseront de fonctionner. Nous conservons les données d'utilisation pour la facturation et le suivi des coûts internes. Le contenu supprimé ne peut pas être récupéré.\n\nPour demander la suppression complète de votre compte, écrivez à info@sexyvoice.ai ou utilisez le chat intégré.",
-        "alertTitle": "Supprimez le contenu de votre compte",
+        "button": "Fermer le compte",
+        "confirmTitle": "Fermer le compte et supprimer le contenu ?",
+        "confirmDescription": "Vous serez déconnecté de tous vos appareils et perdrez l’accès à ce compte et aux crédits restants. Nous supprimons votre adresse e-mail de votre compte et en conservons une empreinte numérique. Si vous vous réinscrivez avec la même adresse, vous commencerez avec 0 crédit.\n\nCette action supprime :\n• Les fichiers audio générés du stockage et de votre historique\n• Les personnages personnalisés et leurs instructions\n• Les souvenirs des appels\n• Les voix clonées\n\nVos clés API cesseront de fonctionner. Nous conservons les données d'utilisation pour la facturation et le suivi des coûts internes. Le contenu supprimé ne peut pas être récupéré.\n\nPour demander la suppression complète de votre compte, écrivez à info@sexyvoice.ai ou utilisez le chat intégré.",
+        "alertTitle": "Vous perdrez l’accès à votre compte et aux crédits restants.",
         "cancel": "Annuler",
-        "continue": "Supprimer le contenu",
+        "continue": "Confirmer la fermeture",
         "errors": {
           "manageBilling": "Gérer la facturation",
           "subscriptionExists": "Votre compte a encore un abonnement Stripe. Résiliez-le dans le portail de facturation et attendez sa fin avant de supprimer votre contenu.",

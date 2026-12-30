@@ -82,13 +82,13 @@ insert into public.voices
 values
   ('00000000-0000-4000-a000-000000000306', '00000000-0000-4000-a000-000000000001',
    'Sulafat', 'multiple', 'gemini-live', 'call', true, 'Female',
-   'Warm and inviting (Gemini Live)', 5),
+   'Warm and inviting (Gemini Live)', 11),
   ('00000000-0000-4000-a000-000000000307', '00000000-0000-4000-a000-000000000001',
    'Achernar', 'multiple', 'gemini-live', 'call', true, 'Female',
-   'Soft and soothing (Gemini Live)', 6),
+   'Soft and soothing (Gemini Live)', 12),
   ('00000000-0000-4000-a000-000000000308', '00000000-0000-4000-a000-000000000001',
    'Enceladus', 'multiple', 'gemini-live', 'call', true, 'Male',
-   'Breathy and intimate (Gemini Live)', 7)
+   'Breathy and intimate (Gemini Live)', 13)
 on conflict (id) do nothing;
 
 -- Shared row that characters and call sessions with a saved voice point

@@ -780,6 +780,12 @@ declare type Database = {
           },
         ];
       };
+      deleted_email_hashes: {
+        Row: { deleted_at: string; hash: string };
+        Insert: { deleted_at?: string; hash: string };
+        Update: { deleted_at?: string; hash?: string };
+        Relationships: [];
+      };
       feedback: {
         Row: {
           audio_file_id: string | null;
@@ -941,6 +947,34 @@ declare type Database = {
         };
         Relationships: [];
       };
+      pruned_user_stats: {
+        Row: {
+          never_signed_in_count: number;
+          never_used_count: number;
+          provider: string;
+          pruned_at: string;
+          signup_month: string;
+          unconfirmed_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          never_signed_in_count: number;
+          never_used_count: number;
+          provider: string;
+          pruned_at?: string;
+          signup_month: string;
+          unconfirmed_count: number;
+        };
+        Update: {
+          never_signed_in_count?: number;
+          never_used_count?: number;
+          provider?: string;
+          pruned_at?: string;
+          signup_month?: string;
+          unconfirmed_count?: number;
+        };
+        Relationships: [];
+      };
       speech_generation_jobs: {
         Row: {
           created_at: string;
@@ -980,6 +1014,159 @@ declare type Database = {
           user_id?: string;
           voice_id?: string;
           voice_name?: string;
+        };
+        Relationships: [];
+      };
+      tts_analysis: {
+        Row: {
+          analyzed_at: string;
+          credits_used: number;
+          delivery: string;
+          file_count: number;
+          format: string;
+          id: string;
+          input_chars: number;
+          language: string;
+          use_case: string;
+          user_id: string;
+          workflow: string;
+        };
+        Insert: {
+          analyzed_at?: string;
+          credits_used: number;
+          delivery: string;
+          file_count: number;
+          format: string;
+          id?: string;
+          input_chars: number;
+          language: string;
+          use_case: string;
+          user_id: string;
+          workflow: string;
+        };
+        Update: {
+          analyzed_at?: string;
+          credits_used?: number;
+          delivery?: string;
+          file_count?: number;
+          format?: string;
+          id?: string;
+          input_chars?: number;
+          language?: string;
+          use_case?: string;
+          user_id?: string;
+          workflow?: string;
+        };
+        Relationships: [];
+      };
+      tts_analysis_batches: {
+        Row: {
+          contexts: NonNullable<Json>;
+          created_at: string;
+          id: string;
+          input_id: string | null;
+          provider_id: string | null;
+        };
+        Insert: {
+          contexts: NonNullable<Json>;
+          created_at?: string;
+          id: string;
+          input_id?: string | null;
+          provider_id?: string | null;
+        };
+        Update: {
+          contexts?: NonNullable<Json>;
+          created_at?: string;
+          id?: string;
+          input_id?: string | null;
+          provider_id?: string | null;
+        };
+        Relationships: [];
+      };
+      tts_analysis_files: {
+        Row: {
+          analysis_id: string;
+          audio_file_id: string;
+          script_hash: string | null;
+        };
+        Insert: {
+          analysis_id: string;
+          audio_file_id: string;
+          script_hash?: string | null;
+        };
+        Update: {
+          analysis_id?: string;
+          audio_file_id?: string;
+          script_hash?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tts_analysis_files_analysis_id_fkey';
+            columns: ['analysis_id'];
+            isOneToOne: false;
+            referencedRelation: 'tts_analysis';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tts_analysis_files_audio_file_id_fkey';
+            columns: ['audio_file_id'];
+            isOneToOne: true;
+            referencedRelation: 'audio_files';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      tts_analysis_queue: {
+        Row: {
+          batch_id: string | null;
+          failure: string | null;
+          file_id: string;
+        };
+        Insert: {
+          batch_id?: string | null;
+          failure?: string | null;
+          file_id: string;
+        };
+        Update: {
+          batch_id?: string | null;
+          failure?: string | null;
+          file_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tts_analysis_queue_batch_id_fkey';
+            columns: ['batch_id'];
+            isOneToOne: false;
+            referencedRelation: 'tts_analysis_batches';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tts_analysis_queue_file_id_fkey';
+            columns: ['file_id'];
+            isOneToOne: true;
+            referencedRelation: 'audio_files';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      tts_analysis_schedule: {
+        Row: {
+          enabled: boolean;
+          next_create_at: string;
+          since: string;
+          singleton: boolean;
+        };
+        Insert: {
+          enabled?: boolean;
+          next_create_at?: string;
+          since?: string;
+          singleton?: boolean;
+        };
+        Update: {
+          enabled?: boolean;
+          next_create_at?: string;
+          since?: string;
+          singleton?: boolean;
         };
         Relationships: [];
       };
@@ -1275,6 +1462,31 @@ declare type Database = {
           },
         ];
       };
+      tts_analysis_candidates: {
+        Row: {
+          credit_threshold: number | null;
+          created_at: string | null;
+          credits_used: number;
+          failure: string | null;
+          id: string;
+          owner_key: string | null;
+          queued: boolean | null;
+          text_content: string;
+          user_id: string | null;
+          voice_id: string;
+        };
+        Relationships: [];
+      };
+      tts_analytics: {
+        Row: {
+          characters: number | null;
+          credits: number | null;
+          files: number | null;
+          use_case: string | null;
+          users: number | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       append_voice_call_message: {
@@ -1301,10 +1513,7 @@ declare type Database = {
         };
         Returns: boolean;
       };
-      cancel_memory_saves: {
-        Args: { p_user_id: string };
-        Returns: number;
-      };
+      cancel_memory_saves: { Args: { p_user_id: string }; Returns: number };
       claim_memory_save_job: {
         Args: { p_lease_seconds: number };
         Returns: {
@@ -1335,6 +1544,13 @@ declare type Database = {
         Returns: number;
       };
       expire_voice_chat_runs: { Args: never; Returns: number };
+      get_monthly_signups: {
+        Args: { p_before?: string; p_exclude_user_ids?: string[] };
+        Returns: {
+          signup_month: string;
+          signups: number;
+        }[];
+      };
       get_usage_summary: {
         Args: { p_end_date?: string; p_start_date?: string; p_user_id: string };
         Returns: {
@@ -1454,6 +1670,17 @@ declare type Database = {
         };
         Returns: string;
       };
+      finish_tts_batch: {
+        Args: { p_failures: Json; p_groups: Json; p_id: string };
+        Returns: undefined;
+      };
+      import_tts_checkpoint: { Args: { p_report: Json }; Returns: undefined };
+      queue_tts_analysis: {
+        Args: { p_retry?: boolean; p_user?: string };
+        Returns: number;
+      };
+      reserve_tts_create_slot: { Args: never; Returns: number };
+      save_tts_analysis: { Args: { p_groups: Json }; Returns: undefined };
       save_voice_chat_reply: {
         Args: {
           p_run_id: string;

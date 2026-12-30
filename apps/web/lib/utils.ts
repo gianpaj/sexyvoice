@@ -45,6 +45,14 @@ export function getTtsProvider(model?: string): TtsProvider {
   return catalogModel ? TTS_MODEL_CATALOG[catalogModel].provider : 'replicate';
 }
 
+export function getUsageTextPreview(text: string): string {
+  // PostgreSQL rejects unpaired surrogates from truncation or the input itself.
+  return text
+    .slice(0, 100)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .toWellFormed();
+}
+
 export function countWords(text: string): number {
   const trimmedText = text.trim();
 

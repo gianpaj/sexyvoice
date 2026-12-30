@@ -63,6 +63,7 @@ import {
   extractMetadata,
   getErrorMessage,
   getTtsProvider,
+  getUsageTextPreview,
 } from '@/lib/utils';
 import { parseGoogleApiError } from '@/utils/google-errors';
 import {
@@ -743,7 +744,7 @@ export async function POST(request: Request) {
         ...usageMetadata,
         model: modelUsed,
         textLength: input.length,
-        textPreview: input.slice(0, 100),
+        textPreview: getUsageTextPreview(input),
         voiceId: voiceObj.id,
         voiceName: voice,
         ...(seed === undefined ? {} : { seed }),

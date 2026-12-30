@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
+import { flushSync } from 'react-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AudioGenerator } from '@/components/audio-generator';
@@ -161,7 +162,33 @@ const errorCodesDict = {
     '{provider} no está disponible temporalmente. Inténtalo de nuevo.',
 } as const;
 
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
+const analytics = vi.hoisted(() => ({
+  capture: vi.fn(),
+  variant: 'control' as string | false | undefined,
+}));
+vi.mock('@/lib/posthog-browser', () => ({
+  initPostHog: async () => ({
+    capture: analytics.capture,
+    onFeatureFlags: (
+      listener: (
+        keys: string[],
+        values: Record<string, string | false | undefined>,
+      ) => void,
+    ) => {
+      listener([], { 'tts-signup-examples': analytics.variant });
+      return () => {};
+    },
+    getFeatureFlag: () => analytics.variant,
+  }),
+}));
+
 const baseDict = {
+  examples: esMessages.generate.examples,
   GEMINI_OUTPUT_LIMIT: esMessages.generate.GEMINI_OUTPUT_LIMIT,
   cancel: 'Cancel',
   ctaButton: 'Generate',
@@ -346,7 +373,171 @@ function getFetchRequestBody(
 }
 
 describe('AudioGenerator', () => {
+  it.each([
+    { isPaidUser: false, split: false },
+    { isPaidUser: true, split: true },
+  ])(
+    'keeps rapid edits with split mode $split',
+    async ({ isPaidUser, split }) => {
+      renderAudioGenerator({ isPaidUser });
+      const input =
+        await screen.findByTestId<HTMLTextAreaElement>('generate-textarea');
+      const initial = split ? `${'A'.repeat(300)}. ${'B'.repeat(300)}.` : '';
+      if (split) {
+        fireEvent.change(input, { target: { value: initial } });
+        await userEvent.click(
+          screen.getByRole('checkbox', {
+            name: baseDict.split.splitToggleLabel,
+          }),
+        );
+        await screen.findByText(baseDict.split.segmentPreviews);
+      }
+      // Commit each input before React can drain lower-priority updates.
+      const edits = 'abcdefghij'.repeat(6);
+      act(() => {
+        for (const char of edits) {
+          flushSync(() =>
+            fireEvent.input(input, { target: { value: input.value + char } }),
+          );
+        }
+      });
+      expect(input).toHaveValue(initial + edits);
+    },
+  );
+
+  it('clears the displayed credit estimate when the text changes', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ estimatedCredits: 42 })),
+    );
+    renderAudioGenerator({
+      selectedVoice: createVoice({ model: 'gpro38', name: 'kore' }),
+    });
+    const input = await screen.findByTestId('generate-textarea');
+    fireEvent.change(input, { target: { value: 'Hello' } });
+    await userEvent.click(
+      screen.getByRole('button', { name: baseDict.estimateCreditsButton }),
+    );
+    await screen.findByText('~42');
+    fireEvent.change(input, { target: { value: 'Hello there' } });
+    expect(screen.queryByText('~42')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['preview', '?examples=1', true],
+    ['preview', '?examples=0', false],
+    ['production', '?examples=1', false],
+  ] as const)('checks the %s override %s', async (env, query, visible) => {
+    vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', env);
+    const original = window.location.href;
+    try {
+      window.history.replaceState(null, '', query);
+      renderAudioGenerator();
+      const editor = await screen.findByTestId('generate-textarea');
+      if (!visible) {
+        expect(screen.queryByText(baseDict.examples.title)).toBeNull();
+        return;
+      }
+      fireEvent.click(await screen.findByText(baseDict.examples.surprise));
+      expect(editor).not.toHaveValue('');
+      fireEvent.change(editor, { target: { value: 'edited preview' } });
+      await act(async () => {});
+      expect(analytics.capture).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', original);
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('populates the Grok editor from Surprise me', async () => {
+    analytics.variant = 'test';
+    renderAudioGenerator({
+      selectedVoice: createVoice({ model: 'xai', name: 'eve' }),
+    });
+    const user = userEvent.setup();
+    (await screen.findByText(baseDict.examples.surprise)).focus();
+    await user.keyboard('{Enter}');
+    const editor = await screen.findByRole('textbox', {
+      name: baseDict.textAreaPlaceholder,
+    });
+    await waitFor(() =>
+      expect(
+        editor.textContent || (editor as HTMLTextAreaElement).value,
+      ).toBeTruthy(),
+    );
+    expect(editor).toHaveFocus();
+    expect(screen.getByTestId('generate-button')).toBeEnabled();
+  });
+
+  it('does not count enhancement or replacing a cleared sample as editing it', async () => {
+    analytics.variant = 'test';
+    mockComplete.mockResolvedValue('Enhanced sample');
+    renderAudioGenerator();
+    const editor = await screen.findByTestId('generate-textarea');
+    fireEvent.click(await screen.findByText(baseDict.examples.flirty.label));
+    fireEvent.click(screen.getByTitle(baseDict.enhanceTextTitle));
+    await waitFor(() => expect(editor).toHaveValue('Enhanced sample'));
+    fireEvent.change(editor, { target: { value: '' } });
+    fireEvent.change(editor, { target: { value: 'my own words' } });
+    await act(async () => {});
+    expect(analytics.capture).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['control', undefined, false] as const)(
+    'keeps the original editor for %s',
+    async (variant) => {
+      analytics.variant = variant;
+      renderAudioGenerator();
+      await screen.findByTestId('generate-textarea');
+      expect(screen.queryByText(baseDict.examples.title)).toBeNull();
+    },
+  );
+
+  it.each([true, false])(
+    'inserts an editable example without generating or sharing its contents (paid %s)',
+    async (isPaidUser) => {
+      analytics.variant = 'test';
+      renderAudioGenerator({ isPaidUser });
+      const editor = await screen.findByTestId('generate-textarea');
+      (await screen.findByText(baseDict.examples.flirty.label)).focus();
+      await userEvent.setup().keyboard('{Enter}');
+      expect(editor).toHaveFocus();
+      expect([
+        baseDict.examples.flirty.first,
+        baseDict.examples.flirty.second,
+      ]).toContain((editor as HTMLTextAreaElement).value);
+      expect(screen.queryByText(baseDict.examples.title)).toBeNull();
+      expect(screen.getByTestId('generate-button')).toBeEnabled();
+      fireEvent.change(editor, { target: { value: 'my private script' } });
+      fireEvent.change(editor, { target: { value: 'more private script' } });
+      await waitFor(() =>
+        expect(analytics.capture.mock.calls).toEqual(
+          ['selected', 'edited'].map((action) => [
+            `tts-example-${action}`,
+            { product: 'tts', category: 'flirty', surprise: false },
+          ]),
+        ),
+      );
+      fireEvent.change(editor, { target: { value: '' } });
+      fireEvent.click(await screen.findByText(baseDict.examples.surprise));
+      await waitFor(() =>
+        expect(analytics.capture).toHaveBeenLastCalledWith(
+          'tts-example-selected',
+          {
+            product: 'tts',
+            category: expect.stringMatching(
+              /^(flirty|whisper|romantic|story)$/,
+            ),
+            surprise: true,
+          },
+        ),
+      );
+      expect(editor).not.toHaveValue('');
+    },
+  );
+
   beforeEach(() => {
+    analytics.variant = 'control';
     vi.clearAllMocks();
     mockComplete.mockReset();
     mockToastFn.mockClear();
@@ -1077,6 +1268,86 @@ describe('AudioGenerator', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['credits'] });
     expect(mockToastFn.success).not.toHaveBeenCalled();
+  });
+
+  it('restores a retry beyond 24 hours and reuses its seed at server expiry', async () => {
+    const expiresAt = Date.now() + 2 * 86_400_000;
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ error: 'Server error' }, { status: 500 }),
+      )
+      .mockImplementation(async () =>
+        Response.json({
+          expiresAt,
+          url: 'https://example.com/take.wav',
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const openSegments = async (seed: number | null = null) => {
+      const view = renderAudioGenerator({
+        settings: { seed, speed: null, temperature: null },
+        selectedVoice: createVoice({ model: 'gpro38', name: 'achernar' }),
+      });
+      fireEvent.change(
+        await screen.findByPlaceholderText(baseDict.textAreaPlaceholder),
+        {
+          target: { value: `${'A'.repeat(300)}. ${'B'.repeat(300)}.` },
+        },
+      );
+      const toggle = screen.getByRole('checkbox', {
+        name: baseDict.split.splitToggleLabel,
+      });
+      if (toggle.getAttribute('aria-checked') !== 'true')
+        await user.click(toggle);
+      await screen.findByText(baseDict.split.segmentPreviews);
+      return view;
+    };
+
+    const view = await openSegments();
+    await user.click(screen.getByTestId('generate-button'));
+    await user.click(
+      await screen.findByRole('button', { name: baseDict.split.retry }),
+    );
+    await screen.findByText(baseDict.split.statusGenerated);
+    const seed = getFetchRequestBody(fetchMock, 1).seed;
+    expect(seed).toEqual(expect.any(Number));
+    view.unmount();
+
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(expiresAt - 1);
+    try {
+      const valid = await openSegments();
+      await screen.findByText(baseDict.split.statusGenerated);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      valid.unmount();
+
+      clock.mockReturnValue(expiresAt);
+      const restored = await openSegments();
+      await waitFor(() =>
+        expect(screen.getAllByText(baseDict.split.statusPending)).toHaveLength(
+          2,
+        ),
+      );
+      await user.click(screen.getByTestId('generate-button'));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+      expect(getFetchRequestBody(fetchMock, 2).seed).toBe(seed);
+      expect(getFetchRequestBody(fetchMock, 3).seed).toBeUndefined();
+      restored.unmount();
+
+      await openSegments(123);
+      await waitFor(() =>
+        expect(screen.getAllByText(baseDict.split.statusPending)).toHaveLength(
+          2,
+        ),
+      );
+      await user.click(screen.getByTestId('generate-button'));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+      expect(getFetchRequestBody(fetchMock, 4).seed).toBe(123);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('resets a retried split segment to pending when retry is aborted', async () => {
