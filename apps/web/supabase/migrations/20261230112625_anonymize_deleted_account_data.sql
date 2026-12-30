@@ -56,6 +56,7 @@ begin
   on conflict (hash) do update set deleted_at = now();
 
   delete from auth.sessions where user_id = new.id;
+  update public.api_keys set is_active = false where user_id = new.id and is_active;
 
   update auth.users
   set raw_user_meta_data = jsonb_build_object('deleted', now()),
@@ -80,3 +81,25 @@ after update of email on auth.users
 deferrable initially deferred for each row
 when (old.email is distinct from new.email and new.email like 'deleted+%@deleted.sexyvoice.invalid')
 execute function maintenance.anonymize_deleted_account();
+
+-- A JWT issued before closure can still reach PostgREST until it expires.
+create function maintenance.require_open_api_key_account()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare
+  closed boolean;
+begin
+  select raw_app_meta_data ->> 'account_deleted' = 'true' into closed
+  from auth.users where id = new.user_id for share;
+  if closed then
+    raise exception 'Cannot activate API keys for a closed account' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function maintenance.require_open_api_key_account() from public, anon, authenticated;
+create trigger require_open_api_key_account
+before insert or update of is_active, user_id on public.api_keys
+for each row when (new.is_active)
+execute function maintenance.require_open_api_key_account();
