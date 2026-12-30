@@ -879,7 +879,9 @@ The admin update sets `app_metadata.account_deleted`. At commit, the
 `deleted_email_hashes` table, clears the password and profile avatar, and
 replaces the username. It keeps only the deletion timestamp in user metadata
 and `sub` in each identity's data. It releases OAuth provider IDs so the next
-login can create a new account. The action signs out all sessions.
+login can create a new account. The trigger revokes sessions in the same
+transaction. The action clears the browser session. An issued access token
+can still pass local signature checks until it expires.
 
 Every Auth signup runs `handle_new_user`. A matching hash creates a zero balance
 and skips the initial credit transaction. Other signups receive 10,000 credits.

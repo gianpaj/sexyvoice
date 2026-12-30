@@ -159,8 +159,9 @@ database rows.
 ## Restore account billing
 
 Account deletion blocks checkout during cleanup and releases its block when the
-request finishes, including handled failures. Retained Auth users can sign in
-and check out again. A terminated request or failed Redis release can block
+request finishes, including handled failures. Users can sign in again only if
+the request failed before the Auth update. Restoring billing does not reopen a
+closed account. A terminated request or failed Redis release can block
 checkout and further deletion requests. Both return `accountBillingBlocked`
 with support guidance. A competing reservation returns `accountBillingBusy`
 and asks the user to wait. Deletion returns these errors without reporting
