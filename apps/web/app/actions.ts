@@ -422,10 +422,15 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
     const suffix = previousDeletion ? user.id.replaceAll('-', '') : '';
     const email = `deleted+${hash.slice(0, 24)}${suffix}@deleted.sexyvoice.invalid`;
     if (stripeId) {
+      const options = { timeout: 5000, maxNetworkRetries: 0 };
       try {
-        await stripe.customers.update(stripeId, { email, name: email });
+        await stripe.customers.update(
+          stripeId,
+          { email, name: email },
+          options,
+        );
       } catch (error) {
-        const customer = await stripe.customers.retrieve(stripeId);
+        const customer = await stripe.customers.retrieve(stripeId, options);
         if (!customer.deleted) throw error;
       }
     }

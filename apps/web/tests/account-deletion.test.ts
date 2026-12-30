@@ -391,10 +391,14 @@ describe('account deletion', () => {
       'b4c9a289323b21a01c3e940f150eb9b8c542587f1abfd8f0e1cc1ffc5e475514',
     );
     expect(stripe.customers.update).toHaveBeenCalledAfter(audioUpdate.update);
-    expect(stripe.customers.update).toHaveBeenCalledWith('cus_123', {
-      email,
-      name: email,
-    });
+    expect(stripe.customers.update).toHaveBeenCalledWith(
+      'cus_123',
+      {
+        email,
+        name: email,
+      },
+      { timeout: 5000, maxNetworkRetries: 0 },
+    );
     expect(updateUserById).toHaveBeenCalledWith('user-1', {
       app_metadata: { account_deleted: true },
       email,
@@ -446,10 +450,14 @@ describe('account deletion', () => {
       id,
       expect.objectContaining({ email }),
     );
-    expect(stripe.customers.update).toHaveBeenCalledWith('cus_123', {
-      email,
-      name: email,
-    });
+    expect(stripe.customers.update).toHaveBeenCalledWith(
+      'cus_123',
+      {
+        email,
+        name: email,
+      },
+      { timeout: 5000, maxNetworkRetries: 0 },
+    );
   });
 
   it('finishes anonymization if Stripe confirms the customer was deleted', async () => {
@@ -461,7 +469,10 @@ describe('account deletion', () => {
       deleted: true,
     } as never);
     await handleDeleteAccountAction({ lang: 'en' });
-    expect(stripe.customers.retrieve).toHaveBeenCalledWith('cus_123');
+    expect(stripe.customers.retrieve).toHaveBeenCalledWith('cus_123', {
+      timeout: 5000,
+      maxNetworkRetries: 0,
+    });
     expect(updateUserById).toHaveBeenCalledOnce();
   });
 
