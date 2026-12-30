@@ -392,6 +392,12 @@ SexyVoice.ai implements multiple security layers:
 - **Error Handling**: Comprehensive error tracking with Sentry
 - **Environment Isolation**: Separate configurations for development and production
 
+**Delete content** signs the user out on all devices and removes access to the
+old account and its credits. It replaces the email in Auth, the profile and
+the Stripe customer record. A private email hash lets the user register again
+with zero credits. Fresh addresses receive 10,000 credits. See the
+[account deletion flow](ARCHITECTURE.md#identity-and-session-handling).
+
 ## 🤝 Contributing
 
 <!-- We welcome contributions! Please see the [contribution guidelines](CONTRIBUTING.md) for details on how to: -->

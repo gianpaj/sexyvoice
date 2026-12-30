@@ -780,6 +780,12 @@ declare type Database = {
           },
         ];
       };
+      deleted_email_hashes: {
+        Row: { deleted_at: string; hash: string };
+        Insert: { deleted_at?: string; hash: string };
+        Update: { deleted_at?: string; hash?: string };
+        Relationships: [];
+      };
       feedback: {
         Row: {
           audio_file_id: string | null;

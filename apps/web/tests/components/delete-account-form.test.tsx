@@ -142,7 +142,9 @@ describe('DeleteAccountForm', () => {
       const dialog = screen.getByRole('alertdialog', {
         name: 'Delete content',
       });
-      expect(dialog).toHaveAccessibleDescription(/Your account stays open\./);
+      expect(dialog).toHaveAccessibleDescription(
+        /sign up again with the same email, you’ll start with 0 credits/,
+      );
       expect(dialog).toHaveAccessibleDescription(
         /email info@sexyvoice\.ai or use the built-in chat\./,
       );

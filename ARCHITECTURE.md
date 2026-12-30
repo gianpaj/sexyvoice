@@ -869,7 +869,22 @@ After the commit, account deletion deletes the user's generated audio from R2. E
 `api_tts`) lives in `R2_SPEECH_API_BUCKET_NAME`. Other audio lives in
 `R2_BUCKET_NAME`, and its dashboard cache entries are evicted after deletion.
 
-Auth users remain able to sign in and check out after deletion finishes.
+After content cleanup, the action replaces the Stripe customer's name and email
+with the same placeholder it sends to Supabase Auth. The address uses the first
+24 hex digits of the SHA-256 hash of the trimmed, lowercased email. Repeat
+deletions append the account ID because Auth requires unique addresses.
+
+The admin update sets `app_metadata.account_deleted`. At commit, the
+`anonymize_deleted_account` trigger records the hash in the service-role-only
+`deleted_email_hashes` table, clears the password and profile avatar, and
+replaces the username. It keeps only the deletion timestamp in user metadata
+and `sub` in each identity's data. It releases OAuth provider IDs so the next
+login can create a new account. The action signs out all sessions.
+
+Every Auth signup runs `handle_new_user`. A matching hash creates a zero balance
+and skips the initial credit transaction. Other signups receive 10,000 credits.
+The hash allows matching a known address, so it remains sensitive.
+
 Inactive profiles removed by the retention script are restored on dashboard
 return through `ensureUserApplicationState`. Billing recovery does not restore
 deleted files or characters.

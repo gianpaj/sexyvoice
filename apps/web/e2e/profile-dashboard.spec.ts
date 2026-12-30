@@ -1,3 +1,5 @@
+import { createClient } from '@supabase/supabase-js';
+
 import { isE2E } from '@/lib/e2e-mode';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { argosScreenshot } from './argos-screenshot';
@@ -181,8 +183,19 @@ test.describe('Profile Dashboard - Disposable local user', () => {
       });
       if (error) throw error;
 
+      const userIds = [data.user.id];
       const pending = Promise.withResolvers<void>();
       try {
+        const otherDevice = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
+          process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
+          { auth: { autoRefreshToken: false, persistSession: false } },
+        );
+        const login = await otherDevice.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (login.error) throw login.error;
         await setE2ECallUser(page, baseURL, plan);
         await page.goto('/en/login?redirect_to=/en/dashboard/profile');
         await page.getByLabel(/email/i).fill(email);
@@ -223,24 +236,55 @@ test.describe('Profile Dashboard - Disposable local user', () => {
         const deletedAt = account.data.user?.user_metadata.deleted;
         expect(deletedAt).toEqual(expect.any(String));
         expect(Date.parse(deletedAt)).not.toBeNaN();
+        const deleted = account.data.user;
+        expect(deleted?.email).toMatch(
+          /^deleted\+[a-f0-9]{24}@deleted\.sexyvoice\.invalid$/,
+        );
+        expect(deleted?.user_metadata).toEqual({ deleted: deletedAt });
+        expect(deleted?.identities?.[0]?.identity_data).toEqual({
+          sub: data.user.id,
+        });
+        const { data: anonymized } = await admin
+          .from('profiles')
+          .select('username, avatar_url')
+          .eq('id', data.user.id)
+          .single();
+        expect(anonymized).toEqual({
+          username: deleted?.email,
+          avatar_url: null,
+        });
         await page.goto('/en/dashboard/profile');
         await expect(page).toHaveURL(/\/en\/login/);
         expect(blockedRepeat).toBe(true);
         expect(actions).toEqual(['/en/dashboard/profile']);
+        const refresh = await otherDevice.auth.refreshSession();
+        expect(refresh.data.session).toBeNull();
+        expect(refresh.error?.status).toBe(400);
+
+        const signup = await otherDevice.auth.signUp({ email, password });
+        if (signup.error) throw signup.error;
+        const returningId = signup.data.user?.id;
+        if (!returningId) throw new Error('Missing returning user');
+        userIds.push(returningId);
+        expect(returningId).not.toBe(data.user.id);
+        const { data: balance } = await admin
+          .from('credits')
+          .select('amount')
+          .eq('user_id', returningId)
+          .single();
+        expect(balance?.amount).toBe(0);
       } finally {
         pending.resolve();
         await admin
           .from('credits')
           .delete()
-          .eq('user_id', data.user.id)
+          .in('user_id', userIds)
           .throwOnError();
-        await admin
-          .from('profiles')
-          .delete()
-          .eq('id', data.user.id)
-          .throwOnError();
-        const { error } = await admin.auth.admin.deleteUser(data.user.id);
-        expect.soft(error).toBeNull();
+        await admin.from('profiles').delete().in('id', userIds).throwOnError();
+        for (const id of userIds) {
+          const { error } = await admin.auth.admin.deleteUser(id);
+          expect.soft(error).toBeNull();
+        }
       }
     });
   }
