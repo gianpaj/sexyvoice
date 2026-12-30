@@ -17,9 +17,13 @@ key in browser code.
 
 [GET /api/v1/openapi](./endpoints/openapi) is public and does not require a key.
 
-In your profile, choose **Delete account or content** under **Danger Zone**,
-then choose **Delete content**. This revokes your API keys. Create new keys to
-use the API again. We keep usage records for billing and internal cost tracking.
+To revoke one key, open **Dashboard → API Keys**, select the trash icon next to
+the key and confirm **Revoke**. This leaves your other keys and credits intact.
+
+Closing your account from **Profile → Danger Zone** revokes all keys and
+removes access to the account and any remaining credits. If you register again
+with the same email, you start with zero credits. We keep usage records for
+billing and internal cost tracking.
 
 ```bash
 curl -X GET 'https://sexyvoice.ai/api/v1/models' \
