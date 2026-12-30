@@ -441,10 +441,18 @@ export const handleDeleteAccountAction = async ({ lang }: { lang: Locale }) => {
     );
     if (authError) throw authError;
 
-    const { error: signOutError } = await supabase.auth.signOut({
-      scope: 'global',
-    });
-    if (signOutError) throw signOutError;
+    // The trigger revoked all sessions. Clear the browser cookies too.
+    try {
+      const { error: signOutError } = await supabase.auth.signOut({
+        scope: 'global',
+      });
+      if (signOutError) throw signOutError;
+    } catch (error) {
+      captureException(error, {
+        user: { id: user.id },
+        extra: { context: 'account_deletion_sign_out' },
+      });
+    }
 
     logger.info('User deleted', {
       apiKeysRevoked: apiKeys?.length ?? 0,

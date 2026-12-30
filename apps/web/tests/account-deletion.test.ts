@@ -406,6 +406,17 @@ describe('account deletion', () => {
     });
   });
 
+  it('reports cookie cleanup errors without failing a committed deletion', async () => {
+    const { sessionSupabase } = setupAccountDeletion();
+    const error = new Error('Sign out failed');
+    sessionSupabase.auth.signOut.mockResolvedValueOnce({ error });
+    await expect(handleDeleteAccountAction({ lang: 'en' })).resolves.toEqual({
+      deleted: true,
+      locale: 'en',
+    });
+    expect(captureException).toHaveBeenCalledWith(error, expect.any(Object));
+  });
+
   it('uses a unique address when the first placeholder is taken', async () => {
     const { hashes, sessionSupabase, updateUserById } = setupAccountDeletion();
     const id = '22222222-1234-4321-8888-123456789012';

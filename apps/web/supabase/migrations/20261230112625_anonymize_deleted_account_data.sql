@@ -55,6 +55,8 @@ begin
   insert into public.deleted_email_hashes (hash) values (email_hash)
   on conflict (hash) do update set deleted_at = now();
 
+  delete from auth.sessions where user_id = new.id;
+
   update auth.users
   set raw_user_meta_data = jsonb_build_object('deleted', now()),
       encrypted_password = null, email_change = '', email_change_token_new = '',

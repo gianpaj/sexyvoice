@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(13);
 
 select ok((select relrowsecurity from pg_class where oid = 'public.deleted_email_hashes'::regclass), 'RLS enabled');
 select ok(not has_table_privilege('anon', 'public.deleted_email_hashes', 'select'), 'anonymous cannot read hashes');
@@ -9,6 +9,8 @@ select ok(has_table_privilege('service_role', 'public.deleted_email_hashes', 'se
 insert into auth.users (id, email, raw_user_meta_data)
 values ('11111111-1234-4321-8888-123456789012', ' User@Example.com ',
         '{"email":"user@example.com","name":"Example","avatar_url":"photo"}');
+insert into auth.sessions (id, user_id, created_at)
+values (gen_random_uuid(), '11111111-1234-4321-8888-123456789012', now());
 update public.profiles set avatar_url = 'photo' where id = '11111111-1234-4321-8888-123456789012';
 insert into auth.identities (user_id, provider_id, provider, identity_data)
 values ('11111111-1234-4321-8888-123456789012', 'example-google', 'google',
@@ -19,6 +21,7 @@ select is((select amount::integer from public.credits where user_id = '11111111-
 update auth.users set email = 'deleted+b4c9a289323b21a01c3e940f@deleted.sexyvoice.invalid',
   raw_app_meta_data = '{"account_deleted":true}' where id = '11111111-1234-4321-8888-123456789012';
 set constraints all immediate;
+select is_empty($$select from auth.sessions where user_id = '11111111-1234-4321-8888-123456789012'$$, 'closure revokes sessions at commit');
 
 select ok(exists(select from public.deleted_email_hashes where hash = 'b4c9a289323b21a01c3e940f150eb9b8c542587f1abfd8f0e1cc1ffc5e475514'), 'hash uses trimmed lowercase email');
 select ok((select raw_user_meta_data ? 'deleted' and raw_user_meta_data - 'deleted' = '{}'::jsonb
