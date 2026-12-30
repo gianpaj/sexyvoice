@@ -76,7 +76,9 @@ execution; test review changes after they reach the default branch.
    already has migrations newer than the pending files. Supabase applies
    pending migrations in timestamp order.
 3. Apply the schema before deploying the web app. Account deletion needs the
-   erasure RPC and feedback table. Apply the
+   erasure RPC, feedback table and
+   [account closure migration](../apps/web/supabase/migrations/20261230112625_anonymize_deleted_account_data.sql).
+   Apply the
    [turn-order migration](../apps/web/supabase/migrations/20261204131758_preserve_voice_turn_order.sql)
    before deploying a SexyCall worker that calls `insert_voice_call_message_before`.
 

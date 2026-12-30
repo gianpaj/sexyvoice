@@ -14,6 +14,7 @@ import {
 import {
   expireOpenCheckoutSessions,
   hasOngoingSubscription,
+  stripe,
 } from '@/lib/stripe/stripe-admin';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getUserByIdWithError } from '@/lib/supabase/queries';
@@ -37,6 +38,7 @@ vi.mock('@/lib/clone/mistral', () => ({
 vi.mock('@/lib/stripe/stripe-admin', () => ({
   expireOpenCheckoutSessions: vi.fn(),
   hasOngoingSubscription: vi.fn(),
+  stripe: { customers: { retrieve: vi.fn(), update: vi.fn() } },
 }));
 
 vi.mock('@/lib/stripe/account-billing', async (importOriginal) => {
@@ -146,7 +148,6 @@ function setupAccountDeletion({
         data: { user: { email: 'user@example.com', id: 'user-1' } },
       }),
       signOut: vi.fn().mockResolvedValue({ error: null }),
-      updateUser: vi.fn().mockResolvedValue({ error: null }),
     },
     from: vi.fn((table: string) => {
       if (table === 'audio_files') return audioRead;
@@ -171,8 +172,16 @@ function setupAccountDeletion({
     delete: vi.fn().mockReturnThis(),
     eq: vi.fn().mockResolvedValue(feedbackResult),
   };
+  const hashes = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+  };
+  const updateUserById = vi.fn().mockResolvedValue({ error: null });
   const adminSupabase = {
+    auth: { admin: { updateUserById } },
     from: vi.fn((table: string) => {
+      if (table === 'deleted_email_hashes') return hashes;
       if (table === 'call_sessions') return transcriptUpdate;
       if (table === 'tts_analysis') return analysisDelete;
       if (table === 'feedback') return feedbackDelete;
@@ -186,6 +195,8 @@ function setupAccountDeletion({
 
   return {
     adminSupabase,
+    hashes,
+    updateUserById,
     apiKeysUpdate,
     audioUpdate,
     feedbackDelete,
@@ -222,7 +233,7 @@ describe('account deletion', () => {
   });
 
   it('blocks subscribers before any account or file changes', async () => {
-    const { sessionSupabase } = setupAccountDeletion();
+    const { sessionSupabase, updateUserById } = setupAccountDeletion();
     vi.mocked(hasOngoingSubscription).mockResolvedValue(true);
 
     await expect(handleDeleteAccountAction({ lang: 'en' })).resolves.toEqual({
@@ -231,7 +242,7 @@ describe('account deletion', () => {
 
     expect(getUserByIdWithError).toHaveBeenCalledWith('user-1');
     expect(hasOngoingSubscription).toHaveBeenCalledWith('cus_123');
-    expect(sessionSupabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
     expect(sessionSupabase.from).not.toHaveBeenCalled();
     expect(deleteFileFromR2).not.toHaveBeenCalled();
     expect(createAdminClient).not.toHaveBeenCalled();
@@ -243,7 +254,7 @@ describe('account deletion', () => {
   });
 
   it('blocks a subscription that appears while open sessions are closed', async () => {
-    const { sessionSupabase } = setupAccountDeletion();
+    const { updateUserById } = setupAccountDeletion();
     vi.mocked(hasOngoingSubscription)
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(true);
@@ -254,14 +265,14 @@ describe('account deletion', () => {
 
     expect(expireOpenCheckoutSessions).toHaveBeenCalledWith('cus_123');
     expect(commitAccountDeletion).not.toHaveBeenCalled();
-    expect(sessionSupabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
     expect(deleteFileFromR2).not.toHaveBeenCalled();
   });
 
   it.each(['reservation', 'expiration', 'commit'] as const)(
     'makes no account changes when %s fails',
     async (failure) => {
-      const { sessionSupabase } = setupAccountDeletion();
+      const { updateUserById } = setupAccountDeletion();
       const error = new Error('Billing coordination failed');
       const operation = {
         commit: commitAccountDeletion,
@@ -274,7 +285,7 @@ describe('account deletion', () => {
         error: 'subscriptionCheckFailed',
       });
 
-      expect(sessionSupabase.auth.updateUser).not.toHaveBeenCalled();
+      expect(updateUserById).not.toHaveBeenCalled();
       expect(deleteFileFromR2).not.toHaveBeenCalled();
       expect(createAdminClient).not.toHaveBeenCalled();
       expect(captureException).toHaveBeenCalledWith(error, expect.any(Object));
@@ -284,7 +295,7 @@ describe('account deletion', () => {
   it.each(['accountBillingBlocked', 'accountBillingBusy'] as const)(
     'returns %s without reporting an exception or changing account data',
     async (code) => {
-      const { sessionSupabase } = setupAccountDeletion();
+      const { sessionSupabase, updateUserById } = setupAccountDeletion();
       vi.mocked(acquireAccountBillingOperation).mockRejectedValueOnce(
         new AccountBillingError(code),
       );
@@ -296,7 +307,7 @@ describe('account deletion', () => {
       expect(captureException).not.toHaveBeenCalled();
       expect(getUserByIdWithError).not.toHaveBeenCalled();
       expect(hasOngoingSubscription).not.toHaveBeenCalled();
-      expect(sessionSupabase.auth.updateUser).not.toHaveBeenCalled();
+      expect(updateUserById).not.toHaveBeenCalled();
       expect(deleteFileFromR2).not.toHaveBeenCalled();
       expect(createAdminClient).not.toHaveBeenCalled();
       expect(sessionSupabase.auth.signOut).not.toHaveBeenCalled();
@@ -307,7 +318,7 @@ describe('account deletion', () => {
   it.each(['profile error', 'missing profile', 'Stripe error'])(
     'blocks deletion when the subscription check fails with %s',
     async (failure) => {
-      const { sessionSupabase } = setupAccountDeletion();
+      const { sessionSupabase, updateUserById } = setupAccountDeletion();
       const error = new Error('Lookup failed');
       if (failure === 'Stripe error') {
         vi.mocked(hasOngoingSubscription).mockRejectedValueOnce(error);
@@ -323,7 +334,7 @@ describe('account deletion', () => {
       });
 
       expect(captureException).toHaveBeenCalled();
-      expect(sessionSupabase.auth.updateUser).not.toHaveBeenCalled();
+      expect(updateUserById).not.toHaveBeenCalled();
       expect(sessionSupabase.from).not.toHaveBeenCalled();
       expect(deleteFileFromR2).not.toHaveBeenCalled();
       expect(createAdminClient).not.toHaveBeenCalled();
@@ -333,7 +344,7 @@ describe('account deletion', () => {
   );
 
   it('rejects unauthenticated requests before checking subscriptions', async () => {
-    const { sessionSupabase } = setupAccountDeletion();
+    const { sessionSupabase, updateUserById } = setupAccountDeletion();
     sessionSupabase.auth.getUser.mockResolvedValueOnce({
       data: { user: null },
     });
@@ -344,11 +355,11 @@ describe('account deletion', () => {
 
     expect(getUserByIdWithError).not.toHaveBeenCalled();
     expect(hasOngoingSubscription).not.toHaveBeenCalled();
-    expect(sessionSupabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 
   it('allows deletion when the profile has no Stripe customer', async () => {
-    const { sessionSupabase } = setupAccountDeletion();
+    const { sessionSupabase, updateUserById } = setupAccountDeletion();
     vi.mocked(getUserByIdWithError).mockResolvedValueOnce({
       data: { stripe_id: null },
       error: null,
@@ -359,16 +370,131 @@ describe('account deletion', () => {
     expect(hasOngoingSubscription).toHaveBeenCalledWith(null);
     expect(expireOpenCheckoutSessions).not.toHaveBeenCalled();
     expect(commitAccountDeletion).toHaveBeenCalled();
-    expect(sessionSupabase.auth.updateUser).toHaveBeenCalled();
-    expect(sessionSupabase.auth.signOut).toHaveBeenCalled();
+    expect(stripe.customers.update).not.toHaveBeenCalled();
+    expect(updateUserById).toHaveBeenCalled();
+    expect(sessionSupabase.auth.signOut).toHaveBeenCalledWith({
+      scope: 'global',
+    });
     expect(result).toEqual({ deleted: true, locale: 'en' });
   });
 
-  it('holds the reservation through cleanup and releases it after failure', async () => {
+  it('anonymizes Stripe and Auth after cleanup, then signs out all sessions', async () => {
+    const { audioUpdate, hashes, sessionSupabase, updateUserById } =
+      setupAccountDeletion();
+    sessionSupabase.auth.getUser.mockResolvedValueOnce({
+      data: { user: { email: ' User@Example.com ', id: 'user-1' } },
+    });
+    await handleDeleteAccountAction({ lang: 'en' });
+    const email = 'deleted+b4c9a289323b21a01c3e940f@deleted.sexyvoice.invalid';
+    expect(hashes.eq).toHaveBeenCalledWith(
+      'hash',
+      'b4c9a289323b21a01c3e940f150eb9b8c542587f1abfd8f0e1cc1ffc5e475514',
+    );
+    expect(stripe.customers.update).toHaveBeenCalledAfter(audioUpdate.update);
+    expect(stripe.customers.update).toHaveBeenCalledWith(
+      'cus_123',
+      {
+        email,
+        name: email,
+      },
+      { timeout: 5000, maxNetworkRetries: 0 },
+    );
+    expect(updateUserById).toHaveBeenCalledWith('user-1', {
+      app_metadata: { account_deleted: true },
+      email,
+      email_confirm: true,
+    });
+    expect(sessionSupabase.auth.signOut).toHaveBeenCalledAfter(updateUserById);
+    expect(sessionSupabase.auth.signOut).toHaveBeenCalledWith({
+      scope: 'global',
+    });
+  });
+
+  it('reports cookie cleanup errors without failing a committed deletion', async () => {
     const { sessionSupabase } = setupAccountDeletion();
-    sessionSupabase.auth.updateUser.mockImplementationOnce(async () => {
+    const error = new Error('Sign out failed');
+    sessionSupabase.auth.signOut.mockResolvedValueOnce({ error });
+    await expect(handleDeleteAccountAction({ lang: 'en' })).resolves.toEqual({
+      deleted: true,
+      locale: 'en',
+    });
+    expect(captureException).toHaveBeenCalledWith(error, expect.any(Object));
+  });
+
+  it('stops before changing Stripe or Auth if the hash lookup fails', async () => {
+    const { hashes, updateUserById } = setupAccountDeletion();
+    const error = new Error('Lookup failed');
+    hashes.maybeSingle.mockResolvedValueOnce({ data: null, error });
+    await expect(handleDeleteAccountAction({ lang: 'en' })).rejects.toThrow(
+      error,
+    );
+    expect(stripe.customers.update).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it('uses a unique address when the first placeholder is taken', async () => {
+    const { hashes, sessionSupabase, updateUserById } = setupAccountDeletion();
+    const id = '22222222-1234-4321-8888-123456789012';
+    sessionSupabase.auth.getUser.mockResolvedValueOnce({
+      data: { user: { email: 'user@example.com', id } },
+    });
+    hashes.maybeSingle.mockResolvedValueOnce({
+      data: { hash: 'existing' },
+      error: null,
+    });
+    await handleDeleteAccountAction({ lang: 'en' });
+    const email =
+      'deleted+b4c9a289323b21a01c3e940f22222222123443218888123456789012@deleted.sexyvoice.invalid';
+    expect(email.split('@')[0]).toHaveLength(64);
+    expect(updateUserById).toHaveBeenCalledWith(
+      id,
+      expect.objectContaining({ email }),
+    );
+    expect(stripe.customers.update).toHaveBeenCalledWith(
+      'cus_123',
+      {
+        email,
+        name: email,
+      },
+      { timeout: 5000, maxNetworkRetries: 0 },
+    );
+  });
+
+  it('finishes anonymization if Stripe confirms the customer was deleted', async () => {
+    const { updateUserById } = setupAccountDeletion();
+    vi.mocked(stripe.customers.update).mockRejectedValueOnce(
+      new Error('Deleted'),
+    );
+    vi.mocked(stripe.customers.retrieve).mockResolvedValueOnce({
+      deleted: true,
+    } as never);
+    await handleDeleteAccountAction({ lang: 'en' });
+    expect(stripe.customers.retrieve).toHaveBeenCalledWith('cus_123', {
+      timeout: 5000,
+      maxNetworkRetries: 0,
+    });
+    expect(updateUserById).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the original login available for retry if Stripe fails', async () => {
+    const { updateUserById } = setupAccountDeletion();
+    vi.mocked(stripe.customers.update).mockRejectedValueOnce(
+      new Error('Stripe failed'),
+    );
+    vi.mocked(stripe.customers.retrieve).mockResolvedValueOnce({
+      id: 'cus_123',
+    } as never);
+    await expect(handleDeleteAccountAction({ lang: 'en' })).rejects.toThrow(
+      'Stripe failed',
+    );
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it('holds the reservation through cleanup and releases it after failure', async () => {
+    const { updateUserById } = setupAccountDeletion();
+    updateUserById.mockImplementationOnce(async () => {
       expect(releaseAccountBillingOperation).not.toHaveBeenCalled();
-      throw new Error('Auth update failed');
+      return { error: new Error('Auth update failed') };
     });
 
     await expect(handleDeleteAccountAction({ lang: 'en' })).rejects.toThrow(
@@ -377,7 +503,7 @@ describe('account deletion', () => {
 
     expect(commitAccountDeletion).toHaveBeenCalled();
     expect(releaseAccountBillingOperation).toHaveBeenCalled();
-    expect(deleteFileFromR2).not.toHaveBeenCalled();
+    expect(deleteFileFromR2).toHaveBeenCalled();
   });
 
   it('erases TTS analysis after soft-deleting the account audio', async () => {
@@ -453,7 +579,7 @@ describe('account deletion', () => {
     ]);
     expect(evictAudioUrlCache).toHaveBeenCalledExactlyOnceWith(
       ['generated-audio/tts.mp3', 'clone/output.wav'],
-      { email: 'user@example.com', id: 'user-1' },
+      { id: 'user-1' },
     );
     expect(
       Math.max(...vi.mocked(deleteFileFromR2).mock.invocationCallOrder),
@@ -597,7 +723,7 @@ describe('account deletion', () => {
   });
 
   it('asks the user to retry when chat billing is still pending', async () => {
-    const { sessionSupabase } = setupAccountDeletion({
+    const { sessionSupabase, updateUserById } = setupAccountDeletion({
       conversationResult: {
         data: null,
         error: Object.assign(new Error('Chat settlement pending'), {
@@ -610,7 +736,7 @@ describe('account deletion', () => {
       error: 'chatSettlementPending',
     });
 
-    expect(sessionSupabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
     expect(sessionSupabase.auth.signOut).not.toHaveBeenCalled();
     expect(releaseAccountBillingOperation).toHaveBeenCalledOnce();
   });
@@ -862,8 +988,9 @@ describe('account deletion', () => {
     );
   });
 
-  it('releases billing when database cleanup fails after the Auth update', async () => {
-    const { audioUpdate, sessionSupabase } = setupAccountDeletion();
+  it('releases billing when database cleanup fails before the Auth update', async () => {
+    const { audioUpdate, sessionSupabase, updateUserById } =
+      setupAccountDeletion();
     audioUpdate.select.mockResolvedValueOnce({
       data: null,
       error: new Error('Database unavailable'),
@@ -873,7 +1000,7 @@ describe('account deletion', () => {
       'User deletion failed',
     );
 
-    expect(sessionSupabase.auth.updateUser).toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
     expect(deleteFileFromR2).toHaveBeenCalled();
     expect(sessionSupabase.auth.signOut).not.toHaveBeenCalled();
     expect(releaseAccountBillingOperation).toHaveBeenCalled();
@@ -895,7 +1022,7 @@ describe('account deletion', () => {
     expect(captureException).toHaveBeenCalledWith(usageCountError, {
       extra: { context: 'retained usage event count during account deletion' },
       level: 'warning',
-      user: { email: 'user@example.com', id: 'user-1' },
+      user: { id: 'user-1' },
     });
     expect(logger.info).toHaveBeenCalledWith(
       'User deleted',

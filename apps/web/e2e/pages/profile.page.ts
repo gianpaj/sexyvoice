@@ -62,10 +62,12 @@ export class ProfilePage {
       .filter({ has: this.dangerZoneTitle })
       .first();
     this.dangerZoneAlert = page
-      .getByText('Delete content from your account', { exact: true })
+      .getByText('You’ll lose access to your account and remaining credits.', {
+        exact: true,
+      })
       .first();
     this.deleteAccountButton = page.getByRole('button', {
-      name: 'Delete account or content',
+      name: 'Close account',
       exact: true,
     });
 
@@ -74,7 +76,7 @@ export class ProfilePage {
     this.confirmationDialogTitle = this.confirmationDialog.getByRole(
       'heading',
       {
-        name: 'Delete content',
+        name: 'Close account and delete content?',
       },
     );
     this.confirmationDialogDescription = this.confirmationDialog
@@ -86,7 +88,7 @@ export class ProfilePage {
     );
     this.confirmationContinueButton = this.confirmationDialog.getByRole(
       'button',
-      { name: 'Delete content' },
+      { name: 'Confirm closure' },
     );
   }
 

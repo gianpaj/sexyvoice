@@ -1082,12 +1082,12 @@
     "dangerZone": {
       "title": "Zona pericolosa",
       "deleteAccount": {
-        "button": "Elimina account o contenuti",
-        "confirmTitle": "Elimina contenuti",
-        "confirmDescription": "Il tuo account resta attivo. Questa azione elimina:\n• I file audio generati dallo spazio di archiviazione e dalla tua cronologia\n• I personaggi personalizzati e i relativi prompt\n• I ricordi delle chiamate\n• Le voci clonate\n\nVerrai disconnesso. Potrai accedere di nuovo con la stessa email e mantenere il tuo profilo e i crediti rimanenti. Le tue chiavi API smetteranno di funzionare. Conserviamo i dati di utilizzo per la fatturazione e il monitoraggio dei costi interni. I contenuti eliminati non possono essere recuperati.\n\nPer richiedere l'eliminazione completa del tuo account, scrivi a info@sexyvoice.ai o usa la chat integrata.",
-        "alertTitle": "Elimina i contenuti del tuo account",
+        "button": "Chiudi account",
+        "confirmTitle": "Chiudere l’account ed eliminare i contenuti?",
+        "confirmDescription": "La sessione verrà chiusa su tutti i dispositivi e perderai l’accesso a questo account e ai crediti rimanenti. Eliminiamo il tuo indirizzo email dal tuo account e ne conserviamo un hash. Se ti registri di nuovo con lo stesso indirizzo, partirai con 0 crediti.\n\nQuesta azione elimina:\n• I file audio generati dallo spazio di archiviazione e dalla tua cronologia\n• I personaggi personalizzati e i relativi prompt\n• I ricordi delle chiamate\n• Le voci clonate\n\nLe tue chiavi API smetteranno di funzionare. Conserviamo i dati di utilizzo per la fatturazione e il monitoraggio dei costi interni. I contenuti eliminati non possono essere recuperati.\n\nPer richiedere l'eliminazione completa del tuo account, scrivi a info@sexyvoice.ai o usa la chat integrata.",
+        "alertTitle": "Perderai l’accesso al tuo account e ai crediti rimanenti.",
         "cancel": "Annulla",
-        "continue": "Elimina contenuti",
+        "continue": "Conferma chiusura",
         "errors": {
           "manageBilling": "Gestisci fatturazione",
           "subscriptionExists": "Il tuo account ha ancora un abbonamento Stripe. Annullalo nel portale di fatturazione e attendi che termini prima di eliminare i tuoi contenuti.",

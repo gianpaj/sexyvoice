@@ -76,6 +76,8 @@ test.describe('Email auth links', () => {
       .evaluate((input: HTMLInputElement) => {
         input.value = 'wrong';
       });
+    // Chromium can replace the form with an error page on the empty 403.
+    const formOrigin = new URL(page.url()).origin;
     const before = await page.context().cookies();
     const submitted = page.waitForResponse(
       (response) =>
@@ -84,9 +86,7 @@ test.describe('Email auth links', () => {
     );
     await page.getByRole('button', { name: 'Confirm and continue' }).click();
     const response = await submitted;
-    expect(response.request().headers().origin).toBe(
-      new URL(page.url()).origin,
-    );
+    expect(response.request().headers().origin).toBe(formOrigin);
     expect(response.status()).toBe(403);
     expect(await page.context().cookies()).toEqual(before);
   });
