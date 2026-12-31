@@ -12,7 +12,8 @@ fi
 # Generate timestamp for backup files
 TIMESTAMP=$(date +"%Y-%m-%dT%H_%M_%S")
 
-# Run the CLI's bundled pg_dump instead of a Docker container.
+# Run the CLI's bundled pg_dump instead of a Docker container. Intel Macs and
+# Windows have no bundled pg_dump and still need Docker.
 export SUPABASE_EXPERIMENTAL_STACK_ENABLED=1
 
 mkdir -p backups

@@ -326,8 +326,8 @@ supabase migration fetch --remote
 cd ../..
 ```
 
-Back up the database and schema with Supabase CLI 3.8.0 or later. Docker is not
-required:
+Back up the database and schema with Supabase CLI 3.8.0 or later. Apple silicon
+Macs and Linux do not need Docker. On Intel Macs and Windows, start Docker first:
 
 ```bash
 export SUPABASE_DB_URL=postgresql://postgres:xxx@db.yyyy.supabase.co:5432/postgres

@@ -10,8 +10,9 @@ Creates backups of the Supabase cloud database.
 
 **Requirements:**
 
-- Supabase CLI 3.8.0 or later. Docker is not required: the script sets
-  `SUPABASE_EXPERIMENTAL_STACK_ENABLED=1` so the CLI runs its own `pg_dump`.
+- Supabase CLI 3.8.0 or later. The script sets
+  `SUPABASE_EXPERIMENTAL_STACK_ENABLED=1` so the CLI runs its own `pg_dump` on
+  Apple silicon Macs and Linux. On Intel Macs and Windows, start Docker first.
 - `SUPABASE_DB_URL` environment variable must be set
 
 **Usage:**
