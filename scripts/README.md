@@ -25,7 +25,7 @@ Run the read-only export from the repository root. Supply the year, the
 exclusive UTC end date and the audience. This example includes December 15.
 
 ```sh
-pnpm --filter @sexyvoice/scripts export-wrapped --year 2027 --before 2027-12-16 --audience all
+pnpm export-wrapped --year 2027 --before 2027-12-16 --audience all
 ```
 
 Use `external` to match daily stats or `all` to include internal accounts.

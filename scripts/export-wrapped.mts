@@ -76,12 +76,20 @@ export async function exportWrapped(
 runScript(import.meta.url, async () => {
   const { values } = parseCliArgs({
     options: {
+      help: { type: 'boolean', short: 'h' },
       year: { type: 'string' },
       before: { type: 'string' },
       audience: { type: 'string' },
       'env-file': { type: 'string', multiple: true },
     },
   });
+  if (values.help) {
+    console.log(`pnpm export-wrapped --year YYYY --before YYYY-MM-DD --audience all|external [--env-file PATH]
+
+Write read-only JSON totals from January 1 up to the exclusive UTC cutoff.
+Use all to include internal accounts or external to match daily stats.`);
+    return;
+  }
   loadScriptEnv(values['env-file']);
   const snapshot = await exportWrapped(
     createScriptAdminClient({ readOnly: true }),
