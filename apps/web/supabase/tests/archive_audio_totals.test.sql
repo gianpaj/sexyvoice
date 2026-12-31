@@ -12,12 +12,14 @@ select ok(not has_table_privilege('authenticated', 'maintenance.audio_daily_tota
           and not has_function_privilege('anon', 'maintenance.audio_history()', 'execute'),
           'only maintenance can access the archive');
 
-create temp table owners as select n, gen_random_uuid() id from generate_series(1,3) n;
+create temp table owners as select n, gen_random_uuid() id from generate_series(1,4) n;
 insert into auth.users (id, email, created_at)
 select id, id || '@example.test', now() from owners;
 update public.profiles set username = 'gianpa@gmail.com' where id = (select id from owners where n = 3);
 insert into public.credit_transactions (user_id, type, amount, description, reference_id)
 select id, 'topup', 100, 'test', 'archive-test' from owners where n = 2;
+insert into public.credit_transactions (user_id, type, amount, description, reference_id)
+select id, 'purchase', 100, 'test', 'archive-sub' from owners where n = 4;
 
 insert into public.audio_files
   (user_id, voice_id, storage_key, created_at, duration, text_content, url, model, status, deleted_at)
@@ -31,6 +33,7 @@ from (values
   (1, 'archive/recent', now() - interval '45 days', 1, 'new', 'test'),
   (2, 'archive/paid', '2000-02-01 02:00+00', 2, 'paid', 'test'),
   (3, 'archive/internal', '2000-02-01 03:00+00', 3, 'internal', 'test'),
+  (4, 'archive/subscriber', '2000-02-02 03:00+00', 3, 'subscriber', 'test'),
   (null, 'archive/unowned', '2000-02-01 04:00+00', 1, 'free', 'test')
 ) files(n, key, created, seconds, content, model) left join owners o using (n);
 
@@ -49,12 +52,12 @@ select throws_ok('select maintenance.archive_expired_audio()', 'P0001', 'archive
                  'an archive failure aborts cleanup');
 drop trigger block_archive on maintenance.audio_daily_totals;
 select is((select count(*) from public.audio_files where storage_key like 'archive/%'),
-          7::bigint, 'failed archival rolls back deletion');
+          8::bigint, 'failed archival rolls back deletion');
 
 select maintenance.archive_expired_audio();
 select results_eq(
   $$select storage_key from public.audio_files where storage_key like 'archive/%' order by storage_key$$,
-  $$values ('archive/paid'), ('archive/recent'), ('archive/unowned')$$,
+  $$values ('archive/paid'), ('archive/recent'), ('archive/subscriber'), ('archive/unowned')$$,
   'retain paid, exactly 45-day-old and unowned audio'
 );
 select results_eq(
