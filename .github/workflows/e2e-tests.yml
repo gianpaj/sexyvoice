@@ -24,13 +24,13 @@ jobs:
   # E2E runs only when the web app or its build inputs changed. A PR compares
   # with its base branch, so a docs-only PR skips E2E and a PR that also
   # changed code re-runs it on every push. A push to main compares with the
-  # previous main commit. Manual runs always test. The app filter leaves out
-  # paths no E2E test can reach: unit tests, Markdown and the daily stats
-  # report. Rendered posts and policies are .mdx, which still match. Other API
+  # previous main commit. Manual runs always test. The app filter skips SQL,
+  # unit tests, Markdown and the daily stats report. The test-db job covers
+  # Supabase SQL. Rendered posts and policies are .mdx, which still match. Other API
   # routes stay in, because dashboard pages under test call them.
   #
   # Argos bills per uploaded screenshot, so a PR whose web app changes are only
-  # API routes, migrations, or server jobs runs E2E without uploading.
+  # API routes or server jobs runs E2E without uploading.
   # Those paths can still affect what a page shows; the quota saving is worth
   # that gap. Pushes to main and manual runs always upload, so the Argos
   # baseline stays current.
@@ -72,6 +72,7 @@ jobs:
               - "!apps/web/app/api/daily-stats/**"
               - "!apps/web/tests/**"
               - "!**/*.md"
+              - "!**/*.sql"
             e2e:
               - *app
               - ".github/workflows/e2e-tests.yml"
