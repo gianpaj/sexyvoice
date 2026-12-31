@@ -10,6 +10,9 @@ Creates backups of the Supabase cloud database.
 
 **Requirements:**
 
+- Supabase CLI 3.8.0 or later. The script sets
+  `SUPABASE_EXPERIMENTAL_STACK_ENABLED=1` so the CLI runs its own `pg_dump` on
+  Apple silicon Macs and Linux. On Intel Macs and Windows, start Docker first.
 - `SUPABASE_DB_URL` environment variable must be set
 
 **Usage:**
@@ -66,9 +69,7 @@ Restore a specific backup by timestamp:
 
 ## Complete Workflow
 
-1. Start Docker
-
-2. Backup cloud database:
+1. Back up the cloud database:
 
    ```bash
    # from project root
@@ -76,13 +77,13 @@ Restore a specific backup by timestamp:
    ./scripts/db_backups.sh
    ```
 
-3. To restore, start local Supabase:
+2. To restore, start Docker, then local Supabase:
 
    ```bash
    supabase start
    ```
 
-4. Restore to local database:
+3. Restore to local database:
    ```bash
    ./scripts/db_local_restore.sh
    ```
