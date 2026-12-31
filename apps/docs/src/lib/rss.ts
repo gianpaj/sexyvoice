@@ -13,7 +13,7 @@ export function getRSS() {
 
     image: `${baseUrl}/banner.png`,
     favicon: `${baseUrl}/icon.png`,
-    copyright: 'All rights reserved 2026, SexyVoice.ai',
+    copyright: `All rights reserved ${new Date().getFullYear()}, SexyVoice.ai`,
   });
 
   for (const page of source.getPages()) {
