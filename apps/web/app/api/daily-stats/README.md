@@ -61,7 +61,6 @@ approximate around midnight.
 Signup counts use the Auth account creation date. Restoring an inactive
 profile does not count as another signup. The all-time total also includes
 [pruned accounts](../../../../../docs/database-cleanup.md#historical-signups).
-The all-time audio line still estimates the number of retained database rows.
 
 ## Charts Mini App
 
