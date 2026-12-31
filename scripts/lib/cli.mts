@@ -109,7 +109,14 @@ export function runScript(
   Promise.resolve()
     .then(main)
     .catch((error: unknown) => {
-      console.error(error instanceof Error ? error.message : String(error));
+      console.error(
+        typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof error.message === 'string'
+          ? error.message
+          : String(error),
+      );
       process.exitCode = 1;
     });
 }

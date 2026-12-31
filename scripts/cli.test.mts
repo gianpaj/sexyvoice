@@ -201,6 +201,19 @@ test('runs main only from the entry point and exits 1 on errors', () =>
     assert.equal(failed.status, 1);
     assert.match(failed.stderr, /boom/);
 
+    await writeFile(
+      entry,
+      `import { runScript } from '${cli.href}';
+runScript(import.meta.url, () => { throw {message: 'Cannot split a month with pruned signups', code: '22023'}; });
+`,
+    );
+    const databaseError = run(entry);
+    assert.equal(databaseError.status, 1);
+    assert.equal(
+      databaseError.stderr.trim(),
+      'Cannot split a month with pruned signups',
+    );
+
     const imported = run(importer);
     assert.equal(imported.status, 0, imported.stderr);
     assert.doesNotMatch(imported.stderr, /boom/);
