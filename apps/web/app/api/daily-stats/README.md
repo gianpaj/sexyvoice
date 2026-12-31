@@ -64,7 +64,7 @@ Telegram Mini App. The button has its own message so that Telegram rejecting it
 cannot block the report. `sendTelegramMessage` throws when Telegram rejects
 either message, so the cron check-in reports the failure.
 
-The page shows revenue, calls, call minutes, audio files and new profiles over
+The page shows revenue, calls, call minutes, audio files and new signups over
 the last 30 complete UTC days, excluding internal users. Each bar chart
 highlights yesterday. Dashed lines average the plotted day and the preceding
 days in the window, starting with the first full window.
@@ -76,7 +76,7 @@ average for each group.
 
 Revenue shows a 14-day moving average. It sums `metadata.dollarAmount` over
 purchases, top-ups and refunds, like the report's `💰 Revenue` line. New
-profiles and Audio files show seven-day moving averages of their daily totals.
+signups and Audio files show seven-day moving averages of their daily totals.
 Audio files stack TTS and cloned voice. `charts.ts` builds the per-day rows.
 
 The signup conversion chart groups users by UTC signup day. Each user counts

@@ -129,8 +129,8 @@ const charts: ChartSpec[] = [
   {
     format: formatNumber,
     movingAverageDays: 7,
-    series: [{ color: 'var(--chart-5)', key: 'profiles', label: 'Profiles' }],
-    title: 'New profiles',
+    series: [{ color: 'var(--chart-5)', key: 'profiles', label: 'Signups' }],
+    title: 'New signups',
   },
 ];
 
