@@ -9,7 +9,7 @@ select results_eq(
 );
 select ok(not has_table_privilege('authenticated', 'maintenance.audio_daily_totals', 'select')
           and not has_table_privilege('service_role', 'maintenance.audio_daily_totals', 'insert')
-          and not has_function_privilege('anon', 'maintenance.audio_history()', 'execute'),
+          and not has_function_privilege('anon', 'maintenance.audio_history(boolean)', 'execute'),
           'only maintenance can access the archive');
 
 create temp table owners as select n, gen_random_uuid() id from generate_series(1,4) n;

@@ -1544,6 +1544,24 @@ declare type Database = {
         Returns: number;
       };
       expire_voice_chat_runs: { Args: never; Returns: number };
+      get_monthly_audio: {
+        Args: {
+          p_before?: string;
+          p_counts_only?: boolean;
+          p_include_internal: boolean;
+          p_start?: string;
+        };
+        Returns: {
+          audio_month: string;
+          character_count: number;
+          characters: number;
+          clones: number;
+          duration_count: number;
+          duration_seconds: number;
+          files: number;
+          longest_text: number;
+        }[];
+      };
       get_monthly_signups: {
         Args: { p_before?: string; p_exclude_user_ids?: string[] };
         Returns: {

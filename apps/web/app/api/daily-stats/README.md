@@ -7,6 +7,13 @@ The refund line shows yesterday's and all-time dollar amounts from
 `metadata.dollarAmount`. Credit-only refunds and credit resets contribute $0;
 the report omits refund transaction counts.
 
+## Audio files
+
+The all-time line counts external generations before midnight UTC through
+`get_monthly_audio` in counts-only mode. “At least” reflects gaps in older
+records. Hidden files, files without an owner and [archived generations](../../../../../docs/database-cleanup.md#audio-history)
+count. Yesterday, the 14-day window and model breakdowns use retained rows.
+
 ## Calls section
 
 `calls.ts` formats the Calls section. Arrows on daily lines compare yesterday

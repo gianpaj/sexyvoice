@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 
-import { VOICE_CLONING_MODELS } from '@/lib/clone/constants';
 import { APIErrorResponse } from '@/lib/error-ts';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getAudioCounts } from '@/lib/supabase/audio-counts';
+import { PAGE_SIZE, readAllRows } from '@/lib/supabase/read-all-rows.mts';
 import { getSignupCounts, utcMonthKey } from '@/lib/supabase/signup-counts';
 
 interface CreditTransaction {
@@ -31,7 +32,6 @@ interface PlatformWrappedStats {
 
   // Platform age
   platformLaunchDate: string;
-
   // Top voices
   topVoices: Array<{
     name: string;
@@ -54,57 +54,27 @@ interface PlatformWrappedStats {
 
   // Voice stats
   totalVoiceClones: number;
+
+  voiceCoverage: string;
 }
 
-interface AudioFile {
-  created_at: string | null;
-  duration: number;
-  id: string;
-  model: string;
-  text_content: string;
-  voice_id: string;
-  voices: { name: string } | null;
-}
-
-// Platform launch date (you can adjust this)
 const PLATFORM_LAUNCH_DATE = '2025-04-25';
 
-const PAGE_SIZE = 1000;
-
-/**
- * Fetches all audio files with pagination to handle Supabase's 1000 row limit
- */
-async function fetchAllAudioFiles(
-  supabase: ReturnType<typeof createAdminClient>,
-): Promise<AudioFile[]> {
-  const allAudioFiles: AudioFile[] = [];
-  let offset = 0;
-  let hasMore = true;
-
-  while (hasMore) {
-    const { data, error } = await supabase
+function fetchRetainedVoices(supabase: ReturnType<typeof createAdminClient>) {
+  return readAllRows('voice usage', (afterId) => {
+    const query = supabase
       .from('audio_files')
-      .select(
-        'id, created_at, duration, text_content, model, voice_id, voices(name)',
-      )
-      .is('deleted_at', null)
-      .range(offset, offset + PAGE_SIZE - 1);
-
-    if (error) throw error;
-
-    if (data && data.length > 0) {
-      allAudioFiles.push(...(data as AudioFile[]));
-      offset += PAGE_SIZE;
-      hasMore = data.length === PAGE_SIZE;
-    } else {
-      hasMore = false;
-    }
-  }
-
-  return allAudioFiles;
+      .select('id, voice_id, voices(name)')
+      .order('id')
+      .limit(PAGE_SIZE);
+    return afterId ? query.gt('id', afterId) : query;
+  });
 }
 
-function calculateTopVoices(audioFiles: AudioFile[], limit = 5) {
+function calculateTopVoices(
+  audioFiles: Awaited<ReturnType<typeof fetchRetainedVoices>>,
+  limit = 5,
+) {
   const voiceCounts = new Map<string, { name: string; count: number }>();
   for (const audio of audioFiles) {
     const voiceName = audio.voices?.name;
@@ -123,19 +93,11 @@ function calculateTopVoices(audioFiles: AudioFile[], limit = 5) {
 }
 
 function calculateMonthlyStats(
-  audioFiles: AudioFile[],
+  monthlyAudio: Awaited<ReturnType<typeof getAudioCounts>>['monthly'],
   monthlyUsers: Map<string, number>,
   creditTransactions: CreditTransaction[],
 ) {
-  const monthlyAudio = new Map<string, number>();
   const monthlyRevenue = new Map<string, number>();
-
-  for (const audio of audioFiles) {
-    if (audio.created_at) {
-      const monthKey = utcMonthKey(audio.created_at);
-      monthlyAudio.set(monthKey, (monthlyAudio.get(monthKey) ?? 0) + 1);
-    }
-  }
 
   for (const transaction of creditTransactions) {
     if (transaction.created_at && transaction.metadata) {
@@ -169,42 +131,12 @@ function calculateMonthlyStats(
       year: 'numeric',
     });
     return {
-      audioCount: monthlyAudio.get(monthKey) ?? 0,
+      audioCount: monthlyAudio.get(monthKey)?.files ?? 0,
       month: monthName,
       revenue: monthlyRevenue.get(monthKey) ?? 0,
       userCount: monthlyUsers.get(monthKey) ?? 0,
     };
   });
-}
-
-function calculateCoreStats(audioFiles: AudioFile[]) {
-  const totalAudioFiles = audioFiles.length;
-  const totalDurationSeconds = audioFiles.reduce(
-    (sum, file) => sum + (file.duration || 0),
-    0,
-  );
-  const totalCharactersGenerated = audioFiles.reduce(
-    (sum, file) => sum + (file.text_content?.length || 0),
-    0,
-  );
-  const longestTextCharacters = audioFiles.reduce(
-    (max, file) => Math.max(max, file.text_content?.length || 0),
-    0,
-  );
-  const averageTextLength =
-    totalAudioFiles > 0
-      ? Math.round(totalCharactersGenerated / totalAudioFiles)
-      : 0;
-  const totalUniqueVoicesUsed = new Set(audioFiles.map((f) => f.voice_id)).size;
-
-  return {
-    averageTextLength,
-    longestTextCharacters,
-    totalAudioFiles,
-    totalCharactersGenerated,
-    totalDurationSeconds,
-    totalUniqueVoicesUsed,
-  };
 }
 
 function calculateRevenueStats(creditTransactions: CreditTransaction[]) {
@@ -243,14 +175,15 @@ export async function GET() {
 
     // Fetch data - paginated queries run separately, others in parallel
     const [
-      audioFiles,
+      audio,
+      retainedVoices,
       signups,
       voicesResult,
       paidUsersResult,
       creditTransactionsResult,
     ] = await Promise.all([
-      // All audio files with voice info (paginated)
-      fetchAllAudioFiles(supabase),
+      getAudioCounts(supabase, { p_include_internal: true }),
+      fetchRetainedVoices(supabase),
       getSignupCounts(supabase),
       // All cloned voices (non-public) - unlikely to exceed 1000
       supabase.from('voices').select('id').eq('is_public', false),
@@ -276,18 +209,12 @@ export async function GET() {
       []) as CreditTransaction[];
 
     // Calculate stats
-    const coreStats = calculateCoreStats(audioFiles);
-    const topVoices = calculateTopVoices(audioFiles);
+    const topVoices = calculateTopVoices(retainedVoices);
     const revenueStats = calculateRevenueStats(creditTransactions);
     const monthlyStats = calculateMonthlyStats(
-      audioFiles,
+      audio.monthly,
       signups.monthly,
       creditTransactions,
-    );
-
-    // Voice cloning stats
-    const clonedAudioFiles = audioFiles.filter((file) =>
-      VOICE_CLONING_MODELS.includes(file.model),
     );
 
     // Unique paid users
@@ -301,8 +228,11 @@ export async function GET() {
     );
 
     const stats: PlatformWrappedStats = {
-      ...coreStats,
-      totalClonedAudioFiles: clonedAudioFiles.length,
+      ...audio.totals,
+      voiceCoverage: 'retained files only',
+      totalUniqueVoicesUsed: new Set(
+        retainedVoices.map((row) => row.voice_id).filter(Boolean),
+      ).size,
       totalPaidUsers: uniquePaidUsers,
       totalUsers: signups.count,
       totalVoiceClones: userVoices.length,

@@ -19,6 +19,28 @@ Supabase use a client that rejects writes before they leave the process.
 Check the target before confirming a write. The call-analysis scripts retain
 the invocation rules documented below.
 
+## Export Wrapped totals
+
+Run the read-only export from the repository root. Supply the year, the
+exclusive UTC end date and the audience. This example includes December 15.
+
+```sh
+pnpm --filter @sexyvoice/scripts export-wrapped --year 2027 --before 2027-12-16 --audience all
+```
+
+Use `external` to match daily stats or `all` to include internal accounts.
+For a full year use January 1 of the following year. The script reads
+`NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the script environment
+or `--env-file`. Check the target on stderr. Save the JSON on stdout before
+signup pruning combines the cutoff month.
+
+The export includes monthly and year-to-date signups, generated files,
+clones, known seconds and text lengths. Check the measured file counts
+before quoting totals or averages. Older file counts are lower bounds.
+The archive lacks voice IDs, so it cannot establish historical rankings
+or distinct voice counts. Use separate evidence for those figures, calls
+and paying users. The command leaves the published snapshot untouched.
+
 ## Recover historical audio totals
 
 The database owner runs this once in the SQL editor as `postgres`. Follow

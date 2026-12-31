@@ -28,6 +28,7 @@ import {
   getActiveSubscriptionsMrr,
 } from '@/lib/redis/queries';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getExternalAudioCount } from '@/lib/supabase/audio-counts';
 import { getUserIdByStripeCustomerId } from '@/lib/supabase/queries';
 import { getSignupCounts } from '@/lib/supabase/signup-counts';
 import type { UsageSourceType } from '@/lib/supabase/usage-queries';
@@ -154,8 +155,7 @@ export async function GET(request: NextRequest) {
   let audioYesterdayResult: any;
   // biome-ignore lint/suspicious/noExplicitAny: Cache data is dynamically typed
   let audio14dResult: any;
-  // biome-ignore lint/suspicious/noExplicitAny: Cache data is dynamically typed
-  let audioTotalCountResult: any;
+  let audioTotalCount = 0;
   // biome-ignore lint/suspicious/noExplicitAny: Cache data is dynamically typed
   let clonesResult: any;
   let recentSignups: DailyStatsSignup[] = [];
@@ -197,7 +197,7 @@ export async function GET(request: NextRequest) {
 
   if (useCache) {
     const cached = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf-8'));
-    if (cached.version !== 12 || typeof cached.reportDate !== 'string') {
+    if (cached.version !== 13 || typeof cached.reportDate !== 'string') {
       console.log(
         '♻️ Ignoring incompatible activity cache:',
         CACHE_FILE,
@@ -211,7 +211,7 @@ export async function GET(request: NextRequest) {
       );
       audioYesterdayResult = cached.audioYesterdayResult;
       audio14dResult = cached.audio14dResult ?? cached.audioWeekResult;
-      audioTotalCountResult = cached.audioTotalCountResult;
+      audioTotalCount = cached.audioTotalCount;
       clonesResult = cached.clonesResult;
       characters14dResult = cached.characters14dResult;
       publicCharacterIds = cached.publicCharacterIds;
@@ -251,7 +251,7 @@ export async function GET(request: NextRequest) {
     [
       // Audio files - fetch for last specific ranges
       audio14dResult,
-      audioTotalCountResult,
+      audioTotalCount,
       clonesResult,
       totalSignups,
       apiKeysYesterdayResult,
@@ -278,20 +278,7 @@ export async function GET(request: NextRequest) {
         })(),
       ),
 
-      // (audioTotalCountResult) Approximate total audio files count
-      _timed(
-        `audio_files:total_count_estimated < ${today.toISOString().slice(0, 10)}`,
-        (() => {
-          let q = supabase
-            .from('audio_files')
-            .select('id', { count: 'planned', head: true })
-            .lt('created_at', today.toISOString());
-          if (hasInternalUserIds) {
-            q = q.or(`user_id.is.null,user_id.not.in.${internalUserIdsFilter}`);
-          }
-          return q.then((result) => result);
-        })(),
-      ),
+      _timed('get_monthly_audio', getExternalAudioCount(supabase, today)),
 
       // (clonesResult) Cloned audio files last 14 days (includes yesterday).
       // Paginated so the count isn't silently capped at PostgREST's 1000-row
@@ -431,7 +418,6 @@ export async function GET(request: NextRequest) {
   }
   if (audioYesterdayResult?.error) throw audioYesterdayResult.error;
   if (audio14dResult?.error) throw audio14dResult.error;
-  if (audioTotalCountResult?.error) throw audioTotalCountResult.error;
   if (clonesResult?.error) throw clonesResult.error;
   if (apiKeysYesterdayResult?.error) throw apiKeysYesterdayResult.error;
 
@@ -457,7 +443,7 @@ export async function GET(request: NextRequest) {
       allTimePurchaseTransactions,
       apiKeysYesterdayResult,
       audio14dResult,
-      audioTotalCountResult,
+      audioTotalCount,
       audioYesterdayResult,
       callFeedback14d,
       callSessionsResult,
@@ -471,7 +457,7 @@ export async function GET(request: NextRequest) {
       reportDate: cacheReportDate,
       subscriptionsMrr,
       usageEvents14dResult,
-      version: 12,
+      version: 13,
     };
     fs.writeFileSync(CACHE_FILE, JSON.stringify(cacheData, null, 2));
     console.log(
@@ -484,7 +470,6 @@ export async function GET(request: NextRequest) {
   const audioYesterdayData = audioYesterdayResult.data ?? [];
   const audioYesterdayCount = audioYesterdayData.length;
   const audio14dCount = audio14dResult.count ?? 0;
-  const audioTotalCount = audioTotalCountResult.count ?? 0;
 
   const clonesData = (
     (clonesResult.data ?? []) as { id: string; created_at: string | null }[]
@@ -1315,7 +1300,7 @@ export async function GET(request: NextRequest) {
     `🎧 Audio Files: ${audioYesterdayCount} (${formatChange(audioYesterdayCount, audio14dCount / ROLLING_WINDOW_DAYS)})`,
     `  - ${ROLLING_WINDOW_LABEL}: ${audio14dCount} (avg ${(audio14dCount / ROLLING_WINDOW_DAYS).toFixed(1)})`,
     `  - Cloned: ${clonePrevCount} (${formatChange(clonePrevCount, clone14dCount / ROLLING_WINDOW_DAYS)}) | ${ROLLING_WINDOW_LABEL}: ${clone14dCount} (avg ${(clone14dCount / ROLLING_WINDOW_DAYS).toFixed(1)})`,
-    `  - All-time: ${audioTotalCount.toLocaleString()}`,
+    `  - All-time: at least ${audioTotalCount.toLocaleString()}`,
     `  - Top models: ${topVoiceList}`,
     '',
     ...formatCallsSection({

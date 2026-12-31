@@ -906,6 +906,12 @@ The daily report and platform Wrapped API count these signups through
 `get_monthly_signups`, which combines Auth creation dates with the monthly
 pruning totals. Removing or restoring a profile leaves its signup date intact.
 
+Daily stats and [Wrapped exports](scripts/README.md#export-wrapped-totals)
+read `get_monthly_audio`. It combines retained and archived generations in
+one database snapshot. Daily stats skips text and duration measurements.
+The development Wrapped API includes internal accounts and ranks voices
+from retained rows only. The public Wrapped page uses a fixed snapshot.
+
 Account deletion clears `call_sessions.transcript`, erases feedback and TTS analysis,
 and revokes every owned API key through `lib/supabase/api-keys.ts`.
 Call-session metering fields and immutable
