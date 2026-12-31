@@ -8,6 +8,7 @@ import {
   getCallFeedbackInRange,
   getCallSessionsInRange,
   getCharactersInRange,
+  getSignupsInRange,
 } from '../app/api/daily-stats/queries';
 import { PAGE_SIZE } from '../app/api/daily-stats/utils';
 
@@ -28,39 +29,39 @@ function database(
     operations: [string, unknown[]][];
   }> = [];
   const client = {
-    from(table: string) {
-      const operations: [string, unknown[]][] = [];
-      const builder: Record<string, unknown> = {};
-      for (const method of [
-        'select',
-        'gte',
-        'lt',
-        'notIn',
-        'not',
-        'or',
-        'order',
-        'limit',
-        'in',
-        'eq',
-      ]) {
-        builder[method] = (...args: unknown[]) => {
-          operations.push([method, args]);
-          return builder;
-        };
-      }
-      builder.then = (
-        resolve: (value: unknown) => unknown,
-        reject: (reason: unknown) => unknown,
-      ) => {
-        requests.push({ operations, table });
-        return Promise.resolve(respond(table, operations)).then(
-          resolve,
-          reject,
-        );
-      };
-      return builder;
+    rpc(name: string, args: unknown) {
+      return builderFor(name, [['rpc', [args]]]);
     },
+    from: builderFor,
   } as unknown as SupabaseClient;
+  function builderFor(table: string, operations: [string, unknown[]][] = []) {
+    const builder: Record<string, unknown> = {};
+    for (const method of [
+      'select',
+      'gte',
+      'lt',
+      'notIn',
+      'not',
+      'or',
+      'order',
+      'limit',
+      'in',
+      'eq',
+    ]) {
+      builder[method] = (...args: unknown[]) => {
+        operations.push([method, args]);
+        return builder;
+      };
+    }
+    builder.then = (
+      resolve: (value: unknown) => unknown,
+      reject: (reason: unknown) => unknown,
+    ) => {
+      requests.push({ operations, table });
+      return Promise.resolve(respond(table, operations)).then(resolve, reject);
+    };
+    return builder;
+  }
   return { client, requests };
 }
 const start = new Date('2026-08-07T00:00:00Z');
@@ -68,6 +69,44 @@ const end = new Date('2026-09-06T00:00:00Z');
 
 // Rows carry the keyset cursor columns; paging reads them off the last row.
 const at = (i: number) => new Date(start.getTime() + i * 1000).toISOString();
+test('pages Auth signups with the same window and exclusions', async () => {
+  const rows = Array.from({ length: PAGE_SIZE + 1 }, (_, i) => ({
+    created_at: at(i),
+    id: String(i),
+  }));
+  let page = 0;
+  const { client, requests } = database(() => ({
+    data: page++ === 0 ? rows.slice(0, PAGE_SIZE) : rows.slice(PAGE_SIZE),
+    error: null,
+  }));
+  expect(await getSignupsInRange(client, start, end, ['internal'])).toEqual(
+    rows,
+  );
+  expect(requests).toHaveLength(2);
+  for (const { table, operations } of requests) {
+    expect(table).toBe('get_recent_signups');
+    expect(operations).toContainEqual([
+      'rpc',
+      [
+        {
+          p_start: start.toISOString(),
+          p_end: end.toISOString(),
+          p_exclude_user_ids: ['internal'],
+        },
+      ],
+    ]);
+    expect(operations).toContainEqual(['limit', [PAGE_SIZE]]);
+  }
+  expect(requests[1].operations).toContainEqual([
+    'gte',
+    ['created_at', at(PAGE_SIZE - 1)],
+  ]);
+  expect(requests[1].operations).toContainEqual([
+    'not',
+    ['id', 'in', `(${PAGE_SIZE - 1})`],
+  ]);
+});
+
 describe('call feedback reads', () => {
   test('reads call ratings only, by date, without internal users', async () => {
     const rows = [{ created_at: at(0), id: 'a', rating: 'up' }];
