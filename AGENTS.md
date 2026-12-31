@@ -39,12 +39,13 @@ Nested guidance:
   looping.
 - Database writes are local only: every Supabase command that changes schema
   or data must pass `--local`. Never run `supabase db push` or `supabase link`,
-  or pass `--linked` or `--db-url` to a write. Only the user changes production,
-  even when a change looks safe. If the target is unclear, stop and ask.
+  or pass `--remote`, `--linked`, `--project-ref` or `--db-url` to a write. Only
+  the user changes production, even when a change looks safe. If the target is
+  unclear, stop and ask.
 - Apply a migration with the migration commands, not by running its SQL with
   `supabase db query` or other ad hoc SQL. Run directly, the change lands but
   the migration history does not record it. For the linked project, offer the
-  user `supabase db push` instead of running it.
+  user `supabase db push --remote` instead of running it.
 - Do not revert user changes unless the user explicitly asks.
 - Follow the validation scope in Task Completion Requirements before committing.
 - When UI behaviour changes, grep `apps/web/e2e/` and

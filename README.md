@@ -317,19 +317,21 @@ pnpm run generate-supabase-types
 
 For a linked project, check the [deployment order and migration commands](./docs/devops.md#conversation-and-account-deletion-migration-order).
 
-Fetch database migrations:
+Fetch database migrations. Supabase CLI v3 targets the local database unless you
+pass `--remote`:
 
 ```bash
 cd apps/web
-supabase migration fetch
+supabase migration fetch --remote
 cd ../..
 ```
 
-Backup database and schema:
+Back up the database and schema with Supabase CLI 3.8.0 or later. Docker is not
+required:
 
 ```bash
 export SUPABASE_DB_URL=postgresql://postgres:xxx@db.yyyy.supabase.co:5432/postgres
-sh ./scripts/db_backups.sh
+./scripts/db_backups.sh
 ```
 
 ### Docs site (Fumadocs)
