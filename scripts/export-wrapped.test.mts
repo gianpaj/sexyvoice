@@ -59,11 +59,26 @@ test('export uses read-only UTC requests and sums only this year', async () => {
   assert.equal(result.newUsers, 3);
   assert.equal(result.totalAudioFiles, 6);
   assert.equal(result.totalClonedAudioFiles, 3);
+  assert.equal(result.audioCoverage, 'lower bound');
+  assert.equal(result.filesWithTextLength, 2);
+  assert.equal(result.totalCharactersGenerated, 12);
+  assert.equal(result.totalDurationSeconds, 4);
   assert.equal(result.averageTextLength, 6);
   assert.equal(result.longestTextCharacters, 8);
   assert.equal(result.filesWithDuration, 2);
   assert.equal(result.monthlyStats[1].audioCount, 0);
   assert.equal(result.monthlyStats[11].audioCount, 1);
+  requests.clear();
+  await exportWrapped(client, '2027', '2027-12-16', 'all');
+  assert.equal(requests.has('/rest/v1/profiles'), false);
+  assert.equal(
+    requests.get('/rest/v1/rpc/get_monthly_audio')?.get('p_include_internal'),
+    'true',
+  );
+  assert.equal(
+    requests.get('/rest/v1/rpc/get_monthly_signups')?.get('p_exclude_user_ids'),
+    '{}',
+  );
   for (const date of ['2027-02-29', '2028-01-02', '2027-01-01']) {
     await assert.rejects(
       exportWrapped(client, '2027', date, 'all'),

@@ -164,7 +164,7 @@ signup count. Save the export before that month is pruned.
 
 ## Historical signups
 
-The daily report and Wrapped API count Auth signups plus the weekly rollup.
+The daily report and Wrapped export count Auth signups plus the weekly rollup.
 The [profile cleanup script](../scripts/inactive-empty-user-profiles-retention.sql)
 keeps the login, so its original signup still counts. The query below includes
 internal accounts. The daily report excludes them and stops at midnight UTC.

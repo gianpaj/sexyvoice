@@ -20,8 +20,7 @@ are candidates only. A saved voice sample can have an ID even if saving fails.
 
 The [public 2026 page](../apps/web/app/[lang]/wrapped/wrapped.client.tsx)
 uses a fixed snapshot through December 15. It already recovers some expired
-audio from usage events. The [development API](../apps/web/app/api/wrapped/platform/route.ts)
-filters out soft-deleted files. Keep the published snapshot intact.
+audio from usage events. Keep the published snapshot intact.
 
 ## Delivery
 
@@ -98,10 +97,10 @@ the verified production totals.
   like-for-like runs. Replace the daily planner estimate with the exact sum
   of retained, archived and recovered generations. Show incomplete history
   as a lower bound. Keep recent detail queries for model and user breakdowns.
-- Use the same totals in the development Wrapped API and a repeatable,
-  read-only export for the public snapshot. Generate year-to-date and monthly
-  values for an explicit cutoff. Keep the public page static and the API
-  disabled in production. Leave revenue, calls and paid-user rules alone.
+- Use the same totals in a repeatable, read-only export for the public snapshot.
+  Generate year-to-date and monthly values for an explicit cutoff. Keep the
+  public page static. Remove the unused development API. Leave revenue,
+  calls and paid-user rules alone.
 - Compare against the published January 1 through December 15, 2026 snapshot.
   Explain differences by audience, source coverage and date. Do not force a
   match. Voice rankings and distinct voices need separate evidence. Label
