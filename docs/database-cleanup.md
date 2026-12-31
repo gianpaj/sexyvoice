@@ -19,7 +19,8 @@ From 05:00 through 05:55 each run permanently deletes up to 250 unused accounts.
 Both signup and last sign-in must be over 90 days old, or the user must have
 signed up over 90 days ago and never signed in. The job requires an intact
 10,000-credit signup grant, no Stripe ID, no sessions and no activity or owned
-content. It skips banned accounts and missing or restored profiles. Unlike [profile cleanup](../scripts/inactive-empty-user-profiles-retention.sql),
+content. It skips internal and banned accounts and missing or restored profiles.
+Unlike [profile cleanup](../scripts/inactive-empty-user-profiles-retention.sql),
 this removes the login.
 
 ## First run
@@ -94,14 +95,62 @@ vacuum (full, analyze) public.credits;
 vacuum (full, analyze) public.credit_transactions;
 ```
 
+## Audio history
+
+The database owner performs this rollout once. **Pause hard deletion before
+applying the archive migration.** Once the first batch adds anonymous totals,
+there is no way to match those files to individual usage events.
+
+1. Back up the database. Leave soft deletion and storage expiry running.
+   Run the first statement as `postgres`, then confirm the second returns
+   one inactive job with no running batch. Wait for any active batch to finish.
+
+   ```sql
+   select cron.alter_job(jobid, active := false)
+   from cron.job where jobname = 'delete-old-free-user-audio-files';
+
+   select j.jobid, j.active, j.command, r.status
+   from cron.job j left join cron.job_run_details r
+     on r.jobid = j.jobid and r.end_time is null
+   where j.jobname = 'delete-old-free-user-audio-files';
+   ```
+
+2. [Apply the migrations](devops.md#conversation-and-account-deletion-migration-order)
+   for Auth signups, audio totals and internal account protection before
+   deploying the web app. The archive migration also pauses the job if audio files or
+   usage events exist. It cannot stop a batch already in flight.
+   Repeat the job check. Its command should call
+   `maintenance.archive_expired_audio()` and the job should still be inactive.
+3. Follow the [preview and recovery procedure](../scripts/README.md#recover-historical-audio-totals).
+   Save the following results after recovery and again after the first cleanup.
+   Use the same cutoff for both runs. Compare each group, including the
+   number of files with a known duration or text length.
+
+   ```sql
+   select * from maintenance.audio_history()
+   where day < date '2026-12-31' or day is null
+   order by day, internal, cloned;
+   ```
+
+4. Resume the daily 03:47 UTC job after verifying recovery. Confirm it
+   succeeds and that the totals above stay unchanged. If counts differ,
+   pause the job and investigate before relying on the archive. Keep the
+   archived rows intact. The restart below requires recovered rows. If the
+   preview showed zero candidates, verify the empty result before resuming
+   the job manually in Supabase Cron.
+
+   ```sql
+   select cron.alter_job(jobid, active := true)
+   from cron.job where jobname = 'delete-old-free-user-audio-files'
+     and exists (select from maintenance.audio_daily_totals where origin = 'recovered');
+   ```
+
 ## Historical signups
 
-The query below counts Auth logins and the weekly rollup. The daily report and
-Wrapped count profiles and the same rollup. The separate [profile cleanup
-script](../scripts/inactive-empty-user-profiles-retention.sql) keeps the login
-and writes no rollup, so those signups appear only in this query until the
-profile is restored. Avoid running that script if the reports must retain
-those signups.
+The daily report and Wrapped API count Auth signups plus the weekly rollup.
+The [profile cleanup script](../scripts/inactive-empty-user-profiles-retention.sql)
+keeps the login, so its original signup still counts. The query below includes
+internal accounts. The daily report excludes them and stops at midnight UTC.
 
 Run this before and after pruning. Totals should agree apart from concurrent
 account activity. Each pruned account contributes one signup. The two activation

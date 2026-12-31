@@ -19,6 +19,34 @@ Supabase use a client that rejects writes before they leave the process.
 Check the target before confirming a write. The call-analysis scripts retain
 the invocation rules documented below.
 
+## Recover historical audio totals
+
+The database owner runs this once in the SQL editor as `postgres`. Follow
+the [cleanup runbook](../docs/database-cleanup.md#audio-history) to pause the hard-delete
+job before deploying the archive. Wait for any running deletion to finish.
+
+1. Run the entire [recovery script](../apps/web/supabase/recovery/recover-audio-history.sql)
+   before the first archived deletion. It creates session-only helpers and
+   previews the results without changing stored data. Compare UTC months and
+   internal traffic separately.
+   `matched` and `file_only` already count through the file table, including
+   hidden audio. Only `recoverable` contributes to the backfill. Sum its
+   records and review the missing measurement counts.
+2. Investigate `conflict` rows with inconsistent owners or source types,
+   `duplicate` events, `missing_id` events and `excluded` operations.
+   The preview considers speech and voice cloning events only. Samples,
+   processing, chat and calls contribute no generations. Events with no
+   reliable evidence of generated audio stay out of the totals.
+3. If the preview has recoverable files, uncomment the last line and rerun
+   the entire script in one request. Compare `newly_recovered_files` with
+   the preview total. Reconcile fixed periods with `maintenance.audio_history()`
+   before resuming cleanup. Recovered rows make retries return zero. If the
+   first archived deletion happened before recovery, the script refuses to
+   apply because unmatched IDs can include archived files.
+
+For duration and text averages use the corresponding measured file count.
+The result is a lower bound when files and their usage evidence are both gone.
+
 ## Generate prepared cloning demos
 
 The voices, delivery prompts, and supported voice/take pairs live in

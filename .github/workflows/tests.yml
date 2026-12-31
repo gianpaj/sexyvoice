@@ -120,4 +120,5 @@ jobs:
         run: supabase db start --workdir apps/web
 
       - name: Run pgTAP tests
-        run: supabase test db --workdir apps/web
+        working-directory: apps/web
+        run: supabase test db supabase/tests supabase/recovery/audio_recovery.test.sql

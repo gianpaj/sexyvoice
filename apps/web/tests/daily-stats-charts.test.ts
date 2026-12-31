@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   getCallSessionsInRange: vi.fn(async () => []),
   getCreditTransactionsInRange: vi.fn(async () => []),
   getInternalUserIds: vi.fn(async () => ['internal-1']),
-  getProfilesInRange: vi.fn(async () => []),
+  getSignupsInRange: vi.fn(async () => []),
 }));
 
 // tests/setup.ts mocks next/server; the route needs the real NextResponse.
@@ -31,7 +31,7 @@ vi.mock('@/app/api/daily-stats/queries', () => ({
   getCallSessionsInRange: mocks.getCallSessionsInRange,
   getCreditTransactionsInRange: mocks.getCreditTransactionsInRange,
   getInternalUserIds: mocks.getInternalUserIds,
-  getProfilesInRange: mocks.getProfilesInRange,
+  getSignupsInRange: mocks.getSignupsInRange,
 }));
 
 const CLONE_MODEL = VOICE_CLONING_MODELS[0] ?? '';
@@ -390,7 +390,7 @@ describe('GET /api/daily-stats/charts', () => {
       mocks.getAudioFilesInRange,
       mocks.getCallSessionsInRange,
       mocks.getCreditTransactionsInRange,
-      mocks.getProfilesInRange,
+      mocks.getSignupsInRange,
     ]) {
       expect(fetchInRange).toHaveBeenCalledExactlyOnceWith(
         { client: 'admin' },

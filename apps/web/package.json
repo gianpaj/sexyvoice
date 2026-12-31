@@ -22,7 +22,7 @@
     "start": "next start",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:db": "supabase test db",
+    "test:db": "supabase test db supabase/tests supabase/recovery/audio_recovery.test.sql",
     "test:e2e": "playwright test",
     "test:e2e:call": "bash e2e/live-call/run.sh",
     "test:ui": "vitest --ui --watch",

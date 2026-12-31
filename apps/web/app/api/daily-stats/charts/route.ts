@@ -21,7 +21,7 @@ import {
   getCallSessionsInRange,
   getCreditTransactionsInRange,
   getInternalUserIds,
-  getProfilesInRange,
+  getSignupsInRange,
 } from '../queries';
 import {
   CHART_DAYS,
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
     getAudioFilesInRange(supabase, usageStart, today, internalUserIds),
     getCallSessionsInRange(supabase, usageStart, today, internalUserIds),
     getCreditTransactionsInRange(supabase, start, today, internalUserIds),
-    getProfilesInRange(supabase, start, today, internalUserIds),
+    getSignupsInRange(supabase, start, today, internalUserIds),
   ]);
 
   const sources = { audioFiles, calls, creditTransactions, profiles };

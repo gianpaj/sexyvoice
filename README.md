@@ -222,13 +222,8 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
 
 4. **Set up Supabase**
    - Create a new project at Supabase
-   - Run database migrations:
-
-   ```bash
-   cd apps/web
-   supabase db push
-   cd ../..
-   ```
+   - Follow the [migration instructions](./docs/devops.md#conversation-and-account-deletion-migration-order)
+     for the linked project.
 
 5. **Start the development server**
 
@@ -320,13 +315,7 @@ Generate TypeScript types from Supabase Cloud Database:
 pnpm run generate-supabase-types
 ```
 
-Push schema changes to Supabase:
-
-```bash
-cd apps/web
-supabase db push
-cd ../..
-```
+For a linked project, check the [deployment order and migration commands](./docs/devops.md#conversation-and-account-deletion-migration-order).
 
 Fetch database migrations:
 

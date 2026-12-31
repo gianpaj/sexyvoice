@@ -51,6 +51,11 @@ Call lines use `started_at` and exclude internal users. `AI usage (est.)` uses
 the cost windows in [Cost sources](#cost-sources), so its cost per minute is
 approximate around midnight.
 
+Signup counts use the Auth account creation date. Restoring an inactive
+profile does not count as another signup. The all-time total also includes
+[pruned accounts](../../../../../docs/database-cleanup.md#historical-signups).
+The all-time audio line still estimates the number of retained database rows.
+
 ## Charts Mini App
 
 After the report, the route sends a second message, `📈 Charts for the last 30
@@ -59,7 +64,7 @@ Telegram Mini App. The button has its own message so that Telegram rejecting it
 cannot block the report. `sendTelegramMessage` throws when Telegram rejects
 either message, so the cron check-in reports the failure.
 
-The page shows revenue, calls, call minutes, audio files and new profiles over
+The page shows revenue, calls, call minutes, audio files and new signups over
 the last 30 complete UTC days, excluding internal users. Each bar chart
 highlights yesterday. Dashed lines average the plotted day and the preceding
 days in the window, starting with the first full window.
@@ -71,7 +76,7 @@ average for each group.
 
 Revenue shows a 14-day moving average. It sums `metadata.dollarAmount` over
 purchases, top-ups and refunds, like the report's `💰 Revenue` line. New
-profiles and Audio files show seven-day moving averages of their daily totals.
+signups and Audio files show seven-day moving averages of their daily totals.
 Audio files stack TTS and cloned voice. `charts.ts` builds the per-day rows.
 
 The signup conversion chart groups users by UTC signup day. Each user counts
@@ -80,7 +85,7 @@ within seven days of signup. The window uses the credit transaction's creation
 time. Later refunds or chargebacks leave the conversion counted. The chart omits
 the newest seven signup days. Each rolling rate divides all first payers by all
 signups over the trailing 7 or 28 mature UTC signup days. An empty denominator
-shows a dash. The query reads 27 extra days of profiles and transactions so
+shows a dash. The query reads 27 extra days of signups and transactions so
 both lines cover every displayed cohort.
 
 The product table covers the latest 28 mature signup days. It counts audio
@@ -278,11 +283,13 @@ In development, `?cache=off` skips reading and writing
 responses include `X-Daily-Stats-Cache: bypass` and `Cache-Control: no-store`.
 Production ignores this parameter and requires `CRON_SECRET` authentication.
 
+Use a recent UTC date. The signup archive stores monthly counts, so the
+report rejects a cutoff inside a month containing pruned signups.
 With `pnpm dev` running, open
-`https://sv.dev/api/daily-stats?date=2026-09-12&cache=off`, or run from the repo root:
+`https://sv.dev/api/daily-stats?cache=off`, or run from the repo root:
 
 ```sh
-node scripts/benchmark-daily-stats.mjs --label branch --date 2026-09-12
+node scripts/benchmark-daily-stats.mjs --label branch --date "$(date -u +%F)"
 ```
 
 The runner excludes one warmup and measures five sequential requests. It checks

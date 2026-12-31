@@ -792,7 +792,9 @@ scripts import the same modules, so every path writes identical rows.
 - `prompts` and `characters` store localized call personalities and session
   configuration.
 - `audio_files` stores generated-audio metadata, R2 URLs, duration, model, and
-  billed credits.
+  billed credits. Hiding a file from History leaves the row in place. The
+  45-day free-account cleanup adds daily totals to `maintenance.audio_daily_totals`
+  in the same transaction that removes rows. See the [archive rollout](docs/database-cleanup.md#audio-history).
 - `credits` stores the credit balance; `credit_transactions` records credits added
   or deducted outside activity spending, including grants, purchases, refunds, and
   chargeback holds or releases. Activity spending is recorded in `usage_events`.
@@ -900,8 +902,9 @@ deleted files or characters.
 
 [Weekly pruning](docs/database-cleanup.md) permanently deletes the login for
 eligible unused accounts after 90 days. A returning user must sign up again.
-The daily report and platform Wrapped count these signups through
-`get_monthly_signups`, which combines live profiles with the monthly rollup.
+The daily report and platform Wrapped API count these signups through
+`get_monthly_signups`, which combines Auth creation dates with the monthly
+pruning totals. Removing or restoring a profile leaves its signup date intact.
 
 Account deletion clears `call_sessions.transcript`, erases feedback and TTS analysis,
 and revokes every owned API key through `lib/supabase/api-keys.ts`.

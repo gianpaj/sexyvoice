@@ -35,6 +35,7 @@ import { sendTelegramMessage, TELEGRAM_ADMIN_CHAT_ID } from '@/lib/telegram';
 import {
   type DailyStatsCallFeedback,
   type DailyStatsCallSession,
+  type DailyStatsSignup,
   getAllCreditTransactions,
   getAudioFilesInRange,
   getCallFeedbackInRange,
@@ -42,9 +43,9 @@ import {
   getCharactersInRange,
   getClonedAudioFilesInRange,
   getInternalUserIds,
-  getProfilesInRange,
   getProfileUsernamesByIds,
   getPublicCharacterIds,
+  getSignupsInRange,
   getUsageEventsInRange,
 } from './queries';
 import {
@@ -157,10 +158,8 @@ export async function GET(request: NextRequest) {
   let audioTotalCountResult: any;
   // biome-ignore lint/suspicious/noExplicitAny: Cache data is dynamically typed
   let clonesResult: any;
-  // biome-ignore lint/suspicious/noExplicitAny: Cache data is dynamically typed
-  let profilesRecentResult: any;
-  // biome-ignore lint/suspicious/noExplicitAny: Cache data is dynamically typed
-  let profilesTotalCountResult: any;
+  let recentSignups: DailyStatsSignup[] = [];
+  let totalSignups = 0;
   // biome-ignore lint/suspicious/noExplicitAny: Cache data is dynamically typed
   let apiKeysYesterdayResult: any;
   let allCreditTransactions: Awaited<
@@ -198,7 +197,7 @@ export async function GET(request: NextRequest) {
 
   if (useCache) {
     const cached = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf-8'));
-    if (cached.version !== 11 || typeof cached.reportDate !== 'string') {
+    if (cached.version !== 12 || typeof cached.reportDate !== 'string') {
       console.log(
         '♻️ Ignoring incompatible activity cache:',
         CACHE_FILE,
@@ -217,8 +216,8 @@ export async function GET(request: NextRequest) {
       characters14dResult = cached.characters14dResult;
       publicCharacterIds = cached.publicCharacterIds;
       callFeedback14d = cached.callFeedback14d;
-      profilesRecentResult = cached.profilesRecentResult;
-      profilesTotalCountResult = cached.profilesTotalCountResult;
+      recentSignups = cached.recentSignups;
+      totalSignups = cached.totalSignups;
       apiKeysYesterdayResult = cached.apiKeysYesterdayResult;
       allCreditTransactions = cached.allCreditTransactions;
       contributionData = cached.contributionData;
@@ -254,7 +253,7 @@ export async function GET(request: NextRequest) {
       audio14dResult,
       audioTotalCountResult,
       clonesResult,
-      profilesTotalCountResult,
+      totalSignups,
       apiKeysYesterdayResult,
 
       activeSubscribersCount,
@@ -313,7 +312,7 @@ export async function GET(request: NextRequest) {
       getSignupCounts(supabase, {
         p_before: today.toISOString(),
         p_exclude_user_ids: internalUserIds,
-      }),
+      }).then(({ count }) => count),
 
       // (apiKeysYesterdayResult) API keys created yesterday with usage
       (() => {
@@ -348,7 +347,7 @@ export async function GET(request: NextRequest) {
     [
       usageEvents14dResult,
       audioYesterdayResult,
-      profilesRecentResult,
+      recentSignups,
       characters14dResult,
       publicCharacterIds,
       callFeedback14d,
@@ -378,16 +377,8 @@ export async function GET(request: NextRequest) {
         })),
       ),
       _timed(
-        `profiles:${ROLLING_WINDOW_LABEL} paginated ${fourteenDaysAgo.toISOString().slice(0, 10)}..${today.toISOString().slice(0, 10)}`,
-        getProfilesInRange(
-          supabase,
-          fourteenDaysAgo,
-          today,
-          internalUserIds,
-        ).then((data) => ({
-          data,
-          error: null,
-        })),
+        `signups:${ROLLING_WINDOW_LABEL} paginated ${fourteenDaysAgo.toISOString().slice(0, 10)}..${today.toISOString().slice(0, 10)}`,
+        getSignupsInRange(supabase, fourteenDaysAgo, today, internalUserIds),
       ),
       _timed(
         `characters:${ROLLING_WINDOW_LABEL} paginated ${fourteenDaysAgo.toISOString().slice(0, 10)}..${today.toISOString().slice(0, 10)}`,
@@ -442,7 +433,6 @@ export async function GET(request: NextRequest) {
   if (audio14dResult?.error) throw audio14dResult.error;
   if (audioTotalCountResult?.error) throw audioTotalCountResult.error;
   if (clonesResult?.error) throw clonesResult.error;
-  if (profilesRecentResult?.error) throw profilesRecentResult.error;
   if (apiKeysYesterdayResult?.error) throw apiKeysYesterdayResult.error;
 
   if (callSessionsResult?.error) throw callSessionsResult.error;
@@ -475,13 +465,13 @@ export async function GET(request: NextRequest) {
       characters14dResult,
       contributionData,
       nextSubscriptionDueForPayment,
-      profilesRecentResult,
-      profilesTotalCountResult: { count: profilesTotalCountResult.count },
+      recentSignups,
+      totalSignups,
       publicCharacterIds,
       reportDate: cacheReportDate,
       subscriptionsMrr,
       usageEvents14dResult,
-      version: 11,
+      version: 12,
     };
     fs.writeFileSync(CACHE_FILE, JSON.stringify(cacheData, null, 2));
     console.log(
@@ -502,17 +492,6 @@ export async function GET(request: NextRequest) {
     (item): item is { id: string; created_at: string } =>
       item.created_at !== null,
   );
-  const profilesRecentData = (
-    (profilesRecentResult.data ?? []) as {
-      id: string;
-      created_at: string | null;
-      username: string;
-    }[]
-  ).filter(
-    (item): item is { id: string; created_at: string; username: string } =>
-      item.created_at !== null,
-  );
-  const profilesTotalCount = profilesTotalCountResult.count ?? 0;
   const apiKeysYesterdayData = (apiKeysYesterdayResult.data ?? []) as {
     id: string;
     created_at: string;
@@ -590,13 +569,9 @@ export async function GET(request: NextRequest) {
   const clonePrevCount = countByDateRange(clonesData, previousDay, today);
   const clone14dCount = clonesData.length;
 
-  // Filter profiles by date ranges
-  const profilesTodayCount = countByDateRange(
-    profilesRecentData,
-    previousDay,
-    today,
-  );
-  const profiles14dCount = profilesRecentData.length;
+  // Filter signups by date ranges
+  const signupsTodayCount = countByDateRange(recentSignups, previousDay, today);
+  const signups14dCount = recentSignups.length;
 
   // Early exit if no audio files yesterday
   if (audioYesterdayCount === 0) {
@@ -1204,14 +1179,14 @@ export async function GET(request: NextRequest) {
     totalCreditsYesterday > 0 && Number.parseFloat(top3UsageSharePct) >= 60
       ? `Paid usage is concentrated: top 3 users drove ${top3UsageSharePct}%`
       : null,
-    profilesTodayCount >= 100 && creditsTodayCount === 0
+    signupsTodayCount >= 100 && creditsTodayCount === 0
       ? 'Strong signup day but no purchases'
       : null,
   ].filter(Boolean);
 
   const funnelActivationRate =
-    profilesTodayCount > 0
-      ? ((totalActiveUsersYesterday / profilesTodayCount) * 100).toFixed(1)
+    signupsTodayCount > 0
+      ? ((totalActiveUsersYesterday / signupsTodayCount) * 100).toFixed(1)
       : null;
   const funnelPaidActiveRate =
     totalActiveUsersYesterday > 0
@@ -1321,8 +1296,8 @@ export async function GET(request: NextRequest) {
     ...formatContribution('30d', contribution30d),
     '',
     '🔻 Funnel',
-    `- New profiles: ${profilesTodayCount}`,
-    `- Active users: ${totalActiveUsersYesterday}${funnelActivationRate ? ` (${funnelActivationRate}% of new profiles)` : ''}`,
+    `- New signups: ${signupsTodayCount}`,
+    `- Active users: ${totalActiveUsersYesterday}${funnelActivationRate ? ` (${funnelActivationRate}% of new signups)` : ''}`,
     `- Paid active users: ${uniquePaidUsersYesterday}${funnelPaidActiveRate ? ` (${funnelPaidActiveRate}% of active users)` : ''}`,
     `- Credit transactions: ${creditsTodayCount}${funnelPurchaseRate ? ` (${funnelPurchaseRate}% of active users)` : ''}`,
     ...featureHealthLines,
@@ -1357,9 +1332,9 @@ export async function GET(request: NextRequest) {
       today,
     }),
     '',
-    `👤 New Profiles: ${profilesTodayCount} (${formatChange(profilesTodayCount, profiles14dCount / ROLLING_WINDOW_DAYS)})`,
-    `  - ${ROLLING_WINDOW_LABEL}: ${profiles14dCount} (avg ${(profiles14dCount / ROLLING_WINDOW_DAYS).toFixed(1)})`,
-    `  - All-time: ${profilesTotalCount.toLocaleString()}`,
+    `👤 New Signups: ${signupsTodayCount} (${formatChange(signupsTodayCount, signups14dCount / ROLLING_WINDOW_DAYS)})`,
+    `  - ${ROLLING_WINDOW_LABEL}: ${signups14dCount} (avg ${(signups14dCount / ROLLING_WINDOW_DAYS).toFixed(1)})`,
+    `  - All-time: ${totalSignups.toLocaleString()}`,
     '',
     `🔌 API: ${usedNewApiKeysCount} new key${usedNewApiKeysCount === 1 ? '' : 's'} | ${formatCompactNumber(apiTtsCreditsYesterday)} credits ≈ $${(apiTtsCreditsYesterday * LRCV).toFixed(2)}`,
     '',
