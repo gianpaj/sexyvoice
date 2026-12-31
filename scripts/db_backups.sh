@@ -17,11 +17,18 @@ TIMESTAMP=$(date +"%Y-%m-%dT%H_%M_%S")
 export SUPABASE_EXPERIMENTAL_STACK_ENABLED=1
 
 mkdir -p backups
-supabase db dump --remote="$SUPABASE_DB_URL" -f "backups/${TIMESTAMP}_roles.sql" --role-only
 
-supabase db dump --remote="$SUPABASE_DB_URL" -f "backups/${TIMESTAMP}_schema.sql"
+# Add the files to backups/ only after every dump succeeds, so the restore
+# script never picks an incomplete backup.
+TMP_DIR=$(mktemp -d backups/.tmp.XXXXXX)
+trap 'rm -rf "$TMP_DIR"' EXIT
 
-supabase db dump --remote="$SUPABASE_DB_URL" -f "backups/${TIMESTAMP}_data.sql" --data-only --use-copy
+supabase db dump --remote="$SUPABASE_DB_URL" -f "$TMP_DIR/${TIMESTAMP}_roles.sql" --role-only
 
+supabase db dump --remote="$SUPABASE_DB_URL" -f "$TMP_DIR/${TIMESTAMP}_schema.sql"
+
+supabase db dump --remote="$SUPABASE_DB_URL" -f "$TMP_DIR/${TIMESTAMP}_data.sql" --data-only --use-copy
+
+mv "$TMP_DIR"/*.sql backups/
 
 # https://github.com/sesto-dev/supabase-database-backup/blob/main/.github/workflows/backup.yaml
