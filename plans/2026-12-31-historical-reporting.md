@@ -90,6 +90,11 @@ the verified production totals.
 
 ## 4. Share the report and export
 
+- Measure `maintenance.audio_history()` with production-sized data before
+  using it in a request. Compare a grouped query with the per-file helper
+  and verify that both produce identical totals. After every deployment has
+  completed recovery, drop the preview and recovery function in a migration.
+
 - Use inclusive UTC start and exclusive end dates. Preserve daily stats'
   internal exclusions and let Wrapped explicitly choose its audience. Compare
   like-for-like runs. Replace the daily planner estimate with the exact sum
