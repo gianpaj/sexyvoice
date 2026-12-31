@@ -2,17 +2,24 @@ begin;
 set local time zone 'America/Los_Angeles';
 select plan(16);
 
-truncate maintenance.audio_daily_totals, maintenance.audio_recovery_run;
+truncate maintenance.audio_daily_totals;
+-- Keep the operator's preview output out of the TAP stream.
+\o /dev/null
+\ir recover-audio-history.sql
+\o
 select cron.alter_job(jobid, active := true)
 from cron.job where jobname = 'delete-old-free-user-audio-files';
-select throws_ok($$select maintenance.recover_audio_history()$$,
+select throws_ok($$select pg_temp.recover_audio_history()$$,
   'P0001', 'Pause the audio hard-delete job before recovery.', 'active cleanup blocks recovery');
 select cron.alter_job(jobid, active := false)
 from cron.job where jobname = 'delete-old-free-user-audio-files';
 
+select is(pg_temp.recover_audio_history(), 0::bigint, 'empty history adds no files');
+select is_empty('select from maintenance.audio_daily_totals', 'empty recovery needs no placeholder row');
+
 insert into maintenance.audio_daily_totals
 values ('2000-01-01', false, false, 'deleted', 1, 0, 0, 0, 0, 0);
-select throws_ok($$select maintenance.recover_audio_history()$$,
+select throws_ok($$select pg_temp.recover_audio_history()$$,
   'P0001', 'Audio archive is nonempty. Recovery could double count deleted files.',
   'archived deletions prevent overlapping recovery');
 truncate maintenance.audio_daily_totals;
@@ -56,35 +63,31 @@ select other_id, gen_random_uuid(), 'api_tts', 'chars', 13, 10, '2000-03-01 01:0
 from fixture;
 
 create temp table preview as
-select outcome, sum(records)::bigint as n from maintenance.audio_recovery_preview
+select outcome, sum(records)::bigint as n from pg_temp.audio_recovery_preview
 where day in ('2000-01-31', '2000-02-01') group by outcome;
 select set_eq('select * from preview',
   $$values ('matched', 1::bigint), ('file_only', 1), ('duplicate', 1), ('recoverable', 3),
            ('excluded', 3), ('conflict', 2), ('missing_id', 1)$$,
   'cross-month matching, conflicts and unsupported events are visible');
-select ok(not has_function_privilege('service_role', 'maintenance.recover_audio_history()', 'execute'),
-  'the web app cannot run the backfill');
-select ok(not has_table_privilege('authenticated', 'maintenance.audio_recovery_preview', 'select'),
-  'no browser access to the preview');
-create function pg_temp.block_completion() returns trigger language plpgsql as $$
+create function pg_temp.block_recovery() returns trigger language plpgsql as $$
 begin
-  raise exception 'cannot mark completion';
+  raise exception 'cannot archive recovery';
 end;
 $$;
-create trigger block_completion before insert on maintenance.audio_recovery_run
-for each row execute function pg_temp.block_completion();
-select throws_ok('select maintenance.recover_audio_history()', 'P0001', 'cannot mark completion',
-  'recovery fails if the completion marker cannot be saved');
+create trigger block_recovery after insert on maintenance.audio_daily_totals
+for each row execute function pg_temp.block_recovery();
+select throws_ok('select pg_temp.recover_audio_history()', 'P0001', 'cannot archive recovery',
+  'failure aborts the recovery statement');
 select is_empty('select 1 from maintenance.audio_daily_totals', 'failed recovery leaves no partial totals');
-drop trigger block_completion on maintenance.audio_recovery_run;
-select lives_ok('select maintenance.recover_audio_history()', 'recovery succeeds');
+drop trigger block_recovery on maintenance.audio_daily_totals;
+select is(pg_temp.recover_audio_history(), 4::bigint, 'recovery returns the total across all groups');
 select results_eq(
   $$select files, characters, duration_seconds from maintenance.audio_history()
     where day = '2000-03-01' and internal and not cloned$$,
   $$values (1::bigint, 12::bigint, 2.5::numeric)$$,
   'recover internal API speech with its measured characters and duration'
 );
-select is_empty('select from maintenance.audio_recovery_preview',
+select is_empty('select from pg_temp.audio_recovery_preview',
   'the preview closes once unmatched events can include archived files');
 select results_eq(
   $$select cloned, files, duration_seconds, duration_count, characters, character_count, longest_text
@@ -96,8 +99,9 @@ select is((select sum(files) from maintenance.audio_history() where day = '2000-
   'both hidden files count on the original UTC date');
 select is((select sum(files) from maintenance.audio_history() where day = '2000-02-01'), 3::numeric,
   'recovered files contribute to history');
-select is(maintenance.recover_audio_history(), 0::bigint, 'reruns add nothing');
-select is((select count(*) from maintenance.audio_recovery_run), 1::bigint, 'one completion marker');
+select is(pg_temp.recover_audio_history(), 0::bigint, 'reruns add nothing');
+select is((select sum(files) from maintenance.audio_daily_totals where origin = 'recovered'),
+  4::numeric, 'the recovered rows themselves mark completion');
 select is((select sum(files) from maintenance.audio_history() where day = '2000-02-01'), 3::numeric,
   'rerunning preserves totals');
 

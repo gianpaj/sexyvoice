@@ -73,11 +73,10 @@ execution; test review changes after they reach the default branch.
    Before applying `20261231121000`, [pause hard deletion and check for running batches](database-cleanup.md#audio-history).
    Follow that procedure through recovery and restart. Deploy `20261231120000`
    before the web app, which needs `get_recent_signups`.
-   From the repository root, review pending migrations with
-   `supabase --workdir apps/web db push --dry-run`, then run the push without
-   `--dry-run`. Add `--include-all` to both commands if the linked database
-   already has migrations newer than the pending files. Supabase applies
-   pending migrations in timestamp order.
+   From the repository root, use Supabase CLI v3 to review pending migrations
+   with `supabase --workdir apps/web db push --remote --skip-vault --dry-run`.
+   Verify the linked project and pending files before removing `--dry-run`.
+   Stop if the target or migration list differs from the intended release.
 3. Apply the schema before deploying the web app. Account deletion needs the
    erasure RPC, feedback table and
    [account closure migration](../apps/web/supabase/migrations/20261230112625_anonymize_deleted_account_data.sql).

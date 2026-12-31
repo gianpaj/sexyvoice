@@ -2,14 +2,14 @@ set search_path = '';
 
 -- Profiles may be deleted and recreated without a new signup. The view owner
 -- reads Auth so the reporting role needs no privileges on auth.users.
-create schema if not exists reporting;
-revoke all on schema reporting from public, anon, authenticated;
-grant usage on schema reporting to service_role;
+-- Keep owner-only helpers private when granting schema lookup to the server.
+revoke execute on function maintenance.email_hash(text) from public, anon, authenticated, service_role;
+grant usage on schema maintenance to service_role;
 
-create view reporting.signups as
+create view maintenance.signups as
   select id, created_at from auth.users where created_at is not null;
-revoke all on reporting.signups from public, anon, authenticated;
-grant select on reporting.signups to service_role;
+revoke all on maintenance.signups from public, anon, authenticated;
+grant select on maintenance.signups to service_role;
 
 create or replace function public.get_monthly_signups(
   p_before timestamptz default 'infinity',
@@ -33,7 +33,7 @@ begin
     select month, sum(n)::bigint from (
       select date_trunc('month', u.created_at at time zone 'UTC')::date as month,
              count(*) as n
-      from reporting.signups u
+      from maintenance.signups u
       where u.created_at < p_before and u.id <> all(p_exclude_user_ids)
       group by 1
       union all
@@ -57,7 +57,7 @@ language sql stable security invoker
 set search_path = ''
 as $$
   select u.id, u.created_at
-  from reporting.signups u
+  from maintenance.signups u
   where u.created_at >= p_start and u.created_at < p_end
     and u.id <> all(p_exclude_user_ids);
 $$;

@@ -11,8 +11,9 @@ generation records. Both actions change totals for months that have ended.
 
 Count Auth signups plus the pruning archive. Count retained audio, including
 hidden files, plus anonymous totals saved as part of hard deletion. Recover
-older missing generations once from verified usage events before the first
-archived deletion. Use the same sources for daily stats and Wrapped exports.
+older missing generations once with an owner-run script before the first
+archived deletion. Recovered rows mark completion. Use the same sources for
+daily stats and Wrapped exports.
 
 ## Alternatives considered
 
@@ -20,6 +21,8 @@ archived deletion. Use the same sources for daily stats and Wrapped exports.
 - Usage events alone omit some files and include operations such as saved
   voice samples that never produce a file in History.
 - Keeping every file row would retain text and identifiers just for reporting.
+- A separate completion table and permanent recovery helpers add state for
+  an operation that runs once. An empty recovery has nothing to count twice.
 
 ## Acceptance criteria
 

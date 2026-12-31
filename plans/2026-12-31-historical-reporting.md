@@ -86,15 +86,13 @@ the verified production totals.
    Report known totals and coverage. Divide averages by measured files only.
 5. Supply reviewed SQL for the owner to run once, separate from migrations.
    Save only grouped recovery totals, separate from ongoing deletion totals.
-   Record completion in the same transaction. A rerun must leave totals unchanged.
+   Use the recovered rows to prevent duplicate inserts. A rerun must leave totals unchanged.
 
 ## 4. Share the report and export
 
 - Measure `maintenance.audio_history()` with production-sized data before
   using it in a request. Compare a grouped query with the per-file helper
-  and verify that both produce identical totals. After every deployment has
-  completed recovery, drop the preview and recovery function in a migration.
-
+  and verify that both produce identical totals.
 - Use inclusive UTC start and exclusive end dates. Preserve daily stats'
   internal exclusions and let Wrapped explicitly choose its audience. Compare
   like-for-like runs. Replace the daily planner estimate with the exact sum

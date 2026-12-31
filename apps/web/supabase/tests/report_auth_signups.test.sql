@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email, created_at)
 values ('624aa506-40fe-4152-b582-560e9ed93711', 'missing@example.test', '2001-02-01 00:00+00'),
@@ -51,11 +51,16 @@ select is(
   5::bigint, 'only the non-overlapping pruning total contributes to completed months'
 );
 
-select ok(not has_schema_privilege(role_name, 'reporting', 'usage')
+select ok(not has_schema_privilege(role_name, 'maintenance', 'usage')
   and not has_function_privilege(role_name, 'public.get_monthly_signups(timestamptz,uuid[])', 'execute')
   and not has_function_privilege(role_name, 'public.get_recent_signups(timestamptz,timestamptz,uuid[])', 'execute'),
   role_name || ' cannot read signup reports')
 from (values ('anon'), ('authenticated')) roles(role_name);
+
+select ok(not has_function_privilege('service_role', 'maintenance.email_hash(text)', 'execute')
+  and not has_function_privilege('service_role', 'maintenance.prune_unused_users(text)', 'execute')
+  and not has_table_privilege('service_role', 'maintenance.unused_users', 'select'),
+  'signup access does not expose private maintenance helpers');
 
 select * from finish();
 rollback;

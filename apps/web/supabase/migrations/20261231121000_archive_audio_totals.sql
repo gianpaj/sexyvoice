@@ -27,32 +27,20 @@ as $$
   )
 $$;
 
-create function maintenance.is_clone_model(model text)
-returns boolean language sql immutable security invoker set search_path = ''
-as $$
-  select coalesce(model in (
-    'resemble-ai/chatterbox-multilingual', 'resemble-ai/chatterbox',
-    'voxtral-mini-tts-2603', 'voxtral-mini-tts-3-0', 'voxtral-mini-tts-3-1',
-    'inworld-tts-2'
-  ), false)
-$$;
-
--- JavaScript string.length counts a supplementary code point as two UTF-16 units.
-create function maintenance.text_length(content text)
-returns integer language sql immutable strict security invoker set search_path = ''
-as $$
-  select length(regexp_replace(content, '[\U00010000-\U0010ffff]', 'xx', 'g'))
-$$;
-
 create function maintenance.audio_measurements(f public.audio_files)
 returns table (day date, internal boolean, cloned boolean, seconds numeric, chars integer)
 language sql stable security invoker set search_path = ''
 as $$
   select (f.created_at at time zone 'UTC')::date,
          maintenance.is_internal_user(f.user_id),
-         maintenance.is_clone_model(f.model),
+         coalesce(f.model in (
+           'resemble-ai/chatterbox-multilingual', 'resemble-ai/chatterbox',
+           'voxtral-mini-tts-2603', 'voxtral-mini-tts-3-0', 'voxtral-mini-tts-3-1',
+           'inworld-tts-2'
+         ), false),
          case when f.duration > 0 and f.duration < 'Infinity'::float then f.duration::numeric end,
-         maintenance.text_length(f.text_content)
+         -- Match JavaScript string.length for supplementary characters.
+         length(regexp_replace(f.text_content, '[\U00010000-\U0010ffff]', 'xx', 'g'))
 $$;
 
 create function maintenance.archive_expired_audio()
@@ -113,8 +101,7 @@ as $$
 $$;
 
 revoke execute on function maintenance.archive_expired_audio(), maintenance.audio_history(),
-  maintenance.audio_measurements(public.audio_files), maintenance.is_internal_user(uuid),
-  maintenance.is_clone_model(text), maintenance.text_length(text)
+  maintenance.audio_measurements(public.audio_files), maintenance.is_internal_user(uuid)
 from public, anon, authenticated, service_role;
 
 -- Once a batch is archived, unmatched events can no longer be recovered safely.

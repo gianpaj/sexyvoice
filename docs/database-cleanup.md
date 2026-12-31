@@ -115,8 +115,9 @@ there is no way to match those files to individual usage events.
    where j.jobname = 'delete-old-free-user-audio-files';
    ```
 
-2. Apply the signup, archive and recovery migrations before deploying the
-   web app. The archive migration also pauses the job if audio files or
+2. [Apply the migrations](devops.md#conversation-and-account-deletion-migration-order)
+   for Auth signups, audio totals and internal account protection before
+   deploying the web app. The archive migration also pauses the job if audio files or
    usage events exist. It cannot stop a batch already in flight.
    Repeat the job check. Its command should call
    `maintenance.archive_expired_audio()` and the job should still be inactive.
@@ -134,12 +135,14 @@ there is no way to match those files to individual usage events.
 4. Resume the daily 03:47 UTC job after verifying recovery. Confirm it
    succeeds and that the totals above stay unchanged. If counts differ,
    pause the job and investigate before relying on the archive. Keep the
-   archived rows and completion marker intact.
+   archived rows intact. The restart below requires recovered rows. If the
+   preview showed zero candidates, verify the empty result before resuming
+   the job manually in Supabase Cron.
 
    ```sql
    select cron.alter_job(jobid, active := true)
    from cron.job where jobname = 'delete-old-free-user-audio-files'
-     and exists (select from maintenance.audio_recovery_run);
+     and exists (select from maintenance.audio_daily_totals where origin = 'recovered');
    ```
 
 ## Historical signups
