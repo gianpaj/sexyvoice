@@ -9,14 +9,14 @@ const migrations = new URL('../supabase/migrations/', import.meta.url);
 // Keep the scheduled cleanup and the app aligned when either list changes.
 function classificationValues(name: string) {
   const definition = new RegExp(
-    `create (?:or replace )?function maintenance\\.${name}\\([^]*?as \\$\\$([^]*?)\\$\\$`,
+    `create (?:or replace )?(?:function|view) maintenance\\.${name}\\b([^]*?);`,
     'i',
   );
   for (const file of readdirSync(migrations).sort().reverse()) {
     if (!file.endsWith('.sql')) continue;
     const sql = readFileSync(new URL(file, migrations), 'utf8');
     const body = definition.exec(sql)?.[1];
-    const values = body?.match(/\bin\s*\(([^)]+)\)/i)?.[1];
+    const values = body?.match(/\bin\s*\(\s*('[^)]+)\)/i)?.[1];
     if (values)
       return [...values.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
   }
@@ -24,7 +24,7 @@ function classificationValues(name: string) {
 }
 
 it('archives the same internal accounts and clone models as daily stats', () => {
-  expect(classificationValues('is_internal_user')).toEqual(
+  expect(classificationValues('internal_users')).toEqual(
     [...INTERNAL_USER_EMAILS].sort(),
   );
   expect(classificationValues('audio_measurements')).toEqual(

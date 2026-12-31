@@ -145,9 +145,27 @@ there is no way to match those files to individual usage events.
      and exists (select from maintenance.audio_daily_totals where origin = 'recovered');
    ```
 
+## Verify historical reports
+
+Apply the monthly audio migration before deploying the report readers. It
+keeps the existing archive and cron schedule. Do not repeat recovery.
+After the first successful cleanup, compare the daily groups above with
+the saved baseline. Exclude groups with `day is null` when comparing with
+the monthly report below. For the same cutoff, the external count must match
+the sum of both dated external groups. Repeat with `true` for all four groups.
+
+```sql
+select sum(files), sum(clones), sum(duration_count), sum(character_count)
+from public.get_monthly_audio(false, p_before => date '2026-12-31');
+```
+
+The [Wrapped export](../scripts/README.md#export-wrapped-totals) uses the
+same function. A date inside a pruned signup month cannot produce an exact
+signup count. Save the export before that month is pruned.
+
 ## Historical signups
 
-The daily report and Wrapped API count Auth signups plus the weekly rollup.
+The daily report and Wrapped export count Auth signups plus the weekly rollup.
 The [profile cleanup script](../scripts/inactive-empty-user-profiles-retention.sql)
 keeps the login, so its original signup still counts. The query below includes
 internal accounts. The daily report excludes them and stops at midnight UTC.

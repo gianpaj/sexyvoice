@@ -113,7 +113,7 @@ function validCache() {
     allTimePurchaseTransactions: [],
     apiKeysYesterdayResult: emptyResult,
     audio14dResult: emptyResult,
-    audioTotalCountResult: emptyResult,
+    audioTotalCount: 0,
     audioYesterdayResult: emptyResult,
     callSessionsResult: emptyResult,
     callFeedback14d: [],
@@ -132,7 +132,7 @@ function validCache() {
     reportDate: REPORT_DATE,
     subscriptionsMrr: null,
     usageEvents14dResult: emptyResult,
-    version: 12,
+    version: 13,
   };
 }
 
@@ -184,10 +184,13 @@ describe('GET /api/daily-stats cache', () => {
         },
       );
     });
-    mocks.rpc.mockResolvedValue({
-      data: [{ signup_month: '2025-01-01', signups: 42 }],
+    mocks.rpc.mockImplementation(async (name: string) => ({
+      data:
+        name === 'get_monthly_audio'
+          ? [{ audio_month: '2025-01-01', files: 117_152 }]
+          : [{ signup_month: '2025-01-01', signups: 42 }],
       error: null,
-    });
+    }));
     mocks.createAdminClient.mockReturnValue({
       from: mocks.from,
       rpc: mocks.rpc,
@@ -436,7 +439,7 @@ describe('GET /api/daily-stats cache', () => {
   it('refreshes activity caches from an older version', async () => {
     mocks.existsSync.mockReturnValue(true);
     mocks.readFileSync.mockReturnValue(
-      JSON.stringify({ ...validCache(), version: 11 }),
+      JSON.stringify({ ...validCache(), version: 12 }),
     );
 
     const response = await GET(request());
@@ -504,18 +507,41 @@ describe('GET /api/daily-stats cache', () => {
       new Date('2026-09-12T00:00:00Z'),
       ['internal'],
     );
-    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('get_monthly_signups', {
-      p_before: new Date(REPORT_DATE).toISOString(),
-      p_exclude_user_ids: ['internal'],
-    });
+    expect(report).toContain('All-time: at least 117,152');
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      'get_monthly_audio',
+      {
+        p_before: REPORT_DATE,
+        p_include_internal: false,
+        p_counts_only: true,
+      },
+      { get: true },
+    );
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      'get_monthly_signups',
+      {
+        p_before: new Date(REPORT_DATE).toISOString(),
+        p_exclude_user_ids: ['internal'],
+      },
+      { get: true },
+    );
   });
 
-  it('does not cache a report when signup counts fail', async () => {
-    const error = new Error('Signup query failed');
-    mocks.rpc.mockResolvedValueOnce({ data: null, error });
-    await expect(GET(request())).rejects.toBe(error);
-    expect(mocks.writeFileSync).not.toHaveBeenCalled();
-  });
+  it.each(['get_monthly_audio', 'get_monthly_signups'])(
+    'does not cache a report when %s fails',
+    async (failedRpc) => {
+      const error = new Error(`${failedRpc} failed`);
+      mocks.rpc.mockImplementation((name: string) =>
+        Promise.resolve(
+          name === failedRpc
+            ? { data: null, error }
+            : { data: [], error: null },
+        ),
+      );
+      await expect(GET(request())).rejects.toBe(error);
+      expect(mocks.writeFileSync).not.toHaveBeenCalled();
+    },
+  );
 
   it('writes fresh results when the default cache is missing', async () => {
     mocks.getContributionData.mockResolvedValueOnce(callUsageContribution());
@@ -542,7 +568,7 @@ describe('GET /api/daily-stats cache', () => {
       publicCharacterIds: [],
       reportDate: REPORT_DATE,
       usageEvents14dResult: { data: [], error: null },
-      version: 12,
+      version: 13,
     });
     expect(cached.contributionData).toEqual(callUsageContribution());
     expect(mocks.fetch).not.toHaveBeenCalled();

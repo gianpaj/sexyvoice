@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { VOICE_CLONING_MODELS } from '@/lib/clone/constants';
-import { INTERNAL_USER_EMAILS } from '@/lib/internal-users';
 import type { DailyStatsProfileRelation } from './types';
 import {
   applyPageCursor,
@@ -9,6 +8,8 @@ import {
   formatIdList,
   PAGE_SIZE,
 } from './utils';
+
+export { getInternalUserIds } from '@/lib/internal-users';
 
 export type DailyStatsCreditTransaction = Pick<
   Tables<'credit_transactions'>,
@@ -40,17 +41,6 @@ export type DailyStatsCharacter = Pick<
 >;
 
 type DailyStatsSupabaseClient = SupabaseClient;
-
-export async function getInternalUserIds(
-  supabase: DailyStatsSupabaseClient,
-): Promise<string[]> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id')
-    .in('username', [...INTERNAL_USER_EMAILS]);
-  if (error) throw error;
-  return ((data ?? []) as { id: string }[]).map((row) => row.id);
-}
 
 export function getUsageEventsInRange(
   supabase: DailyStatsSupabaseClient,

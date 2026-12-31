@@ -902,9 +902,15 @@ deleted files or characters.
 
 [Weekly pruning](docs/database-cleanup.md) permanently deletes the login for
 eligible unused accounts after 90 days. A returning user must sign up again.
-The daily report and platform Wrapped API count these signups through
+The daily report and Wrapped export count these signups through
 `get_monthly_signups`, which combines Auth creation dates with the monthly
 pruning totals. Removing or restoring a profile leaves its signup date intact.
+
+Daily stats and [Wrapped exports](scripts/README.md#export-wrapped-totals)
+read `get_monthly_audio`. It combines retained and archived generations in
+one database snapshot. Daily stats skips text and duration measurements.
+The public Wrapped page uses a fixed snapshot. The export can include
+internal accounts. It omits voice rankings because archived totals lack voice IDs.
 
 Account deletion clears `call_sessions.transcript`, erases feedback and TTS analysis,
 and revokes every owned API key through `lib/supabase/api-keys.ts`.

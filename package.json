@@ -20,6 +20,7 @@
     "compare-audio-cleanup": "pnpm --filter @sexyvoice/scripts compare-audio-cleanup",
     "compile-dispute-evidence": "pnpm --filter @sexyvoice/scripts compile-dispute-evidence",
     "dev": "pnpm --filter @sexyvoice/web dev",
+    "export-wrapped": "pnpm --filter @sexyvoice/scripts export-wrapped",
     "find-truncated-gemini31-tts": "pnpm --filter @sexyvoice/scripts find-truncated-gemini31-tts",
     "fix": "ultracite fix",
     "fixall": "turbo run fixall",
