@@ -69,7 +69,12 @@ test('export uses read-only UTC requests and sums only this year', async () => {
   assert.equal(result.monthlyStats[1].audioCount, 0);
   assert.equal(result.monthlyStats[11].audioCount, 1);
   requests.clear();
-  await exportWrapped(client, '2027', '2027-12-16', 'all');
+  const fullYear = await exportWrapped(client, '2027', '2028-01-01', 'all');
+  assert.equal(fullYear.monthlyStats.length, 12);
+  assert.equal(
+    requests.get('/rest/v1/rpc/get_monthly_audio')?.get('p_before'),
+    '2028-01-01',
+  );
   assert.equal(requests.has('/rest/v1/profiles'), false);
   assert.equal(
     requests.get('/rest/v1/rpc/get_monthly_audio')?.get('p_include_internal'),
