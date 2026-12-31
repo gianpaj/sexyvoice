@@ -527,14 +527,21 @@ describe('GET /api/daily-stats cache', () => {
     );
   });
 
-  it('does not cache a report when signup counts fail', async () => {
-    const error = new Error('Signup query failed');
-    mocks.rpc
-      .mockResolvedValueOnce({ data: [], error: null })
-      .mockResolvedValueOnce({ data: null, error });
-    await expect(GET(request())).rejects.toBe(error);
-    expect(mocks.writeFileSync).not.toHaveBeenCalled();
-  });
+  it.each(['get_monthly_audio', 'get_monthly_signups'])(
+    'does not cache a report when %s fails',
+    async (failedRpc) => {
+      const error = new Error(`${failedRpc} failed`);
+      mocks.rpc.mockImplementation((name: string) =>
+        Promise.resolve(
+          name === failedRpc
+            ? { data: null, error }
+            : { data: [], error: null },
+        ),
+      );
+      await expect(GET(request())).rejects.toBe(error);
+      expect(mocks.writeFileSync).not.toHaveBeenCalled();
+    },
+  );
 
   it('writes fresh results when the default cache is missing', async () => {
     mocks.getContributionData.mockResolvedValueOnce(callUsageContribution());
