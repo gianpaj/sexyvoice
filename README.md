@@ -116,6 +116,7 @@ only want one app, for example `pnpm --filter @sexyvoice/web dev`.
 - **Node.js 24+**
 - **pnpm**
 - **Supabase account** - <https://supabase.com>
+- **Supabase CLI 3.8.0+**
 
 ### Installation
 
