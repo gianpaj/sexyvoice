@@ -19,7 +19,8 @@ From 05:00 through 05:55 each run permanently deletes up to 250 unused accounts.
 Both signup and last sign-in must be over 90 days old, or the user must have
 signed up over 90 days ago and never signed in. The job requires an intact
 10,000-credit signup grant, no Stripe ID, no sessions and no activity or owned
-content. It skips banned accounts and missing or restored profiles. Unlike [profile cleanup](../scripts/inactive-empty-user-profiles-retention.sql),
+content. It skips internal and banned accounts and missing or restored profiles.
+Unlike [profile cleanup](../scripts/inactive-empty-user-profiles-retention.sql),
 this removes the login.
 
 ## First run

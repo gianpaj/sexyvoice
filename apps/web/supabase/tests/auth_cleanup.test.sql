@@ -1,5 +1,5 @@
 begin;
-select plan(29);
+select plan(31);
 
 -- Some tables link users through a conversation instead of a direct FK.
 select is_empty($$
@@ -171,6 +171,17 @@ select a.id, a.id, b.id, 'email', 'password', now() from fixtures a, fixtures b 
 select is(maintenance.prune_unused_users('--apply'), 0::bigint, 'skip protected accounts');
 select is((select count(*) from auth.users join fixtures using (id) where n >= 13),
           11::bigint, 'preserve admin, SSO, deleted, banned, restored, MFA, passkey, storage, OAuth and flow accounts');
+
+insert into auth.users (id, email, created_at)
+values ('57f760c8-915f-46a9-8570-d8ab53df1121', 'internal-cleanup@example.test', '2000-01-01');
+update public.profiles set username = 'gianpa@gmail.com'
+where id = '57f760c8-915f-46a9-8570-d8ab53df1121';
+select is(maintenance.prune_unused_users('--apply'), 0::bigint, 'retain unused internal accounts');
+select is_empty(
+  $$select * from public.get_monthly_signups('2000-02-01', '{57f760c8-915f-46a9-8570-d8ab53df1121}')
+    where signup_month = '2000-01-01'$$,
+  'an internal signup stays out of the external total after pruning'
+);
 
 select * from finish();
 rollback;
