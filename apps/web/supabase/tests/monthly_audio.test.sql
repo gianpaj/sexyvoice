@@ -1,6 +1,10 @@
 begin;
 set local time zone 'America/Los_Angeles';
-select plan(5);
+select plan(6);
+
+select ok((select 'statement_timeout=60s' = any(proconfig)
+           from pg_proc where oid = 'public.get_monthly_audio(boolean,date,date,boolean)'::regprocedure),
+          'PostgREST allows a minute for the full Wrapped measurement');
 
 insert into maintenance.audio_daily_totals values
   ('2026-12-31', false, false, 'deleted', 10, 0, 0, 0, 0, 0),
@@ -17,7 +21,7 @@ from (values
 
 select ok(not has_function_privilege('authenticated', 'public.get_monthly_audio(boolean,date,date,boolean)', 'execute')
       and not has_function_privilege('anon', 'public.get_monthly_audio(boolean,date,date,boolean)', 'execute')
-      and not has_function_privilege('authenticated', 'maintenance.audio_history(boolean)', 'execute'),
+      and not has_function_privilege('authenticated', 'maintenance.audio_history(boolean,date,date)', 'execute'),
       'browser roles cannot read historical totals');
 select ok(not has_table_privilege('service_role','maintenance.audio_daily_totals','select')
       and not has_table_privilege('service_role','maintenance.internal_users','select'),

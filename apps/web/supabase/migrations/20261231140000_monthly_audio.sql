@@ -38,7 +38,11 @@ $migration$;
 
 -- Only the private aggregate needs owner access to the archive.
 drop function maintenance.audio_history();
-create function maintenance.audio_history(p_counts_only boolean default false)
+create function maintenance.audio_history(
+  p_counts_only boolean default false,
+  p_start date default null,
+  p_before date default null
+)
 returns table (
   day date, internal boolean, cloned boolean, files bigint,
   duration_seconds numeric, duration_count bigint, characters bigint,
@@ -52,6 +56,8 @@ as $$
            case when not p_counts_only then m.seconds end as seconds,
            case when not p_counts_only then m.chars end as chars
     from public.audio_files f cross join lateral maintenance.audio_measurements(f) m
+    where (p_start is null or f.created_at >= (p_start::timestamp at time zone 'UTC'))
+      and (p_before is null or f.created_at < (p_before::timestamp at time zone 'UTC'))
   )
   select day, internal, cloned, sum(files)::bigint,
          case when not p_counts_only then sum(duration_seconds) end,
@@ -70,11 +76,12 @@ as $$
     select day, internal, cloned, files, duration_seconds, duration_count,
            characters, character_count, longest_text
     from maintenance.audio_daily_totals
+    where (p_start is null or day >= p_start) and (p_before is null or day < p_before)
   ) buckets
   group by day, internal, cloned
 $$;
-revoke execute on function maintenance.audio_history(boolean) from public, anon, authenticated;
-grant execute on function maintenance.audio_history(boolean) to service_role;
+revoke execute on function maintenance.audio_history(boolean, date, date) from public, anon, authenticated;
+grant execute on function maintenance.audio_history(boolean, date, date) to service_role;
 
 create or replace function public.get_monthly_audio(
   p_include_internal boolean,
@@ -87,13 +94,16 @@ returns table (
   duration_count bigint, characters bigint, character_count bigint, longest_text bigint
 )
 language sql stable security invoker set search_path = ''
+-- PostgREST applies this limit to the RPC. Measuring all retained text
+-- for Wrapped can exceed the API's eight-second default.
+set statement_timeout = '60s'
 as $$
   select date_trunc('month', h.day::timestamp)::date,
          sum(h.files)::bigint, coalesce(sum(h.files) filter (where h.cloned), 0)::bigint,
          sum(h.duration_seconds), sum(h.duration_count)::bigint, sum(h.characters)::bigint,
          sum(h.character_count)::bigint, max(h.longest_text)
-  from maintenance.audio_history(p_counts_only) h
-  where h.day >= p_start and h.day < p_before and (p_include_internal or not h.internal)
+  from maintenance.audio_history(p_counts_only, p_start, p_before) h
+  where h.day is not null and (p_include_internal or not h.internal)
   group by 1 order by 1
 $$;
 revoke execute on function public.get_monthly_audio(boolean, date, date, boolean)
