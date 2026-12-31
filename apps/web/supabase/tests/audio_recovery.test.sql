@@ -1,6 +1,6 @@
 begin;
 set local time zone 'America/Los_Angeles';
-select plan(14);
+select plan(15);
 
 truncate maintenance.audio_daily_totals, maintenance.audio_recovery_run;
 select cron.alter_job(jobid, active := true)
@@ -72,6 +72,8 @@ select throws_ok('select maintenance.recover_audio_history()', 'P0001', 'cannot 
 select is_empty('select 1 from maintenance.audio_daily_totals', 'failed recovery leaves no partial totals');
 drop trigger block_completion on maintenance.audio_recovery_run;
 select lives_ok('select maintenance.recover_audio_history()', 'recovery succeeds');
+select is_empty('select from maintenance.audio_recovery_preview',
+  'the preview closes once unmatched events can include archived files');
 select results_eq(
   $$select cloned, files, duration_seconds, duration_count, characters, character_count, longest_text
     from maintenance.audio_daily_totals where day = '2000-02-01' and origin = 'recovered' order by cloned$$,

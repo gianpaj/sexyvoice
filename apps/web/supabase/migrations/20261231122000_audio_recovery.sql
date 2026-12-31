@@ -72,6 +72,8 @@ select day, internal, source_type, cloned, outcome, count(*) as records,
   coalesce(sum(chars), 0)::bigint as characters, count(chars) as character_count,
   coalesce(max(chars), 0) as longest_text
 from classified
+where not exists (select from maintenance.audio_recovery_run)
+  and not exists (select from maintenance.audio_daily_totals)
 group by day, internal, source_type, cloned, outcome;
 revoke all on maintenance.audio_recovery_preview from public, anon, authenticated, service_role;
 

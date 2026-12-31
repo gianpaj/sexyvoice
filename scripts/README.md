@@ -39,8 +39,8 @@ job before deploying the archive. Wait for any running deletion to finish.
    against the preview and reconcile fixed periods with
    `maintenance.audio_history()` before resuming the job. A nonempty archive
    blocks first use. A successful run, even one with no candidates, makes
-   later runs return zero. After cleanup starts, unmatched IDs can include
-   archived files, so the preview cannot measure additional recoveries.
+   later runs return zero. The preview returns no rows after recovery or the
+   first archived deletion because unmatched IDs can include archived files.
 
 For duration and text averages use the corresponding measured file count.
 The result is a lower bound when files and their usage evidence are both gone.
