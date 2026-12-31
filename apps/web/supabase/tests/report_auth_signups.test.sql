@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email, created_at)
 values ('624aa506-40fe-4152-b582-560e9ed93711', 'missing@example.test', '2001-02-01 00:00+00'),
@@ -37,6 +37,11 @@ select is_empty(
 insert into public.pruned_user_stats (signup_month, provider, unconfirmed_count, never_signed_in_count, never_used_count)
 values ('2001-02-01', 'email', 2, 2, 3);
 
+select is(
+  (select sum(signups) from public.get_monthly_signups('2001-03-15')
+   where signup_month in ('2001-02-01', '2001-03-01')),
+  6::numeric, 'a mid-month report includes earlier pruned months and recent signups'
+);
 select throws_ok(
   $$select * from public.get_monthly_signups('2001-02-15')$$,
   '22023', 'Cannot split a month with pruned signups', 'reject a partial archived month'
