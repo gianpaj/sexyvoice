@@ -28,7 +28,7 @@ from (values
   (1, 'archive/hidden', '2000-02-01 00:01+00'::timestamptz, 1.5, 'a🤖', 'test'),
   (1, 'archive/unknown', '2000-02-01 00:03+00', 0, '¡Hola!', 'test'),
   (1, 'archive/clone', '2000-01-31 23:59+00', 2, 'abc', 'inworld-tts-2'),
-  (1, 'archive/recent', now() - interval '45 days', 1, 'recent', 'test'),
+  (1, 'archive/recent', now() - interval '45 days', 1, 'new', 'test'),
   (2, 'archive/paid', '2000-02-01 02:00+00', 2, 'paid', 'test'),
   (3, 'archive/internal', '2000-02-01 03:00+00', 3, 'internal', 'test'),
   (null, 'archive/unowned', '2000-02-01 04:00+00', 1, 'free', 'test')
@@ -76,9 +76,13 @@ select set_eq('select * from maintenance.audio_history()', 'select * from before
 
 update public.audio_files set created_at = '2000-02-01 05:00+00' where storage_key = 'archive/recent';
 select maintenance.archive_expired_audio();
-select is((select files from maintenance.audio_daily_totals
-           where day = '2000-02-01' and not internal and not cloned and origin = 'deleted'),
-          3::bigint, 'a later batch adds to the day');
+select results_eq(
+  $$select files, duration_seconds, duration_count, characters, character_count, longest_text
+    from maintenance.audio_daily_totals
+    where day = '2000-02-01' and not internal and not cloned and origin = 'deleted'$$,
+  $$values (3::bigint, 2.5, 2::bigint, 12::bigint, 3::bigint, 6::bigint)$$,
+  'a later batch adds measurements and keeps the longest text'
+);
 
 insert into maintenance.audio_daily_totals
 values ('2000-02-01', false, false, 'recovered', 1, 0, 0, 0, 0, 0);
