@@ -116,7 +116,9 @@ there is no way to match those files to individual usage events.
    ```
 
 2. Apply the signup, archive and recovery migrations before deploying the
-   web app. Repeat the job check. Its command should call
+   web app. The archive migration also pauses the job if audio files or
+   usage events exist. It cannot stop a batch already in flight.
+   Repeat the job check. Its command should call
    `maintenance.archive_expired_audio()` and the job should still be inactive.
 3. Follow the [preview and recovery procedure](../scripts/README.md#recover-historical-audio-totals).
    Save the following results after recovery and again after the first cleanup.

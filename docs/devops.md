@@ -70,6 +70,9 @@ execution; test review changes after they reach the default branch.
 2. Read the [database cleanup runbook](database-cleanup.md) before applying
    migration `20261228121052`. It enables both Sunday jobs. Deploy the migration
    before the web app, which calls `get_monthly_signups` for both signup reports.
+   Before applying `20261231121000`, [pause hard deletion and check for running batches](database-cleanup.md#audio-history).
+   Follow that procedure through recovery and restart. Deploy `20261231120000`
+   before the web app, which needs `get_recent_signups`.
    From the repository root, review pending migrations with
    `supabase --workdir apps/web db push --dry-run`, then run the push without
    `--dry-run`. Add `--include-all` to both commands if the linked database

@@ -117,6 +117,10 @@ revoke execute on function maintenance.archive_expired_audio(), maintenance.audi
   maintenance.is_clone_model(text), maintenance.text_length(text)
 from public, anon, authenticated, service_role;
 
--- Changing only the command preserves a pause during historical recovery.
-select cron.alter_job(jobid, command := 'select maintenance.archive_expired_audio()')
+-- Once a batch is archived, unmatched events can no longer be recovered safely.
+-- Leave fresh installs running and never reactivate a paused job.
+select cron.alter_job(jobid,
+  command := 'select maintenance.archive_expired_audio()',
+  active := active and not exists (select from public.audio_files)
+                   and not exists (select from public.usage_events))
 from cron.job where jobname = 'delete-old-free-user-audio-files';

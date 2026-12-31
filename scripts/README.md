@@ -22,7 +22,7 @@ the invocation rules documented below.
 ## Recover historical audio totals
 
 The database owner runs this once in the SQL editor as `postgres`. Follow
-the [cleanup runbook](../docs/database-cleanup.md) to pause the hard-delete
+the [cleanup runbook](../docs/database-cleanup.md#audio-history) to pause the hard-delete
 job before deploying the archive. Wait for any running deletion to finish.
 
 1. Run [the read-only preview](preview-audio-recovery.sql) before the first
