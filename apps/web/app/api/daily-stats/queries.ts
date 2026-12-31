@@ -32,10 +32,8 @@ export type DailyStatsAudioFile = Pick<
   Tables<'audio_files'>,
   'created_at' | 'id' | 'model' | 'user_id'
 >;
-export type DailyStatsProfile = Pick<
-  Tables<'profiles'>,
-  'created_at' | 'id' | 'username'
->;
+export type DailyStatsSignup =
+  Database['public']['Functions']['get_recent_signups']['Returns'][number];
 export type DailyStatsCharacter = Pick<
   Tables<'characters'>,
   'created_at' | 'id'
@@ -143,27 +141,24 @@ export function getClonedAudioFilesInRange(
   );
 }
 
-export function getProfilesInRange(
+export function getSignupsInRange(
   supabase: DailyStatsSupabaseClient,
   start: Date,
   end: Date,
   excludeUserIds: readonly string[] = [],
-): Promise<DailyStatsProfile[]> {
-  return fetchAllPages<DailyStatsProfile>('created_at', (cursor) => {
-    let query = supabase
-      .from('profiles')
-      .select('id, created_at, username')
-      .gte('created_at', start.toISOString())
-      .lt('created_at', end.toISOString());
-    if (excludeUserIds.length > 0) {
-      query = query.notIn('id', excludeUserIds);
-    }
+): Promise<DailyStatsSignup[]> {
+  return fetchAllPages<DailyStatsSignup>('created_at', (cursor) => {
+    const query = supabase.rpc('get_recent_signups', {
+      p_start: start.toISOString(),
+      p_end: end.toISOString(),
+      p_exclude_user_ids: [...excludeUserIds],
+    });
     return applyPageCursor(query, cursor)
       .order('created_at', { ascending: true })
       .order('id', { ascending: true })
       .limit(PAGE_SIZE)
       .then(({ data, error }) => ({
-        data: (data as DailyStatsProfile[] | null) ?? null,
+        data: (data as DailyStatsSignup[] | null) ?? null,
         error,
       }));
   });

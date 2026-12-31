@@ -51,6 +51,11 @@ Call lines use `started_at` and exclude internal users. `AI usage (est.)` uses
 the cost windows in [Cost sources](#cost-sources), so its cost per minute is
 approximate around midnight.
 
+Signup counts use the Auth account creation date. Restoring an inactive
+profile does not count as another signup. The all-time total also includes
+[pruned accounts](../../../../../docs/database-cleanup.md#historical-signups).
+The all-time audio line still estimates the number of retained database rows.
+
 ## Charts Mini App
 
 After the report, the route sends a second message, `📈 Charts for the last 30
@@ -80,7 +85,7 @@ within seven days of signup. The window uses the credit transaction's creation
 time. Later refunds or chargebacks leave the conversion counted. The chart omits
 the newest seven signup days. Each rolling rate divides all first payers by all
 signups over the trailing 7 or 28 mature UTC signup days. An empty denominator
-shows a dash. The query reads 27 extra days of profiles and transactions so
+shows a dash. The query reads 27 extra days of signups and transactions so
 both lines cover every displayed cohort.
 
 The product table covers the latest 28 mature signup days. It counts audio

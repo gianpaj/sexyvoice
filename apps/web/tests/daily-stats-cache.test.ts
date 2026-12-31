@@ -32,7 +32,7 @@ const mocks = vi.hoisted(() => ({
     getClonedAudioFilesInRange: vi.fn().mockResolvedValue([]),
     getCreditTransactionsInRange: vi.fn().mockResolvedValue([]),
     getInternalUserIds: vi.fn().mockResolvedValue([]),
-    getProfilesInRange: vi.fn().mockResolvedValue([]),
+    getSignupsInRange: vi.fn().mockResolvedValue([]),
     getProfileUsernamesByIds: vi.fn().mockResolvedValue(new Map()),
     getPublicCharacterIds: vi.fn().mockResolvedValue([]),
     getUsageEventsInRange: vi.fn().mockResolvedValue([]),
@@ -126,13 +126,13 @@ function validCache() {
       linkedCallIds: [],
     },
     nextSubscriptionDueForPayment: null,
-    profilesRecentResult: emptyResult,
-    profilesTotalCountResult: emptyResult,
+    recentSignups: [],
+    totalSignups: 0,
     publicCharacterIds: [],
     reportDate: REPORT_DATE,
     subscriptionsMrr: null,
     usageEvents14dResult: emptyResult,
-    version: 11,
+    version: 12,
   };
 }
 
@@ -436,7 +436,7 @@ describe('GET /api/daily-stats cache', () => {
   it('refreshes activity caches from an older version', async () => {
     mocks.existsSync.mockReturnValue(true);
     mocks.readFileSync.mockReturnValue(
-      JSON.stringify({ ...validCache(), version: 10 }),
+      JSON.stringify({ ...validCache(), version: 11 }),
     );
 
     const response = await GET(request());
@@ -486,7 +486,24 @@ describe('GET /api/daily-stats cache', () => {
 
   it('requests signup totals before today without internal accounts', async () => {
     mocks.queries.getInternalUserIds.mockResolvedValueOnce(['internal']);
-    await GET(request());
+    mocks.queries.getAudioFilesInRange.mockResolvedValueOnce([
+      { model: 'xai' },
+    ]);
+    mocks.queries.getSignupsInRange.mockResolvedValueOnce([
+      { created_at: '2026-09-11T00:00:00Z', id: 'yesterday' },
+      { created_at: '2026-08-29T00:00:00Z', id: 'earlier' },
+    ]);
+    const response = await GET(request('?cache=off'));
+    assert(response);
+    const report = await response.text();
+    expect(report).toContain('New Signups: 1');
+    expect(report).toContain('All-time: 42');
+    expect(mocks.queries.getSignupsInRange).toHaveBeenCalledExactlyOnceWith(
+      mocks.createAdminClient.mock.results[0].value,
+      new Date('2026-08-29T00:00:00Z'),
+      new Date('2026-09-12T00:00:00Z'),
+      ['internal'],
+    );
     expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('get_monthly_signups', {
       p_before: new Date(REPORT_DATE).toISOString(),
       p_exclude_user_ids: ['internal'],
@@ -521,11 +538,11 @@ describe('GET /api/daily-stats cache', () => {
       allCreditTransactions: [],
       audio14dResult: { count: 0 },
       audioYesterdayResult: { data: [], error: null },
-      profilesTotalCountResult: { count: 42 },
+      totalSignups: 42,
       publicCharacterIds: [],
       reportDate: REPORT_DATE,
       usageEvents14dResult: { data: [], error: null },
-      version: 11,
+      version: 12,
     });
     expect(cached.contributionData).toEqual(callUsageContribution());
     expect(mocks.fetch).not.toHaveBeenCalled();

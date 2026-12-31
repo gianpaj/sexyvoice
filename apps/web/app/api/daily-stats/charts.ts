@@ -3,7 +3,7 @@ import type {
   DailyStatsAudioFile,
   DailyStatsCallSession,
   DailyStatsCreditTransaction,
-  DailyStatsProfile,
+  DailyStatsSignup,
 } from './queries';
 import {
   isCompletedUserCall,
@@ -45,7 +45,7 @@ export interface ChartSources {
     DailyStatsCreditTransaction,
     'created_at' | 'metadata' | 'type' | 'user_id'
   >[];
-  profiles: Pick<DailyStatsProfile, 'created_at' | 'id'>[];
+  profiles: DailyStatsSignup[];
 }
 
 const utcDate = (timestamp: string | Date) =>
