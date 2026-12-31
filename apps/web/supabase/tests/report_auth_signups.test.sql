@@ -1,5 +1,9 @@
 begin;
-select plan(10);
+select plan(11);
+
+select ok((select 'statement_timeout=60s' = any(proconfig)
+           from pg_proc where oid = 'public.get_monthly_signups(timestamptz,uuid[])'::regprocedure),
+          'PostgREST allows a minute for the monthly signup count');
 
 insert into auth.users (id, email, created_at)
 values ('624aa506-40fe-4152-b582-560e9ed93711', 'missing@example.test', '2001-02-01 00:00+00'),
