@@ -283,11 +283,13 @@ In development, `?cache=off` skips reading and writing
 responses include `X-Daily-Stats-Cache: bypass` and `Cache-Control: no-store`.
 Production ignores this parameter and requires `CRON_SECRET` authentication.
 
+Use a recent UTC date. The signup archive stores monthly counts, so the
+report rejects a cutoff inside a month containing pruned signups.
 With `pnpm dev` running, open
-`https://sv.dev/api/daily-stats?date=2026-09-12&cache=off`, or run from the repo root:
+`https://sv.dev/api/daily-stats?cache=off`, or run from the repo root:
 
 ```sh
-node scripts/benchmark-daily-stats.mjs --label branch --date 2026-09-12
+node scripts/benchmark-daily-stats.mjs --label branch --date "$(date -u +%F)"
 ```
 
 The runner excludes one warmup and measures five sequential requests. It checks
