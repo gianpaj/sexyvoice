@@ -150,8 +150,9 @@ there is no way to match those files to individual usage events.
 Apply the monthly audio migration before deploying the report readers. It
 keeps the existing archive and cron schedule. Do not repeat recovery.
 After the first successful cleanup, compare the daily groups above with
-the saved baseline. For the same cutoff, the external count below must match
-the sum of both external groups. Repeat with `true` for all four groups.
+the saved baseline. Exclude groups with `day is null` when comparing with
+the monthly report below. For the same cutoff, the external count must match
+the sum of both dated external groups. Repeat with `true` for all four groups.
 
 ```sql
 select sum(files), sum(clones), sum(duration_count), sum(character_count)
