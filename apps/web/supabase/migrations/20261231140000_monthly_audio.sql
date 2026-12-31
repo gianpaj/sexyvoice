@@ -14,6 +14,10 @@ $$;
 
 -- A SQL-standard body binds names at creation. A function-local SET would
 -- prevent inlining and repeat the profile lookup for every audio file.
+-- Supabase CLI 2 splits BEGIN ATOMIC at the first unquoted semicolon.
+do $migration$
+begin
+  execute $definition$
 create or replace function maintenance.audio_measurements(f public.audio_files)
 returns table (day date, internal boolean, cloned boolean, seconds numeric, chars integer)
 language sql stable security invoker
@@ -27,7 +31,10 @@ begin atomic
          ), false),
          case when f.duration > 0 and f.duration < 'Infinity'::float then f.duration::numeric end,
          length(regexp_replace(f.text_content, '[\U00010000-\U0010ffff]', 'xx', 'g'));
-end;
+end
+  $definition$;
+end
+$migration$;
 
 -- Only the private aggregate needs owner access to the archive.
 drop function maintenance.audio_history();
