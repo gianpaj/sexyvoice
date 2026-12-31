@@ -1,6 +1,6 @@
 begin;
 set local time zone 'America/Los_Angeles';
-select plan(15);
+select plan(16);
 
 truncate maintenance.audio_daily_totals, maintenance.audio_recovery_run;
 select cron.alter_job(jobid, active := true)
@@ -49,6 +49,12 @@ from fixture cross join (values
   (null, false, 'tts', 'chars', 40, '{}')
 ) e(label, other, source, unit, quantity, meta);
 
+update public.profiles set username = 'gianpa@gmail.com' where id = (select other_id from fixture);
+insert into public.usage_events
+  (user_id, source_id, source_type, unit, quantity, credits_used, occurred_at, input_chars, duration_seconds)
+select other_id, gen_random_uuid(), 'api_tts', 'chars', 13, 10, '2000-03-01 01:00+00', 12, 2.5
+from fixture;
+
 create temp table preview as
 select outcome, sum(records)::bigint as n from maintenance.audio_recovery_preview
 where day in ('2000-01-31', '2000-02-01') group by outcome;
@@ -72,6 +78,12 @@ select throws_ok('select maintenance.recover_audio_history()', 'P0001', 'cannot 
 select is_empty('select 1 from maintenance.audio_daily_totals', 'failed recovery leaves no partial totals');
 drop trigger block_completion on maintenance.audio_recovery_run;
 select lives_ok('select maintenance.recover_audio_history()', 'recovery succeeds');
+select results_eq(
+  $$select files, characters, duration_seconds from maintenance.audio_history()
+    where day = '2000-03-01' and internal and not cloned$$,
+  $$values (1::bigint, 12::bigint, 2.5::numeric)$$,
+  'recover internal API speech with its measured characters and duration'
+);
 select is_empty('select from maintenance.audio_recovery_preview',
   'the preview closes once unmatched events can include archived files');
 select results_eq(
