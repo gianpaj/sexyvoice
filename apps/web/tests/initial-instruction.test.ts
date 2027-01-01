@@ -28,14 +28,19 @@ describe('getInitialInstruction', () => {
     },
   );
 
-  it.each(languages)(
-    'drops the angle-bracket cue for Inworld in %s',
-    (language) => {
-      const instruction = getInitialInstruction(language, ModelId.INWORLD_TTS);
-      expect(instruction).toBe(
-        languageInitialInstructions[language].replace(/<\/?breathy>/g, ''),
-      );
-      expect(instruction).toMatch(/^SYSTEM: [^<>]+$/);
-    },
-  );
+  it.each(
+    languages.flatMap((language) => [
+      [language, ModelId.INWORLD_TTS],
+      [language, ModelId.GEMINI_LIVE_1],
+    ]),
+  )('drops the angle-bracket cue in %s for %s', (language, model) => {
+    const instruction = getInitialInstruction(language as CallLanguage, model);
+    expect(instruction).toBe(
+      languageInitialInstructions[language as CallLanguage].replace(
+        /<\/?breathy>/g,
+        '',
+      ),
+    );
+    expect(instruction).toMatch(/^SYSTEM: [^<>]+$/);
+  });
 });

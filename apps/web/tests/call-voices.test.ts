@@ -100,6 +100,33 @@ describe('call voice resolution', () => {
     ]);
   });
 
+  it('never speaks a saved voice through Gemini Live', async () => {
+    expect(
+      await resolveCallVoice(
+        {
+          model: 'gemini-live-1',
+          voice: 'My voice',
+          audioReferenceId: 'reference',
+        },
+        'owner',
+      ),
+    ).toBeNull();
+    expect(select).not.toHaveBeenCalled();
+  });
+
+  it('points a Gemini Live voice at the Gemini Live model', () => {
+    expect(
+      withCallVoice(defaultSessionConfig, {
+        name: 'Sulafat',
+        provider: 'gemini-live',
+      }),
+    ).toMatchObject({
+      audioReferenceId: undefined,
+      model: 'gemini-live-1',
+      voice: 'Sulafat',
+    });
+  });
+
   it('rejects retired Mistral profiles before lookup', async () => {
     expect(
       await resolveCallVoice(
@@ -144,6 +171,7 @@ describe('call voice resolution', () => {
   it.each([
     ['grok-voice-think-fast-2.0', 'xai'],
     ['inworld-tts', 'inworld'],
+    ['gemini-live-1', 'gemini-live'],
   ])(
     'looks up a built-in voice of the %s provider without a reference',
     async (model, provider) => {
@@ -266,6 +294,20 @@ describe('offered call voices', () => {
       inworldAra,
       inworldRex,
     ]);
+  });
+
+  it('offers Gemini Live voices, which have no Inworld clone', () => {
+    const sulafat = { model: 'gemini-live', name: 'Sulafat', type: 'Female' };
+
+    expect(offeredCallVoices([grokAra, inworldAra, sulafat])).toEqual([
+      inworldAra,
+      sulafat,
+    ]);
+    const config = withCallVoice(defaultSessionConfig, {
+      name: 'Sulafat',
+      provider: 'gemini-live',
+    });
+    expect(withOfferedCallVoice(config, [...voices, sulafat])).toBe(config);
   });
 
   it('offers every voice until an Inworld voice exists', () => {

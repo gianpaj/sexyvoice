@@ -228,6 +228,7 @@ describe('call-token API validation', () => {
         'no',
         'pl',
         'pt',
+        'pt-PT',
         'ru',
         'sv',
         'tr',

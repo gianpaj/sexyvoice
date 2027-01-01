@@ -12,16 +12,18 @@ export type SavedCallVoice = Pick<
  * Who speaks a call voice. Built-in voices are public `voices` rows whose
  * `model` names the provider; saved voices are `audio_references` rows.
  */
-export type CallVoiceProvider = 'xai' | 'inworld';
+export type CallVoiceProvider = 'xai' | 'inworld' | 'gemini-live';
 
 export function callVoiceProvider(model: string): CallVoiceProvider {
   if (model === ModelId.INWORLD_TTS) return 'inworld';
+  if (model === ModelId.GEMINI_LIVE_1) return 'gemini-live';
   return 'xai';
 }
 
 /** The call model that speaks a provider's voices. */
 export function callModel(provider: string): ModelIdValue {
   if (provider === 'inworld') return ModelId.INWORLD_TTS;
+  if (provider === 'gemini-live') return ModelId.GEMINI_LIVE_1;
   return DEFAULT_MODEL_ID;
 }
 
@@ -149,9 +151,10 @@ const hasInworldVoice = (callVoices: BuiltInVoice[]) =>
   callVoices.some((voice) => voice.model === 'inworld');
 
 /**
- * Built-in voices a character can pick. Characters get Inworld voices, which
- * can chat; `keep` is a saved character's voice, so editing it keeps the
- * voice it has. Until an Inworld voice exists, every voice stays.
+ * Built-in voices a character can pick. Inworld clones replace the Grok
+ * voices; Gemini Live voices have no clone, so they stay. `keep` is a saved
+ * character's voice, so editing it keeps the voice it has. Until an Inworld
+ * voice exists, every voice stays.
  */
 export function offeredCallVoices<Voice extends BuiltInVoice>(
   callVoices: Voice[],
@@ -161,6 +164,7 @@ export function offeredCallVoices<Voice extends BuiltInVoice>(
   return callVoices.filter(
     (voice) =>
       voice.model === 'inworld' ||
+      voice.model === 'gemini-live' ||
       (keep !== undefined &&
         usesCallVoice(keep, { name: voice.name, provider: voice.model })),
   );

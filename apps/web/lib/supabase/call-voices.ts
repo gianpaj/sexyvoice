@@ -59,7 +59,8 @@ export async function resolveCallVoice(
 ) {
   const provider = callVoiceProvider(config.model);
   if (!config.audioReferenceId) return getCallVoice(config.voice, provider);
-  if (provider === 'xai') return null;
+  // Only Inworld speaks saved voices.
+  if (provider !== 'inworld') return null;
   const reference = await getOwnedCallVoice(config.audioReferenceId, userId);
   return reference && { id: reference.id, name: reference.name };
 }

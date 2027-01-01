@@ -1,4 +1,5 @@
 export const ModelId = {
+  GEMINI_LIVE_1: 'gemini-live-1',
   INWORLD_TTS: 'inworld-tts',
   // Grok Voice Agent model
   GROK_VOICE_THINK_FAST_2_0: 'grok-voice-think-fast-2.0',
