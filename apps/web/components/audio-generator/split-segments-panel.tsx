@@ -4,6 +4,7 @@ import { CheckCircle2, Download, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { AudioVoteButtons } from '@/components/audio-vote-buttons';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { AudioFeedback } from '../audio-feedback';
@@ -145,6 +146,7 @@ export function SplitSegmentsPanel({
                     key={segment.audioFileId}
                   />
                 )}
+                <AudioVoteButtons audioUrl={segment.audioUrl} />
               </div>
             )}
           </div>
