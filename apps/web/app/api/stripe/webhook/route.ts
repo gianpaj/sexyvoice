@@ -84,7 +84,7 @@ async function processEvent(event: Stripe.Event) {
       // A failed payment cannot authorize a grant or an automatic reversal.
       break;
 
-    // Subscription recurring payments - this is where credits are awarded for renewals
+    // Subscription payments - award credits for initial payments and renewals
     case 'invoice.payment_succeeded': {
       await handleInvoicePaymentSucceeded(
         event.data.object as Stripe.Invoice,
@@ -248,15 +248,17 @@ async function handleCheckoutSession(
       `[STRIPE HOOK] Credits added: ${creditAmount} to user: ${userId}`,
     );
   } else if (session.mode === 'subscription') {
-    // Handle initial subscription checkout
-    const customerId = session.customer as string | null;
-    const subscriptionId = session.subscription as string | null;
+    // Invoice payment events award subscription credits; checkout only syncs Redis.
+    const customerId =
+      typeof session.customer === 'string'
+        ? session.customer
+        : session.customer?.id;
 
-    if (!(customerId && subscriptionId)) {
-      const error = new Error('Missing customer or subscription ID');
+    if (!customerId) {
+      const error = new Error('Missing customer ID in subscription checkout');
       console.error(
-        '[STRIPE HOOK] Missing customer or subscription ID in subscription checkout',
-        { customerId, subscriptionId },
+        '[STRIPE HOOK] Missing customer ID in subscription checkout',
+        { session_id: session.id },
       );
       Sentry.captureException(error, {
         extra: {
@@ -270,82 +272,11 @@ async function handleCheckoutSession(
       return;
     }
 
-    // Sync subscription data to Redis
     await syncStripeDataToKV(customerId);
-
-    // Delayed subscriptions receive credits through invoice.payment_succeeded.
-    if (session.payment_status !== 'paid') return;
-
-    // Award initial subscription credits
-    const userId = await getUserIdForPaidEvent(customerId);
-
-    // Get subscription details to determine credit amount. The latest
-    // invoice is expanded because subscription-mode checkout sessions have
-    // a null payment_intent — the initial payment lives on that invoice.
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
-      expand: ['latest_invoice.payment_intent'],
-    });
-    const priceId = subscription.items.data[0].price.id;
-
-    const SUBSCRIPTION_PACKAGES = getSubscriptionPackages('en', {
-      applyFirstMonthDiscount: !!session.metadata?.subscriptionDiscountCouponId,
-    });
-    let credits = 0;
-    let dollarAmount = 0;
-
-    switch (priceId) {
-      case process.env.STRIPE_SUBSCRIPTION_STARTER_PRICE_ID:
-        credits = SUBSCRIPTION_PACKAGES.starter.credits;
-        dollarAmount = SUBSCRIPTION_PACKAGES.starter.dollarAmount;
-        break;
-      case process.env.STRIPE_SUBSCRIPTION_STANDARD_PRICE_ID:
-        credits = SUBSCRIPTION_PACKAGES.standard.credits;
-        dollarAmount = SUBSCRIPTION_PACKAGES.standard.dollarAmount;
-        break;
-      // TODO: use `pro_monthly` look up key
-      case process.env.STRIPE_SUBSCRIPTION_PRO_PRICE_ID:
-        credits = SUBSCRIPTION_PACKAGES.pro.credits;
-        dollarAmount = SUBSCRIPTION_PACKAGES.pro.dollarAmount;
-        break;
-      default:
-        // Usually a missing price ID variable; Stripe retries after the fix.
-        throw new Error(`Unknown subscription price ID: "${priceId}"`);
-    }
-
-    // Get the payment intent for the initial subscription payment,
-    // falling back to the subscription's first invoice
-    const latestInvoice =
-      typeof subscription.latest_invoice === 'object'
-        ? subscription.latest_invoice
-        : null;
-    const paymentIntentId =
-      resolvePaymentIntentId(session.payment_intent) ??
-      resolvePaymentIntentId(latestInvoice?.payment_intent);
-    if (!paymentIntentId) {
-      // No payment on the initial invoice (e.g. trial or 100% discount);
-      // recurring invoices are handled by invoice.payment_succeeded
-      console.warn(
-        '[STRIPE HOOK] No payment intent in subscription checkout session',
-        { session_id: session.id, subscription_id: subscriptionId },
-      );
-      return;
-    }
-
-    await insertSubscriptionCreditTransaction(
-      userId,
-      paymentIntentId,
-      subscriptionId,
-      credits,
-      dollarAmount,
-    );
-
-    console.log(
-      `[STRIPE HOOK] Initial subscription credits added: ${credits} to user: ${userId}`,
-    );
   }
 }
 
-// Handles successful invoice payments (recurring subscription payments)
+// Handles successful initial and recurring subscription invoice payments
 async function handleInvoicePaymentSucceeded(
   invoice: Stripe.Invoice,
   created: number,
@@ -360,7 +291,7 @@ async function handleInvoicePaymentSucceeded(
 
   const customerId = invoice.customer as string;
   const subscriptionId = invoice.subscription as string;
-  const paymentIntentId = invoice.payment_intent as string | null;
+  const paymentIntentId = resolvePaymentIntentId(invoice.payment_intent);
 
   if (!paymentIntentId) {
     console.error(
@@ -380,9 +311,7 @@ async function handleInvoicePaymentSucceeded(
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
   const priceId = subscription.items.data[0].price.id;
 
-  // The first invoice may carry the first-month discount coupon; record the
-  // discounted amount so this path matches checkout.session.completed
-  // (the reference_id dedupe makes the two paths idempotent)
+  // The first invoice may carry the first-month discount coupon.
   const isInitialSubscriptionInvoice =
     invoice.billing_reason === 'subscription_create';
   const SUBSCRIPTION_PACKAGES = getSubscriptionPackages('en', {
@@ -439,7 +368,7 @@ async function handleInvoicePaymentSucceeded(
       },
     );
   console.log(
-    `[STRIPE HOOK] Recurring subscription credits added: ${credits} to user: ${userId}`,
+    `[STRIPE HOOK] Subscription credits added: ${credits} to user: ${userId}`,
   );
 
   // Also update Redis cache with latest subscription status
