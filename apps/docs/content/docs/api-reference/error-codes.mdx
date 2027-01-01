@@ -49,6 +49,14 @@ For `rate_limit_exceeded`, wait until the
 if a connection drops or times out, retrying can generate and charge for
 another audio file.
 
+## Cancelled speech requests
+
+If you disconnect during Gemini or Replicate generation, `POST /api/v1/speech`
+cancels the provider request and refunds reserved credits. The handler returns
+an empty HTTP `499` response without the JSON error envelope, `request-id`, or
+rate-limit response headers.
+A disconnected client may not receive this response.
+
 ## Debugging with request-id
 
 Save the `request-id` header when present and include it in support requests.
