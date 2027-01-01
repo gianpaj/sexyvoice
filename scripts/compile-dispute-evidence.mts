@@ -129,7 +129,9 @@ async function getUsageSummary(
   supabase: ScriptSupabaseClient,
   userId: string,
 ): Promise<UsageSummaryRow[]> {
-  const rows = await readUsageEvents(supabase, [userId]);
+  const rows = await readUsageEvents(supabase, [userId], {
+    eventKind: 'customer_usage',
+  });
 
   const bySource = new Map<string, UsageSummaryRow>();
   for (const row of rows) {

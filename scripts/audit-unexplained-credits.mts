@@ -362,6 +362,7 @@ async function fetchUsageAggregates(
     console.log(`  Usage events batch ${batchIndex + 1}/${batches.length}`);
 
     const events = await readUsageEvents(supabase, userIdBatch, {
+      eventKind: 'customer_usage',
       until: auditAsOf,
     });
     for (const event of events) {

@@ -49,6 +49,7 @@ import {
   geminiOutcomeToErrorCode,
   readGeminiTtsResponse,
 } from '@/lib/tts/gemini-response';
+import { trackGeminiGeneration } from '@/lib/tts/gemini-usage';
 import {
   resolveDbModelIds,
   resolveTtsCatalogModel,
@@ -517,15 +518,27 @@ export async function POST(request: Request) {
 
       try {
         modelUsed = resolveGeminiTtsModel({ model });
-        geminiResponse = await ai.models.generateContent({
-          config,
-          contents: buildGeminiTtsContents({
-            model,
-            styleVariant: style,
-            text: input,
-          }),
-          model: modelUsed,
-        });
+        geminiResponse = await trackGeminiGeneration(
+          {
+            apiKeyId: authResult.apiKeyId,
+            inputChars: input.length,
+            model: modelUsed,
+            requestId,
+            signal: request.signal,
+            sourceType: 'api_tts',
+            userId,
+          },
+          () =>
+            ai.models.generateContent({
+              config,
+              contents: buildGeminiTtsContents({
+                model,
+                styleVariant: style,
+                text: input,
+              }),
+              model: modelUsed,
+            }),
+        );
       } catch (error) {
         const failureResponse = await respondToGeminiProviderFailure(error);
         if (failureResponse) return failureResponse;
@@ -683,9 +696,9 @@ export async function POST(request: Request) {
       geminiResponse,
       replicateResponse,
     );
-    if (isGeminiVoice && usageMetadata?.totalTokenCount) {
+    if (isGeminiVoice && Number(usageMetadata?.totalTokenCount) > 0) {
       creditsUsed = calculateCreditsFromTokens(
-        Number.parseInt(usageMetadata.totalTokenCount, 10),
+        Number(usageMetadata?.totalTokenCount),
       );
     }
     const creditsDebited = await reconcileReservedCredits({
@@ -737,7 +750,7 @@ export async function POST(request: Request) {
     await insertUsageEvent({
       apiKeyId: authResult.apiKeyId,
       creditsUsed: creditsDebited,
-      dollarAmount,
+      dollarAmount: isGeminiVoice ? null : dollarAmount,
       durationSeconds,
       inputChars: input.length,
       metadata: {
