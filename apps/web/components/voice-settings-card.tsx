@@ -206,6 +206,20 @@ export function VoiceSettingsCard({
                 }
               />
             </div>
+            <p className="text-muted-foreground mt-2 text-sm">
+              {t.rich('voiceSelector.geminiPromptTip', {
+                skill: (chunks) => (
+                  <a
+                    className="hover:text-foreground underline underline-offset-4"
+                    href="https://www.skills.sh/memex-lab/product-launch-video-skill/gemini-tts"
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
           </div>
         )}
       </CardContent>
